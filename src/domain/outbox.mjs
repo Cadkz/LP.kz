@@ -23,16 +23,17 @@ function safeMessage(error) {
 
 /**
  * Одна попытка доставки. Возвращает изменения для записи очереди.
- * @param {{ snapshot: object, attempts: number, ambiguous?: boolean }} delivery
+ * @param {{ snapshot: { idempotencyKey: string, entity?: string }, attempts: number, ambiguous?: boolean }} delivery
  * @param {{ deliver: Function, find?: Function }} gateway
  * @param {Date} now
  */
 export async function attemptDelivery(delivery, gateway, now) {
   const attempts = delivery.attempts + 1
   try {
-    // После неясного итога сначала спрашиваем CRM, не создан ли уже лид с нашим ключом.
+    // После неясного итога сначала спрашиваем CRM, не создан ли уже лид (сделка) с нашим ключом.
     if (delivery.ambiguous && gateway.find) {
-      const found = await gateway.find(delivery.snapshot.idempotencyKey)
+      const entity = delivery.snapshot.entity === 'deal' ? 'deal' : 'lead'
+      const found = await gateway.find(delivery.snapshot.idempotencyKey, entity)
       if (found)
         return {
           state: 'sent',

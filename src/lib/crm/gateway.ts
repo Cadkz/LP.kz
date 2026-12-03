@@ -20,6 +20,8 @@ export function bitrix24Client() {
     // Тестовая копия шлёт лиды с пометкой «ТЕСТ сайта», чтобы менеджеры не приняли их за клиентов.
     test: process.env.APP_MODE === 'demo',
     responsibleId: process.env.BITRIX24_RESPONSIBLE_ID?.trim() || undefined,
+    // Воронка для сделок с сайта (номер из адреса воронки в Битрикс24); пусто — общая.
+    dealCategoryId: process.env.BITRIX24_DEAL_CATEGORY_ID?.trim() || undefined,
   })
 }
 

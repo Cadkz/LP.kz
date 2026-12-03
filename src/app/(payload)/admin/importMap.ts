@@ -1,3 +1,4 @@
+import { OrderInvoiceLink as OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e } from '../../../components/OrderInvoiceLink/OrderInvoiceLink'
 import { BodyEditor as BodyEditor_86c0a066958e23b9e3a1c929a5761694 } from '../../../components/BodyEditor/BodyEditor'
 import { AdminNavLinks as AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9 } from '../../../components/AdminNavLinks/AdminNavLinks'
 import { ScheduleView as ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1 } from '../../../components/ScheduleView/ScheduleView'
@@ -9,6 +10,7 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/components/OrderInvoiceLink/OrderInvoiceLink#OrderInvoiceLink": OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e,
   "/components/BodyEditor/BodyEditor#BodyEditor": BodyEditor_86c0a066958e23b9e3a1c929a5761694,
   "/components/AdminNavLinks/AdminNavLinks#AdminNavLinks": AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9,
   "/components/ScheduleView/ScheduleView#ScheduleView": ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1,

@@ -2,6 +2,13 @@ import { withPayload } from '@payloadcms/next/withPayload'
 
 // Тестовая копия не должна попадать в поиск: запрет индексации передаётся заголовком на все адреса,
 // включая админку и API, и отдельно в robots.txt и мета-теге.
+/** Файлы, которые читает pdfkit при сборке счёта. */
+const PDF_FILES = [
+  './src/assets/fonts/*.ttf',
+  './src/assets/brand/*.png',
+  './node_modules/pdfkit/js/data/**/*',
+]
+
 const noIndexHeaders = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }]
 
 export default withPayload({
@@ -9,6 +16,14 @@ export default withPayload({
   // Слеш в конце адреса обрабатывает src/proxy.ts: старые адреса l-p.kz заканчиваются слешем,
   // на этапе 7 они получат редиректы.
   skipTrailingSlashRedirect: true,
+  // Счёт на оплату PDF (src/lib/invoicePdf.ts): pdfkit читает свои файлы с диска — не собирать его
+  // в бандл, а брать из node_modules (как на cad.kz); шрифты TTF и логотип кладём в функции явно.
+  // nodemailer (письма, src/lib/mail.ts) — тоже как есть из node_modules: он рассчитан на Node.
+  serverExternalPackages: ['pdfkit', 'nodemailer'],
+  outputFileTracingIncludes: {
+    '/api/order': PDF_FILES,
+    '/api/order/invoice': PDF_FILES,
+  },
   images: {
     remotePatterns: [
       // Картинки CMS при хранении в Vercel Blob.

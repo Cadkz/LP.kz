@@ -23,17 +23,18 @@ type Props = {
 }
 
 /**
- * Кнопка курса по статусу (ТЗ): «Записаться» — есть запуск в продаже; «Записаться в резерв» —
- * старт позже 3 месяцев; «Корпоративный запуск» — дат нет, группа от 5 человек. Ведёт на форму
- * заявки /request (этап 3, лид в Битрикс24). «Записаться» до этапа 4 — тоже заявка, потом —
- * оформление заказа и оплата.
+ * Кнопка курса по статусу (ТЗ): «Записаться» — есть запуск в продаже → оформление заказа /order
+ * (сделка в Битрикс24); «Записаться в резерв» — старт позже 3 месяцев; «Корпоративный запуск» —
+ * дат нет, группа от 5 человек. Резерв и корпоративный — форма заявки /request (лид).
  */
 export function CourseAction({ action, course, launch, size, block }: Props) {
-  const params = new URLSearchParams({ kind: KINDS[action], course })
+  const params = new URLSearchParams(
+    action === 'sale' ? { course } : { kind: KINDS[action], course },
+  )
   if (launch && action !== 'corporate') params.set('launch', String(launch))
   return (
     <ButtonLink
-      href={`/request?${params}`}
+      href={`${action === 'sale' ? '/order' : '/request'}?${params}`}
       variant={action === 'sale' ? 'primary' : 'outline'}
       size={size}
       block={block}

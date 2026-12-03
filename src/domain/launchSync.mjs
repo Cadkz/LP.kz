@@ -243,16 +243,8 @@ export function saleState(launch, today) {
   return 'sale'
 }
 
-/**
- * Платёж в месяц по рассрочке Kaspi: цена / срок, вверх до целого тенге (решение 03.12.2026,
- * пока УЦ не сказал о наценке). Считает только сервер.
- * @param {number | null | undefined} price
- * @param {number | null | undefined} months
- */
-export function monthlyPayment(price, months) {
-  if (!price || price <= 0 || !months || months < 2) return null
-  return Math.ceil(price / months)
-}
+// Платёж в месяц по рассрочке — в order.mjs (нужен и форме заказа в браузере).
+export { monthlyPayment } from './order.mjs'
 
 /**
  * Кнопка курса (ТЗ): есть запуск в продаже — «Записаться»; есть только далёкие — «Записаться

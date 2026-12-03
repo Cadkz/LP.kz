@@ -10,9 +10,11 @@ import { courses, courseTopics, software } from './cms/collections/courses'
 import { integrations } from './cms/collections/integrations'
 import { launches } from './cms/collections/launches'
 import { media } from './cms/collections/media'
+import { orders } from './cms/collections/orders'
 import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
+import { invoiceSettings } from './cms/globals/invoiceSettings'
 import { siteSettings } from './cms/globals/siteSettings'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -103,8 +105,9 @@ export default buildConfig({
     },
   },
   collections: [
-    inGroup('Заявки', courseRequests),
-    inGroup('Заявки', courseSubscriptions),
+    inGroup('Заказы и заявки', orders),
+    inGroup('Заказы и заявки', courseRequests),
+    inGroup('Заказы и заявки', courseSubscriptions),
     inGroup('Обучение', courses),
     inGroup('Обучение', launches),
     inGroup('Обучение', trainers),
@@ -119,6 +122,10 @@ export default buildConfig({
   ],
   globals: [
     { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },
+    {
+      ...invoiceSettings,
+      admin: { ...invoiceSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },
+    },
   ],
   plugins: [
     vercelBlobStorage({

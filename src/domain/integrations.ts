@@ -24,8 +24,54 @@ export type CrmLead = {
   totalKzt: string
 }
 
+/**
+ * Заказ для CRM (этап 4) — снимок для сделки в Битрикс24. Собирается `toCrmDeal`
+ * (src/lib/order.ts) один раз при сохранении заказа: повтор отправки шлёт ровно то, что видел клиент.
+ */
+export type CrmDeal = {
+  entity: 'deal'
+  idempotencyKey: string
+  orderNumber: string
+  course: string
+  launch: { code: string | null; period: string; format: string; price: number }
+  seats: number
+  /** Сумма сделки в тенге строкой. */
+  totalKzt: string
+  payment: {
+    method: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice'
+    label: string
+    /** Рассрочка Kaspi: срок и платёж в месяц (считает сервер). */
+    months: number | null
+    monthly: number | null
+  }
+  buyer: {
+    type: 'person' | 'company'
+    name: string
+    phone: string
+    email: string
+    company: string | null
+    bin: string | null
+    address: string | null
+  }
+  listeners: { name: string; phone: string; email: string }[]
+  comment: string | null
+  consent: { accepted: true; at: string; version: string }
+  source: { button: string; page: string | null }
+  /** Ссылка на счёт PDF (только у счёта организации, если реквизиты готовы). */
+  invoiceUrl: string | null
+}
+
+/** Что лежит в очереди передачи: лид (заявка) или сделка (заказ). */
+export type CrmItem = CrmLead | CrmDeal
+
+export function isCrmDeal(item: CrmItem): item is CrmDeal {
+  return 'entity' in item && item.entity === 'deal'
+}
+
 export interface CrmGateway {
-  deliver(lead: CrmLead): Promise<{ status: 'not-sent-demo' | 'sent'; externalId?: string }>
-  /** Ищет уже созданный лид по ключу заявки. Нужен после неясного итога, чтобы не создать дубль. */
-  find?(idempotencyKey: string): Promise<{ externalId: string } | null>
+  deliver(item: CrmItem): Promise<{ status: 'not-sent-demo' | 'sent'; externalId?: string }>
+  /**
+   * Ищет уже созданный лид или сделку по ключу. Нужен после неясного итога, чтобы не создать дубль.
+   */
+  find?(idempotencyKey: string, entity?: 'lead' | 'deal'): Promise<{ externalId: string } | null>
 }

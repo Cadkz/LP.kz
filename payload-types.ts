@@ -67,6 +67,7 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    orders: Order;
     'course-requests': CourseRequest;
     'course-subscriptions': CourseSubscription;
     courses: Course;
@@ -87,6 +88,7 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    orders: OrdersSelect<false> | OrdersSelect<true>;
     'course-requests': CourseRequestsSelect<false> | CourseRequestsSelect<true>;
     'course-subscriptions': CourseSubscriptionsSelect<false> | CourseSubscriptionsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
@@ -111,9 +113,11 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'kk' | 'en') | ('ru' | 'kk' | 'en')[];
   globals: {
     'site-settings': SiteSetting;
+    'invoice-settings': InvoiceSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'invoice-settings': InvoiceSettingsSelect<false> | InvoiceSettingsSelect<true>;
   };
   locale: 'ru' | 'kk' | 'en';
   widgets: {
@@ -144,28 +148,45 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
+ * Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа и счёт на оплату. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "course-requests".
+ * via the `definition` "orders".
  */
-export interface CourseRequest {
+export interface Order {
   id: number;
   number: string;
-  kind: 'signup' | 'reserve' | 'corporate' | 'question';
   mode: 'demo' | 'live';
   course?: (number | null) | Course;
   launch?: (number | null) | Launch;
-  courseTitle?: string | null;
-  launchText?: string | null;
-  seats?: number | null;
-  contactName: string;
-  contactPhone: string;
-  contactEmail?: string | null;
-  company?: string | null;
+  courseTitle: string;
+  launchText: string;
+  seats: number;
+  price: number;
+  total: number;
+  payment: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice';
+  installmentMonths?: number | null;
+  installmentMonthly?: number | null;
+  buyer: {
+    type: 'person' | 'company';
+    name: string;
+    phone: string;
+    email: string;
+    company?: string | null;
+    bin?: string | null;
+    address?: string | null;
+  };
+  listeners?:
+    | {
+        name: string;
+        phone: string;
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
   comment?: string | null;
-  button?: string | null;
   page?: string | null;
+  mail?: ('sent' | 'failed' | 'off') | null;
   consent?: {
     accepted?: boolean | null;
     at?: string | null;
@@ -173,6 +194,17 @@ export interface CourseRequest {
     text?: string | null;
   };
   idempotencyKey: string;
+  fingerprint?: string | null;
+  launchSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  invoiceToken?: string | null;
   clientHash?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -412,6 +444,40 @@ export interface Media {
   focalY?: number | null;
 }
 /**
+ * Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-requests".
+ */
+export interface CourseRequest {
+  id: number;
+  number: string;
+  kind: 'signup' | 'reserve' | 'corporate' | 'question';
+  mode: 'demo' | 'live';
+  course?: (number | null) | Course;
+  launch?: (number | null) | Launch;
+  courseTitle?: string | null;
+  launchText?: string | null;
+  seats?: number | null;
+  contactName: string;
+  contactPhone: string;
+  contactEmail?: string | null;
+  company?: string | null;
+  comment?: string | null;
+  button?: string | null;
+  page?: string | null;
+  consent?: {
+    accepted?: boolean | null;
+    at?: string | null;
+    version?: string | null;
+    text?: string | null;
+  };
+  idempotencyKey: string;
+  clientHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Резерв: когда у курса откроется запись, сайт сам отправит письмо человеку и поставит дело менеджеру в лиде. Проверка — каждую ночь и кнопкой на странице «Битрикс24 и заявки».
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -579,6 +645,7 @@ export interface CrmDelivery {
   id: number;
   idempotencyKey: string;
   request?: (number | null) | CourseRequest;
+  order?: (number | null) | Order;
   state: 'pending' | 'processing' | 'not-sent-demo' | 'sent' | 'failed' | 'dead';
   attempts?: number | null;
   nextAttemptAt?: string | null;
@@ -621,6 +688,10 @@ export interface PayloadKv {
 export interface PayloadLockedDocument {
   id: number;
   document?:
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
     | ({
         relationTo: 'course-requests';
         value: number | CourseRequest;
@@ -714,6 +785,61 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  number?: T;
+  mode?: T;
+  course?: T;
+  launch?: T;
+  courseTitle?: T;
+  launchText?: T;
+  seats?: T;
+  price?: T;
+  total?: T;
+  payment?: T;
+  installmentMonths?: T;
+  installmentMonthly?: T;
+  buyer?:
+    | T
+    | {
+        type?: T;
+        name?: T;
+        phone?: T;
+        email?: T;
+        company?: T;
+        bin?: T;
+        address?: T;
+      };
+  listeners?:
+    | T
+    | {
+        name?: T;
+        phone?: T;
+        email?: T;
+        id?: T;
+      };
+  comment?: T;
+  page?: T;
+  mail?: T;
+  consent?:
+    | T
+    | {
+        accepted?: T;
+        at?: T;
+        version?: T;
+        text?: T;
+      };
+  idempotencyKey?: T;
+  fingerprint?: T;
+  launchSnapshot?: T;
+  invoiceToken?: T;
+  clientHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -990,6 +1116,7 @@ export interface IntegrationsSelect<T extends boolean = true> {
 export interface CrmDeliveriesSelect<T extends boolean = true> {
   idempotencyKey?: T;
   request?: T;
+  order?: T;
   state?: T;
   attempts?: T;
   nextAttemptAt?: T;
@@ -1077,6 +1204,35 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Эти реквизиты печатаются в счёте на оплату, который сайт выдаёт организациям при оформлении заказа. Сверьте их с бухгалтерией и поставьте галочку «Реквизиты проверены».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoice-settings".
+ */
+export interface InvoiceSetting {
+  id: number;
+  confirmed?: boolean | null;
+  name: string;
+  bin: string;
+  director: string;
+  address: string;
+  bank: string;
+  bik: string;
+  iik: string;
+  /**
+   * Код бенефициара. У ТОО-резидента обычно 17 — уточните.
+   */
+  kbe: string;
+  /**
+   * Код назначения платежа. Пусто — не печатается.
+   */
+  knp?: string | null;
+  vat: 'none' | '16';
+  note?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -1102,6 +1258,27 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         id?: T;
       };
   footerText?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoice-settings_select".
+ */
+export interface InvoiceSettingsSelect<T extends boolean = true> {
+  confirmed?: T;
+  name?: T;
+  bin?: T;
+  director?: T;
+  address?: T;
+  bank?: T;
+  bik?: T;
+  iik?: T;
+  kbe?: T;
+  knp?: T;
+  vat?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

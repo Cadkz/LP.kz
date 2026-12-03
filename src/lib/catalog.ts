@@ -40,6 +40,8 @@ export type LaunchItem = {
   trainer: TrainerLink | null
   teacherName: string | null
   price: number | null
+  /** Мест в группе (из таблицы «Макс. мест»), если известно. */
+  seatsMax: number | null
   state: SaleState
   courseId: number | null
   course: { slug: string; title: string } | null
@@ -92,6 +94,7 @@ function toLaunch(doc: Launch, today: string): LaunchItem | null {
     trainer: trainerLink(doc.trainer),
     teacherName: doc.teacherName ?? null,
     price: doc.price ?? null,
+    seatsMax: doc.seatsMax && doc.seatsMax > 0 ? doc.seatsMax : null,
     state,
     courseId: course?.id ?? (typeof doc.course === 'number' ? doc.course : null),
     course:

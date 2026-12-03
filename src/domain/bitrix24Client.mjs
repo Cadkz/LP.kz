@@ -11,6 +11,14 @@ import {
   toBitrix24Rows,
   toBitrix24Todo,
 } from './bitrix24.mjs'
+import {
+  findByKeyQuery,
+  pickDuplicateContact,
+  toBitrix24Company,
+  toBitrix24Contact,
+  toBitrix24Deal,
+  toBitrix24DealRows,
+} from './bitrix24Deal.mjs'
 import { AmbiguousDeliveryError } from './outbox.mjs'
 
 const TIMEOUT_MS = 10_000
@@ -55,6 +63,7 @@ function cleanDescription(text) {
  *   fetch: typeof globalThis.fetch,
  *   test?: boolean,
  *   responsibleId?: string,
+ *   dealCategoryId?: string,
  *   timeoutMs?: number,
  * }} options
  */
@@ -97,18 +106,79 @@ export function createBitrix24Client(options) {
     return body?.result
   }
 
-  /** Лид с этим ключом уже есть? Возвращает его ID. */
-  async function find(idempotencyKey) {
-    const result = await call('crm.lead.list', findLeadQuery(idempotencyKey))
+  /**
+   * Лид (или сделка, контакт, компания) с этим ключом уже есть? Возвращает его ID.
+   * @param {string} idempotencyKey
+   * @param {'lead' | 'deal' | 'contact' | 'company'} [entity]
+   */
+  async function find(idempotencyKey, entity = 'lead') {
+    const query = entity === 'lead' ? findLeadQuery(idempotencyKey) : findByKeyQuery(idempotencyKey)
+    const result = await call(`crm.${entity}.list`, query)
     const id = pickFoundLead(result, idempotencyKey)
     return id ? { externalId: id } : null
   }
 
+  /** Создаёт запись и возвращает её ID. */
+  async function create({ method, params }) {
+    const created = await call(method, params)
+    if (!created) throw new Bitrix24Error(method, 'NO_ID', 'Битрикс24 не вернул номер записи')
+    return String(created)
+  }
+
   /**
-   * Лид со строкой курса. Сначала ищем лид по ключу: если прошлая попытка создала его, но ответ
-   * не дошёл, второй не создаётся. Строки задаются целиком, повтор их не удваивает.
+   * Контакт покупателя: созданный прошлой попыткой (по ключу), иначе уже известный порталу
+   * по телефону, иначе новый.
+   * @param {import('./integrations').CrmDeal} deal
    */
-  async function deliver(lead) {
+  async function dealContact(deal) {
+    const own = await find(deal.idempotencyKey, 'contact')
+    if (own) return own.externalId
+    const same = await call('crm.duplicate.findbycomm', {
+      entity_type: 'CONTACT',
+      type: 'PHONE',
+      values: [deal.buyer.phone],
+    })
+    return pickDuplicateContact(same) ?? create(toBitrix24Contact(deal, options))
+  }
+
+  /**
+   * Сделка заказа: контакт, компания (у организации), сделка, строка курса. Каждый шаг сначала
+   * ищет созданное прошлой попыткой по ключу заказа — повтор после обрыва не плодит дубли.
+   * @param {import('./integrations').CrmDeal} deal
+   */
+  async function deliverDeal(deal) {
+    const existing = await find(deal.idempotencyKey, 'deal')
+    let id = existing?.externalId
+    if (!id) {
+      const contactId = await dealContact(deal)
+      let companyId
+      if (deal.buyer.type === 'company')
+        companyId =
+          (await find(deal.idempotencyKey, 'company'))?.externalId ??
+          (await create(toBitrix24Company(deal, options)))
+      id = await create(
+        toBitrix24Deal(
+          deal,
+          { contactId, companyId },
+          {
+            test: options.test,
+            responsibleId: options.responsibleId,
+            categoryId: options.dealCategoryId,
+          },
+        ),
+      )
+    }
+    await call('crm.deal.productrows.set', { id, rows: toBitrix24DealRows(deal) })
+    return { status: /** @type {const} */ ('sent'), externalId: id }
+  }
+
+  /**
+   * Заявка — лид, заказ — сделка. У лида сначала ищем лид по ключу: если прошлая попытка создала
+   * его, но ответ не дошёл, второй не создаётся. Строки задаются целиком, повтор их не удваивает.
+   */
+  async function deliver(item) {
+    if (item.entity === 'deal') return deliverDeal(item)
+    const lead = item
     const existing = await find(lead.idempotencyKey)
     let id = existing?.externalId
     if (!id) {
@@ -151,6 +221,11 @@ export function createBitrix24Client(options) {
     return `https://${parsed.host}/crm/lead/details/${id}/`
   }
 
+  /** Ссылка на сделку в портале для админки. */
+  function dealUrl(id) {
+    return `https://${parsed.host}/crm/deal/details/${id}/`
+  }
+
   /** Что умеет вебхук: права и от чьего имени работает. Для страницы проверки в админке. */
   async function check() {
     const scopes = await call('scope')
@@ -171,5 +246,15 @@ export function createBitrix24Client(options) {
     return { fields: describeLeadFields(fields), sources: describeSources(sources) }
   }
 
-  return { call, find, deliver, addOpenedTodo, leadUrl, check, leadFields, host: parsed.host }
+  return {
+    call,
+    find,
+    deliver,
+    addOpenedTodo,
+    leadUrl,
+    dealUrl,
+    check,
+    leadFields,
+    host: parsed.host,
+  }
 }

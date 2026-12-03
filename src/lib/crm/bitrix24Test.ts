@@ -1,5 +1,6 @@
 import { toBitrix24Lead } from '@/domain/bitrix24.mjs'
-import type { CrmGateway } from '@/domain/integrations'
+import { toBitrix24Deal, toBitrix24DealRows } from '@/domain/bitrix24Deal.mjs'
+import { type CrmGateway, isCrmDeal } from '@/domain/integrations'
 
 /**
  * Тестовый адаптер Битрикс24 (как на cad.kz). Собирает запрос так, как отправил бы его в CRM,
@@ -7,8 +8,11 @@ import type { CrmGateway } from '@/domain/integrations'
  * Результат всегда честный — не отправлено, а не успех.
  */
 export const bitrix24TestGateway: CrmGateway = {
-  async deliver(lead) {
-    toBitrix24Lead(lead)
+  async deliver(item) {
+    if (isCrmDeal(item)) {
+      toBitrix24Deal(item, {})
+      toBitrix24DealRows(item)
+    } else toBitrix24Lead(item)
     return { status: 'not-sent-demo' }
   },
   async find() {

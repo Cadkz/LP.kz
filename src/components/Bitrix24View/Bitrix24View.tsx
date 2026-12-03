@@ -5,6 +5,7 @@ import { formatDateTime } from '@/lib/format'
 import { AdminAction } from '../AdminAction/AdminAction'
 import { AdminPage, adminPageStyles as styles } from '../AdminPage/AdminPage'
 import { AdminTable } from '../AdminTable/AdminTable'
+import { OrdersTable } from '../OrdersTable/OrdersTable'
 
 const STEP_LABELS: Record<string, string> = {
   pending: 'ждёт',
@@ -66,11 +67,11 @@ export async function Bitrix24View(props: AdminViewServerProps) {
         return (
           <>
             <p className={styles.lead}>
-              Заявки с сайта («Записаться», «Записаться в резерв», «Корпоративный запуск», «Задать
-              вопрос») сохраняются здесь и сразу уходят лидом в Битрикс24. Если Битрикс24 не
-              ответил, заявка ждёт в очереди и досылается с каждой новой заявкой или кнопкой
-              «Дослать отложенные». Резерв ещё и подписывает человека на письмо: когда у курса
-              откроется запись, сайт отправит ему письмо и поставит менеджеру дело в лиде.
+              Заказы (кнопка «Записаться» → оформление заказа) уходят в Битрикс24 сделкой, заявки
+              («Записаться в резерв», «Корпоративный запуск», «Задать вопрос») — лидом. Если
+              Битрикс24 не ответил, заявка ждёт в очереди и досылается с каждой новой заявкой или
+              кнопкой «Дослать отложенные». Резерв ещё и подписывает человека на письмо: когда у
+              курса откроется запись, сайт отправит ему письмо и поставит менеджеру дело в лиде.
             </p>
             <ul className={styles.facts}>
               <li>
@@ -111,6 +112,12 @@ export async function Bitrix24View(props: AdminViewServerProps) {
                 />
                 <AdminAction
                   url="/api/admin/bitrix24"
+                  action="testDeal"
+                  label="Отправить тестовую сделку"
+                  busyLabel="Отправляю…"
+                />
+                <AdminAction
+                  url="/api/admin/bitrix24"
                   action="retry"
                   label="Дослать отложенные"
                   busyLabel="Досылаю…"
@@ -129,6 +136,7 @@ export async function Bitrix24View(props: AdminViewServerProps) {
               label="Проверить открытие записи"
               busyLabel="Проверяю подписки…"
             />
+            <OrdersTable payload={payload} host={status.host} />
             <AdminTable
               id="requests-last"
               title={`Последние заявки: ${lists.requests.totalDocs}`}

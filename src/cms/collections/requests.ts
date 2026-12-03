@@ -95,7 +95,10 @@ export const courseRequests: CollectionConfig = {
   ],
 }
 
-/** Очередь передачи заявок в Битрикс24 (как на cad.kz). Запись появляется вместе с заявкой. */
+/**
+ * Очередь передачи в Битрикс24 (как на cad.kz): заявка — лидом, заказ — сделкой. Запись
+ * появляется вместе с заявкой или заказом.
+ */
 export const crmDeliveries: CollectionConfig = {
   slug: 'crm-deliveries',
   labels: { singular: 'Передача в Битрикс24', plural: 'Передача в Битрикс24' },
@@ -109,6 +112,7 @@ export const crmDeliveries: CollectionConfig = {
   fields: [
     { name: 'idempotencyKey', label: 'Ключ повтора', type: 'text', unique: true, required: true },
     relation('request', 'Заявка', 'course-requests'),
+    relation('order', 'Заказ', 'orders'),
     {
       name: 'state',
       label: 'Состояние',
@@ -129,7 +133,7 @@ export const crmDeliveries: CollectionConfig = {
     { name: 'nextAttemptAt', label: 'Следующая попытка', type: 'date' },
     { name: 'ambiguous', label: 'Итог прошлой попытки неясен', type: 'checkbox' },
     textField('lastError', 'Последняя ошибка'),
-    textField('externalId', 'Номер лида в Битрикс24'),
+    textField('externalId', 'Номер лида или сделки в Битрикс24'),
     { name: 'snapshot', label: 'Данные для Битрикс24', type: 'json', required: true },
   ],
 }
