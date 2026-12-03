@@ -70,6 +70,11 @@ export default buildConfig({
           path: '/schedule',
           meta: { title: 'Расписание курсов' },
         },
+        legacyImport: {
+          Component: '/components/ImportView/ImportView#ImportView',
+          path: '/import',
+          meta: { title: 'Перенос со старого сайта' },
+        },
       },
     },
   },
