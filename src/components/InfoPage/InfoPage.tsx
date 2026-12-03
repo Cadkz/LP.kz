@@ -1,5 +1,5 @@
 import type { Page } from '../../../payload-types'
-import { ArticleBody } from '../ArticleBody/ArticleBody'
+import { BodyText } from '../BodyText/BodyText'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
 
@@ -8,7 +8,7 @@ export function InfoPage({ page }: { page: Page }) {
   return (
     <PageShell>
       <PageIntro title={page.title} lead={page.lead} />
-      <ArticleBody html={page.body} />
+      <BodyText markup={page.body} />
     </PageShell>
   )
 }

@@ -67,10 +67,16 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    courses: Course;
+    launches: Launch;
+    trainers: Trainer;
+    'course-topics': CourseTopic;
+    software: Software;
     publications: Publication;
     pages: Page;
     media: Media;
     users: User;
+    integrations: Integration;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,10 +84,16 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    courses: CoursesSelect<false> | CoursesSelect<true>;
+    launches: LaunchesSelect<false> | LaunchesSelect<true>;
+    trainers: TrainersSelect<false> | TrainersSelect<true>;
+    'course-topics': CourseTopicsSelect<false> | CourseTopicsSelect<true>;
+    software: SoftwareSelect<false> | SoftwareSelect<true>;
     publications: PublicationsSelect<false> | PublicationsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -127,36 +139,53 @@ export interface UserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "publications".
+ * via the `definition` "courses".
  */
-export interface Publication {
+export interface Course {
   id: number;
   title: string;
   /**
-   * Нет — новость скрыта с сайта (черновик).
+   * Нет — курс скрыта с сайта (черновик).
    */
   status: 'draft' | 'published';
-  kind: 'news' | 'promotion' | 'article';
   /**
-   * С этого момента новость на сайте. Будущая дата — появится сама.
-   */
-  publishedAt?: string | null;
-  /**
-   * Латиницей. Пусто — сделаем из названия.
+   * Адрес страницы: l-p.kz/courses/<адрес>. Пусто — сделаем из названия.
    */
   slug?: string | null;
   /**
-   * Одно-два предложения: видны в карточке в списке новостей.
+   * Показывать на главной в «Популярных курсах».
    */
-  excerpt?: string | null;
+  featured?: boolean | null;
   /**
-   * Лучше 16 : 9 (например 1920 × 1080), без мелкого текста.
+   * Одно-два предложения: видны в каталоге и на главной.
    */
-  cover?: (number | null) | Media;
+  summary?: string | null;
   /**
-   * Пока — разметкой HTML (<p>, <h2>, <ul>, <a>, <img>). Визуальный редактор, как на cad.kz, появится при переносе контента.
+   * Описание и программа курса: вступление, затем модули «### 1. …».
    */
-  body?: string | null;
+  description?: string | null;
+  /**
+   * Как проходит обучение. У запусков свой формат из таблицы — он главнее.
+   */
+  formats?: ('offline' | 'online')[] | null;
+  duration?: string | null;
+  /**
+   * Обновляется сама из таблицы «Расписание курсов» (цена ближайшего запуска). У каждого запуска своя цена — на сайте показывается она.
+   */
+  price?: number | null;
+  installment?: {
+    enabled?: boolean | null;
+    /**
+     * Платёж в месяц сайт считает сам: цена / срок, вверх до тенге.
+     */
+    months?: number | null;
+  };
+  topics?: (number | CourseTopic)[] | null;
+  software?: (number | Software)[] | null;
+  /**
+   * Через запятую или с новой строки. Строка таблицы с таким названием станет запуском этого курса, даже если в ней нет ссылки на программу.
+   */
+  aliases?: string | null;
   /**
    * Пусто — берутся название и короткое описание. Title до 60 знаков, description до 160.
    */
@@ -164,6 +193,155 @@ export interface Publication {
     title?: string | null;
     description?: string | null;
   };
+  legacyKey?: string | null;
+  legacyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-topics".
+ */
+export interface CourseTopic {
+  id: number;
+  title: string;
+  /**
+   * Нет — запись скрыта с сайта (черновик).
+   */
+  status: 'draft' | 'published';
+  /**
+   * Латиницей, для фильтра в адресе каталога.
+   */
+  slug?: string | null;
+  /**
+   * Меньше — выше в списке и в фильтре.
+   */
+  order?: number | null;
+  legacyKey?: string | null;
+  legacyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "software".
+ */
+export interface Software {
+  id: number;
+  title: string;
+  /**
+   * Нет — запись скрыта с сайта (черновик).
+   */
+  status: 'draft' | 'published';
+  /**
+   * Латиницей, для фильтра в адресе каталога.
+   */
+  slug?: string | null;
+  /**
+   * Меньше — выше в списке и в фильтре.
+   */
+  order?: number | null;
+  legacyKey?: string | null;
+  legacyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Запуски приходят из Google-таблицы «Расписание курсов» (раз в сутки и кнопкой «Прочитать сейчас» на странице «Расписание курсов»). Поправленный здесь запуск таблица больше не перезаписывает. Свой запуск без таблицы (корпоративная группа) можно завести кнопкой «Создать».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "launches".
+ */
+export interface Launch {
+  id: number;
+  label?: string | null;
+  status: 'open' | 'started' | 'cancelled';
+  /**
+   * Старт дальше чем через 3 месяца — на сайте «Записаться в резерв». Галочка — сразу «Записаться».
+   */
+  earlySale?: boolean | null;
+  /**
+   * Ставится сама, если поправить запуск из таблицы. Таблица его больше не меняет. Снимите галочку и сохраните — запуск вернётся как в таблице.
+   */
+  manualEdit?: boolean | null;
+  /**
+   * Строка пропала из таблицы: запуск скрыт с сайта, но не удалён.
+   */
+  missing?: boolean | null;
+  source?: ('sheet' | 'admin') | null;
+  /**
+   * Как в таблице, например 2611-ACADa.
+   */
+  code?: string | null;
+  course?: (number | null) | Course;
+  /**
+   * Как курс назван в таблице. Если курс не нашёлся — выберите его выше.
+   */
+  titleInSheet?: string | null;
+  start: string;
+  end?: string | null;
+  days?: number | null;
+  time?: string | null;
+  format?: ('offline' | 'online') | null;
+  place?: string | null;
+  trainer?: (number | null) | Trainer;
+  teacherName?: string | null;
+  price?: number | null;
+  seatsMin?: number | null;
+  seatsMax?: number | null;
+  programLink?: string | null;
+  sheetRow?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trainers".
+ */
+export interface Trainer {
+  id: number;
+  title: string;
+  /**
+   * Нет — карточка тренера скрыта с сайта (черновик).
+   */
+  status: 'draft' | 'published';
+  /**
+   * Адрес резюме: l-p.kz/trainers/<адрес>. Пусто — сделаем из имени.
+   */
+  slug?: string | null;
+  /**
+   * Портрет 3 : 4, лицо по центру.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * Показывается, пока не загружено своё фото.
+   */
+  photoUrl?: string | null;
+  position?: string | null;
+  /**
+   * Коротко: сертификаты и статус — видно в карточке тренера.
+   */
+  qualification?: string | null;
+  /**
+   * Образование, опыт, достижения. Разделы — заголовками «## ».
+   */
+  resume?: string | null;
+  /**
+   * Курсы, которые ведёт тренер. Видны в резюме и на странице курса.
+   */
+  courses?: (number | Course)[] | null;
+  /**
+   * Если в таблице имя записано иначе (например, без отчества и с опечаткой) — впишите так, как в таблице. Обычно не нужно: фамилия и имя узнаются сами.
+   */
+  sheetNames?: string | null;
   legacyKey?: string | null;
   legacyUrl?: string | null;
   updatedAt: string;
@@ -195,6 +373,54 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publications".
+ */
+export interface Publication {
+  id: number;
+  title: string;
+  /**
+   * Нет — новость скрыта с сайта (черновик).
+   */
+  status: 'draft' | 'published';
+  kind: 'news' | 'promotion' | 'article';
+  /**
+   * С этого момента новость на сайте. Будущая дата — появится сама.
+   */
+  publishedAt?: string | null;
+  /**
+   * Латиницей. Пусто — сделаем из названия.
+   */
+  slug?: string | null;
+  /**
+   * Одно-два предложения: видны в карточке в списке новостей.
+   */
+  excerpt?: string | null;
+  /**
+   * Лучше 16 : 9 (например 1920 × 1080), без мелкого текста.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Показывается, пока не загружена своя обложка.
+   */
+  coverUrl?: string | null;
+  /**
+   * Разделы (H2) попадают в оглавление — не больше пяти.
+   */
+  body?: string | null;
+  /**
+   * Пусто — берутся название и короткое описание. Title до 60 знаков, description до 160.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  legacyKey?: string | null;
+  legacyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
@@ -213,7 +439,7 @@ export interface Page {
    */
   lead?: string | null;
   /**
-   * Пока — разметкой HTML (<p>, <h2>, <ul>, <a>, <img>). Визуальный редактор, как на cad.kz, появится при переносе контента.
+   * Разделы (H2) попадают в оглавление — не больше пяти.
    */
   body?: string | null;
   /**
@@ -263,6 +489,25 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "integrations".
+ */
+export interface Integration {
+  id: number;
+  key: string;
+  state:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -286,6 +531,26 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'launches';
+        value: number | Launch;
+      } | null)
+    | ({
+        relationTo: 'trainers';
+        value: number | Trainer;
+      } | null)
+    | ({
+        relationTo: 'course-topics';
+        value: number | CourseTopic;
+      } | null)
+    | ({
+        relationTo: 'software';
+        value: number | Software;
+      } | null)
+    | ({
         relationTo: 'publications';
         value: number | Publication;
       } | null)
@@ -300,6 +565,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'integrations';
+        value: number | Integration;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -345,6 +614,118 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses_select".
+ */
+export interface CoursesSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  slug?: T;
+  featured?: T;
+  summary?: T;
+  description?: T;
+  formats?: T;
+  duration?: T;
+  price?: T;
+  installment?:
+    | T
+    | {
+        enabled?: T;
+        months?: T;
+      };
+  topics?: T;
+  software?: T;
+  aliases?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  legacyKey?: T;
+  legacyUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "launches_select".
+ */
+export interface LaunchesSelect<T extends boolean = true> {
+  label?: T;
+  status?: T;
+  earlySale?: T;
+  manualEdit?: T;
+  missing?: T;
+  source?: T;
+  code?: T;
+  course?: T;
+  titleInSheet?: T;
+  start?: T;
+  end?: T;
+  days?: T;
+  time?: T;
+  format?: T;
+  place?: T;
+  trainer?: T;
+  teacherName?: T;
+  price?: T;
+  seatsMin?: T;
+  seatsMax?: T;
+  programLink?: T;
+  sheetRow?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trainers_select".
+ */
+export interface TrainersSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  slug?: T;
+  photo?: T;
+  photoUrl?: T;
+  position?: T;
+  qualification?: T;
+  resume?: T;
+  courses?: T;
+  sheetNames?: T;
+  legacyKey?: T;
+  legacyUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-topics_select".
+ */
+export interface CourseTopicsSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  slug?: T;
+  order?: T;
+  legacyKey?: T;
+  legacyUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "software_select".
+ */
+export interface SoftwareSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  slug?: T;
+  order?: T;
+  legacyKey?: T;
+  legacyUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "publications_select".
  */
 export interface PublicationsSelect<T extends boolean = true> {
@@ -355,6 +736,7 @@ export interface PublicationsSelect<T extends boolean = true> {
   slug?: T;
   excerpt?: T;
   cover?: T;
+  coverUrl?: T;
   body?: T;
   seo?:
     | T
@@ -432,6 +814,16 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "integrations_select".
+ */
+export interface IntegrationsSelect<T extends boolean = true> {
+  key?: T;
+  state?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

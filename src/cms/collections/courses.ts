@@ -1,0 +1,207 @@
+import type { CollectionConfig, Field } from 'payload'
+import { isAdmin, isEditor, publishedOrSignedIn } from '../access'
+import {
+  activityField,
+  bodyField,
+  legacyCollapsed,
+  seoField,
+  slugField,
+  textField,
+  translated,
+} from '../fields'
+import { slugDefaults } from '../hooks/slugDefaults'
+
+/** Порядок в списках: меньше — выше. */
+const orderField: Field = {
+  name: 'order',
+  label: 'Порядок',
+  type: 'number',
+  defaultValue: 100,
+  admin: { position: 'sidebar', description: 'Меньше — выше в списке и в фильтре.' },
+}
+
+/** Справочник для фильтра каталога: название, адрес, порядок, ключ переноса. */
+function directory(
+  slug: 'course-topics' | 'software',
+  labels: { singular: string; plural: string },
+  slugHint: string,
+): CollectionConfig {
+  return {
+    slug,
+    labels,
+    access: { read: publishedOrSignedIn, create: isEditor, update: isEditor, delete: isAdmin },
+    admin: { useAsTitle: 'title', defaultColumns: ['title', 'order', 'status'] },
+    defaultSort: 'order',
+    hooks: { beforeValidate: [slugDefaults(slug, slugHint)] },
+    fields: [
+      translated(textField('title', 'Название', true)),
+      { ...activityField('запись'), defaultValue: 'published' },
+      {
+        ...slugField(),
+        required: false,
+        admin: { position: 'sidebar', description: 'Латиницей, для фильтра в адресе каталога.' },
+      },
+      orderField,
+      legacyCollapsed,
+    ],
+  }
+}
+
+/** Темы курсов: «Графика и системы проектирования», «BIM технология», «1С: Предприятие 8»… */
+export const courseTopics = directory(
+  'course-topics',
+  { singular: 'Тема курсов', plural: 'Темы курсов' },
+  'tema',
+)
+
+/** Программы (ПО), которым учат курсы: AutoCAD, Revit, LIRA-FEM, 1С… */
+export const software = directory(
+  'software',
+  { singular: 'Программа (ПО)', plural: 'Программы (ПО)' },
+  'programma',
+)
+
+/** Форматы обучения (решение владельца 03.12.2026): очно в центре или онлайн в Zoom с тренером. */
+export const FORMAT_OPTIONS = [
+  { label: 'Очно в учебном центре', value: 'offline' },
+  { label: 'Онлайн в Zoom с тренером', value: 'online' },
+]
+
+/**
+ * Курс (программа обучения): описание и программа, условия обучения, цена, рассрочка Kaspi.
+ * Даты, время и тренер — у запусков (коллекция «Запуски курсов»), их приносит Google-таблица.
+ */
+export const courses: CollectionConfig = {
+  slug: 'courses',
+  labels: { singular: 'Курс', plural: 'Курсы' },
+  access: { read: publishedOrSignedIn, create: isEditor, update: isEditor, delete: isAdmin },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'price', 'featured', 'status', 'updatedAt'],
+    listSearchableFields: ['title', 'aliases'],
+  },
+  hooks: { beforeValidate: [slugDefaults('courses', 'kurs')] },
+  fields: [
+    translated(textField('title', 'Название', true)),
+    activityField('курс'),
+    {
+      ...slugField(),
+      required: false,
+      admin: {
+        position: 'sidebar',
+        description: 'Адрес страницы: l-p.kz/courses/<адрес>. Пусто — сделаем из названия.',
+      },
+    },
+    {
+      name: 'featured',
+      label: 'Популярный курс',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { position: 'sidebar', description: 'Показывать на главной в «Популярных курсах».' },
+    },
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Описание',
+          fields: [
+            translated({
+              name: 'summary',
+              label: 'Коротко для карточки',
+              type: 'textarea',
+              admin: { description: 'Одно-два предложения: видны в каталоге и на главной.' },
+            }),
+            {
+              ...bodyField('Описание и программа курса: вступление, затем модули «### 1. …».'),
+              name: 'description',
+              label: 'Описание и программа',
+            } as Field,
+          ],
+        },
+        {
+          label: 'Условия обучения',
+          fields: [
+            {
+              name: 'formats',
+              label: 'Формат',
+              type: 'select',
+              hasMany: true,
+              options: FORMAT_OPTIONS,
+              admin: {
+                description:
+                  'Как проходит обучение. У запусков свой формат из таблицы — он главнее.',
+              },
+            },
+            translated(textField('duration', 'Длительность (например, 20 ак. часов)')),
+            {
+              name: 'price',
+              label: 'Цена за слушателя, ₸',
+              type: 'number',
+              min: 0,
+              admin: {
+                description:
+                  'Обновляется сама из таблицы «Расписание курсов» (цена ближайшего запуска). ' +
+                  'У каждого запуска своя цена — на сайте показывается она.',
+              },
+            },
+            {
+              name: 'installment',
+              label: 'Рассрочка Kaspi',
+              type: 'group',
+              fields: [
+                {
+                  name: 'enabled',
+                  label: 'Можно в рассрочку Kaspi',
+                  type: 'checkbox',
+                  defaultValue: false,
+                },
+                {
+                  name: 'months',
+                  label: 'Срок, месяцев',
+                  type: 'number',
+                  min: 2,
+                  max: 60,
+                  defaultValue: 12,
+                  admin: {
+                    condition: (_, sibling) => Boolean(sibling?.enabled),
+                    description: 'Платёж в месяц сайт считает сам: цена / срок, вверх до тенге.',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Темы и программы',
+          fields: [
+            {
+              name: 'topics',
+              label: 'Темы',
+              type: 'relationship',
+              relationTo: 'course-topics',
+              hasMany: true,
+            },
+            {
+              name: 'software',
+              label: 'Программы (ПО)',
+              type: 'relationship',
+              relationTo: 'software',
+              hasMany: true,
+            },
+            {
+              name: 'aliases',
+              label: 'Другие названия (как в таблице расписания)',
+              type: 'textarea',
+              admin: {
+                description:
+                  'Через запятую или с новой строки. Строка таблицы с таким названием станет ' +
+                  'запуском этого курса, даже если в ней нет ссылки на программу.',
+              },
+            },
+          ],
+        },
+        { label: 'SEO', fields: [seoField(), legacyCollapsed] },
+      ],
+    },
+  ],
+}

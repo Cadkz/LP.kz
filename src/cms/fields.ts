@@ -118,7 +118,11 @@ export function activityField(what: string): SelectField {
   }
 }
 
-/** Поле «Текст»: разметка HTML. Визуальный редактор cad.kz переносится на этапе 1. */
+/**
+ * Поле «Текст» — как на cad.kz: хранится разметкой сайта (абзацы через пустую строку, «## » —
+ * раздел, «- » — список, «![](адрес)» — картинка; src/lib/richText.ts), правится визуальным
+ * редактором (BodyEditor) или в режиме HTML. HTML на сайт не попадает.
+ */
 export function bodyField(description: string): Field {
   return translated({
     name: 'body',

@@ -11,9 +11,7 @@ import {
 } from '../fields'
 import { slugDefaults } from '../hooks/slugDefaults'
 
-const BODY_HINT =
-  'Пока — разметкой HTML (<p>, <h2>, <ul>, <a>, <img>). Визуальный редактор, как на cad.kz, ' +
-  'появится при переносе контента.'
+const BODY_HINT = 'Разделы (H2) попадают в оглавление — не больше пяти.'
 
 /** Новости и акции учебного центра. Вкладки «Анонс», «Текст», «SEO», справа — активность и даты. */
 export const publications: CollectionConfig = {
@@ -83,6 +81,15 @@ export const publications: CollectionConfig = {
               type: 'upload',
               relationTo: 'media',
               admin: { description: 'Лучше 16 : 9 (например 1920 × 1080), без мелкого текста.' },
+            },
+            {
+              name: 'coverUrl',
+              label: 'Обложка со старого сайта',
+              type: 'text',
+              admin: {
+                readOnly: true,
+                description: 'Показывается, пока не загружена своя обложка.',
+              },
             },
           ],
         },

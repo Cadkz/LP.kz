@@ -1,0 +1,17 @@
+.link {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link:hover {
+  color: var(--color-link-hover);
+}
+
+.strong {
+  font-weight: var(--weight-semibold);
+}
+
+.em {
+  font-style: italic;
+}

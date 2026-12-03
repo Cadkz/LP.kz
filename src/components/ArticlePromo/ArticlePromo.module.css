@@ -1,0 +1,59 @@
+/* Рекламный блок в тексте: плашка как выноска, но крупнее — скругление крупного блока. */
+.promo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-blue-soft);
+}
+
+.title {
+  color: var(--color-heading);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.text {
+  color: var(--color-text);
+  line-height: var(--leading-normal);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  margin-top: var(--space-2);
+}
+
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.contact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-heading);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.contact:hover {
+  color: var(--color-link-hover);
+}
+
+@media (min-width: 640px) {
+  .promo {
+    padding: var(--space-6) var(--space-8);
+  }
+}

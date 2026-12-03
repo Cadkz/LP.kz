@@ -5,7 +5,11 @@ import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type CollectionConfig } from 'payload'
 import { pages, publications } from './cms/collections/content'
+import { courses, courseTopics, software } from './cms/collections/courses'
+import { integrations } from './cms/collections/integrations'
+import { launches } from './cms/collections/launches'
 import { media } from './cms/collections/media'
+import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
 import { siteSettings } from './cms/globals/siteSettings'
 
@@ -69,10 +73,16 @@ export default buildConfig({
     },
   },
   collections: [
+    inGroup('Обучение', courses),
+    inGroup('Обучение', launches),
+    inGroup('Обучение', trainers),
+    inGroup('Обучение', courseTopics),
+    inGroup('Обучение', software),
     inGroup('Контент', publications),
     inGroup('Контент', pages),
     inGroup('Контент', media),
     inGroup('Настройки', users),
+    integrations,
   ],
   globals: [
     { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },

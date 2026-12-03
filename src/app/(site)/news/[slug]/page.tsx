@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ArticleBody } from '@/components/ArticleBody/ArticleBody'
 import { BackLink } from '@/components/BackLink/BackLink'
+import { BodyText } from '@/components/BodyText/BodyText'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { getNewsItem } from '@/lib/news'
@@ -32,7 +32,7 @@ export default async function NewsItemPage({ params }: Props) {
         lead={item.excerpt}
         meta={item.date && <time dateTime={item.dateIso ?? undefined}>{item.date}</time>}
       />
-      <ArticleBody html={item.body} />
+      <BodyText markup={item.body} />
       <BackLink href="/news">Все новости</BackLink>
     </PageShell>
   )

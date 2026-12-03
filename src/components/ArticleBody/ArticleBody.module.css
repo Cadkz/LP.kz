@@ -6,92 +6,146 @@
   color: var(--color-text);
   font-size: var(--text-body);
   line-height: var(--leading-relaxed);
+  /* Длинные адреса и пути к файлам в тексте переносятся, а не уезжают за колонку (08.11.2026). */
   overflow-wrap: break-word;
 }
 
-.body h2,
-.body h3 {
+.heading {
   margin-top: var(--space-6);
+  color: var(--color-article-heading);
   line-height: var(--leading-snug);
+  font-size: var(--text-h3);
   scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 
-.body h2 {
-  font-size: var(--text-h3);
-}
-
-.body h3 {
+/* Подзаголовок внутри раздела (h3): меньше и ближе к тексту, в оглавление не попадает. */
+.subheading {
   margin-top: var(--space-2);
+  color: var(--color-article-heading);
+  line-height: var(--leading-snug);
   font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
 }
 
-.body p,
-.body ul,
-.body ol,
-.body figure {
-  margin: 0;
-}
-
-.body ul,
-.body ol {
+.list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  margin: 0;
   padding-left: var(--space-5);
 }
 
-.body li::marker {
-  color: var(--color-brand);
-}
-
-.body a {
+.list li::marker {
   color: var(--color-link);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
-.body a:hover {
-  color: var(--color-link-hover);
+/* Нумерованные шаги: номер в кружке слева, текст пункта справа (правило 13.10.2026). */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
 }
 
-.body img {
+.step {
+  position: relative;
+  min-height: var(--badge-size);
+  padding-left: calc(var(--badge-size) + var(--space-4));
+  counter-increment: step;
+}
+
+.step::before {
+  position: absolute;
+  /* Кружок 36 px по центру первой строки (строка ~27 px). */
+  top: calc(-1 * var(--space-1));
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--badge-size);
+  height: var(--badge-size);
+  border-radius: var(--radius-round);
+  background: var(--color-blue-soft);
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  content: counter(step);
+}
+
+/* Подпись — значение: строки с тонкой линией между ними, подпись серым слева. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.field,
+.group {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5);
+}
+
+.field + .field,
+.field + .group,
+.group + .field {
+  border-top: 1px solid var(--color-border);
+}
+
+.group {
+  background: var(--color-blue-soft);
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.group:first-child {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.value {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--space-4);
+    align-items: baseline;
+  }
+}
+
+.note {
+  padding: var(--space-4) var(--space-5);
+  border-left: 3px solid var(--color-accent-border);
+  border-radius: var(--radius-md);
+  background: var(--color-blue-soft);
+  color: var(--color-heading);
+}
+
+.figure {
+  margin: 0;
+}
+
+.image {
   width: auto;
   max-width: 100%;
   height: auto;
   border-radius: var(--radius-md);
-}
-
-.body iframe {
-  width: 100%;
-  height: auto;
-  aspect-ratio: var(--ratio-card);
-  border: 0;
-  border-radius: var(--radius-md);
-}
-
-.body table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
-.body th,
-.body td {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  text-align: left;
-  vertical-align: top;
-}
-
-.body th {
-  background: var(--color-sand-soft);
-  color: var(--color-heading);
-}
-
-.body blockquote {
-  margin: 0;
-  padding: var(--space-4) var(--space-5);
-  border-left: 3px solid var(--color-brand);
-  border-radius: var(--radius-md);
-  background: var(--color-sand-soft);
 }
