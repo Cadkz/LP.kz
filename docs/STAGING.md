@@ -56,6 +56,7 @@
 
 ## Для разработчиков
 - Таблицы на хостинге меняют только миграции из `src/migrations` (`pnpm migrate:create <имя>` — создать, `pnpm migrate` — применить). Автоподгонка Payload (push) — только локально.
+- Функции сайта на Vercel работают во Франкфурте (`regions: ["fra1"]` в `vercel.json`) — рядом с базой Neon (Frankfurt) и ближе к Казахстану.
 - Сборка на Vercel: `scripts/vercel-build.mjs` (из cad.kz без изменений). При `DEMO_AUTO_SETUP=yes` и `APP_MODE=demo` — `scripts/demo-setup.mjs --first-time`: миграции, демоданные только в пустую базу (`scripts/seed-demo.mjs`), первый администратор только в пустой таблице пользователей.
 - Локально: PostgreSQL, `.env` по образцу `.env.example`, `pnpm dev`. Демоданные — `pnpm seed:demo`.
 - Индексация закрыта тремя способами: `robots.txt`, мета-тег `robots`, заголовок `X-Robots-Tag` при `APP_MODE=demo`.
