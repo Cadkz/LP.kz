@@ -1,10 +1,35 @@
 import type { Metadata } from 'next'
-import { SoonView } from '@/components/SoonView/SoonView'
+import { CardGrid } from '@/components/CardGrid/CardGrid'
+import { PageIntro } from '@/components/PageIntro/PageIntro'
+import { PageShell } from '@/components/PageShell/PageShell'
+import { TrainerCard } from '@/components/TrainerCard/TrainerCard'
+import { pageMetadata } from '@/lib/seo'
+import { getTrainers } from '@/lib/trainers'
 
-export const metadata: Metadata = { title: 'Тренеры' }
+export const metadata: Metadata = pageMetadata({
+  title: 'Тренеры',
+  description: 'Сертифицированные инструкторы учебного центра «Лайн-Практик»: опыт, курсы, резюме.',
+  path: '/trainers',
+})
 
-export default function Page() {
+/** Тренеры учебного центра: фото, имя, должность; по клику — резюме. */
+export default async function TrainersPage() {
+  const trainers = await getTrainers()
   return (
-    <SoonView title="Тренеры" text="Тренеры учебного центра и их резюме появятся на этапе 2." />
+    <PageShell>
+      <PageIntro
+        title="Тренеры"
+        lead="Практикующие инженеры и сертифицированные инструкторы Autodesk, ЛИРА, SCAD и 1С."
+      />
+      {trainers.length ? (
+        <CardGrid>
+          {trainers.map((trainer) => (
+            <TrainerCard key={trainer.slug} trainer={trainer} />
+          ))}
+        </CardGrid>
+      ) : (
+        <p>Список тренеров скоро появится.</p>
+      )}
+    </PageShell>
   )
 }

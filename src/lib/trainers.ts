@@ -1,0 +1,58 @@
+import type { Course, Trainer } from '../../payload-types'
+import { cms } from './payload'
+import { toPicture } from './pictures'
+
+/** Фото тренера: своё из «Медиа», иначе со старого сайта (пока картинки не переехали). */
+export type Photo = { url: string; alt: string }
+
+export function trainerPhoto(trainer: Trainer): Photo | null {
+  const own = toPicture(trainer.photo, trainer.title)
+  if (own) return { url: own.url, alt: own.alt }
+  return trainer.photoUrl ? { url: trainer.photoUrl, alt: trainer.title } : null
+}
+
+export type TrainerCardData = {
+  slug: string
+  title: string
+  position: string | null
+  photo: Photo | null
+}
+
+export function trainerCard(trainer: Trainer): TrainerCardData {
+  return {
+    slug: trainer.slug ?? String(trainer.id),
+    title: trainer.title,
+    position: trainer.position ?? null,
+    photo: trainerPhoto(trainer),
+  }
+}
+
+/** Опубликованные тренеры по алфавиту. */
+export async function getTrainers() {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'trainers',
+    where: { status: { equals: 'published' } },
+    sort: 'title',
+    pagination: false,
+    depth: 1,
+  })
+  return docs.map(trainerCard)
+}
+
+/** Тренер для страницы резюме с опубликованными курсами. */
+export async function getTrainer(slug: string) {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'trainers',
+    where: { and: [{ slug: { equals: slug } }, { status: { equals: 'published' } }] },
+    limit: 1,
+    depth: 1,
+  })
+  const trainer = docs[0]
+  if (!trainer) return null
+  const courses = (trainer.courses ?? [])
+    .filter((c): c is Course => typeof c === 'object' && c.status === 'published' && !!c.slug)
+    .map((c) => ({ slug: c.slug ?? '', title: c.title }))
+  return { trainer, card: trainerCard(trainer), courses }
+}

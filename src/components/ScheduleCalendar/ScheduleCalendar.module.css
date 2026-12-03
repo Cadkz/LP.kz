@@ -1,0 +1,141 @@
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-heading);
+}
+
+.arrow:hover {
+  background: var(--color-sand-soft);
+}
+
+.weekdays {
+  display: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+/* На телефоне календарь — список дней со стартами: пустые дни не показываем. */
+.quiet,
+.outside {
+  display: none;
+}
+
+.date {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.today .date {
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.weekday {
+  margin-left: var(--space-1);
+}
+
+.starts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  background: var(--color-sand-soft);
+  color: var(--color-heading);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.start:hover {
+  background: var(--color-sand);
+}
+
+.reserve {
+  border-left-color: var(--color-border-strong);
+}
+
+.empty {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 640px) {
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  .grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .cell,
+  .quiet {
+    display: flex;
+    min-height: var(--calendar-cell);
+    padding: var(--space-2);
+  }
+
+  .outside {
+    display: block;
+    border: 0;
+    background: transparent;
+  }
+
+  .weekday {
+    display: none;
+  }
+}

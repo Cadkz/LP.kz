@@ -153,6 +153,15 @@ export function teacherPage(html) {
 }
 
 /**
+ * Сколько страниц у списка Битрикса (ссылки «?PAGEN_1=N»): тренеры, курсы программы, новости.
+ * @param {string} html
+ */
+export function pageCount(html) {
+  const pages = [...html.matchAll(/PAGEN_\s*1\s*=\s*(\d+)/g)].map((m) => Number(m[1]))
+  return Math.min(30, Math.max(1, ...pages))
+}
+
+/**
  * Список новостей: номер, дата, название, обложка; и сколько всего страниц списка.
  * @param {string} html
  */
@@ -174,8 +183,7 @@ export function newsList(html) {
       },
     ]
   })
-  const pages = [...html.matchAll(/PAGEN_\s*1\s*=\s*(\d+)/g)].map((m) => Number(m[1]))
-  return { news, pages: Math.max(1, ...pages) }
+  return { news, pages: pageCount(html) }
 }
 
 /**

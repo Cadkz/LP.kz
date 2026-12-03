@@ -31,10 +31,11 @@ export function formatDate(iso: string | null | undefined): string | null {
   }).format(date)
 }
 
-function coverOf(cover: Publication['cover']): NewsItem['cover'] {
-  if (!cover || typeof cover === 'number') return null
-  const media = cover as Media
-  return media.url ? { url: media.url, alt: media.alt } : null
+/** Обложка: своя из «Медиа», иначе со старого сайта (пока картинки не переехали). */
+function coverOf(doc: Publication): NewsItem['cover'] {
+  const media = doc.cover && typeof doc.cover === 'object' ? (doc.cover as Media) : null
+  if (media?.url) return { url: media.url, alt: media.alt }
+  return doc.coverUrl ? { url: doc.coverUrl, alt: doc.title } : null
 }
 
 function toItem(doc: Publication): NewsItem {
@@ -45,7 +46,7 @@ function toItem(doc: Publication): NewsItem {
     date: formatDate(doc.publishedAt),
     dateIso: doc.publishedAt ?? null,
     kindLabel: KIND_LABELS[doc.kind],
-    cover: coverOf(doc.cover),
+    cover: coverOf(doc),
   }
 }
 

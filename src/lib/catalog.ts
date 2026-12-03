@@ -1,0 +1,293 @@
+import type { Where } from 'payload'
+import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
+import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
+import {
+  courseAction,
+  dateToDay,
+  dayToDate,
+  monthlyPayment,
+  saleState,
+} from '../domain/launchSync.mjs'
+import { cms } from './payload'
+
+/**
+ * Данные страниц курсов, расписания и тренеров: курсы и запуски из базы (запуски приносит
+ * таблица «Расписание курсов», src/lib/schedule.ts). Статус запуска и кнопка курса считаются
+ * по дате (src/domain/launchSync.mjs): «Записаться», «Записаться в резерв», «Корпоративный запуск».
+ */
+
+export type Format = 'online' | 'offline'
+export const FORMAT_LABELS: Record<Format, string> = {
+  online: 'Онлайн в Zoom',
+  offline: 'Очно в учебном центре',
+}
+
+export type SaleState = 'sale' | 'reserve' | 'running'
+export type CourseActionKind = 'sale' | 'reserve' | 'corporate'
+
+export type TrainerLink = { slug: string; title: string }
+
+export type LaunchItem = {
+  id: number
+  code: string | null
+  start: string
+  end: string
+  /** «1–14 декабря», «27 октября – 11 ноября». */
+  period: string
+  days: number | null
+  time: string | null
+  format: Format
+  trainer: TrainerLink | null
+  teacherName: string | null
+  price: number | null
+  state: SaleState
+  courseId: number | null
+  course: { slug: string; title: string } | null
+}
+
+export type CourseCard = {
+  id: number
+  slug: string
+  title: string
+  summary: string | null
+  duration: string | null
+  price: number | null
+  formats: Format[]
+  topics: number[]
+  software: number[]
+  /** Ближайший запуск, на который можно записаться (или в резерв). */
+  next: LaunchItem | null
+  action: CourseActionKind
+  featured: boolean
+}
+
+const rel = <T extends { id: number }>(value: number | T | null | undefined): T | null =>
+  value && typeof value === 'object' ? value : null
+
+const relIds = (values: (number | { id: number })[] | null | undefined) =>
+  (values ?? []).map((value) => (typeof value === 'number' ? value : value.id))
+
+function trainerLink(value: Launch['trainer']): TrainerLink | null {
+  const trainer = rel<Trainer>(value)
+  return trainer?.slug && trainer.status === 'published'
+    ? { slug: trainer.slug, title: trainer.title }
+    : null
+}
+
+function toLaunch(doc: Launch, today: string): LaunchItem | null {
+  const state = saleState(doc, today)
+  if (state === 'hidden') return null
+  const course = rel<Course>(doc.course)
+  const start = dateToDay(doc.start)
+  const end = dateToDay(doc.end) || start
+  return {
+    id: doc.id,
+    code: doc.code ?? null,
+    start,
+    end,
+    period: periodText({ start, end } as never, today),
+    days: doc.days ?? null,
+    time: doc.time ?? null,
+    format: doc.format === 'offline' ? 'offline' : 'online',
+    trainer: trainerLink(doc.trainer),
+    teacherName: doc.teacherName ?? null,
+    price: doc.price ?? null,
+    state,
+    courseId: course?.id ?? (typeof doc.course === 'number' ? doc.course : null),
+    course:
+      course?.slug && course.status === 'published'
+        ? { slug: course.slug, title: course.title }
+        : null,
+  }
+}
+
+/** Запуски, видимые на сайте: не закончились, не отменены, есть в таблице. По дате начала. */
+export async function getLaunches(where: Where = {}) {
+  const payload = await cms()
+  const today = astanaToday()
+  const { docs } = await payload.find({
+    collection: 'launches',
+    where: {
+      and: [
+        { end: { greater_than_equal: dayToDate(today) } },
+        { status: { not_equals: 'cancelled' } },
+        { missing: { not_equals: true } },
+        where,
+      ],
+    },
+    sort: 'start',
+    pagination: false,
+    depth: 1,
+  })
+  return docs.flatMap((doc) => {
+    const item = toLaunch(doc, today)
+    return item ? [item] : []
+  })
+}
+
+/** Ближайший запуск для записи: сначала в продаже, иначе резерв. */
+function nextLaunch(launches: LaunchItem[]) {
+  return (
+    launches.find((launch) => launch.state === 'sale') ??
+    launches.find((launch) => launch.state === 'reserve') ??
+    null
+  )
+}
+
+function toCard(doc: Course, launches: LaunchItem[]): CourseCard {
+  const next = nextLaunch(launches)
+  const formats = new Set<Format>(
+    (doc.formats ?? []).filter((f): f is Format => f === 'online' || f === 'offline'),
+  )
+  for (const launch of launches) formats.add(launch.format)
+  return {
+    id: doc.id,
+    slug: doc.slug ?? String(doc.id),
+    title: doc.title,
+    summary: doc.summary ?? null,
+    duration: doc.duration ?? null,
+    price: next?.price ?? doc.price ?? null,
+    formats: [...formats],
+    topics: relIds(doc.topics),
+    software: relIds(doc.software),
+    next,
+    action: courseAction(launches.map((launch) => launch.state)),
+    featured: Boolean(doc.featured),
+  }
+}
+
+/** Запуски по курсам. */
+function byCourse(launches: LaunchItem[]) {
+  const map = new Map<number, LaunchItem[]>()
+  for (const launch of launches)
+    if (launch.courseId != null)
+      map.set(launch.courseId, [...(map.get(launch.courseId) ?? []), launch])
+  return map
+}
+
+/** Каталог: опубликованные курсы с ближайшими запусками; темы и программы для фильтра. */
+export async function getCatalog() {
+  const payload = await cms()
+  const today = astanaToday()
+  const [courses, launchDocs, topics, software] = await Promise.all([
+    payload.find({
+      collection: 'courses',
+      where: { status: { equals: 'published' } },
+      sort: 'title',
+      pagination: false,
+      depth: 0,
+    }),
+    payload.find({
+      collection: 'launches',
+      where: {
+        and: [
+          { end: { greater_than_equal: dayToDate(today) } },
+          { status: { not_equals: 'cancelled' } },
+          { missing: { not_equals: true } },
+          { course: { exists: true } },
+        ],
+      },
+      sort: 'start',
+      pagination: false,
+      depth: 1,
+    }),
+    payload.find({
+      collection: 'course-topics',
+      where: { status: { equals: 'published' } },
+      sort: 'order',
+      pagination: false,
+      depth: 0,
+    }),
+    payload.find({
+      collection: 'software',
+      where: { status: { equals: 'published' } },
+      sort: 'order',
+      pagination: false,
+      depth: 0,
+    }),
+  ])
+  const launches = launchDocs.docs.flatMap((doc) => {
+    const item = toLaunch(doc, today)
+    return item ? [item] : []
+  })
+  const grouped = byCourse(launches)
+  const cards = courses.docs.map((doc) => toCard(doc, grouped.get(doc.id) ?? []))
+  // Сначала курсы с ближайшим стартом, затем остальные по названию.
+  cards.sort((a, b) => {
+    if (a.next && b.next) return a.next.start.localeCompare(b.next.start)
+    if (a.next) return -1
+    if (b.next) return 1
+    return a.title.localeCompare(b.title, 'ru')
+  })
+  const filter = (list: (CourseTopic | Software)[]) =>
+    list.map((item) => ({ id: item.id, slug: item.slug ?? String(item.id), title: item.title }))
+  return { courses: cards, topics: filter(topics.docs), software: filter(software.docs) }
+}
+
+export type CatalogFilter = { topic?: string; software?: string; format?: string }
+
+/** Фильтр каталога по теме, программе и формату (corporate — курсы без дат, под группу). */
+export function filterCourses(
+  catalog: Awaited<ReturnType<typeof getCatalog>>,
+  filter: CatalogFilter,
+) {
+  const topic = catalog.topics.find((t) => t.slug === filter.topic)
+  const program = catalog.software.find((s) => s.slug === filter.software)
+  return catalog.courses.filter((course) => {
+    if (topic && !course.topics.includes(topic.id)) return false
+    if (program && !course.software.includes(program.id)) return false
+    if (filter.format === 'corporate') return course.action === 'corporate'
+    if (filter.format === 'online' || filter.format === 'offline')
+      return course.formats.includes(filter.format)
+    return true
+  })
+}
+
+/** Курс для страницы: условия, запуски, тренеры, кнопка, платёж по рассрочке. */
+export async function getCourse(slug: string) {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'courses',
+    where: { and: [{ slug: { equals: slug } }, { status: { equals: 'published' } }] },
+    limit: 1,
+    depth: 1,
+  })
+  const doc = docs[0]
+  if (!doc) return null
+  const launches = await getLaunches({ course: { equals: doc.id } })
+  const card = toCard(doc, launches)
+  const { docs: own } = await payload.find({
+    collection: 'trainers',
+    where: { and: [{ courses: { in: [doc.id] } }, { status: { equals: 'published' } }] },
+    pagination: false,
+    depth: 1,
+  })
+  const trainers = new Map<string, Trainer>()
+  for (const trainer of own) if (trainer.slug) trainers.set(trainer.slug, trainer)
+  const fromLaunches = launches.flatMap((launch) => (launch.trainer ? [launch.trainer.slug] : []))
+  const missing = fromLaunches.filter((s) => !trainers.has(s))
+  if (missing.length) {
+    const { docs: more } = await payload.find({
+      collection: 'trainers',
+      where: { and: [{ slug: { in: missing } }, { status: { equals: 'published' } }] },
+      pagination: false,
+      depth: 1,
+    })
+    for (const trainer of more) if (trainer.slug) trainers.set(trainer.slug, trainer)
+  }
+  const months = doc.installment?.enabled ? (doc.installment.months ?? null) : null
+  return {
+    doc,
+    card,
+    launches,
+    trainers: [...trainers.values()],
+    topics: (doc.topics ?? []).flatMap((t) => (typeof t === 'object' ? [t] : [])),
+    software: (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s] : [])),
+    installment: months ? { months, monthly: monthlyPayment(card.price, months) } : null,
+  }
+}
+
+/** «1 декабря» — для подписей. */
+export function dayLabel(day: string) {
+  return dayText(day, astanaToday())
+}

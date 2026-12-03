@@ -9,6 +9,7 @@ import {
   infoPage,
   newsList,
   newsPage,
+  pageCount,
   teacherList,
   teacherPage,
 } from '../domain/lpLegacy.mjs'
@@ -62,6 +63,15 @@ async function download(path: string) {
   } catch {
     return new TextDecoder('utf-8').decode(bytes)
   }
+}
+
+/** Все страницы списка Битрикса: первая и «?PAGEN_1=2…» (адрес с «?» или без). */
+async function downloadAll(path: string) {
+  const first = await download(path)
+  const more = Array.from({ length: pageCount(first) - 1 }, (_, i) =>
+    download(`${path}${path.includes('?') ? '&' : '?'}PAGEN_1=${i + 2}`),
+  )
+  return [first, ...(await Promise.all(more))]
 }
 
 function reason(error: unknown) {
@@ -131,7 +141,9 @@ async function stepCatalog(payload: Payload): Promise<StepResult> {
     software: number[]
   }
   const courses = new Map<string, Found>()
+  // Весь каталог (/courses/, тоже по страницам) — и курсы вне тем и программ.
   const lists = [
+    { kind: 'all' as const, id: '', path: '/courses/' },
     ...menu.topics.map((t) => ({
       kind: 'topics' as const,
       id: t.id,
@@ -146,7 +158,7 @@ async function stepCatalog(payload: Payload): Promise<StepResult> {
   const pages = await Promise.all(
     lists.map(async (list) => {
       try {
-        return { list, items: catalogCourses(await download(list.path)) }
+        return { list, items: (await downloadAll(list.path)).flatMap(catalogCourses) }
       } catch (error) {
         errors.push(`${list.path}: ${reason(error)}`)
         return { list, items: [] }
@@ -162,8 +174,10 @@ async function stepCatalog(payload: Payload): Promise<StepResult> {
         topics: [],
         software: [],
       }
-      const siteId = ids[list.kind].get(list.id)
-      if (siteId != null && !found[list.kind].includes(siteId)) found[list.kind].push(siteId)
+      if (list.kind !== 'all') {
+        const siteId = ids[list.kind].get(list.id)
+        if (siteId != null && !found[list.kind].includes(siteId)) found[list.kind].push(siteId)
+      }
       courses.set(item.id, found)
     }
   const existing = await byKey(payload, 'courses', 'lp-course-')
@@ -272,7 +286,10 @@ async function stepCourses(payload: Payload, offset: number): Promise<StepResult
 /** Тренеры: список и страницы резюме (порция). Курсы тренера — по номерам курсов l-p.kz. */
 async function stepTrainers(payload: Payload, offset: number): Promise<StepResult> {
   const errors: string[] = []
-  const list = teacherList(await download('/training/teachers/'))
+  const seen = new Set<string>()
+  const list = (await downloadAll('/training/teachers/'))
+    .flatMap(teacherList)
+    .filter((item) => !seen.has(item.id) && seen.add(item.id))
   if (!list.length) throw new Error('на странице экспертов l-p.kz нет списка тренеров')
   const batch = list.slice(offset, offset + TRAINER_BATCH)
   const [existing, courses] = await Promise.all([
@@ -339,14 +356,10 @@ async function stepTrainers(payload: Payload, offset: number): Promise<StepResul
 
 /** Все новости из списка /about/news/ (все страницы списка). */
 async function allNews() {
-  const first = newsList(await download('/about/news/'))
-  const rest = await Promise.all(
-    Array.from({ length: Math.min(first.pages, 30) - 1 }, (_, i) =>
-      download(`/about/news/?PAGEN_1=${i + 2}`).then((html) => newsList(html).news),
-    ),
-  )
   const seen = new Set<string>()
-  return [...first.news, ...rest.flat()].filter((item) => !seen.has(item.id) && seen.add(item.id))
+  return (await downloadAll('/about/news/'))
+    .flatMap((html) => newsList(html).news)
+    .filter((item) => !seen.has(item.id) && seen.add(item.id))
 }
 
 /** Новости: текст со страницы новости, дата и обложка из списка (порция). */

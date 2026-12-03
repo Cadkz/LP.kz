@@ -10,8 +10,12 @@ export default withPayload({
   // на этапе 7 они получат редиректы.
   skipTrailingSlashRedirect: true,
   images: {
-    // Картинки CMS при хранении в Vercel Blob.
-    remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
+    remotePatterns: [
+      // Картинки CMS при хранении в Vercel Blob.
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com' },
+      // Фото тренеров и обложки новостей со старого сайта — пока картинки не переехали в «Медиа».
+      { protocol: 'https', hostname: 'l-p.kz' },
+    ],
   },
   // Тестовая копия закрыта для поисковиков целиком. В рабочем режиме — админка: robots.txt
   // запрещает обход, но не индексацию; заголовок noindex убирает её из выдачи.

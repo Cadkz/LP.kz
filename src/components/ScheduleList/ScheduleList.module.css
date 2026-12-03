@@ -1,0 +1,11 @@
+.months {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
