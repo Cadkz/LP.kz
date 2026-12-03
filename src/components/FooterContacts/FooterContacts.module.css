@@ -1,0 +1,101 @@
+/* Контакты на тёмном листе подвала: светлый текст, значки — полупрозрачные квадраты.
+   На телефоне блок по центру, значки поровну на всю ширину — как на cad.kz. */
+.contacts {
+  display: flex;
+  align-self: stretch;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* телефон: номера по два в строку по центру — подвал короче; от 640 px столбиком */
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-4);
+}
+
+/* строки контактов высотой с малую кнопку — удобно попасть пальцем */
+.phone,
+.mail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  white-space: nowrap;
+}
+
+.phone {
+  color: var(--color-text-inverse);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+.mail {
+  color: var(--color-text-on-dark);
+  font-size: var(--text-sm);
+}
+
+.phone:hover,
+.mail:hover {
+  color: var(--color-sand);
+}
+
+.place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--color-text-on-dark);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+/* телефон: значки поровну на всю ширину, высотой с обычную кнопку — удобно пальцем;
+   от 640 px — квадраты в строку (шесть влезают и в узкую колонку контактов на 960 px) */
+.icons {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-self: stretch;
+  gap: var(--space-2);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+  background: var(--color-on-dark-soft);
+  color: var(--color-text-inverse);
+  transition: background var(--duration-fast) var(--ease);
+}
+
+.icon:hover {
+  background: var(--color-accent);
+}
+
+@media (min-width: 640px) {
+  .contacts,
+  .place {
+    align-items: flex-start;
+  }
+
+  .numbers {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .icons {
+    display: flex;
+    flex-wrap: wrap;
+    align-self: flex-start;
+    gap: var(--space-1);
+  }
+
+  .icon {
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
+  }
+}

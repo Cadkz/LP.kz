@@ -1,0 +1,148 @@
+/*
+ * Дизайн-токены l-p.kz — единственный источник цветов, шрифтов, размеров и отступов.
+ * Палитра — фирменные цвета Лайн-Практик (docs/DESIGN.md), сетка, отступы и скругления — как на cad.kz.
+ * В компонентах использовать только var(--…). Новые значения добавлять сюда и в docs/DESIGN.md.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Цвета: бренд (Canva, 03.12.2026) ---------- */
+  --color-brand: #ed3237; /* красный логотипа: значки, линия над заголовком, мелкие акценты */
+  --color-accent: #c62f32; /* кнопки, ссылки, активное: белый текст на нём читается (5,4 : 1) */
+  --color-accent-hover: #a8272a; /* кнопка и ссылка при наведении */
+  --color-ink: #473c3c; /* тёмно-коричневый: верхняя полоса шапки, заголовки, подвал */
+  --color-ink-deep: #3a3131; /* нижняя строка подвала, нажатие на тёмном */
+  --color-sand: #e4dcc9; /* бежевый: плашки, рамки, разделители */
+  --color-sand-soft: #efe9dc; /* мягкая плашка, наведение на светлом */
+  --color-bg: #f8f5f0; /* фон страницы */
+  --color-surface: #ffffff; /* карточки и панели */
+
+  /* ---------- Цвета: назначение ---------- */
+  --color-heading: var(--color-ink);
+  --color-text: #2e2727; /* основной текст */
+  --color-text-muted: #6f6461; /* подписи, мета (5,2 : 1 на фоне) */
+  --color-text-inverse: #ffffff;
+  --color-text-on-dark: var(--color-sand); /* вторичный текст на --color-ink */
+  --color-link: var(--color-accent);
+  --color-link-hover: var(--color-accent-hover);
+  --color-border: var(--color-sand);
+  --color-border-strong: #d3c8b0; /* граница поля при наведении */
+  --color-on-dark-line: rgba(255, 255, 255, 0.16); /* линии на тёмном */
+  --color-on-dark-soft: rgba(255, 255, 255, 0.1); /* кнопка-значок на тёмном */
+  --color-on-dark-hover: rgba(255, 255, 255, 0.2);
+  --color-hover: rgba(71, 60, 60, 0.06); /* подсветка строки и кнопки при наведении */
+  --color-header-glass: rgba(248, 245, 240, 0.92); /* закреплённая шапка при прокрутке */
+  --color-overlay: rgba(40, 32, 32, 0.55); /* затемнение под выдвижной панелью */
+  --color-focus: var(--color-accent);
+  --color-success: #2e7d4f;
+  --color-error: var(--color-accent);
+  --color-whatsapp-strong: #16803f; /* кнопка WhatsApp: белый текст читается */
+  --blur-glass: blur(14px);
+
+  /* ---------- Шрифты ---------- */
+  /* Заголовки — Tahoma, системный шрифт: файл не встраиваем (лицензия Microsoft). */
+  --font-heading: Tahoma, Verdana, system-ui, sans-serif;
+  /* Текст — Golos Text, локальный (public/fonts, OFL), как на cad.kz. */
+  --font-body: "Golos Text", system-ui, sans-serif;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Шкала кеглей. Других размеров шрифта в проекте нет. */
+  --text-display: clamp(24px, 0.75vw + 21px, 30px); /* h1: 24 на телефоне → 30 */
+  --text-h2: clamp(20px, 0.5vw + 18px, 24px); /* заголовок секции: 20 → 24 */
+  --text-h3: 18px;
+  --text-h4: 16px;
+  --text-lead: 16px;
+  --text-body: 15px;
+  --text-input: 16px; /* поля на сенсорных экранах: меньше 16 px — телефон приближает страницу */
+  --text-sm: 13px;
+  --text-xs: 12px;
+  --text-overline: 11px; /* надзаголовок КАПСОМ */
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  --tracking-tight: -0.01em;
+  --tracking-overline: 0.12em;
+
+  /* ---------- Отступы (шаг 4 px) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  --section-gap: var(--space-12); /* между секциями (от 640 px — 64 px) */
+
+  /* ---------- Скругления ---------- */
+  --radius-lg: 24px; /* баннеры, крупные карточки */
+  --radius-md: 12px; /* кнопки, поля, малые карточки */
+  --radius-sm: 8px; /* бейджи, миниатюры */
+  --radius-control: 10px; /* кнопки шапки */
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  /* ---------- Тени ---------- */
+  --shadow-sm: 0 4px 12px rgba(71, 60, 60, 0.08); /* наведение на карточку */
+  --shadow-md: 0 16px 40px rgba(71, 60, 60, 0.12); /* выпадающие панели */
+  --shadow-lg: 0 24px 60px rgba(40, 32, 32, 0.22); /* выдвижная панель */
+  --shadow-header: 0 1px 0 rgba(71, 60, 60, 0.08); /* граница закреплённой шапки */
+
+  /* ---------- Рамка и сетка ---------- */
+  --container: 1200px; /* одна рамка на всех страницах */
+  --grid-columns: 12;
+  --grid-gap: var(--space-6);
+  --measure: 720px; /* предельная длина строки текста */
+  --sidebar: 280px;
+  --gutter: var(--space-5); /* боковой отступ рамки (от 640 px — 32 px) */
+  --header-height: 64px;
+  --topbar-height: 36px; /* верхняя тёмная полоса шапки (от 960 px) */
+
+  /* ---------- Размеры элементов ---------- */
+  --control-height: 44px;
+  --control-height-sm: 44px; /* под палец; от 960 px — 36 px */
+  --touch-target: 44px;
+  --icon-box: 40px;
+  --drawer-width: 360px;
+  --logo-height: 40px; /* логотип в шапке на телефоне */
+  --logo-height-lg: 48px; /* логотип в шапке от 960 px */
+  --logo-footer-height: 56px; /* белый логотип в подвале */
+  --ratio-card: 16 / 9; /* обложка новости */
+
+  /* ---------- Слои ---------- */
+  --z-below: -1;
+  --z-raised: 1;
+  --z-header: 100;
+  --z-dropdown: 200;
+  --z-drawer: 300;
+
+  /* ---------- Анимация ---------- */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: var(--space-8);
+    --section-gap: var(--space-16);
+  }
+}
+
+@media (min-width: 960px) {
+  :root {
+    --control-height-sm: 36px;
+  }
+}

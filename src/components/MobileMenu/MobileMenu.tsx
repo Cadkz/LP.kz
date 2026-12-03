@@ -1,0 +1,34 @@
+'use client'
+
+import { Menu } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { type ReactNode, useEffect, useState } from 'react'
+import { Drawer } from '../Drawer/Drawer'
+import { NavLinks } from '../NavLinks/NavLinks'
+import styles from './MobileMenu.module.css'
+
+/** Меню на телефоне и планшете (до 960 px): разделы и контакты в выдвижной панели. */
+export function MobileMenu({ contacts }: { contacts: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const pathname = usePathname()
+  // Переход на другую страницу закрывает меню.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: закрываем именно при смене адреса
+  useEffect(() => setOpen(false), [pathname])
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-label="Меню"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        <Menu size={24} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <Drawer open={open} onClose={() => setOpen(false)} title="Меню" side="left">
+        <NavLinks layout="stack" />
+        <div className={styles.contacts}>{contacts}</div>
+      </Drawer>
+    </>
+  )
+}

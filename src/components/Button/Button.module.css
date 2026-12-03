@@ -1,0 +1,101 @@
+.button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.md {
+  height: var(--control-height);
+  padding: 0 var(--space-5);
+  font-size: var(--text-body);
+}
+
+.sm {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.block {
+  width: 100%;
+}
+
+.primary {
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.outline {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-heading);
+}
+
+.outline:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+  background: var(--color-sand-soft);
+}
+
+.light {
+  background: var(--color-surface);
+  color: var(--color-heading);
+}
+
+.light:hover:not(:disabled) {
+  background: var(--color-sand-soft);
+}
+
+.ghostDark {
+  background: var(--color-on-dark-soft);
+  color: var(--color-text-inverse);
+}
+
+.ghostDark:hover:not(:disabled) {
+  background: var(--color-on-dark-hover);
+}
+
+.text {
+  position: relative;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+}
+
+.text:hover:not(:disabled) {
+  color: var(--color-link-hover);
+}
+
+/* Зона нажатия пальцем 44 px по высоте без сдвига вёрстки. */
+.text::after {
+  position: absolute;
+  top: calc(50% - var(--touch-target) / 2);
+  right: 0;
+  bottom: calc(50% - var(--touch-target) / 2);
+  left: 0;
+  content: "";
+}

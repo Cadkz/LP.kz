@@ -1,0 +1,22 @@
+.header,
+.footer {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.header img {
+  width: auto;
+  height: var(--logo-height);
+}
+
+.footer img {
+  width: auto;
+  height: var(--logo-footer-height);
+}
+
+@media (min-width: 960px) {
+  .header img {
+    height: var(--logo-height-lg);
+  }
+}

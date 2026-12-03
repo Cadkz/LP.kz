@@ -1,0 +1,45 @@
+// Разделы сайта для шапки, меню телефона и подвала. Адреса — новые; редиректы со старых
+// адресов l-p.kz (/courses/, /schedule/, /about/ …) — на этапе 7.
+
+/** Главное меню: шапка (от 960 px) и меню на телефоне. */
+export const MAIN_NAV = [
+  { title: 'Курсы', href: '/courses' },
+  { title: 'Расписание', href: '/schedule' },
+  { title: 'Тренеры', href: '/trainers' },
+  { title: 'Новости', href: '/news' },
+  { title: 'О центре', href: '/about' },
+  { title: 'Контакты', href: '/contacts' },
+]
+
+/** Колонки ссылок в подвале. */
+export const FOOTER_COLUMNS = [
+  {
+    title: 'Обучение',
+    links: [
+      { title: 'Каталог курсов', href: '/courses' },
+      { title: 'Расписание', href: '/schedule' },
+      { title: 'Тренеры', href: '/trainers' },
+      { title: 'Корпоративное обучение', href: '/courses?format=corporate' },
+    ],
+  },
+  {
+    title: 'Учебный центр',
+    links: [
+      { title: 'О центре', href: '/about' },
+      { title: 'Новости', href: '/news' },
+      { title: 'Договор-оферта', href: '/about/oferta' },
+      { title: 'Реквизиты', href: '/about/requisites' },
+      { title: 'Контакты', href: '/contacts' },
+    ],
+  },
+]
+
+/**
+ * Пункт меню активен на своей странице и на вложенных: /about/oferta → «О центре».
+ * @param {string} href
+ * @param {string} pathname
+ */
+export function isActiveHref(href, pathname) {
+  const path = href.split('?')[0]
+  return pathname === path || pathname.startsWith(`${path}/`)
+}

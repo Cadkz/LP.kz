@@ -1,0 +1,89 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { postgresAdapter } from '@payloadcms/db-postgres'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
+import { ru } from '@payloadcms/translations/languages/ru'
+import { buildConfig, type CollectionConfig } from 'payload'
+import { pages, publications } from './cms/collections/content'
+import { media } from './cms/collections/media'
+import { users } from './cms/collections/users'
+import { siteSettings } from './cms/globals/siteSettings'
+
+const dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// Схема БД. Локально Payload сам подгоняет таблицы (push). На хостинге таблицы меняют только
+// миграции из src/migrations: NODE_ENV=production или DB_SCHEMA_MODE=migrate отключают push.
+const pushSchema = process.env.NODE_ENV !== 'production' && process.env.DB_SCHEMA_MODE !== 'migrate'
+
+// Картинки CMS: MEDIA_STORAGE=blob — облако Vercel Blob (нужен BLOB_READ_WRITE_TOKEN),
+// иначе — локальная папка media.
+const useBlob = process.env.MEDIA_STORAGE === 'blob'
+if (useBlob && !process.env.BLOB_READ_WRITE_TOKEN)
+  console.warn(
+    'MEDIA_STORAGE=blob, но BLOB_READ_WRITE_TOKEN не задан: загрузка картинок не сработает',
+  )
+
+/** Группа в меню админки; вкладка «API» скрыта — она для разработчика. */
+function inGroup(group: string, collection: CollectionConfig): CollectionConfig {
+  return { ...collection, admin: { ...collection.admin, group, hideAPIURL: true } }
+}
+
+export default buildConfig({
+  secret: process.env.PAYLOAD_SECRET || '',
+  // Языки содержимого, как на cad.kz: русский — основной, казахский и английский — переводы
+  // (этап 9). Переводятся только поля с translated() из src/cms/fields.ts.
+  localization: {
+    locales: [
+      { code: 'ru', label: 'Русский' },
+      { code: 'kk', label: 'Қазақша' },
+      { code: 'en', label: 'English' },
+    ],
+    defaultLocale: 'ru',
+    fallback: true,
+  },
+  db: postgresAdapter({
+    // На хостинге каждая копия сайта держит мало подключений, иначе бесплатная база упрётся в лимит.
+    pool: { connectionString: process.env.DATABASE_URL || '', max: process.env.VERCEL ? 3 : 10 },
+    push: pushSchema,
+    migrationDir: path.resolve(dirname, 'migrations'),
+  }),
+  admin: {
+    user: 'users',
+    // Значок человека вместо Gravatar: картинка не грузится со стороннего сайта.
+    avatar: 'default',
+    dateFormat: 'dd.MM.yyyy HH:mm',
+    meta: { titleSuffix: ' — админка Лайн-Практик' },
+    importMap: {
+      baseDir: dirname,
+      importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts'),
+    },
+  },
+  i18n: {
+    supportedLanguages: { ru },
+    fallbackLanguage: 'ru',
+    translations: {
+      ru: {
+        general: { true: 'Да', false: 'Нет', noLabel: '—' },
+        fields: { toggleBlock: 'Свернуть или развернуть' },
+      },
+    },
+  },
+  collections: [
+    inGroup('Контент', publications),
+    inGroup('Контент', pages),
+    inGroup('Контент', media),
+    inGroup('Настройки', users),
+  ],
+  globals: [
+    { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },
+  ],
+  plugins: [
+    vercelBlobStorage({
+      enabled: useBlob,
+      collections: { media: true },
+      // Файл из админки браузер грузит сразу в Blob: через сервер Vercel не пропускает больше 4,5 МБ.
+      clientUploads: true,
+      token: process.env.BLOB_READ_WRITE_TOKEN ?? '',
+    }),
+  ],
+})

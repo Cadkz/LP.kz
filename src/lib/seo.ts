@@ -1,0 +1,53 @@
+import type { Metadata } from 'next'
+
+/** Название сайта во вкладке и в карточке ссылки. */
+export const SITE_NAME = 'Учебный центр «Лайн-Практик»'
+
+/** Поля «Для поисковиков» из CMS. */
+type Seo = { title?: string | null; description?: string | null } | null | undefined
+
+/** Рабочий режим: всё, кроме тестовой копии (APP_MODE=demo), где поисковикам закрыто всё. */
+export const isProduction = () => process.env.APP_MODE !== 'demo'
+
+/** Адрес сайта для канонических ссылок: SITE_URL, на Vercel — его адрес, иначе https://l-p.kz. */
+export function siteUrl() {
+  const fromEnv = process.env.SITE_URL?.trim()
+  if (fromEnv) return fromEnv.replace(/\/+$/, '')
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+  if (vercel) return `https://${vercel}`
+  return 'https://l-p.kz'
+}
+
+/** Описание для поиска: одна строка без разметки, не длиннее 160 знаков, по границе слова. */
+export function shortDescription(text: string | null | undefined): string | undefined {
+  const plain = String(text ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!plain) return undefined
+  if (plain.length <= 160) return plain
+  const cut = plain.slice(0, 159)
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 100 ? cut.lastIndexOf(' ') : 159)}…`
+}
+
+/** Метаданные страницы: «Для поисковиков» из CMS, если заполнены, иначе название и анонс. */
+export function pageMetadata({
+  seo,
+  title,
+  description,
+  path,
+}: {
+  seo?: Seo
+  title: string
+  description?: string | null
+  path: string
+}): Metadata {
+  const finalTitle = seo?.title?.trim() || `${title} — ${SITE_NAME}`
+  const finalDescription = shortDescription(seo?.description || description)
+  return {
+    title: { absolute: finalTitle },
+    description: finalDescription,
+    alternates: { canonical: path },
+    openGraph: { title: finalTitle, description: finalDescription, url: path, siteName: SITE_NAME },
+  }
+}

@@ -1,0 +1,118 @@
+.footer {
+  margin-top: var(--section-gap);
+  padding: var(--space-12) 0 var(--space-6);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-ink);
+  color: var(--color-text-on-dark);
+  font-size: var(--text-sm);
+}
+
+/* Телефон: логотип и контакты во всю ширину, ссылки — в две колонки. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--grid-gap);
+}
+
+.brand,
+.contacts {
+  grid-column: 1 / -1;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.text {
+  max-width: var(--measure);
+  line-height: var(--leading-normal);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.title {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-inverse);
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-text-on-dark);
+}
+
+.link:hover {
+  color: var(--color-text-inverse);
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: var(--space-10);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-on-dark-line);
+}
+
+.partner {
+  align-self: flex-start;
+  width: auto;
+  height: var(--logo-footer-height);
+}
+
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.test {
+  color: var(--color-sand);
+  font-weight: var(--weight-semibold);
+}
+
+/* Планшет: логотип во всю ширину, под ним две колонки ссылок и контакты. */
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .contacts {
+    grid-column: auto;
+  }
+
+  .bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* От 960 px — 12 колонок: логотип и текст 4, ссылки по 2, контакты 4. */
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  }
+
+  .brand {
+    grid-column: span 4;
+  }
+
+  .column {
+    grid-column: span 2;
+  }
+
+  .contacts {
+    grid-column: span 4;
+  }
+}

@@ -1,0 +1,84 @@
+import type { Where } from 'payload'
+import type { Media, Publication } from '../../payload-types'
+import { cms } from './payload'
+
+export type NewsItem = {
+  slug: string
+  title: string
+  excerpt: string | null
+  date: string | null
+  dateIso: string | null
+  kindLabel: string
+  cover: { url: string; alt: string } | null
+}
+
+const KIND_LABELS: Record<Publication['kind'], string> = {
+  news: 'Новость',
+  promotion: 'Акция',
+  article: 'Статья',
+}
+
+/** Дата по-русски: 3 декабря 2026. Время Казахстана. */
+export function formatDate(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Almaty',
+  }).format(date)
+}
+
+function coverOf(cover: Publication['cover']): NewsItem['cover'] {
+  if (!cover || typeof cover === 'number') return null
+  const media = cover as Media
+  return media.url ? { url: media.url, alt: media.alt } : null
+}
+
+function toItem(doc: Publication): NewsItem {
+  return {
+    slug: doc.slug ?? String(doc.id),
+    title: doc.title,
+    excerpt: doc.excerpt ?? null,
+    date: formatDate(doc.publishedAt),
+    dateIso: doc.publishedAt ?? null,
+    kindLabel: KIND_LABELS[doc.kind],
+    cover: coverOf(doc.cover),
+  }
+}
+
+/** Опубликованное и уже наступившее: «Показывать с» не в будущем. */
+function visibleNow(): Where[] {
+  return [
+    { status: { equals: 'published' } },
+    { publishedAt: { less_than_equal: new Date().toISOString() } },
+  ]
+}
+
+/** Последние новости и акции, новые сверху. */
+export async function getNews(limit = 24): Promise<NewsItem[]> {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'publications',
+    where: { and: visibleNow() },
+    sort: '-publishedAt',
+    limit,
+    depth: 1,
+  })
+  return docs.map(toItem)
+}
+
+/** Новость по адресу; черновик и будущая — как не найденная. */
+export async function getNewsItem(slug: string) {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'publications',
+    where: { and: [{ slug: { equals: slug } }, ...visibleNow()] },
+    limit: 1,
+    depth: 1,
+  })
+  const doc = docs[0]
+  return doc ? { ...toItem(doc), body: doc.body ?? null, seo: doc.seo ?? null } : null
+}
