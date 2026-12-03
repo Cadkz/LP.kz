@@ -130,6 +130,9 @@ export function bodyField(description: string): Field {
     type: 'textarea',
     // Payload по умолчанию режет текст на 40 000 знаков, а длинные страницы старого сайта больше.
     maxLength: 300_000,
-    admin: { description, rows: 16 },
+    admin: { description, components: { Field: BODY_EDITOR } },
   })
 }
+
+/** Свой редактор поля «Текст» из cad.kz: визуальный и HTML (src/components/BodyEditor). */
+const BODY_EDITOR = '/components/BodyEditor/BodyEditor#BodyEditor'
