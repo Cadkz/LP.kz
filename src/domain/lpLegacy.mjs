@@ -193,7 +193,11 @@ export function newsList(html) {
 export function newsPage(html) {
   const content = divInner(html, 'detail_text')
   if (content == null) return null
-  const title = plain(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? '')
+  // Первый h1 страницы — логотип в шапке («Учебный центр "Лайн-Практик"»): берём последний h1
+  // перед текстом новости.
+  const before = html.slice(0, html.search(/<div\b[^>]*class="detail_text"/i))
+  const headings = [...before.matchAll(/<h1\b(?![^>]*class="logo")[^>]*>([\s\S]*?)<\/h1>/gi)]
+  const title = plain(headings.at(-1)?.[1] ?? '')
   const date = /<p\b[^>]*class="date"[^>]*>([\s\S]*?)<\/p>/i.exec(html)?.[1] ?? ''
   const { body, images } = htmlToMarkup(content)
   if (!title || !body) return null

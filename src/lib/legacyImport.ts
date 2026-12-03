@@ -371,6 +371,9 @@ async function allNews() {
     .filter((item) => !seen.has(item.id) && seen.add(item.id))
 }
 
+/** Адрес новости из названия логотипа (ошибка первого переноса). */
+const BAD_NEWS_SLUG = /^uchebnyy-tsentr-layn-praktik(-\d+)?$/
+
 /** Новости: текст со страницы новости, дата и обложка из списка (порция). */
 async function stepNews(payload: Payload, offset: number): Promise<StepResult> {
   const errors: string[] = []
@@ -394,7 +397,7 @@ async function stepNews(payload: Payload, offset: number): Promise<StepResult> {
     const { item, page } = entry
     const key = `lp-news-${item.id}`
     const data = {
-      title: page.title || item.title,
+      title: item.title || page.title,
       body: page.body,
       publishedAt: page.publishedAt ?? item.publishedAt ?? undefined,
       coverUrl: item.cover || null,
@@ -407,7 +410,13 @@ async function stepNews(payload: Payload, offset: number): Promise<StepResult> {
         await payload.update({
           collection: 'publications',
           id: found,
-          data: { ...data, ...(doc.excerpt?.trim() ? {} : { excerpt: page.excerpt || null }) },
+          data: {
+            ...data,
+            ...(doc.excerpt?.trim() ? {} : { excerpt: page.excerpt || null }),
+            // Первый перенос 03.12.2026 взял название из логотипа — адрес такой новости делаем
+            // заново из настоящего названия. Свой адрес, поправленный в админке, не трогаем.
+            ...(BAD_NEWS_SLUG.test(doc.slug ?? '') ? { slug: '' } : {}),
+          },
           ...options,
         })
       } else
