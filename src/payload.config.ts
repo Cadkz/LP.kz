@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type CollectionConfig } from 'payload'
@@ -19,12 +20,19 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 // миграции из src/migrations: NODE_ENV=production или DB_SCHEMA_MODE=migrate отключают push.
 const pushSchema = process.env.NODE_ENV !== 'production' && process.env.DB_SCHEMA_MODE !== 'migrate'
 
-// Картинки CMS: MEDIA_STORAGE=blob — облако Vercel Blob (нужен BLOB_READ_WRITE_TOKEN),
-// иначе — локальная папка media.
+// Картинки CMS: MEDIA_STORAGE=s3 — хранилище S3 (Object storage Neon, решение 03.12.2026: у Vercel
+// Blob исчерпан лимит аккаунта), blob — Vercel Blob (нужен BLOB_READ_WRITE_TOKEN), иначе —
+// локальная папка media. Файлы отдаёт сам сайт по /api/media/file/<имя> (права Payload).
 const useBlob = process.env.MEDIA_STORAGE === 'blob'
+const useS3 = process.env.MEDIA_STORAGE === 's3'
 if (useBlob && !process.env.BLOB_READ_WRITE_TOKEN)
   console.warn(
     'MEDIA_STORAGE=blob, но BLOB_READ_WRITE_TOKEN не задан: загрузка картинок не сработает',
+  )
+const S3_VARS = ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const
+if (useS3 && S3_VARS.some((name) => !process.env[name]))
+  console.warn(
+    `MEDIA_STORAGE=s3, но не заданы ${S3_VARS.join(', ')}: загрузка картинок не сработает`,
   )
 
 /** Группа в меню админки; вкладка «API» скрыта — она для разработчика. */
@@ -110,6 +118,21 @@ export default buildConfig({
       // Файл из админки браузер грузит сразу в Blob: через сервер Vercel не пропускает больше 4,5 МБ.
       clientUploads: true,
       token: process.env.BLOB_READ_WRITE_TOKEN ?? '',
+    }),
+    // Object storage Neon по протоколу S3: адресация только path-style (документация Neon).
+    s3Storage({
+      enabled: useS3,
+      collections: { media: true },
+      bucket: process.env.S3_BUCKET ?? '',
+      config: {
+        endpoint: process.env.S3_ENDPOINT,
+        region: process.env.S3_REGION || 'eu-central-1',
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: process.env.S3_ACCESS_KEY_ID ?? '',
+          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '',
+        },
+      },
     }),
   ],
 })

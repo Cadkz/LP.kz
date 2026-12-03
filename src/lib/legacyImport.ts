@@ -14,6 +14,7 @@ import {
   teacherPage,
 } from '../domain/lpLegacy.mjs'
 import { saveState } from './integrations'
+import { mediaStorageReady, saveRemoteImage } from './remoteMedia'
 import { readScheduleNow } from './schedule'
 
 /**
@@ -30,8 +31,16 @@ import { readScheduleNow } from './schedule'
 const FETCH_MS = 15_000
 const options = { overrideAccess: true, depth: 0 } as const
 
-export type Step = 'catalog' | 'courses' | 'trainers' | 'news' | 'pages' | 'schedule'
-export const STEPS: Step[] = ['catalog', 'courses', 'trainers', 'news', 'pages', 'schedule']
+export type Step = 'catalog' | 'courses' | 'trainers' | 'news' | 'pages' | 'pictures' | 'schedule'
+export const STEPS: Step[] = [
+  'catalog',
+  'courses',
+  'trainers',
+  'news',
+  'pages',
+  'pictures',
+  'schedule',
+]
 
 export type StepResult = {
   message: string
@@ -460,7 +469,136 @@ async function stepPages(payload: Payload): Promise<StepResult> {
   }
   return {
     message: `Страницы «О центре», оферта, реквизиты: перенесено ${done} из ${INFO_PAGES.length}.`,
-    next: { step: 'schedule', offset: 0 },
+    next: { step: 'pictures', offset: 0 },
+    errors,
+  }
+}
+
+const PICTURE_BATCH = 8
+const OLD_IMAGE = /!\[([^\]]*)\]\((https:\/\/(?:www\.)?l-p\.kz\/[^)\s]+)\)/g
+
+type PictureTask = {
+  what: string
+  url: string
+  alt: string
+  apply: (saved: { id: number; url: string }) => Promise<unknown>
+}
+
+/** Что ещё ссылается на картинки старого сайта: фото тренеров, обложки, картинки в текстах. */
+async function pictureTasks(payload: Payload): Promise<PictureTask[]> {
+  const tasks: PictureTask[] = []
+  const trainers = await payload.find({
+    collection: 'trainers',
+    where: { and: [{ photoUrl: { exists: true } }, { photo: { exists: false } }] },
+    sort: 'id',
+    pagination: false,
+    ...options,
+  })
+  for (const doc of trainers.docs)
+    if (doc.photoUrl)
+      tasks.push({
+        what: `фото: ${doc.title}`,
+        url: doc.photoUrl,
+        alt: doc.title,
+        apply: (saved) =>
+          payload.update({
+            collection: 'trainers',
+            id: doc.id,
+            data: { photo: saved.id },
+            ...options,
+          }),
+      })
+  const news = await payload.find({
+    collection: 'publications',
+    where: { and: [{ coverUrl: { exists: true } }, { cover: { exists: false } }] },
+    sort: 'id',
+    pagination: false,
+    ...options,
+  })
+  for (const doc of news.docs)
+    if (doc.coverUrl)
+      tasks.push({
+        what: `обложка: ${doc.title}`,
+        url: doc.coverUrl,
+        alt: doc.title,
+        apply: (saved) =>
+          payload.update({
+            collection: 'publications',
+            id: doc.id,
+            data: { cover: saved.id },
+            ...options,
+          }),
+      })
+  const texts = [
+    ['courses', 'description'],
+    ['trainers', 'resume'],
+    ['publications', 'body'],
+    ['pages', 'body'],
+  ] as const
+  for (const [collection, field] of texts) {
+    const { docs } = await payload.find({
+      collection,
+      where: { [field]: { contains: 'l-p.kz/' } },
+      sort: 'id',
+      pagination: false,
+      ...options,
+    })
+    for (const doc of docs) {
+      const text = String((doc as unknown as Record<string, unknown>)[field] ?? '')
+      for (const match of text.matchAll(OLD_IMAGE)) {
+        const [, alt = '', url = ''] = match
+        tasks.push({
+          what: `картинка в тексте: ${doc.title}`,
+          url,
+          alt: alt || doc.title,
+          apply: async (saved) => {
+            const fresh = await payload.findByID({ collection, id: doc.id, ...options })
+            const current = String((fresh as unknown as Record<string, unknown>)[field] ?? '')
+            await payload.update({
+              collection,
+              id: doc.id,
+              data: { [field]: current.split(`](${url})`).join(`](${saved.url})`) },
+              ...options,
+            })
+          },
+        })
+      }
+    }
+  }
+  return tasks
+}
+
+/**
+ * Картинки старого сайта → «Медиа» (когда хранилище подключено): фото тренеров, обложки
+ * новостей, картинки в текстах. Скачанная картинка исчезает из списка задач; не скачавшиеся
+ * остаются в начале списка, offset — сколько их пропустить.
+ */
+async function stepPictures(payload: Payload, offset: number): Promise<StepResult> {
+  if (!mediaStorageReady())
+    return {
+      message: 'Картинки остались ссылками на старый сайт: хранилище картинок ещё не подключено.',
+      next: { step: 'schedule', offset: 0 },
+      errors: [],
+    }
+  const tasks = await pictureTasks(payload)
+  const batch = tasks.slice(offset, offset + PICTURE_BATCH)
+  const errors: string[] = []
+  for (const task of batch) {
+    try {
+      const saved = await saveRemoteImage(payload, task.url, task.alt, `lp-img:${task.url}`)
+      await task.apply(saved)
+    } catch (error) {
+      errors.push(`${task.what}: ${reason(error)}`)
+    }
+  }
+  const skipped = offset + errors.length
+  const left = tasks.length - batch.length + errors.length - skipped
+  return {
+    message: `Картинки в «Медиа»: осталось ${Math.max(0, left)}.`,
+    next:
+      batch.length && left > 0
+        ? { step: 'pictures', offset: skipped }
+        : { step: 'schedule', offset: 0 },
     errors,
   }
 }
@@ -494,7 +632,9 @@ export async function runImportStep(
             ? await stepNews(payload, offset)
             : step === 'pages'
               ? await stepPages(payload)
-              : await stepSchedule(payload)
+              : step === 'pictures'
+                ? await stepPictures(payload, offset)
+                : await stepSchedule(payload)
   await saveState(payload, 'legacy-import', {
     at: new Date().toISOString(),
     step,

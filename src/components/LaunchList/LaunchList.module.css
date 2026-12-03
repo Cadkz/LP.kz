@@ -1,4 +1,5 @@
 .list {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -76,7 +77,9 @@
   white-space: nowrap;
 }
 
-@media (min-width: 960px) {
+/* Три колонки — когда списку хватает ширины (720 px = --measure), а не по ширине экрана:
+   в колонке страницы курса на 960 px строка остаётся в столбик. */
+@container (min-width: 720px) {
   .item {
     grid-template-columns: 200px minmax(0, 1fr) auto;
     align-items: center;
