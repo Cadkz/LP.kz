@@ -1,0 +1,20 @@
+import styles from './AdminNavLinks.module.css'
+
+const LINKS = [
+  { href: '/admin/schedule', label: 'Расписание курсов' },
+  { href: '/admin/import', label: 'Перенос со старого сайта' },
+]
+
+/** Свои страницы админки — в меню под коллекциями. */
+export function AdminNavLinks() {
+  return (
+    <nav className={styles.root} aria-label="Служебные страницы">
+      <p className={styles.label}>Сервис</p>
+      {LINKS.map((link) => (
+        <a key={link.href} href={link.href} className={styles.link}>
+          {link.label}
+        </a>
+      ))}
+    </nav>
+  )
+}

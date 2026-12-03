@@ -61,6 +61,17 @@ export default buildConfig({
       baseDir: dirname,
       importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts'),
     },
+    // Свои страницы админки (пути к компонентам — от src): расписание и перенос со старого сайта.
+    components: {
+      afterNavLinks: ['/components/AdminNavLinks/AdminNavLinks#AdminNavLinks'],
+      views: {
+        schedule: {
+          Component: '/components/ScheduleView/ScheduleView#ScheduleView',
+          path: '/schedule',
+          meta: { title: 'Расписание курсов' },
+        },
+      },
+    },
   },
   i18n: {
     supportedLanguages: { ru },

@@ -33,7 +33,10 @@ export const SHEET_FIELDS = /** @type {const} */ ([
   'status',
 ])
 
-/** «онлайн», «Zoom» — онлайн; «офлайн», «очно», адрес — очно в центре; пусто — онлайн. */
+/**
+ * «онлайн», «Zoom» — онлайн; «офлайн», «очно», адрес — очно в центре; пусто — онлайн.
+ * @returns {'online' | 'offline'}
+ */
 export function formatOf(/** @type {string} */ place) {
   const text = (place ?? '').toLowerCase()
   if (!text.trim()) return 'online'
@@ -139,7 +142,7 @@ export function dateToDay(/** @type {string | null | undefined} */ value) {
 export function rowData(group) {
   return {
     titleInSheet: group.title,
-    start: dayToDate(group.start),
+    start: /** @type {string} */ (dayToDate(group.start)),
     end: dayToDate(group.end || group.start),
     days: group.days,
     time: group.time || null,

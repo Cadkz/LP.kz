@@ -1,0 +1,20 @@
+/* Живёт в админке Payload: переменные самой админки. */
+.root {
+  display: grid;
+  gap: calc(var(--base) * 0.5);
+  justify-items: start;
+}
+
+.ok,
+.error {
+  max-width: calc(var(--base) * 48);
+  margin: 0;
+}
+
+.ok {
+  color: var(--theme-success-750);
+}
+
+.error {
+  color: var(--theme-error-750);
+}
