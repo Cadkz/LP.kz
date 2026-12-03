@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { type CourseCard, FORMAT_LABELS } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { CourseAction } from '../CourseAction/CourseAction'
@@ -12,7 +13,7 @@ type Props = {
 const NOTES = {
   sale: null,
   reserve:
-    'До старта больше трёх месяцев: запишитесь в резерв — сообщим, когда откроется запись, и место останется за вами.',
+    'До старта больше трёх месяцев: запишитесь в резерв — пришлём письмо, когда откроется запись, и менеджер свяжется с вами.',
   corporate:
     'Ближайших дат нет. Соберём группу от 5 человек под вашу компанию — в удобные даты, очно или онлайн.',
 } as const
@@ -63,8 +64,11 @@ export function CourseConditions({ card, installment }: Props) {
           </div>
         )}
       </dl>
-      <CourseAction action={card.action} course={card.slug} launch={card.next?.code} block />
+      <CourseAction action={card.action} course={card.slug} launch={card.next?.id} block />
       {NOTES[card.action] && <p className={styles.note}>{NOTES[card.action]}</p>}
+      <Link href={`/request?kind=question&course=${card.slug}`} className={styles.ask}>
+        Задать вопрос о курсе
+      </Link>
     </aside>
   )
 }

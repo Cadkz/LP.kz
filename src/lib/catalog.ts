@@ -291,3 +291,31 @@ export async function getCourse(slug: string) {
 export function dayLabel(day: string) {
   return dayText(day, astanaToday())
 }
+
+export type RequestKind = 'signup' | 'reserve' | 'corporate' | 'question'
+const ACTION_KIND = { sale: 'signup', reserve: 'reserve', corporate: 'corporate' } as const
+const KIND_STATE = { signup: 'sale', reserve: 'reserve' } as const
+
+/**
+ * Что показать на странице заявки: курс, запуски для выбора и вид заявки. Вид из адреса
+ * сверяется с курсом: если записи или резерва у курса уже нет (статус сменился, пока страница
+ * была открыта), форма становится такой, как кнопка курса сейчас.
+ */
+export async function getRequestContext(kind: string, slug: string | null, launch: number | null) {
+  const asked: RequestKind =
+    kind === 'signup' || kind === 'reserve' || kind === 'corporate' ? kind : 'question'
+  const data = slug ? await getCourse(slug) : null
+  if (!data)
+    return asked === 'question' ? { kind: asked, course: null, launches: [], launch: null } : null
+  let final: RequestKind = asked
+  if (asked === 'signup' || asked === 'reserve') {
+    const has = data.launches.some((item) => item.state === KIND_STATE[asked])
+    if (!has) final = ACTION_KIND[data.card.action]
+  }
+  const launches =
+    final === 'signup' || final === 'reserve'
+      ? data.launches.filter((item) => item.state === KIND_STATE[final as 'signup' | 'reserve'])
+      : []
+  const chosen = launches.find((item) => item.id === launch) ?? launches[0] ?? null
+  return { kind: final, course: data.card, launches, launch: chosen }
+}

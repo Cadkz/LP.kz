@@ -1,6 +1,7 @@
 import { BodyEditor as BodyEditor_86c0a066958e23b9e3a1c929a5761694 } from '../../../components/BodyEditor/BodyEditor'
 import { AdminNavLinks as AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9 } from '../../../components/AdminNavLinks/AdminNavLinks'
 import { ScheduleView as ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1 } from '../../../components/ScheduleView/ScheduleView'
+import { Bitrix24View as Bitrix24View_d620f679068953f3cd8065dee816312d } from '../../../components/Bitrix24View/Bitrix24View'
 import { ImportView as ImportView_fe2546789f98804490c5ed2e8c43259d } from '../../../components/ImportView/ImportView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
@@ -11,6 +12,7 @@ export const importMap = {
   "/components/BodyEditor/BodyEditor#BodyEditor": BodyEditor_86c0a066958e23b9e3a1c929a5761694,
   "/components/AdminNavLinks/AdminNavLinks#AdminNavLinks": AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9,
   "/components/ScheduleView/ScheduleView#ScheduleView": ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1,
+  "/components/Bitrix24View/Bitrix24View#Bitrix24View": Bitrix24View_d620f679068953f3cd8065dee816312d,
   "/components/ImportView/ImportView#ImportView": ImportView_fe2546789f98804490c5ed2e8c43259d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,

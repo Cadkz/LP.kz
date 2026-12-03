@@ -67,6 +67,8 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    'course-requests': CourseRequest;
+    'course-subscriptions': CourseSubscription;
     courses: Course;
     launches: Launch;
     trainers: Trainer;
@@ -77,6 +79,7 @@ export interface Config {
     media: Media;
     users: User;
     integrations: Integration;
+    'crm-deliveries': CrmDelivery;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +87,8 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    'course-requests': CourseRequestsSelect<false> | CourseRequestsSelect<true>;
+    'course-subscriptions': CourseSubscriptionsSelect<false> | CourseSubscriptionsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     launches: LaunchesSelect<false> | LaunchesSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
@@ -94,6 +99,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
+    'crm-deliveries': CrmDeliveriesSelect<false> | CrmDeliveriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -136,6 +142,40 @@ export interface UserAuthOperations {
     email: string;
     password: string;
   };
+}
+/**
+ * Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-requests".
+ */
+export interface CourseRequest {
+  id: number;
+  number: string;
+  kind: 'signup' | 'reserve' | 'corporate' | 'question';
+  mode: 'demo' | 'live';
+  course?: (number | null) | Course;
+  launch?: (number | null) | Launch;
+  courseTitle?: string | null;
+  launchText?: string | null;
+  seats?: number | null;
+  contactName: string;
+  contactPhone: string;
+  contactEmail?: string | null;
+  company?: string | null;
+  comment?: string | null;
+  button?: string | null;
+  page?: string | null;
+  consent?: {
+    accepted?: boolean | null;
+    at?: string | null;
+    version?: string | null;
+    text?: string | null;
+  };
+  idempotencyKey: string;
+  clientHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -359,7 +399,6 @@ export interface Media {
   alt: string;
   legacyKey?: string | null;
   legacyUrl?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -371,6 +410,31 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Резерв: когда у курса откроется запись, сайт сам отправит письмо человеку и поставит дело менеджеру в лиде. Проверка — каждую ночь и кнопкой на странице «Битрикс24 и заявки».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-subscriptions".
+ */
+export interface CourseSubscription {
+  id: number;
+  status: 'waiting' | 'opened' | 'cancelled';
+  course?: (number | null) | Course;
+  launch?: (number | null) | Launch;
+  request?: (number | null) | CourseRequest;
+  email: string;
+  name: string;
+  phone: string;
+  openedAt?: string | null;
+  openedLaunch?: (number | null) | Launch;
+  mail?: ('pending' | 'sent' | 'failed' | 'off') | null;
+  mailTries?: number | null;
+  task?: ('pending' | 'sent' | 'failed' | 'off') | null;
+  taskTries?: number | null;
+  lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -509,6 +573,32 @@ export interface Integration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crm-deliveries".
+ */
+export interface CrmDelivery {
+  id: number;
+  idempotencyKey: string;
+  request?: (number | null) | CourseRequest;
+  state: 'pending' | 'processing' | 'not-sent-demo' | 'sent' | 'failed' | 'dead';
+  attempts?: number | null;
+  nextAttemptAt?: string | null;
+  ambiguous?: boolean | null;
+  lastError?: string | null;
+  externalId?: string | null;
+  snapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -531,6 +621,14 @@ export interface PayloadKv {
 export interface PayloadLockedDocument {
   id: number;
   document?:
+    | ({
+        relationTo: 'course-requests';
+        value: number | CourseRequest;
+      } | null)
+    | ({
+        relationTo: 'course-subscriptions';
+        value: number | CourseSubscription;
+      } | null)
     | ({
         relationTo: 'courses';
         value: number | Course;
@@ -570,6 +668,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'integrations';
         value: number | Integration;
+      } | null)
+    | ({
+        relationTo: 'crm-deliveries';
+        value: number | CrmDelivery;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -612,6 +714,61 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-requests_select".
+ */
+export interface CourseRequestsSelect<T extends boolean = true> {
+  number?: T;
+  kind?: T;
+  mode?: T;
+  course?: T;
+  launch?: T;
+  courseTitle?: T;
+  launchText?: T;
+  seats?: T;
+  contactName?: T;
+  contactPhone?: T;
+  contactEmail?: T;
+  company?: T;
+  comment?: T;
+  button?: T;
+  page?: T;
+  consent?:
+    | T
+    | {
+        accepted?: T;
+        at?: T;
+        version?: T;
+        text?: T;
+      };
+  idempotencyKey?: T;
+  clientHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-subscriptions_select".
+ */
+export interface CourseSubscriptionsSelect<T extends boolean = true> {
+  status?: T;
+  course?: T;
+  launch?: T;
+  request?: T;
+  email?: T;
+  name?: T;
+  phone?: T;
+  openedAt?: T;
+  openedLaunch?: T;
+  mail?: T;
+  mailTries?: T;
+  task?: T;
+  taskTries?: T;
+  lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -779,7 +936,6 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   legacyKey?: T;
   legacyUrl?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -824,6 +980,23 @@ export interface UsersSelect<T extends boolean = true> {
 export interface IntegrationsSelect<T extends boolean = true> {
   key?: T;
   state?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "crm-deliveries_select".
+ */
+export interface CrmDeliveriesSelect<T extends boolean = true> {
+  idempotencyKey?: T;
+  request?: T;
+  state?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  ambiguous?: T;
+  lastError?: T;
+  externalId?: T;
+  snapshot?: T;
   updatedAt?: T;
   createdAt?: T;
 }

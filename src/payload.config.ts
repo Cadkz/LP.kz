@@ -10,6 +10,7 @@ import { courses, courseTopics, software } from './cms/collections/courses'
 import { integrations } from './cms/collections/integrations'
 import { launches } from './cms/collections/launches'
 import { media } from './cms/collections/media'
+import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
 import { siteSettings } from './cms/globals/siteSettings'
@@ -69,7 +70,7 @@ export default buildConfig({
       baseDir: dirname,
       importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts'),
     },
-    // Свои страницы админки (пути к компонентам — от src): расписание и перенос со старого сайта.
+    // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24 и перенос со старого сайта.
     components: {
       afterNavLinks: ['/components/AdminNavLinks/AdminNavLinks#AdminNavLinks'],
       views: {
@@ -77,6 +78,11 @@ export default buildConfig({
           Component: '/components/ScheduleView/ScheduleView#ScheduleView',
           path: '/schedule',
           meta: { title: 'Расписание курсов' },
+        },
+        bitrix24: {
+          Component: '/components/Bitrix24View/Bitrix24View#Bitrix24View',
+          path: '/bitrix24',
+          meta: { title: 'Битрикс24 и заявки' },
         },
         legacyImport: {
           Component: '/components/ImportView/ImportView#ImportView',
@@ -97,6 +103,8 @@ export default buildConfig({
     },
   },
   collections: [
+    inGroup('Заявки', courseRequests),
+    inGroup('Заявки', courseSubscriptions),
     inGroup('Обучение', courses),
     inGroup('Обучение', launches),
     inGroup('Обучение', trainers),
@@ -107,6 +115,7 @@ export default buildConfig({
     inGroup('Контент', media),
     inGroup('Настройки', users),
     integrations,
+    crmDeliveries,
   ],
   globals: [
     { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },

@@ -49,7 +49,7 @@ export function LaunchList({ launches, showCourse = true }: Props) {
               <CourseAction
                 action={launch.state}
                 course={launch.course.slug}
-                launch={launch.code}
+                launch={launch.id}
                 size="sm"
               />
             )}

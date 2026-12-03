@@ -18,3 +18,10 @@
 .error {
   color: var(--theme-error-750);
 }
+
+.details {
+  max-width: calc(var(--base) * 48);
+  margin: 0;
+  padding-left: calc(var(--base) * 1);
+  white-space: pre-wrap;
+}

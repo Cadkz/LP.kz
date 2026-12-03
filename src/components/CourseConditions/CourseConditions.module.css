@@ -45,3 +45,13 @@
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
+
+.ask {
+  align-self: flex-start;
+  color: var(--color-link);
+  font-size: var(--text-sm);
+}
+
+.ask:hover {
+  color: var(--color-link-hover);
+}

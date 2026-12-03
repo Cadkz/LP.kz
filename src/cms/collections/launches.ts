@@ -1,5 +1,12 @@
-import type { CollectionBeforeChangeHook, CollectionConfig, Field } from 'payload'
-import { dateToDay, dayToDate, SHEET_FIELDS } from '../../domain/launchSync.mjs'
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  Field,
+} from 'payload'
+import { astanaToday } from '../../domain/courseSchedule.mjs'
+import { dateToDay, dayToDate, SHEET_FIELDS, saleState } from '../../domain/launchSync.mjs'
+import { checkOpenings } from '../../lib/courseOpening'
 import { isAdmin, isEditor, publishedOrSignedIn } from '../access'
 import { textField } from '../fields'
 import { FORMAT_OPTIONS } from './courses'
@@ -50,6 +57,26 @@ const beforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, operation
   return data
 }
 
+/**
+ * После правки запуска в админке: если на него теперь можно записаться (например, Антон поставил
+ * «Открыть продажу раньше»), сразу проверяем подписки резерва этого курса — письмо и дело менеджеру
+ * уходят без ожидания ночной проверки. Синхронизация таблицы проверяет подписки сама после чтения.
+ * Сбой проверки не мешает сохранить запуск: подписки проверятся ночью.
+ */
+const afterChange: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  if (req.context?.fromSheet) return doc
+  const courseId = doc.course && typeof doc.course === 'object' ? doc.course.id : doc.course
+  if (typeof courseId !== 'number') return doc
+  const today = astanaToday()
+  if (saleState(doc, today) !== 'sale' || saleState(previousDoc ?? {}, today) === 'sale') return doc
+  try {
+    await checkOpenings(req.payload, courseId, req)
+  } catch (error) {
+    console.error('Подписки на открытие записи после правки запуска:', error)
+  }
+  return doc
+}
+
 const sidebar = (field: Field): Field =>
   ({
     ...field,
@@ -74,7 +101,7 @@ export const launches: CollectionConfig = {
       'перезаписывает. Свой запуск без таблицы (корпоративная группа) можно завести кнопкой «Создать».',
   },
   defaultSort: 'start',
-  hooks: { beforeChange: [beforeChange] },
+  hooks: { beforeChange: [beforeChange], afterChange: [afterChange] },
   fields: [
     { name: 'label', type: 'text', admin: { hidden: true } },
     {

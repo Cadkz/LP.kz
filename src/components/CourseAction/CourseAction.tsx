@@ -7,25 +7,33 @@ const LABELS: Record<CourseActionKind, string> = {
   corporate: 'Корпоративный запуск',
 }
 
+/** Кнопка курса → вид заявки на странице /request. */
+const KINDS: Record<CourseActionKind, string> = {
+  sale: 'signup',
+  reserve: 'reserve',
+  corporate: 'corporate',
+}
+
 type Props = {
   action: CourseActionKind
   course: string
-  launch?: string | null
+  launch?: number | null
   size?: 'md' | 'sm'
   block?: boolean
 }
 
 /**
  * Кнопка курса по статусу (ТЗ): «Записаться» — есть запуск в продаже; «Записаться в резерв» —
- * старт позже 3 месяцев; «Корпоративный запуск» — дат нет, группа от 5 человек. Пока заявки
- * не подключены (этапы 3–4), все ведут на «Контакты» с названием курса в адресе.
+ * старт позже 3 месяцев; «Корпоративный запуск» — дат нет, группа от 5 человек. Ведёт на форму
+ * заявки /request (этап 3, лид в Битрикс24). «Записаться» до этапа 4 — тоже заявка, потом —
+ * оформление заказа и оплата.
  */
 export function CourseAction({ action, course, launch, size, block }: Props) {
-  const params = new URLSearchParams({ course, request: action })
-  if (launch) params.set('launch', launch)
+  const params = new URLSearchParams({ kind: KINDS[action], course })
+  if (launch && action !== 'corporate') params.set('launch', String(launch))
   return (
     <ButtonLink
-      href={`/contacts?${params}`}
+      href={`/request?${params}`}
       variant={action === 'sale' ? 'primary' : 'outline'}
       size={size}
       block={block}

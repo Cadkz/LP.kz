@@ -21,3 +21,24 @@ export function isMobilePhone(value) {
       .slice(1),
   )
 }
+
+/**
+ * Телефон из формы заявки в виде «+77011234567» (как на cad.kz): казахстанский номер из 10–11
+ * цифр (8…, 7…, без кода) или международный с «+». Иначе null.
+ * @param {unknown} value
+ */
+export function normalizePhone(value) {
+  if (typeof value !== 'string') return null
+  const text = value.trim()
+  if (!/^[+\d\s().-]+$/.test(text)) return null
+  const digits = text.replace(/\D/g, '')
+  if (text.startsWith('+')) {
+    if (digits.length < 10 || digits.length > 15) return null
+    if (digits.startsWith('7') && digits.length !== 11) return null
+    return `+${digits}`
+  }
+  if (digits.length === 11 && (digits.startsWith('8') || digits.startsWith('7')))
+    return `+7${digits.slice(1)}`
+  if (digits.length === 10) return `+7${digits}`
+  return null
+}
