@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { LEGACY_HEADER, LEGACY_ROUTE, legacyAddress } from './domain/legacyRoutes.mjs'
 
 /**
  * Админка — только после входа (как на cad.kz): без входа любая ссылка на админку ведёт на
@@ -18,12 +19,22 @@ function adminGate(request: NextRequest) {
 }
 
 /**
- * Слеш в конце адреса убирается (/news/ → /news). Стандартная обработка Next.js выключена
- * (skipTrailingSlashRedirect): на этапе 7 здесь же встанут редиректы со старых адресов l-p.kz.
+ * Старые адреса l-p.kz (/courses/detail.php?ID=…, /about/news/…/ и т. п.) уходят как есть
+ * обработчику старых адресов: он одним постоянным перенаправлением ведёт на страницу нового
+ * сайта (src/app/legacy-address). У адресов нового сайта слеш в конце убирается (/news/ → /news),
+ * стандартная обработка Next.js выключена (skipTrailingSlashRedirect).
  */
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  const { pathname, search } = request.nextUrl
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return adminGate(request)
+  // Обработчик старых адресов открывается только отсюда.
+  if (pathname === LEGACY_ROUTE || pathname.startsWith(`${LEGACY_ROUTE}/`))
+    return new NextResponse('Страница не найдена', { status: 404 })
+  if (legacyAddress(pathname, search)) {
+    const headers = new Headers(request.headers)
+    headers.set(LEGACY_HEADER, `${pathname}${search}`)
+    return NextResponse.rewrite(new URL(LEGACY_ROUTE, request.url), { request: { headers } })
+  }
   if (pathname.length > 1 && pathname.endsWith('/')) {
     const url = new URL(pathname.replace(/\/+$/, '') || '/', request.url)
     url.search = request.nextUrl.search
@@ -36,6 +47,6 @@ export const config = {
   matcher: [
     '/admin',
     '/admin/:path*',
-    '/((?!_next/|api/|admin|fonts/|images/|icon\\.png|apple-icon\\.png|robots\\.txt).*)',
+    '/((?!_next/|api/|admin|fonts/|images/|icon\\.png|apple-icon\\.png|robots\\.txt|sitemap\\.xml|sitemap/).*)',
   ],
 }

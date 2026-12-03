@@ -11,6 +11,7 @@ import { integrations } from './cms/collections/integrations'
 import { launches } from './cms/collections/launches'
 import { media } from './cms/collections/media'
 import { orders } from './cms/collections/orders'
+import { redirects } from './cms/collections/redirects'
 import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
@@ -72,7 +73,8 @@ export default buildConfig({
       baseDir: dirname,
       importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts'),
     },
-    // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24 и перенос со старого сайта.
+    // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24, перенос со старого
+    // сайта и проверка старых адресов.
     components: {
       afterNavLinks: ['/components/AdminNavLinks/AdminNavLinks#AdminNavLinks'],
       views: {
@@ -90,6 +92,11 @@ export default buildConfig({
           Component: '/components/ImportView/ImportView#ImportView',
           path: '/import',
           meta: { title: 'Перенос со старого сайта' },
+        },
+        oldAddresses: {
+          Component: '/components/OldAddressesView/OldAddressesView#OldAddressesView',
+          path: '/old-addresses',
+          meta: { title: 'Старые адреса' },
         },
       },
     },
@@ -116,6 +123,7 @@ export default buildConfig({
     inGroup('Контент', publications),
     inGroup('Контент', pages),
     inGroup('Контент', media),
+    inGroup('Контент', redirects),
     inGroup('Настройки', users),
     integrations,
     crmDeliveries,

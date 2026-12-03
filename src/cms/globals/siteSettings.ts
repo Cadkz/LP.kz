@@ -1,6 +1,6 @@
-import type { GlobalConfig } from 'payload'
+import type { Field, GlobalConfig } from 'payload'
 import { everyone, isEditor } from '../access'
-import { textField, translateTexts } from '../fields'
+import { seoField, textField, translateTexts } from '../fields'
 
 /** Номера, ссылки и почта одинаковы на всех языках; подписи, адрес и тексты — с переводом. */
 const SETTINGS_SHARED = new Set(['tel', 'whatsapp', 'telegram', 'email', 'mapUrl', 'url'])
@@ -62,6 +62,16 @@ export const siteSettings: GlobalConfig = {
         type: 'textarea',
         admin: { description: 'Одно-два предложения о центре под логотипом.' },
       },
+      {
+        ...seoField(),
+        name: 'homeSeo',
+        label: 'Главная страница — для поисковиков',
+        admin: {
+          description:
+            'Как главная выглядит в Google и Яндексе. Пусто — «Лайн-Практик — курсы AutoCAD, Revit, ' +
+            'ЛИРА, SCAD в Астане» и описание учебного центра. Title до 60 знаков, description до 160.',
+        },
+      } as Field,
     ],
     SETTINGS_SHARED,
   ),

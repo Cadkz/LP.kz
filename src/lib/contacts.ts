@@ -4,9 +4,11 @@ import { cms } from './payload'
 
 export type { Contacts }
 
-/** Контакты из «Контакты и подвал»: один запрос на страницу (шапка, подвал и «Контакты»). */
-export const getContacts = cache(async (): Promise<Contacts> => {
+/** «Контакты и подвал» целиком: один запрос на страницу (шапка, подвал, «Контакты», главная). */
+export const getSiteSettings = cache(async () => {
   const payload = await cms()
-  const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
-  return toContacts(settings)
+  return payload.findGlobal({ slug: 'site-settings', depth: 0 })
 })
+
+/** Контакты из «Контакты и подвал». */
+export const getContacts = cache(async (): Promise<Contacts> => toContacts(await getSiteSettings()))

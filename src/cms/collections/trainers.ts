@@ -4,6 +4,7 @@ import {
   activityField,
   bodyField,
   legacyCollapsed,
+  seoField,
   slugField,
   textField,
   translated,
@@ -79,6 +80,7 @@ export const trainers: CollectionConfig = {
           'впишите так, как в таблице. Обычно не нужно: фамилия и имя узнаются сами.',
       },
     },
+    seoField(),
     legacyCollapsed,
   ],
 }

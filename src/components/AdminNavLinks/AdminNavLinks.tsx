@@ -4,6 +4,7 @@ const LINKS = [
   { href: '/admin/bitrix24', label: 'Битрикс24 и заявки' },
   { href: '/admin/schedule', label: 'Расписание курсов' },
   { href: '/admin/import', label: 'Перенос со старого сайта' },
+  { href: '/admin/old-addresses', label: 'Старые адреса' },
 ]
 
 /** Свои страницы админки — в меню под коллекциями. */

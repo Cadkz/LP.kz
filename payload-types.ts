@@ -78,6 +78,7 @@ export interface Config {
     publications: Publication;
     pages: Page;
     media: Media;
+    redirects: Redirect;
     users: User;
     integrations: Integration;
     'crm-deliveries': CrmDelivery;
@@ -99,6 +100,7 @@ export interface Config {
     publications: PublicationsSelect<false> | PublicationsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     'crm-deliveries': CrmDeliveriesSelect<false> | CrmDeliveriesSelect<true>;
@@ -414,6 +416,13 @@ export interface Trainer {
    * Если в таблице имя записано иначе (например, без отчества и с опечаткой) — впишите так, как в таблице. Обычно не нужно: фамилия и имя узнаются сами.
    */
   sheetNames?: string | null;
+  /**
+   * Пусто — берутся название и короткое описание. Title до 60 знаков, description до 160.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
   legacyKey?: string | null;
   legacyUrl?: string | null;
   updatedAt: string;
@@ -586,6 +595,25 @@ export interface Page {
   createdAt: string;
 }
 /**
+ * Обычно не нужно: старые адреса l-p.kz ведут на новые страницы сами (проверка — «Сервис» → «Старые адреса»). Здесь — если старый адрес должен вести на другую страницу.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  /**
+   * Как был на старом сайте, например https://l-p.kz/courses/detail.php?ID=480 — домен можно не писать.
+   */
+  from: string;
+  /**
+   * Страница этого сайта, например /courses/revit-bazovyy или /schedule.
+   */
+  to: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Новому человеку администратор создаёт учётную запись с временным паролем; пароль человек потом меняет сам в своей карточке.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -731,6 +759,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
       } | null)
     | ({
         relationTo: 'users';
@@ -975,6 +1007,12 @@ export interface TrainersSelect<T extends boolean = true> {
   resume?: T;
   courses?: T;
   sheetNames?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
   legacyKey?: T;
   legacyUrl?: T;
   updatedAt?: T;
@@ -1073,6 +1111,16 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  to?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1200,6 +1248,13 @@ export interface SiteSetting {
    * Одно-два предложения о центре под логотипом.
    */
   footerText?: string | null;
+  /**
+   * Как главная выглядит в Google и Яндексе. Пусто — «Лайн-Практик — курсы AutoCAD, Revit, ЛИРА, SCAD в Астане» и описание учебного центра. Title до 60 знаков, description до 160.
+   */
+  homeSeo?: {
+    title?: string | null;
+    description?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1258,6 +1313,12 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         id?: T;
       };
   footerText?: T;
+  homeSeo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

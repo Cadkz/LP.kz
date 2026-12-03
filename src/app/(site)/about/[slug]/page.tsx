@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { InfoPage } from '@/components/InfoPage/InfoPage'
 import { getPage } from '@/lib/pages'
-import { pageMetadata } from '@/lib/seo'
+import { bodyIntro, firstText, pageMetadata } from '@/lib/seo'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({
     seo: page.seo,
     title: page.title,
-    description: page.lead,
+    description: firstText(page.lead, bodyIntro(page.body)),
     path: `/about/${slug}`,
   })
 }

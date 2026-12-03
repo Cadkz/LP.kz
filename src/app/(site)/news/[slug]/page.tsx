@@ -5,7 +5,7 @@ import { BodyText } from '@/components/BodyText/BodyText'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { getNewsItem } from '@/lib/news'
-import { pageMetadata } from '@/lib/seo'
+import { bodyIntro, firstText, pageMetadata } from '@/lib/seo'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({
     seo: item.seo,
     title: item.title,
-    description: item.excerpt,
+    description: firstText(item.excerpt, bodyIntro(item.body)),
     path: `/news/${item.slug}`,
   })
 }

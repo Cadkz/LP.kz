@@ -3,12 +3,14 @@ import { NewsGrid } from '@/components/NewsGrid/NewsGrid'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { getNews } from '@/lib/news'
+import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Новости',
-  description: 'Новости и акции учебного центра «Лайн-Практик».',
-  alternates: { canonical: '/news' },
-}
+  description:
+    'Новости и акции учебного центра «Лайн-Практик» в Астане: новые курсы, скидки, семинары и события.',
+  path: '/news',
+})
 
 export default async function NewsPage() {
   const news = await getNews()

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cache } from 'react'
 import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { CatalogFilter } from '@/components/CatalogFilter/CatalogFilter'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
@@ -7,32 +8,66 @@ import { PageShell } from '@/components/PageShell/PageShell'
 import { filterCourses, getCatalog } from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = pageMetadata({
-  title: 'Каталог курсов',
-  description:
-    'Курсы для проектировщиков, инженеров и бухгалтеров: AutoCAD, Revit, Civil 3D, ЛИРА, SCAD, 1С — очно в Астане и онлайн в Zoom.',
-  path: '/courses',
-})
-
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
 const one = (value: string | string[] | undefined) =>
   typeof value === 'string' && /^[a-z0-9-]{1,90}$/.test(value) ? value : undefined
 
+const CATALOG_DESCRIPTION =
+  'Курсы для проектировщиков, инженеров и бухгалтеров: AutoCAD, Revit, Civil 3D, ЛИРА, SCAD, 1С — очно в Астане и онлайн в Zoom.'
+
+/** Каталог один раз на запрос: и для метаданных, и для страницы. */
+const loadCatalog = cache(getCatalog)
+
+type Filter = { topic?: string; software?: string; format?: string }
+
+/**
+ * Каталог по одной теме или одной программе («Курсы Revit») — своя страница в поиске со своим
+ * адресом и заголовком: на такие ведут старые адреса l-p.kz (?th=, ?pr=). Остальные сочетания
+ * фильтров — тот же каталог, для поиска это каталог целиком.
+ */
+function landing(catalog: Awaited<ReturnType<typeof getCatalog>>, filter: Filter) {
+  if (!filter.topic === !filter.software || filter.format) return null
+  if (filter.topic) {
+    const topic = catalog.topics.find((t) => t.slug === filter.topic)
+    return topic
+      ? { title: `Курсы по теме «${topic.title}»`, path: `/courses?topic=${topic.slug}` }
+      : null
+  }
+  const program = catalog.software.find((s) => s.slug === filter.software)
+  return program
+    ? { title: `Курсы ${program.title}`, path: `/courses?software=${program.slug}` }
+    : null
+}
+
+function readFilter(params: Awaited<Props['searchParams']>): Filter {
+  return { topic: one(params.topic), software: one(params.software), format: one(params.format) }
+}
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = landing(await loadCatalog(), readFilter(await searchParams))
+  if (!page)
+    return pageMetadata({
+      title: 'Каталог курсов',
+      description: CATALOG_DESCRIPTION,
+      path: '/courses',
+    })
+  return pageMetadata({
+    title: page.title,
+    description: `${page.title} в учебном центре «Лайн-Практик»: очно в Астане и онлайн в Zoom с тренером. Ближайшие даты, цены, запись на курс.`,
+    path: page.path,
+  })
+}
+
 /** Каталог курсов с фильтром по теме, программе и формату. */
 export default async function CoursesPage({ searchParams }: Props) {
-  const params = await searchParams
-  const filter = {
-    topic: one(params.topic),
-    software: one(params.software),
-    format: one(params.format),
-  }
-  const catalog = await getCatalog()
+  const filter = readFilter(await searchParams)
+  const catalog = await loadCatalog()
   const courses = filterCourses(catalog, filter)
   return (
     <PageShell>
       <PageIntro
-        title="Каталог курсов"
+        title={landing(catalog, filter)?.title ?? 'Каталог курсов'}
         lead="Очно в Астане и онлайн в Zoom с тренером. Нет удобных дат — соберём корпоративную группу от 5 человек."
       />
       <CatalogFilter

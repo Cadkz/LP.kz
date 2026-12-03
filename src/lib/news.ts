@@ -51,7 +51,7 @@ function toItem(doc: Publication): NewsItem {
 }
 
 /** Опубликованное и уже наступившее: «Показывать с» не в будущем. */
-function visibleNow(): Where[] {
+export function visibleNow(): Where[] {
   return [
     { status: { equals: 'published' } },
     { publishedAt: { less_than_equal: new Date().toISOString() } },
