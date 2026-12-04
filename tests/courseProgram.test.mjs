@@ -51,7 +51,10 @@ test('«День 1»: подзаголовок — первый абзац мо�
       [2, 'День 2', null, 1],
     ],
   )
-  assert.match(program.modules[0]?.body ?? '', /^- Концепция BIM[\s\S]*Создание проекта:/)
+  assert.match(
+    program.modules[0]?.body ?? '',
+    /^- Концепция BIM\n- Интерфейс\n\nСоздание проекта:\n\n- Связь/,
+  )
   assert.equal(program.outro, '## Документ\n\nСертификат.')
 })
 
@@ -78,4 +81,97 @@ test('склонение «тем»', () => {
     '24 темы',
     '0 тем',
   ])
+})
+
+test('смешанная разметка старого сайта: дни заголовком и строкой, подтемы, лишние заголовки', () => {
+  const markup = [
+    '## Программа курса:',
+    '### Программа курса',
+    '### День 1',
+    'Введение. Основные понятия Autodesk Revit:',
+    '- Концепция BIM',
+    '### Создание проекта:',
+    '- Связь с архитектурой',
+    'День 2',
+    '- Отопление',
+    '### 3. Вентиляция',
+    '### 3. 1 Воздуховоды',
+    '### 3. 2 Решётки',
+    'Тема 4. Документация',
+    'Занятие 4.1',
+    '- Листы',
+    '### Модуль 5. Семейства',
+    '- Параметры',
+    '### 1-й день. Расчёт',
+    '- Схема',
+  ].join('\n')
+  const program = splitProgram(markup)
+  assert.ok(program)
+  assert.equal(program.title, 'Программа курса')
+  assert.deepEqual(
+    program.modules.map((m) => [m.number, m.title, m.subtitle, m.topics]),
+    [
+      [1, 'День 1', 'Введение. Основные понятия Autodesk Revit', 2],
+      [2, 'День 2', null, 1],
+      [3, 'Вентиляция', null, 2],
+      [4, 'Документация', null, 2],
+      [5, 'Семейства', null, 1],
+      [1, 'Расчёт', null, 1],
+    ],
+  )
+  assert.match(program.modules[0]?.body ?? '', /- Концепция BIM\n\nСоздание проекта:\n\n- Связь/)
+  assert.equal(program.modules[2]?.body, '- Воздуховоды\n- Решётки')
+})
+
+test('«## Программа курса» дважды: берётся последний, первый — во вступление без заголовка', () => {
+  const markup =
+    '## Программа курса\n### Цель курса:\nНаучиться.\n## Программа курса\n### ДЕНЬ 1.\n- а\n### ДЕНЬ 2.\n- б'
+  const program = splitProgram(markup)
+  assert.equal(program?.intro, 'Цель курса:\nНаучиться.'.replace('Цель', '### Цель'))
+  assert.deepEqual(
+    program?.modules.map((m) => m.title),
+    ['ДЕНЬ 1', 'ДЕНЬ 2'],
+  )
+})
+
+test('группа без номера с пустыми «### 1. …» — одна карточка с пунктами; все пустые — flat', () => {
+  const grouped = splitProgram(
+    '## Программа курса\n### Точки\n### 1. Создание точек\n### 2. Стили точек\n### Поверхности\n### 1. По точкам\n### 2. По горизонталям',
+  )
+  assert.deepEqual(
+    grouped?.modules.map((m) => [m.number, m.title, m.topics, m.body]),
+    [
+      [1, 'Точки', 2, '- Создание точек\n- Стили точек'],
+      [2, 'Поверхности', 2, '- По точкам\n- По горизонталям'],
+    ],
+  )
+  assert.equal(grouped?.flat, false)
+  const flat = splitProgram('## Программа курса\n### 1. Введение\n### 2. Лента\n### 3. Слои')
+  assert.equal(flat?.flat, true)
+  assert.equal(flat?.modules.length, 3)
+})
+
+test('«### ПРОГРАММА КУРСА» в середине: до него — текст перед модулями', () => {
+  const program = splitProgram(
+    '## Программа курса\n### Требования к слушателям\nЗнать AutoCAD.\n### ПРОГРАММА КУРСА\n### 1. Начало\n- а\n### 2. Трассы\n- б',
+  )
+  assert.equal(program?.lead, '### Требования к слушателям\nЗнать AutoCAD.')
+  assert.deepEqual(
+    program?.modules.map((m) => m.title),
+    ['Начало', 'Трассы'],
+  )
+})
+
+test('длинное название дня — всё равно модуль', () => {
+  const long = `1-й день. ${'Выполнение расчёта пространственной рамы с учётом '.repeat(3)}`
+  const program = splitProgram(`## Программа курса\n### ${long}\n- а\n### 2-й день. Плиты\n- б`)
+  assert.equal(program?.modules.length, 2)
+  assert.equal(program?.modules[0]?.number, 1)
+})
+
+test('flat: пустых модулей не меньше 60 %', () => {
+  const mostlyEmpty = splitProgram('### 1. А\n### 2. Б\n### 3. В\n- г\n### 4. Д\n### 5. Е')
+  assert.equal(mostlyEmpty?.flat, true)
+  const mostlyFull = splitProgram('### 1. А\n- а\n### 2. Б\n- б\n### 3. В')
+  assert.equal(mostlyFull?.flat, false)
 })

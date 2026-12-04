@@ -1,50 +1,142 @@
 // @ts-check
 // Программа курса карточками (замечание владельца 04.12.2026: сплошной текст программы слишком
 // длинный). Описание курса в админке не меняется: при выводе текст делится на вступление,
-// программу («## Программа курса» и модули «### 1. …» / «### День 1») и то, что после неё.
+// программу (модули) и то, что после неё. Разметка перенесённых со старого сайта программ
+// разная — правила сверены со всеми 117 курсами тестовой копии 04.12.2026:
+// - модуль — «### 1. Введение», «### Модуль 2. …», «### День 3», «### 1-й день. …», а также
+//   строка-абзац «День 2» / «Тема 3. …» (на старом сайте часть дней не была заголовком);
+// - «### 1. 1 Демонстрация…», «Занятие 2.1» — подтемы модуля: становятся пунктами списка;
+// - «### Программа курса», «### План курса», «### Содержание курса» внутри программы — лишние;
+// - «### Создание проекта:» (с двоеточием) и длинные «заголовки»-предложения — абзацы модуля;
+// - «## Программа курса» дважды — берётся последний, что до него — вступление.
+// - группа без номера («### Точки») и сразу за ней пустые «### 1. …» — одна карточка с пунктами;
+// - «### ПРОГРАММА КУРСА» в середине — всё до него вступление программы;
+// - почти все модули пустые (каждая тема — свой заголовок) — `flat`: компактный нумерованный
+//   список, редкое содержимое — мелким текстом под пунктом.
 // Нет хотя бы двух модулей — null, страница показывает текст целиком, как раньше.
 
 const H2 = /^##\s+(.+?)\s*$/
 const H3 = /^###\s+(.+?)\s*$/
 const LIST_ITEM = /^\s*(?:[-*]\s|\d+[.)]\s)/
-/** «День 1», «Модуль 2», «Урок 3» — название без смысла: подзаголовком станет первый абзац. */
-const GENERIC = /^(?:день|модуль|урок|неделя|занятие|блок|раздел|часть)\s*\d+\.?$/iu
+const KIND = '(?:день|модуль|урок|занятие|тема|неделя|раздел|часть|блок)'
+/** «День 1», «Модуль 2. Поверхности», «Тема 3. ОБЩИЕ…», «ДЕНЬ 4.», «День 10, 11, 12». */
+const KIND_HEADING = new RegExp(`^${KIND}\\s*(\\d+)(?![.,]\\d)[^\\p{L}\\d]*(.*)$`, 'iu')
+/** «1-й день. Выполнение расчёта». */
+const NTH_DAY = new RegExp(`^(\\d+)\\s*-?\\s*й\\s+${KIND}[.:)]?\\s*(.*)$`, 'iu')
+/** «1. Введение», «2) Сборки». */
+const NUMBERED = /^(\d+)\s*[.)]\s*(?!\d)(.+)$/u
+/** Подтема: «1. 1 Демонстрация», «2.3. Узлы», «Занятие 2.1». */
+const SUB_TOPIC = new RegExp(`^(?:${KIND}\\s*)?\\d+\\s*\\.\\s*\\d+\\.?\\s*(.*)$`, 'iu')
+/** Пустых модулей не меньше этой доли — программа компактным списком (Advance Steel: 86 из 94). */
+const FLAT_SHARE = 0.6
+const PROGRAM_WORDS =
+  /^(?:программа( курса| обучения| семинара)?|план курса|(?:краткое )?содержание курса)[:.]?$/iu
 
 /**
  * @typedef {{ number: number, title: string, subtitle: string | null, body: string, topics: number }} Module
- * @typedef {{ intro: string, title: string, lead: string, modules: Module[], outro: string }} Program
+ * @typedef {{ intro: string, title: string, lead: string, modules: Module[], outro: string, flat: boolean }} Program
+ * @typedef {Module & { numbered: boolean }} Draft
  */
+
+const clean = (/** @type {string} */ text) => text.replace(/^\*\*(.*)\*\*$/u, '$1').trim()
+
+/**
+ * Заголовок модуля → номер и название; название «День 1» без смысла — пустое `rest`.
+ * @param {string} text
+ * @returns {{ number: number | null, title: string, generic: boolean }}
+ */
+function parseHeading(text) {
+  const kind = KIND_HEADING.exec(text) ?? NTH_DAY.exec(text)
+  if (kind) {
+    const rest = (kind[2] ?? '').trim()
+    return rest
+      ? { number: Number(kind[1]), title: rest, generic: false }
+      : { number: Number(kind[1]), title: text.replace(/[.:]\s*$/u, ''), generic: true }
+  }
+  const numbered = NUMBERED.exec(text)
+  if (numbered)
+    return { number: Number(numbered[1]), title: (numbered[2] ?? '').trim(), generic: false }
+  return { number: null, title: text, generic: false }
+}
+
+/** Строка-абзац, которая на деле — начало модуля («День 2», «Тема 3. …»). */
+function plainModule(/** @type {string} */ line) {
+  const text = clean(line)
+  return text.length <= 120 && KIND_HEADING.test(text) && !SUB_TOPIC.test(text)
+}
+
+/**
+ * Пустая строка между абзацем и списком: разметка сайта делит блоки пустыми строками, а на
+ * старом сайте и после разбора («Создание проекта:» сразу перед пунктами) их нет.
+ * @param {string[]} lines
+ */
+function separate(lines) {
+  /** @type {string[]} */
+  const out = []
+  let previous = null
+  for (const line of lines) {
+    if (!line.trim()) {
+      if (out.at(-1) !== '') out.push('')
+      previous = null
+      continue
+    }
+    const isList = LIST_ITEM.test(line)
+    if (previous !== null && (previous !== isList || !isList)) out.push('')
+    out.push(line)
+    previous = isList
+  }
+  return out.join('\n').trim()
+}
 
 /**
  * @param {string[]} lines строки модуля без заголовка
  * @param {number} index
  * @param {string} heading
- * @returns {Module}
+ * @returns {Draft}
  */
 function toModule(lines, index, heading) {
-  const numbered = /^(\d+)[.)]\s*(.+)$/u.exec(heading)
-  const title = numbered?.[2]?.trim() ?? heading
-  const number = numbered ? Number(numbered[1]) : index + 1
-  let body = lines.join('\n').trim()
+  const parsed = parseHeading(heading)
+  let body = separate(lines)
   let subtitle = null
-  if (GENERIC.test(title)) {
+  if (parsed.generic) {
     const first = lines.findIndex((line) => line.trim())
     const line = lines[first]?.trim() ?? ''
     if (line && !LIST_ITEM.test(line) && !line.startsWith('#') && line.length <= 120) {
-      subtitle = line.replace(/[:：]\s*$/u, '')
-      body = lines
-        .slice(first + 1)
-        .join('\n')
-        .trim()
+      subtitle = clean(line).replace(/[:：]\s*$/u, '')
+      body = separate(lines.slice(first + 1))
     }
   }
   return {
-    number,
-    title,
+    numbered: parsed.number !== null,
+    number: parsed.number ?? index + 1,
+    title: parsed.title,
     subtitle,
     body,
     topics: lines.filter((line) => LIST_ITEM.test(line)).length,
   }
+}
+
+/**
+ * Строка внутри программы: модуль, подтема (пункт списка), лишний заголовок или текст.
+ * @param {string} line
+ * @returns {{ kind: 'module', heading: string } | { kind: 'line', text: string } | { kind: 'skip' }}
+ */
+function classify(line) {
+  const h3 = H3.exec(line)
+  if (h3) {
+    const text = clean(h3[1] ?? '')
+    if (PROGRAM_WORDS.test(text)) return { kind: 'skip' }
+    const sub = SUB_TOPIC.exec(text)
+    if (sub) return sub[1]?.trim() ? { kind: 'line', text: `- ${sub[1].trim()}` } : { kind: 'skip' }
+    const known = KIND_HEADING.test(text) || NTH_DAY.test(text) || NUMBERED.test(text)
+    if (/[:：]$/u.test(text) || (!known && text.length > 100)) return { kind: 'line', text }
+    return { kind: 'module', heading: text }
+  }
+  if (!LIST_ITEM.test(line) && plainModule(line)) return { kind: 'module', heading: clean(line) }
+  const sub = !LIST_ITEM.test(line) && !line.startsWith('#') ? SUB_TOPIC.exec(clean(line)) : null
+  if (sub && line.trim().length <= 160 && new RegExp(`^${KIND}`, 'iu').test(clean(line)))
+    return { kind: 'line', text: `- ${clean(line)}` }
+  return { kind: 'line', text: line }
 }
 
 /**
@@ -55,40 +147,90 @@ export function splitProgram(markup) {
   const lines = String(markup ?? '')
     .replace(/\r\n?/g, '\n')
     .split('\n')
-  let start = lines.findIndex((line) => /программ/iu.test(H2.exec(line)?.[1] ?? ''))
+  const programHeadings = lines.flatMap((line, i) =>
+    /программ/iu.test(H2.exec(line)?.[1] ?? '') ? [i] : [],
+  )
+  let start = programHeadings.at(-1) ?? -1
   const title =
-    start >= 0 ? (H2.exec(lines[start] ?? '')?.[1] ?? 'Программа курса') : 'Программа курса'
-  if (start < 0) start = lines.findIndex((line) => H3.test(line)) - 1
-  if (start < -1) return null
+    start >= 0
+      ? (H2.exec(lines[start] ?? '')?.[1] ?? '').replace(/[:.]\s*$/u, '') || 'Программа курса'
+      : 'Программа курса'
+  if (start < 0) {
+    const first = lines.findIndex((line) => H3.test(line))
+    if (first < 0) return null
+    start = first - 1
+  }
   const after = start + 1
-  const end = (() => {
-    const next = lines.findIndex((line, i) => i > after && H2.test(line))
-    return next < 0 ? lines.length : next
-  })()
-  const firstModule = lines.findIndex((line, i) => i >= after && i < end && H3.test(line))
-  if (firstModule < 0) return null
-  /** @type {Module[]} */
-  const modules = []
-  let heading = ''
+  const nextH2 = lines.findIndex((line, i) => i > after && H2.test(line))
+  const end = nextH2 < 0 ? lines.length : nextH2
+
+  // «### ПРОГРАММА КУРСА» внутри: всё до него — текст перед модулями, как есть.
+  let from = after
+  for (let i = after; i < end; i += 1) {
+    const h3 = H3.exec(lines[i] ?? '')
+    if (h3 && PROGRAM_WORDS.test(clean(h3[1] ?? ''))) from = i + 1
+  }
+  /** @type {string[]} */
+  const lead = lines.slice(after, from).filter((line) => {
+    const h3 = H3.exec(line)
+    return !h3 || !PROGRAM_WORDS.test(clean(h3[1] ?? ''))
+  })
+  /** @type {Draft[]} */
+  const drafts = []
+  /** @type {string | null} */
+  let heading = null
   /** @type {string[]} */
   let body = []
-  for (let i = firstModule; i < end; i += 1) {
-    const match = H3.exec(lines[i] ?? '')
-    if (match) {
-      if (heading) modules.push(toModule(body, modules.length, heading))
-      heading = match[1] ?? ''
+  for (let i = from; i < end; i += 1) {
+    const item = classify(lines[i] ?? '')
+    if (item.kind === 'skip') continue
+    if (item.kind === 'module') {
+      if (heading !== null) drafts.push(toModule(body, drafts.length, heading))
+      heading = item.heading
       body = []
-    } else body.push(lines[i] ?? '')
+    } else if (heading === null) lead.push(item.text)
+    else body.push(item.text)
   }
-  if (heading) modules.push(toModule(body, modules.length, heading))
+  if (heading !== null) drafts.push(toModule(body, drafts.length, heading))
+  const modules = groupEmpty(drafts)
   if (modules.length < 2) return null
+  // Первый «## Программа курса» из двух (цели курса и т. п.) — во вступлении без заголовка.
+  const intro = lines.slice(0, Math.max(0, start)).filter((line, i) => !programHeadings.includes(i))
   return {
-    intro: lines.slice(0, Math.max(0, start)).join('\n').trim(),
+    intro: intro.join('\n').trim(),
     title,
-    lead: lines.slice(after, firstModule).join('\n').trim(),
+    lead: lead.join('\n').trim(),
     modules,
     outro: lines.slice(end).join('\n').trim(),
+    flat: modules.filter((module) => !module.body).length >= modules.length * FLAT_SHARE,
   }
+}
+
+/**
+ * Пустые «### 1. …» сразу за группой без номера и без текста («### Точки») — пункты этой группы.
+ * @param {Draft[]} drafts
+ * @returns {Module[]}
+ */
+function groupEmpty(drafts) {
+  /** @type {Module[]} */
+  const modules = []
+  /** @type {Module | null} */
+  let group = null
+  for (const { numbered, ...module } of drafts) {
+    if (!numbered && !module.body) {
+      group = { ...module, number: modules.length + 1 }
+      modules.push(group)
+      continue
+    }
+    if (group && numbered && !module.body) {
+      group.body = `${group.body}${group.body ? '\n' : ''}- ${module.title}`
+      group.topics += 1
+      continue
+    }
+    group = null
+    modules.push({ ...module, number: numbered ? module.number : modules.length + 1 })
+  }
+  return modules
 }
 
 /** «12 тем», «1 тема», «3 темы». */

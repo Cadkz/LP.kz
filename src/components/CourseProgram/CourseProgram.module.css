@@ -15,7 +15,7 @@
   transition: box-shadow var(--duration-base) var(--ease);
 }
 
-.module:hover,
+.module:is(details):hover,
 .module[open] {
   box-shadow: var(--shadow-sm);
 }
@@ -40,6 +40,10 @@
   padding: var(--space-4);
   cursor: pointer;
   list-style: none;
+}
+
+.static {
+  cursor: default;
 }
 
 .summary::-webkit-details-marker {
@@ -103,7 +107,7 @@
   transform: rotate(180deg);
 }
 
-.summary:hover .title {
+.module:is(details) .summary:hover .title {
   color: var(--color-accent);
 }
 
@@ -125,5 +129,43 @@
   .module::details-content,
   .chevron {
     transition: none;
+  }
+}
+
+/* Программа, где каждая тема — свой заголовок: компактный список, от 640 px в две колонки. */
+.flat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flatItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.flatItem .number {
+  width: var(--space-8);
+  height: var(--space-8);
+  font-size: var(--text-sm);
+}
+
+.flatBody {
+  flex-basis: 100%;
+  padding-left: calc(var(--space-8) + var(--space-3));
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 640px) {
+  .flat {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
