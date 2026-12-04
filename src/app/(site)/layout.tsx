@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { preload } from 'react-dom'
 import { SiteFooter } from '@/components/SiteFooter/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader/SiteHeader'
+import { WhatsappFab } from '@/components/WhatsappFab/WhatsappFab'
+import { getContacts } from '@/lib/contacts'
 import { isProduction, SITE_NAME, siteUrl } from '@/lib/seo'
 import '@/styles/fonts.css'
 import '@/styles/tokens.css'
@@ -28,16 +30,18 @@ const criticalFonts = [
   '/fonts/golos-text-latin-wght-normal.woff2',
 ]
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
   for (const href of criticalFonts) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   }
+  const contacts = await getContacts()
   return (
     <html lang="ru">
       <body>
         <SiteHeader />
         {children}
         <SiteFooter />
+        {contacts.whatsappHref && <WhatsappFab href={contacts.whatsappHref} />}
       </body>
     </html>
   )

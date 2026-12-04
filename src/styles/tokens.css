@@ -115,6 +115,7 @@
   --control-height-sm: 44px; /* под палец; от 960 px — 36 px */
   --touch-target: 44px;
   --icon-box: 40px;
+  --fab-size: 56px; /* круглая кнопка WhatsApp в углу экрана на телефоне */
   --drawer-width: 360px;
   --logo-height: 40px; /* логотип в шапке на телефоне */
   --logo-height-lg: 48px; /* логотип в шапке от 960 px */
@@ -128,6 +129,7 @@
   /* ---------- Слои ---------- */
   --z-below: -1;
   --z-raised: 1;
+  --z-fab: 50; /* кнопка WhatsApp в углу: над страницей, под шапкой и меню */
   --z-header: 100;
   --z-dropdown: 200;
   --z-drawer: 300;

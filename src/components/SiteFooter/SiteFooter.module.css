@@ -1,6 +1,7 @@
 .footer {
   margin-top: var(--section-gap);
-  padding: var(--space-12) 0 var(--space-6);
+  /* Снизу на телефоне — место под круглую кнопку WhatsApp, чтобы она не закрывала строку с годом. */
+  padding: var(--space-12) 0 calc(var(--fab-size) + var(--space-8));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-ink);
   color: var(--color-text-on-dark);
@@ -100,6 +101,10 @@
 
 /* От 960 px — 12 колонок: логотип и текст 4, ссылки по 2, контакты 4. */
 @media (min-width: 960px) {
+  .footer {
+    padding-bottom: var(--space-6);
+  }
+
   .grid {
     grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   }
