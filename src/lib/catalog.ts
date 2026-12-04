@@ -9,6 +9,7 @@ import {
   monthlyPayment,
   saleState,
 } from '../domain/launchSync.mjs'
+import { similarCourses } from '../domain/similarCourses.mjs'
 import { cms } from './payload'
 
 /**
@@ -329,6 +330,12 @@ export async function getCourse(slug: string) {
     software: (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s] : [])),
     installment: months ? { months, monthly: monthlyPayment(card.price, months) } : null,
   }
+}
+
+/** «Похожие курсы» внизу страницы курса: та же программа или тема, до трёх карточек. */
+export async function getSimilarCourses(card: CourseCard) {
+  const catalog = await getCatalog()
+  return similarCourses(card, catalog.courses)
 }
 
 /** «1 декабря» — для подписей. */

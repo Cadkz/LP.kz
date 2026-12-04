@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { CourseView } from '@/components/CourseView/CourseView'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
-import { getCourse } from '@/lib/catalog'
+import { getCourse, getSimilarCourses } from '@/lib/catalog'
 import { getCourseBlocks } from '@/lib/coursePage'
 import { courseJsonLd, courseMetadata } from '@/lib/courseSeo'
 
@@ -17,15 +17,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return data ? courseMetadata(data) : {}
 }
 
-/** Страница курса: условия, запуски, описание и программа, тренеры, отзывы, общие блоки. */
+/** Страница курса: условия, запуски, описание и программа, тренеры, отзывы, общие блоки, похожие курсы. */
 export default async function CoursePage({ params }: Props) {
   const data = await load((await params).slug)
   if (!data) notFound()
-  const blocks = await getCourseBlocks(data.doc, data.card)
+  const [blocks, similar] = await Promise.all([
+    getCourseBlocks(data.doc, data.card),
+    getSimilarCourses(data.card),
+  ])
   return (
     <>
       <JsonLd data={courseJsonLd(data)} />
-      <CourseView data={data} blocks={blocks} />
+      <CourseView data={data} blocks={blocks} similar={similar} />
     </>
   )
 }

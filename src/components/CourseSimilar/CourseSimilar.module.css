@@ -1,0 +1,7 @@
+.section {
+  margin-top: var(--section-gap);
+}
+
+.title {
+  margin-bottom: var(--space-6);
+}

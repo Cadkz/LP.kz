@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { coverSrc } from '@/domain/courseCover.mjs'
-import type { getCourse } from '@/lib/catalog'
+import type { CourseCard, getCourse } from '@/lib/catalog'
 import type { CourseBlocks } from '@/lib/coursePage'
 import { BackLink } from '../BackLink/BackLink'
 import { CourseAudience } from '../CourseAudience/CourseAudience'
@@ -12,6 +12,7 @@ import { CourseFaq } from '../CourseFaq/CourseFaq'
 import { CourseLaunches } from '../CourseLaunches/CourseLaunches'
 import { CourseMobileBar } from '../CourseMobileBar/CourseMobileBar'
 import { CourseReviews } from '../CourseReviews/CourseReviews'
+import { CourseSimilar } from '../CourseSimilar/CourseSimilar'
 import { CourseSkills } from '../CourseSkills/CourseSkills'
 import { CourseSteps } from '../CourseSteps/CourseSteps'
 import { CourseTags } from '../CourseTags/CourseTags'
@@ -26,9 +27,18 @@ type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
  * Страница курса (шаблон «Товар» cad.kz). Слева сверху вниз: обложка, факты, «Для кого»,
  * «Чему научитесь», запуски с «Не подходит дата?», описание и программа, «Как проходит обучение»,
  * тренеры, сертификат, отзывы, вопросы. Справа — закреплённые «Условия обучения» с кнопкой и
- * WhatsApp; на телефоне вместо них внизу экрана — полоса с ценой и кнопкой.
+ * WhatsApp; на телефоне вместо них внизу экрана — полоса с ценой и кнопкой. Под всем —
+ * «Похожие курсы» на всю ширину.
  */
-export function CourseView({ data, blocks }: { data: Data; blocks: CourseBlocks }) {
+export function CourseView({
+  data,
+  blocks,
+  similar,
+}: {
+  data: Data
+  blocks: CourseBlocks
+  similar: CourseCard[]
+}) {
   const { doc, card, launches, trainers, topics, software, installment } = data
   return (
     <PageShell>
@@ -62,6 +72,7 @@ export function CourseView({ data, blocks }: { data: Data; blocks: CourseBlocks 
           <CourseConditions card={card} installment={installment} whatsapp={blocks.whatsapp} />
         </div>
       </div>
+      <CourseSimilar courses={similar} />
       <CourseMobileBar card={card} monthly={installment?.monthly ?? null} />
     </PageShell>
   )
