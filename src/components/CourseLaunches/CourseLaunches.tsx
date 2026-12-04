@@ -1,8 +1,8 @@
 import type { LaunchItem } from '@/lib/catalog'
 import { CourseNoDate } from '../CourseNoDate/CourseNoDate'
 import { CourseSection } from '../CourseSection/CourseSection'
+import { EmptyState } from '../EmptyState/EmptyState'
 import { LaunchList } from '../LaunchList/LaunchList'
-import styles from './CourseLaunches.module.css'
 
 /** «Ближайшие запуски» курса и под ними «Не подходит дата?». Дат нет — про корпоративную группу. */
 export function CourseLaunches({
@@ -22,10 +22,7 @@ export function CourseLaunches({
           <CourseNoDate course={course} whatsapp={whatsapp} />
         </>
       ) : (
-        <p className={styles.empty}>
-          Дат пока нет. Курс проводим для корпоративных групп от 5 человек — оставьте заявку, и
-          менеджер подберёт даты.
-        </p>
+        <EmptyState text="Дат пока нет. Курс проводим для корпоративных групп от 5 человек — оставьте заявку, и менеджер подберёт даты." />
       )}
     </CourseSection>
   )

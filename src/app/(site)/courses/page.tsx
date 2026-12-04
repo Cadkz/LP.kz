@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { cache } from 'react'
+import { ButtonLink } from '@/components/Button/Button'
 import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { CatalogFilter } from '@/components/CatalogFilter/CatalogFilter'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
+import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { filterCourses, getCatalog } from '@/lib/catalog'
@@ -83,7 +85,19 @@ export default async function CoursesPage({ searchParams }: Props) {
           ))}
         </CardGrid>
       ) : (
-        <p>По этому фильтру курсов нет — попробуйте другую тему или формат.</p>
+        <EmptyState
+          text="По этому фильтру курсов нет — попробуйте другую тему или формат. Нужного курса нет в каталоге — спросите нас: соберём группу или подскажем замену."
+          actions={
+            <>
+              <ButtonLink href="/courses" size="sm">
+                Все курсы
+              </ButtonLink>
+              <ButtonLink href="/request?kind=question" variant="outline" size="sm">
+                Задать вопрос
+              </ButtonLink>
+            </>
+          }
+        />
       )}
     </PageShell>
   )

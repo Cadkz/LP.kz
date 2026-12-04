@@ -3,5 +3,5 @@
 }
 
 .title {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--title-gap);
 }

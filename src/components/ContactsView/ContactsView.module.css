@@ -13,9 +13,9 @@
 .ask {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--title-gap);
   max-width: var(--measure);
-  margin-top: var(--space-10);
+  margin-top: var(--block-gap);
 }
 
 .lead {

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { ButtonLink } from '@/components/Button/Button'
+import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { ScheduleCalendar } from '@/components/ScheduleCalendar/ScheduleCalendar'
@@ -56,7 +58,19 @@ export default async function SchedulePage({ searchParams }: Props) {
       ) : launches.length ? (
         <ScheduleList months={months} />
       ) : (
-        <p>Ближайших дат пока нет. Позвоните или напишите — подберём курс и даты.</p>
+        <EmptyState
+          text="Ближайших дат пока нет. Позвоните или напишите — подберём курс и даты."
+          actions={
+            <>
+              <ButtonLink href="/courses" size="sm">
+                Каталог курсов
+              </ButtonLink>
+              <ButtonLink href="/request?kind=question" variant="outline" size="sm">
+                Задать вопрос
+              </ButtonLink>
+            </>
+          }
+        />
       )}
     </PageShell>
   )

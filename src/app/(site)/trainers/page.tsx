@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import { ButtonLink } from '@/components/Button/Button'
 import { CardGrid } from '@/components/CardGrid/CardGrid'
+import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { TrainerCard } from '@/components/TrainerCard/TrainerCard'
@@ -28,7 +30,14 @@ export default async function TrainersPage() {
           ))}
         </CardGrid>
       ) : (
-        <p>Список тренеров скоро появится.</p>
+        <EmptyState
+          text="Список тренеров скоро появится."
+          actions={
+            <ButtonLink href="/courses" size="sm">
+              Каталог курсов
+            </ButtonLink>
+          }
+        />
       )}
     </PageShell>
   )
