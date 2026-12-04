@@ -1,4 +1,6 @@
+import Image from 'next/image'
 import Link from 'next/link'
+import { coverSrc } from '@/domain/courseCover.mjs'
 import type { getCourse } from '@/lib/catalog'
 import { trainerCard } from '@/lib/trainers'
 import { BackLink } from '../BackLink/BackLink'
@@ -14,7 +16,7 @@ import styles from './CourseView.module.css'
 type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
 /**
- * Страница курса (шаблон «Товар» cad.kz): слева — запуски, описание и программа, тренеры; справа
+ * Страница курса (шаблон «Товар» cad.kz): слева — обложка направления, запуски, описание и программа, тренеры; справа
  * закреплённые «Условия обучения» с кнопкой по статусу.
  */
 export function CourseView({ data }: { data: Data }) {
@@ -27,6 +29,15 @@ export function CourseView({ data }: { data: Data }) {
     <PageShell>
       <PageIntro title={doc.title} lead={doc.summary} />
       <div className={styles.layout}>
+        <div className={styles.cover}>
+          <Image
+            src={coverSrc(card.cover)}
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1200px) 792px, (min-width: 960px) 64vw, 92vw"
+          />
+        </div>
         <div className={styles.main}>
           {tags.length > 0 && (
             <ul className={styles.tags} aria-label="Темы и программы">

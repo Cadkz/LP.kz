@@ -1,10 +1,29 @@
 .layout {
   display: grid;
+  grid-template-areas:
+    "cover"
+    "aside"
+    "main";
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
 }
 
+/* Обложка направления: широкая полоса, фон картинки = --color-ink. */
+.cover {
+  position: relative;
+  grid-area: cover;
+  overflow: hidden;
+  aspect-ratio: var(--ratio-cover);
+  border-radius: var(--radius-lg);
+  background: var(--color-ink);
+}
+
+.cover img {
+  object-fit: cover;
+}
+
 .main {
+  grid-area: main;
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
@@ -39,9 +58,9 @@
   background: var(--color-sand);
 }
 
-/* На телефоне условия и кнопка — сразу под заголовком, до запусков и описания. */
+/* На телефоне условия и кнопка — сразу под обложкой, до запусков и описания. */
 .aside {
-  order: -1;
+  grid-area: aside;
 }
 
 .empty {
@@ -51,14 +70,17 @@
 
 @media (min-width: 960px) {
   .layout {
+    grid-template-areas:
+      "cover aside"
+      "main aside";
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
-    gap: var(--grid-gap);
+    gap: var(--space-8) var(--grid-gap);
   }
 
   .aside {
     position: sticky;
-    order: 0;
     top: calc(var(--header-height) + var(--space-6));
   }
 }

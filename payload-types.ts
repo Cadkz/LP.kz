@@ -231,6 +231,30 @@ export interface Course {
    */
   featured?: boolean | null;
   /**
+   * Картинка в каталоге и в начале страницы курса. Пусто — подберём сами: по словам в названии (ОВ и ВК, ЭОМ, Tekla, 1С…), затем по программе, затем по теме.
+   */
+  cover?:
+    | (
+        | 'c1'
+        | 'c2'
+        | 'c3'
+        | 'c4'
+        | 'c5'
+        | 'c6'
+        | 'c7'
+        | 'c8'
+        | 'c9'
+        | 'c10'
+        | 'c11'
+        | 'c12a'
+        | 'c12b'
+        | 'c13'
+        | 'c14'
+        | 'c15'
+        | 'c16'
+      )
+    | null;
+  /**
    * Одно-два предложения: видны в каталоге и на главной.
    */
   summary?: string | null;
@@ -291,6 +315,30 @@ export interface CourseTopic {
    * Меньше — выше в списке и в фильтре.
    */
   order?: number | null;
+  /**
+   * Картинка направления для курсов, у которых своей обложки нет и по названию она не подобралась. Сначала берётся обложка программы, затем темы.
+   */
+  cover?:
+    | (
+        | 'c1'
+        | 'c2'
+        | 'c3'
+        | 'c4'
+        | 'c5'
+        | 'c6'
+        | 'c7'
+        | 'c8'
+        | 'c9'
+        | 'c10'
+        | 'c11'
+        | 'c12a'
+        | 'c12b'
+        | 'c13'
+        | 'c14'
+        | 'c15'
+        | 'c16'
+      )
+    | null;
   legacyKey?: string | null;
   legacyUrl?: string | null;
   updatedAt: string;
@@ -315,6 +363,30 @@ export interface Software {
    * Меньше — выше в списке и в фильтре.
    */
   order?: number | null;
+  /**
+   * Картинка направления для курсов, у которых своей обложки нет и по названию она не подобралась. Сначала берётся обложка программы, затем темы.
+   */
+  cover?:
+    | (
+        | 'c1'
+        | 'c2'
+        | 'c3'
+        | 'c4'
+        | 'c5'
+        | 'c6'
+        | 'c7'
+        | 'c8'
+        | 'c9'
+        | 'c10'
+        | 'c11'
+        | 'c12a'
+        | 'c12b'
+        | 'c13'
+        | 'c14'
+        | 'c15'
+        | 'c16'
+      )
+    | null;
   legacyKey?: string | null;
   legacyUrl?: string | null;
   updatedAt: string;
@@ -937,6 +1009,7 @@ export interface CoursesSelect<T extends boolean = true> {
   status?: T;
   slug?: T;
   featured?: T;
+  cover?: T;
   summary?: T;
   description?: T;
   formats?: T;
@@ -1027,6 +1100,7 @@ export interface CourseTopicsSelect<T extends boolean = true> {
   status?: T;
   slug?: T;
   order?: T;
+  cover?: T;
   legacyKey?: T;
   legacyUrl?: T;
   updatedAt?: T;
@@ -1041,6 +1115,7 @@ export interface SoftwareSelect<T extends boolean = true> {
   status?: T;
   slug?: T;
   order?: T;
+  cover?: T;
   legacyKey?: T;
   legacyUrl?: T;
   updatedAt?: T;

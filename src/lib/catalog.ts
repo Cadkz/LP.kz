@@ -1,5 +1,6 @@
 import type { Where } from 'payload'
 import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
+import { type CoverKey, pickCover } from '../domain/courseCover.mjs'
 import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
 import {
   courseAction,
@@ -61,6 +62,23 @@ export type CourseCard = {
   next: LaunchItem | null
   action: CourseActionKind
   featured: boolean
+  /** Картинка направления (public/images/covers). */
+  cover: CoverKey
+}
+
+/** Обложка программы или темы: из записи (глубина 1) или из карты по ID (каталог, глубина 0). */
+function relCover(item: number | { id: number; cover?: unknown }, map: Map<number, unknown>) {
+  return typeof item === 'object' ? (item.cover ?? null) : map.get(item)
+}
+
+/** Обложки программ и тем по ID — запасные для курсов без своей. */
+type CoverLookup = { software: Map<number, unknown>; topics: Map<number, unknown> }
+
+const NO_COVERS: CoverLookup = { software: new Map(), topics: new Map() }
+
+/** Карта «ID → обложка» из справочника (программы или темы). */
+function coverMap(docs: { id: number; cover?: unknown }[]) {
+  return new Map(docs.map((doc) => [doc.id, doc.cover ?? null]))
 }
 
 const rel = <T extends { id: number }>(value: number | T | null | undefined): T | null =>
@@ -137,8 +155,10 @@ function nextLaunch(launches: LaunchItem[]) {
   )
 }
 
-function toCard(doc: Course, launches: LaunchItem[]): CourseCard {
+function toCard(doc: Course, launches: LaunchItem[], covers: CoverLookup = NO_COVERS): CourseCard {
   const next = nextLaunch(launches)
+  const softwareIds = relIds(doc.software)
+  const topicIds = relIds(doc.topics)
   const formats = new Set<Format>(
     (doc.formats ?? []).filter((f): f is Format => f === 'online' || f === 'offline'),
   )
@@ -151,11 +171,17 @@ function toCard(doc: Course, launches: LaunchItem[]): CourseCard {
     duration: doc.duration ?? null,
     price: next?.price ?? doc.price ?? null,
     formats: [...formats],
-    topics: relIds(doc.topics),
-    software: relIds(doc.software),
+    topics: topicIds,
+    software: softwareIds,
     next,
     action: courseAction(launches.map((launch) => launch.state)),
     featured: Boolean(doc.featured),
+    cover: pickCover({
+      cover: doc.cover,
+      title: doc.title,
+      software: (doc.software ?? []).map((item) => relCover(item, covers.software)),
+      topics: (doc.topics ?? []).map((item) => relCover(item, covers.topics)),
+    }),
   }
 }
 
@@ -214,7 +240,8 @@ export async function getCatalog() {
     return item ? [item] : []
   })
   const grouped = byCourse(launches)
-  const cards = courses.docs.map((doc) => toCard(doc, grouped.get(doc.id) ?? []))
+  const covers = { software: coverMap(software.docs), topics: coverMap(topics.docs) }
+  const cards = courses.docs.map((doc) => toCard(doc, grouped.get(doc.id) ?? [], covers))
   // Сначала курсы с ближайшим стартом, затем остальные по названию.
   cards.sort((a, b) => {
     if (a.next && b.next) return a.next.start.localeCompare(b.next.start)

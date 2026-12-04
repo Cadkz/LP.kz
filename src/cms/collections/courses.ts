@@ -1,4 +1,5 @@
 import type { CollectionConfig, Field } from 'payload'
+import { COVERS } from '../../domain/courseCover.mjs'
 import { isAdmin, isEditor, publishedOrSignedIn } from '../access'
 import {
   activityField,
@@ -18,6 +19,17 @@ const orderField: Field = {
   type: 'number',
   defaultValue: 100,
   admin: { position: 'sidebar', description: 'Меньше — выше в списке и в фильтре.' },
+}
+
+/** Обложка (картинка направления, public/images/covers): выбор из 17 готовых. */
+function coverField(description: string): Field {
+  return {
+    name: 'cover',
+    label: 'Обложка',
+    type: 'select',
+    options: COVERS.map((cover) => ({ label: cover.label, value: cover.value })),
+    admin: { position: 'sidebar', description },
+  }
 }
 
 /** Справочник для фильтра каталога: название, адрес, порядок, ключ переноса. */
@@ -42,6 +54,10 @@ function directory(
         admin: { position: 'sidebar', description: 'Латиницей, для фильтра в адресе каталога.' },
       },
       orderField,
+      coverField(
+        'Картинка направления для курсов, у которых своей обложки нет и по названию она не ' +
+          'подобралась. Сначала берётся обложка программы, затем темы.',
+      ),
       legacyCollapsed,
     ],
   }
@@ -99,6 +115,10 @@ export const courses: CollectionConfig = {
       defaultValue: false,
       admin: { position: 'sidebar', description: 'Показывать на главной в «Популярных курсах».' },
     },
+    coverField(
+      'Картинка в каталоге и в начале страницы курса. Пусто — подберём сами: по словам в ' +
+        'названии (ОВ и ВК, ЭОМ, Tekla, 1С…), затем по программе, затем по теме.',
+    ),
     {
       type: 'tabs',
       tabs: [
