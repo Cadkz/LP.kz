@@ -84,6 +84,12 @@ export const FORMAT_OPTIONS = [
   { label: 'Онлайн в Zoom с тренером', value: 'online' },
 ]
 
+/** Уровень курса — метка на карточке каталога (дизайн 04.12.2026). */
+export const LEVEL_OPTIONS = [
+  { label: 'С нуля', value: 'start' },
+  { label: 'Для работающих', value: 'working' },
+]
+
 /**
  * Курс (программа обучения): описание и программа, условия обучения, цена, рассрочка Kaspi.
  * Даты, время и тренер — у запусков (коллекция «Запуски курсов»), их приносит Google-таблица.
@@ -115,6 +121,16 @@ export const courses: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       admin: { position: 'sidebar', description: 'Показывать на главной в «Популярных курсах».' },
+    },
+    {
+      name: 'level',
+      label: 'Уровень',
+      type: 'select',
+      options: LEVEL_OPTIONS,
+      admin: {
+        position: 'sidebar',
+        description: 'Метка на карточке курса в каталоге. Пусто — метки нет.',
+      },
     },
     coverField(
       'Картинка в каталоге и в начале страницы курса. Пусто — подберём сами: по словам в ' +

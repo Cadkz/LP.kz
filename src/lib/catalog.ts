@@ -23,6 +23,12 @@ export const FORMAT_LABELS: Record<Format, string> = {
   offline: 'Очно в учебном центре',
 }
 
+export type Level = 'start' | 'working'
+export const LEVEL_LABELS: Record<Level, string> = {
+  start: 'С нуля',
+  working: 'Для работающих',
+}
+
 export type SaleState = 'sale' | 'reserve' | 'running'
 export type CourseActionKind = 'sale' | 'reserve' | 'corporate'
 
@@ -62,6 +68,10 @@ export type CourseCard = {
   next: LaunchItem | null
   action: CourseActionKind
   featured: boolean
+  /** Метка уровня на карточке: «С нуля» / «Для работающих» (поле «Уровень» курса). */
+  level: Level | null
+  /** Платёж в месяц по рассрочке Kaspi — считает сервер от цены ближайшего запуска. */
+  monthly: number | null
   /** Картинка направления (public/images/covers). */
   cover: CoverKey
 }
@@ -163,19 +173,23 @@ function toCard(doc: Course, launches: LaunchItem[], covers: CoverLookup = NO_CO
     (doc.formats ?? []).filter((f): f is Format => f === 'online' || f === 'offline'),
   )
   for (const launch of launches) formats.add(launch.format)
+  const price = next?.price ?? doc.price ?? null
+  const months = doc.installment?.enabled ? (doc.installment.months ?? null) : null
   return {
     id: doc.id,
     slug: doc.slug ?? String(doc.id),
     title: doc.title,
     summary: doc.summary ?? null,
     duration: doc.duration ?? null,
-    price: next?.price ?? doc.price ?? null,
+    price,
     formats: [...formats],
     topics: topicIds,
     software: softwareIds,
     next,
     action: courseAction(launches.map((launch) => launch.state)),
     featured: Boolean(doc.featured),
+    level: doc.level === 'start' || doc.level === 'working' ? doc.level : null,
+    monthly: months ? monthlyPayment(price, months) : null,
     cover: pickCover({
       cover: doc.cover,
       title: doc.title,

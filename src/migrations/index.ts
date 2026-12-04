@@ -6,6 +6,7 @@ import * as migration_20261203_200803_seo_redirects from './20261203_200803_seo_
 import * as migration_20261204_100630_course_covers from './20261204_100630_course_covers'
 import * as migration_20261204_102450_course_page from './20261204_102450_course_page'
 import * as migration_20261204_104318_cover_12c from './20261204_104318_cover_12c'
+import * as migration_20261204_112659_course_level from './20261204_112659_course_level'
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20261204_104318_cover_12c.up,
     down: migration_20261204_104318_cover_12c.down,
     name: '20261204_104318_cover_12c',
+  },
+  {
+    up: migration_20261204_112659_course_level.up,
+    down: migration_20261204_112659_course_level.down,
+    name: '20261204_112659_course_level',
   },
 ]

@@ -235,6 +235,10 @@ export interface Course {
    */
   featured?: boolean | null;
   /**
+   * Метка на карточке курса в каталоге. Пусто — метки нет.
+   */
+  level?: ('start' | 'working') | null;
+  /**
    * Картинка в каталоге и в начале страницы курса. Пусто — подберём сами: по словам в названии (ОВ и ВК, ЭОМ, Tekla, 1С…), затем по программе, затем по теме.
    */
   cover?:
@@ -1080,6 +1084,7 @@ export interface CoursesSelect<T extends boolean = true> {
   status?: T;
   slug?: T;
   featured?: T;
+  level?: T;
   cover?: T;
   summary?: T;
   description?: T;
