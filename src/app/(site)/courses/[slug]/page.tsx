@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { CourseView } from '@/components/CourseView/CourseView'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { getCourse } from '@/lib/catalog'
+import { getCourseBlocks } from '@/lib/coursePage'
 import { courseJsonLd, courseMetadata } from '@/lib/courseSeo'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -16,14 +17,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return data ? courseMetadata(data) : {}
 }
 
-/** Страница курса: условия, рассрочка, ближайшие запуски, описание и программа, тренеры. */
+/** Страница курса: условия, запуски, описание и программа, тренеры, отзывы, общие блоки. */
 export default async function CoursePage({ params }: Props) {
   const data = await load((await params).slug)
   if (!data) notFound()
+  const blocks = await getCourseBlocks(data.doc, data.card)
   return (
     <>
       <JsonLd data={courseJsonLd(data)} />
-      <CourseView data={data} />
+      <CourseView data={data} blocks={blocks} />
     </>
   )
 }

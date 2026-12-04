@@ -73,6 +73,7 @@ export interface Config {
     courses: Course;
     launches: Launch;
     trainers: Trainer;
+    reviews: Review;
     'course-topics': CourseTopic;
     software: Software;
     publications: Publication;
@@ -95,6 +96,7 @@ export interface Config {
     courses: CoursesSelect<false> | CoursesSelect<true>;
     launches: LaunchesSelect<false> | LaunchesSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'course-topics': CourseTopicsSelect<false> | CourseTopicsSelect<true>;
     software: SoftwareSelect<false> | SoftwareSelect<true>;
     publications: PublicationsSelect<false> | PublicationsSelect<true>;
@@ -115,10 +117,12 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'kk' | 'en') | ('ru' | 'kk' | 'en')[];
   globals: {
     'site-settings': SiteSetting;
+    'course-page': CoursePage;
     'invoice-settings': InvoiceSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'course-page': CoursePageSelect<false> | CoursePageSelect<true>;
     'invoice-settings': InvoiceSettingsSelect<false> | InvoiceSettingsSelect<true>;
   };
   locale: 'ru' | 'kk' | 'en';
@@ -262,6 +266,39 @@ export interface Course {
    * Описание и программа курса: вступление, затем модули «### 1. …».
    */
   description?: string | null;
+  /**
+   * Что слушатель сможет после курса: «За 5 дней соберёте модель здания и выпустите чертежи». Под заголовком курса.
+   */
+  outcome?: string | null;
+  /**
+   * 2–3 карточки: кто вы и что даст курс.
+   */
+  audience?:
+    | {
+        title: string;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 4–6 пунктов с глагола: «моделировать стены и перекрытия».
+   */
+  skills?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Свои вопросы этого курса. Показываются перед общими.
+   */
+  faq?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Как проходит обучение. У запусков свой формат из таблицы — он главнее.
    */
@@ -585,6 +622,33 @@ export interface CourseSubscription {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  name: string;
+  /**
+   * Нет — отзыв скрыта с сайта (черновик).
+   */
+  status: 'draft' | 'published';
+  position?: string | null;
+  company?: string | null;
+  /**
+   * Отзыв покажется на странице этого курса.
+   */
+  course?: (number | null) | Course;
+  text: string;
+  /**
+   * У перенесённых — номер отзыва на старом сайте. Больше число — выше на странице курса.
+   */
+  received?: number | null;
+  legacyKey?: string | null;
+  legacyUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "publications".
  */
 export interface Publication {
@@ -813,6 +877,10 @@ export interface PayloadLockedDocument {
         value: number | Trainer;
       } | null)
     | ({
+        relationTo: 'reviews';
+        value: number | Review;
+      } | null)
+    | ({
         relationTo: 'course-topics';
         value: number | CourseTopic;
       } | null)
@@ -1012,6 +1080,27 @@ export interface CoursesSelect<T extends boolean = true> {
   cover?: T;
   summary?: T;
   description?: T;
+  outcome?: T;
+  audience?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  skills?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
   formats?: T;
   duration?: T;
   price?: T;
@@ -1086,6 +1175,23 @@ export interface TrainersSelect<T extends boolean = true> {
         title?: T;
         description?: T;
       };
+  legacyKey?: T;
+  legacyUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  name?: T;
+  status?: T;
+  position?: T;
+  company?: T;
+  course?: T;
+  text?: T;
+  received?: T;
   legacyKey?: T;
   legacyUrl?: T;
   updatedAt?: T;
@@ -1334,6 +1440,53 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Блоки, одинаковые на всех страницах курсов. Свои «Для кого», «Чему научитесь» и вопросы — в карточке курса, вкладка «Для страницы курса».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-page".
+ */
+export interface CoursePage {
+  id: number;
+  /**
+   * Без галочки блоки этой страницы видны только на тестовой копии. Отзывы и поля курса показываются всегда.
+   */
+  confirmed?: boolean | null;
+  /**
+   * 3–4 пункта: заголовок и одно-два предложения.
+   */
+  howItWorks?:
+    | {
+        title: string;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Какой документ получает слушатель и как его проверить.
+   */
+  certificateText?: string | null;
+  /**
+   * Скан или фото с замазанным ФИО. Пусто — блок без картинки.
+   */
+  certificateImage?: (number | null) | Media;
+  /**
+   * Общие для всех курсов. Свои вопросы курса показываются выше общих.
+   */
+  faq?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Подставляется в WhatsApp по кнопке на странице курса. {курс} — название, {старт} — ближайшие даты (ставьте в конце: «…, старт {старт}.» — если дат нет, этот кусок уберётся). Пусто — «Здравствуйте! Вопрос по курсу «{курс}», старт {старт}.»
+   */
+  whatsappText?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Эти реквизиты печатаются в счёте на оплату, который сайт выдаёт организациям при оформлении заказа. Сверьте их с бухгалтерией и поставьте галочку «Реквизиты проверены».
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1394,6 +1547,33 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         title?: T;
         description?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-page_select".
+ */
+export interface CoursePageSelect<T extends boolean = true> {
+  confirmed?: T;
+  howItWorks?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  certificateText?: T;
+  certificateImage?: T;
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  whatsappText?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

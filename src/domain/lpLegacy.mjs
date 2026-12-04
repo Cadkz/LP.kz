@@ -234,3 +234,37 @@ export const INFO_PAGES = [
   { slug: 'oferta', path: '/oferta.php', title: 'Договор-оферта' },
   { slug: 'requisites', path: '/about/essentials.php', title: 'Реквизиты' },
 ]
+
+/** Список всех отзывов старого сайта одной страницей (ссылка «Все» под списком). */
+export const REVIEWS_PATH = '/training/reviews/?SHOWALL_1=1'
+
+/**
+ * Отзывы со страницы /training/reviews/: номер, номер курса старого сайта (может не быть),
+ * автор («Фамилия И.О., Должность» → имя и должность), организация, текст. Отзывы без текста
+ * (в старых записях бывает только имя) пропускаются. Разметка сверена 04.12.2026: текст в списке
+ * полный, такой же, как на странице отзыва.
+ * @param {string} html
+ */
+export function reviewList(html) {
+  const items = html.split(/<li\b[^>]*class="news-item"/i).slice(1)
+  return items.flatMap((item) => {
+    const id = /^[^>]*id="bx_\d+_(\d+)"/.exec(item)?.[1]
+    const paragraphs = [...item.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)]
+    const byClass = (/** @type {string} */ name) =>
+      plain(paragraphs.find((p) => p[1]?.includes(`"${name}"`))?.[2] ?? '')
+    const text = plain(paragraphs.find((p) => !/class=/.test(p[1] ?? ''))?.[2] ?? '')
+    if (!id || text.length < 20) return []
+    const author = byClass('autor_name')
+    const comma = author.indexOf(',')
+    return [
+      {
+        id,
+        courseId: /href="\/courses\/detail\.php\?ID=(\d+)"/i.exec(item)?.[1] ?? null,
+        name: (comma > 0 ? author.slice(0, comma) : author).trim(),
+        position: comma > 0 ? author.slice(comma + 1).trim() : '',
+        company: byClass('autor_post'),
+        text,
+      },
+    ]
+  })
+}

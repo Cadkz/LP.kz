@@ -10,6 +10,8 @@ import {
   newsList,
   newsPage,
   pageCount,
+  REVIEWS_PATH,
+  reviewList,
   teacherList,
   teacherPage,
 } from '../domain/lpLegacy.mjs'
@@ -31,13 +33,22 @@ import { readScheduleNow } from './schedule'
 const FETCH_MS = 15_000
 const options = { overrideAccess: true, depth: 0 } as const
 
-export type Step = 'catalog' | 'courses' | 'trainers' | 'news' | 'pages' | 'pictures' | 'schedule'
+export type Step =
+  | 'catalog'
+  | 'courses'
+  | 'trainers'
+  | 'news'
+  | 'pages'
+  | 'reviews'
+  | 'pictures'
+  | 'schedule'
 export const STEPS: Step[] = [
   'catalog',
   'courses',
   'trainers',
   'news',
   'pages',
+  'reviews',
   'pictures',
   'schedule',
 ]
@@ -52,6 +63,7 @@ export type StepResult = {
 const COURSE_BATCH = 6
 const TRAINER_BATCH = 6
 const NEWS_BATCH = 8
+const REVIEW_BATCH = 120
 
 /** Страница старого сайта как текст: кодировка из ответа (у Битрикса бывает windows-1251). */
 async function download(path: string) {
@@ -89,7 +101,14 @@ function reason(error: unknown) {
   return error instanceof Error ? error.message : 'ошибка'
 }
 
-type Keyed = 'courses' | 'trainers' | 'publications' | 'pages' | 'course-topics' | 'software'
+type Keyed =
+  | 'courses'
+  | 'trainers'
+  | 'publications'
+  | 'pages'
+  | 'course-topics'
+  | 'software'
+  | 'reviews'
 
 /** Записи коллекции с ключами переноса: ключ → id. */
 async function byKey(payload: Payload, collection: Keyed, prefix: string) {
@@ -478,7 +497,7 @@ async function stepPages(payload: Payload): Promise<StepResult> {
   }
   return {
     message: `Страницы «О центре», оферта, реквизиты: перенесено ${done} из ${INFO_PAGES.length}.`,
-    next: { step: 'pictures', offset: 0 },
+    next: { step: 'reviews', offset: 0 },
     errors,
   }
 }
@@ -612,6 +631,59 @@ async function stepPictures(payload: Payload, offset: number): Promise<StepResul
   }
 }
 
+/**
+ * Отзывы: весь список старого сайта одной страницей, порция за вызов. Курс — по номеру программы
+ * старого сайта. Повторный перенос обновляет текст и автора, но не «Активность» и не курс,
+ * выбранный вручную.
+ */
+async function stepReviews(payload: Payload, offset: number): Promise<StepResult> {
+  const errors: string[] = []
+  const list = reviewList(await download(REVIEWS_PATH))
+  const batch = list.slice(offset, offset + REVIEW_BATCH)
+  const [existing, courses] = await Promise.all([
+    byKey(payload, 'reviews', 'lp-review-'),
+    byKey(payload, 'courses', 'lp-course-'),
+  ])
+  let linked = 0
+  for (const item of batch) {
+    const course = item.courseId ? (courses.get(lpKey(item.courseId)) ?? null) : null
+    if (course) linked += 1
+    const data = {
+      name: item.name || 'Слушатель',
+      position: item.position || null,
+      company: item.company || null,
+      text: item.text,
+      received: Number(item.id),
+      legacyUrl: `${OLD_SITE}/training/reviews/${item.id}/`,
+    }
+    try {
+      const found = existing.get(`lp-review-${item.id}`)
+      if (found) {
+        const doc = await payload.findByID({ collection: 'reviews', id: found, ...options })
+        await payload.update({
+          collection: 'reviews',
+          id: found,
+          data: { ...data, ...(doc.course ? {} : { course }) },
+          ...options,
+        })
+      } else
+        await payload.create({
+          collection: 'reviews',
+          data: { ...data, course, status: 'published', legacyKey: `lp-review-${item.id}` },
+          ...options,
+        })
+    } catch (error) {
+      errors.push(`Отзыв ${item.id} (${item.name}): не сохранился — ${reason(error)}`)
+    }
+  }
+  const done = offset + batch.length
+  return {
+    message: `Отзывы: ${done} из ${list.length} (в этой порции с курсом — ${linked}).`,
+    next: done < list.length ? { step: 'reviews', offset: done } : { step: 'pictures', offset: 0 },
+    errors,
+  }
+}
+
 /** В конце — прочитать расписание: запуски свяжутся с перенесёнными курсами и тренерами. */
 async function stepSchedule(payload: Payload): Promise<StepResult> {
   const state = await readScheduleNow(payload, 'button')
@@ -641,9 +713,11 @@ export async function runImportStep(
             ? await stepNews(payload, offset)
             : step === 'pages'
               ? await stepPages(payload)
-              : step === 'pictures'
-                ? await stepPictures(payload, offset)
-                : await stepSchedule(payload)
+              : step === 'reviews'
+                ? await stepReviews(payload, offset)
+                : step === 'pictures'
+                  ? await stepPictures(payload, offset)
+                  : await stepSchedule(payload)
   await saveState(payload, 'legacy-import', {
     at: new Date().toISOString(),
     step,

@@ -2,12 +2,15 @@ import Link from 'next/link'
 import { type CourseCard, FORMAT_LABELS } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { CourseAction } from '../CourseAction/CourseAction'
+import { WhatsappIcon } from '../icons/icons'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseConditions.module.css'
 
 type Props = {
   card: CourseCard
   installment: { months: number; monthly: number | null } | null
+  /** Ссылка wa.me с готовым текстом про этот курс; нет номера — null. */
+  whatsapp: string | null
 }
 
 const NOTES = {
@@ -19,7 +22,7 @@ const NOTES = {
 } as const
 
 /** «Условия обучения» на странице курса: формат, длительность, цена, рассрочка, старт, кнопка. */
-export function CourseConditions({ card, installment }: Props) {
+export function CourseConditions({ card, installment, whatsapp }: Props) {
   const showPrice = card.price && card.action !== 'corporate'
   return (
     <aside className={styles.box} aria-labelledby="conditions">
@@ -66,9 +69,17 @@ export function CourseConditions({ card, installment }: Props) {
       </dl>
       <CourseAction action={card.action} course={card.slug} launch={card.next?.id} block />
       {NOTES[card.action] && <p className={styles.note}>{NOTES[card.action]}</p>}
-      <Link href={`/request?kind=question&course=${card.slug}`} className={styles.ask}>
-        Задать вопрос о курсе
-      </Link>
+      <div className={styles.asks}>
+        {whatsapp && (
+          <a href={whatsapp} target="_blank" rel="noopener" className={styles.whatsapp}>
+            <WhatsappIcon size={20} aria-hidden />
+            Спросить в WhatsApp
+          </a>
+        )}
+        <Link href={`/request?kind=question&course=${card.slug}`} className={styles.ask}>
+          Задать вопрос о курсе
+        </Link>
+      </div>
     </aside>
   )
 }

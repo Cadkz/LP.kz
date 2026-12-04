@@ -13,8 +13,10 @@ import { media } from './cms/collections/media'
 import { orders } from './cms/collections/orders'
 import { redirects } from './cms/collections/redirects'
 import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
+import { reviews } from './cms/collections/reviews'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
+import { coursePage } from './cms/globals/coursePage'
 import { invoiceSettings } from './cms/globals/invoiceSettings'
 import { siteSettings } from './cms/globals/siteSettings'
 
@@ -118,6 +120,7 @@ export default buildConfig({
     inGroup('Обучение', courses),
     inGroup('Обучение', launches),
     inGroup('Обучение', trainers),
+    inGroup('Обучение', reviews),
     inGroup('Обучение', courseTopics),
     inGroup('Обучение', software),
     inGroup('Контент', publications),
@@ -130,6 +133,7 @@ export default buildConfig({
   ],
   globals: [
     { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },
+    { ...coursePage, admin: { ...coursePage.admin, group: 'Обучение', hideAPIURL: true } },
     {
       ...invoiceSettings,
       admin: { ...invoiceSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },

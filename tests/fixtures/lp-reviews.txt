@@ -1,0 +1,44 @@
+<div class="block_list reviews">
+					<ul>
+		<li class="news-item" id="bx_3218110189_3988">
+	<div class="review_preview">
+		<div class="event_type">Курс</div>
+			<h4><a href="/courses/detail.php?ID=2934">Онлайн курс «AutoCAD. Основы работы» </a></h4>
+		</div>	
+		<p class="autor_name">Муталханова Ф.Б., Преподаватель</p>
+		<p class="autor_post">НАО «Казахский агротехнический исследовательский университет имени С. Сейфуллина»</p>
+		<p>Курс оставил положительное впечатление. Особенно понравилась практическая направленность обучения, доступное и последовательное объяснение материала, а также подробный разбор основных команд и инструментов AutoCAD.</p>
+		<a class="detail_link review_link" href="/training/reviews/3988/">Текст отзыва</a>
+	</li>
+		<li class="news-item" id="bx_3218110189_3987">
+	<div class="review_preview">
+		<div class="event_type">Курс</div>
+			<h4><a href="/courses/detail.php?ID=2934">Онлайн курс «AutoCAD. Основы работы» </a></h4>
+		</div>	
+		<p class="autor_name">Естаева А.Р., Зам. директора Института Земельных ресурсов и архитектуры по НИР и интернационализации </p>
+		<p class="autor_post">НАО «Казахский агротехнический исследовательский университет имени С. Сейфуллина»</p>
+		<p>Благодарю организаторов за такой интересный курс, все объясняется вполне доступно, организованно. Заранее была оказана помощь с установкой и проверкой необходимой версии программы. </p>
+		<a class="detail_link review_link" href="/training/reviews/3987/">Текст отзыва</a>
+	</li>
+		<li class="news-item" id="bx_3218110189_3897">
+	<div class="review_preview">
+		<div class="event_type">Курс</div>
+			<h4></h4>
+		</div>	
+		<p class="autor_name">Юнусов М.Т.</p>
+		<p class="autor_post">Самозанятый</p>
+		<p>Подача материала и структура: Курс построен очень логично и понятно. Материал дается без лишней &laquo;воды&raquo;, от простого к сложному.</p>
+		<a class="detail_link review_link" href="/training/reviews/3897/">Текст отзыва</a>
+	</li>
+		<li class="news-item" id="bx_3218110189_320">
+	<div class="review_preview">
+		<div class="event_type">Курс</div>
+			<h4></h4>
+		</div>	
+		<p class="autor_name">Утепбаев Азамат</p>
+		<p class="autor_post"></p>
+		<p></p>
+		<a class="detail_link review_link" href="/training/reviews/320/">Текст отзыва</a>
+	</li>
+	</ul>
+</div>

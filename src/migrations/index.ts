@@ -4,6 +4,7 @@ import * as migration_20261203_174837_requests_bitrix24 from './20261203_174837_
 import * as migration_20261203_193350_orders_invoice from './20261203_193350_orders_invoice'
 import * as migration_20261203_200803_seo_redirects from './20261203_200803_seo_redirects'
 import * as migration_20261204_100630_course_covers from './20261204_100630_course_covers'
+import * as migration_20261204_102450_course_page from './20261204_102450_course_page'
 
 export const migrations = [
   {
@@ -35,5 +36,10 @@ export const migrations = [
     up: migration_20261204_100630_course_covers.up,
     down: migration_20261204_100630_course_covers.down,
     name: '20261204_100630_course_covers',
+  },
+  {
+    up: migration_20261204_102450_course_page.up,
+    down: migration_20261204_102450_course_page.down,
+    name: '20261204_102450_course_page',
   },
 ]

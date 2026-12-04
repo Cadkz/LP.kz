@@ -10,6 +10,7 @@ import {
   textField,
   translated,
 } from '../fields'
+import { faqField } from '../globals/coursePage'
 import { slugDefaults } from '../hooks/slugDefaults'
 
 /** Порядок в списках: меньше — выше. */
@@ -136,6 +137,47 @@ export const courses: CollectionConfig = {
               name: 'description',
               label: 'Описание и программа',
             } as Field,
+          ],
+        },
+        {
+          label: 'Для страницы курса',
+          description:
+            'Блоки страницы курса. Пустое поле — блока нет. Общие «Как проходит обучение», сертификат и вопросы — в «Страница курса — общие блоки».',
+          fields: [
+            translated({
+              name: 'outcome',
+              label: 'Результат одной строкой',
+              type: 'textarea',
+              admin: {
+                rows: 2,
+                description:
+                  'Что слушатель сможет после курса: «За 5 дней соберёте модель здания и выпустите чертежи». Под заголовком курса.',
+              },
+            }),
+            {
+              name: 'audience',
+              label: 'Для кого',
+              type: 'array',
+              labels: { singular: 'Карточка', plural: 'Карточки' },
+              maxRows: 3,
+              admin: { description: '2–3 карточки: кто вы и что даст курс.' },
+              fields: [
+                translated(
+                  textField('title', 'Кто (например, «Архитектор, начинающий в Revit»)', true),
+                ),
+                translated({ name: 'text', label: 'Что даст курс', type: 'textarea' }),
+              ],
+            },
+            {
+              name: 'skills',
+              label: 'Чему научитесь',
+              type: 'array',
+              labels: { singular: 'Пункт', plural: 'Пункты' },
+              maxRows: 8,
+              admin: { description: '4–6 пунктов с глагола: «моделировать стены и перекрытия».' },
+              fields: [translated(textField('text', 'Пункт', true))],
+            },
+            faqField('Свои вопросы этого курса. Показываются перед общими.'),
           ],
         },
         {

@@ -1,0 +1,24 @@
+.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.text {
+  max-width: var(--measure);
+  line-height: var(--leading-normal);
+}
+
+.image {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+@media (min-width: 640px) {
+  .box:has(.image) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

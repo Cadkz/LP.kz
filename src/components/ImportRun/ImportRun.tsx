@@ -11,21 +11,26 @@ type Reply = { message: string; next: Step | null; errors: string[] }
 type Line = { text: string; error?: boolean }
 
 const START: Step = { step: 'catalog', offset: 0 }
+/** Только отзывы (добавлены 04.12.2026): не переносить заново курсы, тренеров и новости. */
+const REVIEWS: Step = { step: 'reviews', offset: 0 }
 
 /**
  * Кнопка «Перенести со старого сайта»: браузер вызывает шаги переноса по очереди (каждый —
  * несколько секунд на сервере) и показывает ход. Упал шаг — «Продолжить» с того же места.
+ * «Только отзывы» — один шаг «Отзывы» без остальных.
  */
 export function ImportRun() {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState<Line[]>([])
   const [resume, setResume] = useState<Step | null>(null)
+  const [only, setOnly] = useState<string | null>(null)
 
-  async function run(from: Step) {
+  async function run(from: Step, onlyStep: string | null = null) {
+    setOnly(onlyStep)
     setBusy(true)
     setResume(null)
-    if (from === START) setLog([])
+    if (from === START || from === REVIEWS) setLog([])
     let current: Step | null = from
     try {
       while (current) {
@@ -35,7 +40,7 @@ export function ImportRun() {
           ...reply.errors.map((text) => ({ text, error: true })),
         ]
         setLog((prev) => [...prev, ...lines])
-        current = reply.next
+        current = reply.next && (!onlyStep || reply.next.step === onlyStep) ? reply.next : null
       }
       setLog((prev) => [...prev, { text: 'Готово: перенос закончен.' }])
       router.refresh()
@@ -56,8 +61,11 @@ export function ImportRun() {
         <AdminButton onClick={() => run(START)} disabled={busy}>
           {busy ? 'Переношу… не закрывайте страницу' : 'Перенести со старого сайта'}
         </AdminButton>
+        <AdminButton secondary onClick={() => run(REVIEWS, 'reviews')} disabled={busy}>
+          Перенести только отзывы
+        </AdminButton>
         {resume && !busy && (
-          <AdminButton secondary onClick={() => run(resume)}>
+          <AdminButton secondary onClick={() => run(resume, only)}>
             Продолжить
           </AdminButton>
         )}
