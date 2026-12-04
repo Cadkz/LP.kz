@@ -3,10 +3,10 @@ import { coverSrc } from '@/domain/courseCover.mjs'
 import type { getCourse } from '@/lib/catalog'
 import type { CourseBlocks } from '@/lib/coursePage'
 import { BackLink } from '../BackLink/BackLink'
-import { BodyText } from '../BodyText/BodyText'
 import { CourseAudience } from '../CourseAudience/CourseAudience'
 import { CourseCertificate } from '../CourseCertificate/CourseCertificate'
 import { CourseConditions } from '../CourseConditions/CourseConditions'
+import { CourseDescription } from '../CourseDescription/CourseDescription'
 import { CourseFacts } from '../CourseFacts/CourseFacts'
 import { CourseFaq } from '../CourseFaq/CourseFaq'
 import { CourseLaunches } from '../CourseLaunches/CourseLaunches'
@@ -39,6 +39,7 @@ export function CourseView({ data, blocks }: { data: Data; blocks: CourseBlocks 
             src={coverSrc(card.cover)}
             alt=""
             fill
+            quality={90}
             priority
             sizes="(min-width: 1200px) 792px, (min-width: 960px) 64vw, 92vw"
           />
@@ -48,11 +49,7 @@ export function CourseView({ data, blocks }: { data: Data; blocks: CourseBlocks 
           <CourseAudience items={blocks.audience} />
           <CourseSkills items={blocks.skills} />
           <CourseLaunches launches={launches} course={card.slug} whatsapp={blocks.whatsapp} />
-          {doc.description?.trim() && (
-            <section className={styles.description} aria-label="Описание и программа">
-              <BodyText markup={doc.description} />
-            </section>
-          )}
+          <CourseDescription markup={doc.description} />
           <CourseSteps steps={blocks.howItWorks} />
           <CourseTrainers trainers={trainers} />
           <CourseCertificate certificate={blocks.certificate} />

@@ -22,10 +22,6 @@
   object-fit: cover;
 }
 
-.description {
-  min-width: 0;
-}
-
 .main {
   grid-area: main;
   display: flex;

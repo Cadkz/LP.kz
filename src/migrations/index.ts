@@ -5,6 +5,7 @@ import * as migration_20261203_193350_orders_invoice from './20261203_193350_ord
 import * as migration_20261203_200803_seo_redirects from './20261203_200803_seo_redirects'
 import * as migration_20261204_100630_course_covers from './20261204_100630_course_covers'
 import * as migration_20261204_102450_course_page from './20261204_102450_course_page'
+import * as migration_20261204_104318_cover_12c from './20261204_104318_cover_12c'
 
 export const migrations = [
   {
@@ -41,5 +42,10 @@ export const migrations = [
     up: migration_20261204_102450_course_page.up,
     down: migration_20261204_102450_course_page.down,
     name: '20261204_102450_course_page',
+  },
+  {
+    up: migration_20261204_104318_cover_12c.up,
+    down: migration_20261204_104318_cover_12c.down,
+    name: '20261204_104318_cover_12c',
   },
 ]

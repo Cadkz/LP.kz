@@ -25,6 +25,9 @@ export default withPayload({
     '/api/order/invoice': PDF_FILES,
   },
   images: {
+    // 75 — как по умолчанию; 90 — обложки курсов: на 75 серые изометрические картинки на
+    // тёмном фоне заметно мылятся (замечание владельца 04.12.2026).
+    qualities: [75, 90],
     remotePatterns: [
       // Картинки CMS при хранении в Vercel Blob.
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com' },
