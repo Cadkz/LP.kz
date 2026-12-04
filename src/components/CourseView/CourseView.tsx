@@ -1,5 +1,4 @@
 import Image from 'next/image'
-import { coverSrc } from '@/domain/courseCover.mjs'
 import type { CourseCard, getCourse } from '@/lib/catalog'
 import type { CourseBlocks } from '@/lib/coursePage'
 import { BackLink } from '../BackLink/BackLink'
@@ -46,7 +45,7 @@ export function CourseView({
       <div className={styles.layout}>
         <div className={styles.cover}>
           <Image
-            src={coverSrc(card.cover)}
+            src={card.image}
             alt=""
             fill
             quality={90}

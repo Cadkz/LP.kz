@@ -1,6 +1,7 @@
 import type { Where } from 'payload'
 import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
-import { type CoverKey, pickCover } from '../domain/courseCover.mjs'
+import { courseArtSrc } from '../domain/courseArt.mjs'
+import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
 import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
 import {
   courseAction,
@@ -75,6 +76,8 @@ export type CourseCard = {
   monthly: number | null
   /** Картинка направления (public/images/covers). */
   cover: CoverKey
+  /** Что показывать: своя картинка курса, если есть, иначе картинка направления. */
+  image: string
 }
 
 /** Обложка программы или темы: из записи (глубина 1) или из карты по ID (каталог, глубина 0). */
@@ -176,9 +179,16 @@ function toCard(doc: Course, launches: LaunchItem[], covers: CoverLookup = NO_CO
   for (const launch of launches) formats.add(launch.format)
   const price = next?.price ?? doc.price ?? null
   const months = doc.installment?.enabled ? (doc.installment.months ?? null) : null
+  const slug = doc.slug ?? String(doc.id)
+  const cover = pickCover({
+    cover: doc.cover,
+    title: doc.title,
+    software: (doc.software ?? []).map((item) => relCover(item, covers.software)),
+    topics: (doc.topics ?? []).map((item) => relCover(item, covers.topics)),
+  })
   return {
     id: doc.id,
-    slug: doc.slug ?? String(doc.id),
+    slug,
     title: doc.title,
     summary: doc.summary ?? null,
     duration: doc.duration ?? null,
@@ -191,12 +201,8 @@ function toCard(doc: Course, launches: LaunchItem[], covers: CoverLookup = NO_CO
     featured: Boolean(doc.featured),
     level: doc.level === 'start' || doc.level === 'working' ? doc.level : null,
     monthly: months ? monthlyPayment(price, months) : null,
-    cover: pickCover({
-      cover: doc.cover,
-      title: doc.title,
-      software: (doc.software ?? []).map((item) => relCover(item, covers.software)),
-      topics: (doc.topics ?? []).map((item) => relCover(item, covers.topics)),
-    }),
+    cover,
+    image: courseArtSrc(slug) ?? coverSrc(cover),
   }
 }
 

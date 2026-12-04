@@ -1,6 +1,5 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { coverSrc } from '@/domain/courseCover.mjs'
 import { type CourseCard as Card, FORMAT_LABELS, LEVEL_LABELS } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { StateBadge } from '../StateBadge/StateBadge'
@@ -16,7 +15,7 @@ export function CourseCard({ course }: { course: Card }) {
     <li className={styles.card}>
       <div className={styles.cover}>
         <Image
-          src={coverSrc(course.cover)}
+          src={course.image}
           alt=""
           fill
           quality={90}
