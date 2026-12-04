@@ -1,15 +1,14 @@
 /* Тёмный баннер со скруглением, как первый экран cad.kz, в цвете Лайн-Практик;
-   красная линия слева — отсылка к росчерку логотипа. */
+   красная линия слева — отсылка к росчерку логотипа. От 960 px: текст — 7 колонок,
+   коллаж обложек — 5. Фон обложек равен фону баннера, поэтому плитки отделены тонкой рамкой. */
 .hero {
   padding-top: var(--space-6);
 }
 
 .inner {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
+  display: grid;
+  gap: var(--space-8);
   overflow: hidden;
   padding: var(--space-10) var(--space-6);
   border-radius: var(--radius-lg);
@@ -25,6 +24,26 @@
   width: var(--space-2);
   background: var(--color-brand);
   content: "";
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+/* Знак Autodesk и строка «с 2006 года» — одной строкой над заголовком. */
+.badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.partner {
+  width: auto;
+  height: var(--logo-footer-height);
 }
 
 .overline {
@@ -52,8 +71,80 @@
   margin-top: var(--space-2);
 }
 
+/* Коллаж: на телефоне — две первые плитки в ряд, от 960 px — 2 × 2 справа от текста. */
+.collage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: var(--ratio-tile);
+  overflow: hidden;
+  border: 1px solid var(--color-on-dark-line);
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+}
+
+.tile:nth-child(n + 3) {
+  display: none;
+}
+
+/* Модель в середине обложки 5 : 2 — обрезка по центру её не задевает. */
+.tile img {
+  object-fit: cover;
+}
+
+.label {
+  position: absolute;
+  bottom: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-ink-deep);
+  color: var(--color-sand);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
 @media (min-width: 640px) {
   .inner {
     padding: var(--space-16) var(--space-12);
+  }
+
+  /* Разделитель между знаком и строкой — когда они точно в одну строку. */
+  .overline {
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-on-dark-line);
+  }
+
+  /* От 640 до 960 px — четыре плитки в ряд под текстом. */
+  .collage {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tile:nth-child(n + 3) {
+    display: block;
+  }
+}
+
+@media (min-width: 960px) {
+  .inner {
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    align-items: center;
+    column-gap: var(--grid-gap);
+  }
+
+  .text {
+    grid-column: span 7;
+  }
+
+  .collage {
+    grid-column: span 5;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
