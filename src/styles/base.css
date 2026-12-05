@@ -117,6 +117,108 @@ button {
   white-space: nowrap;
 }
 
+/* Смена темы (src/lib/themeSwitch.ts): браузер делает снимок страницы до и после, новая тема
+   проявляется поверх старой. Эффект — атрибут data-theme-fx на <html> на время перехода. */
+@property --fx-size {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fx-blind {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+html[data-theme-fx]::view-transition-old(root),
+html[data-theme-fx]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-fx]::view-transition-new(root) {
+  animation-duration: var(--duration-theme);
+  animation-timing-function: var(--ease-theme);
+  animation-fill-mode: both;
+}
+
+/* Круг растёт от кнопки. */
+html[data-theme-fx="circle"]::view-transition-new(root) {
+  animation-name: theme-circle;
+}
+
+@keyframes theme-circle {
+  from {
+    clip-path: circle(0 at var(--fx-x) var(--fx-y));
+  }
+  to {
+    clip-path: circle(var(--fx-r) at var(--fx-x) var(--fx-y));
+  }
+}
+
+/* Тот же круг, край размыт: новая тема «растекается». */
+html[data-theme-fx="soft"]::view-transition-new(root) {
+  animation-name: theme-soft;
+  mask-image: radial-gradient(
+    circle at var(--fx-x) var(--fx-y),
+    var(--color-mask) calc(var(--fx-size) - var(--theme-feather)),
+    transparent var(--fx-size)
+  );
+}
+
+@keyframes theme-soft {
+  from {
+    --fx-size: 0px;
+  }
+  to {
+    --fx-size: calc(var(--fx-r) + var(--theme-feather));
+  }
+}
+
+/* Косая шторка слева направо, как росчерк логотипа. */
+html[data-theme-fx="diagonal"]::view-transition-new(root) {
+  animation-name: theme-diagonal;
+}
+
+@keyframes theme-diagonal {
+  from {
+    clip-path: polygon(
+      0 0,
+      0 0,
+      calc(0% - var(--theme-slant)) 100%,
+      calc(0% - var(--theme-slant)) 100%
+    );
+  }
+  to {
+    clip-path: polygon(
+      0 0,
+      calc(100% + var(--theme-slant)) 0,
+      100% 100%,
+      calc(0% - var(--theme-slant)) 100%
+    );
+  }
+}
+
+/* Жалюзи: полосы раскрываются сверху вниз одновременно. */
+html[data-theme-fx="blinds"]::view-transition-new(root) {
+  animation-name: theme-blinds;
+  mask-image: repeating-linear-gradient(
+    to bottom,
+    var(--color-mask) 0 var(--fx-blind),
+    transparent var(--fx-blind) var(--theme-blind)
+  );
+}
+
+@keyframes theme-blinds {
+  from {
+    --fx-blind: 0px;
+  }
+  to {
+    --fx-blind: var(--theme-blind);
+  }
+}
+
 /* biome-ignore-start lint/complexity/noImportantStyles: системная настройка пользователя должна перебивать любые анимации */
 @media (prefers-reduced-motion: reduce) {
   *,

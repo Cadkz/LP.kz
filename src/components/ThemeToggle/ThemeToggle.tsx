@@ -1,15 +1,18 @@
 'use client'
 
 import { Moon, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { THEME_STORAGE_KEY } from '@/domain/siteTheme.mjs'
+import { DEFAULT_THEME_FX, switchTheme } from '@/lib/themeSwitch'
 import styles from './ThemeToggle.module.css'
 
 /**
  * Кнопка шапки «тёмная / светлая тема». Значок выбирает CSS ещё до загрузки скрипта,
  * поэтому он не мигает; выбор сохраняется в браузере и подхватывается другими вкладками.
+ * Новая тема раскрывается от кнопки (эффект DEFAULT_THEME_FX).
  */
 export function ThemeToggle() {
+  const button = useRef<HTMLButtonElement>(null)
   const [dark, setDark] = useState<boolean | null>(null)
   useEffect(() => {
     setDark(document.documentElement.dataset.siteTheme === 'dark')
@@ -26,19 +29,12 @@ export function ThemeToggle() {
     window.addEventListener('storage', storage)
     return () => window.removeEventListener('storage', storage)
   }, [])
-  const toggle = () => {
-    const root = document.documentElement
-    const next = root.dataset.siteTheme === 'dark' ? 'light' : 'dark'
-    root.dataset.siteTheme = next
-    setDark(next === 'dark')
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next)
-    } catch {}
-  }
+  const toggle = () => setDark(switchTheme(DEFAULT_THEME_FX, button.current) === 'dark')
   const label =
     dark === null ? 'Переключить тему' : dark ? 'Включить светлую тему' : 'Включить тёмную тему'
   return (
     <button
+      ref={button}
       type="button"
       className={styles.toggle}
       aria-label={label}

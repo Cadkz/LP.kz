@@ -43,6 +43,8 @@
 | `--color-accent-hover` | #D93A3D | кнопка при наведении светлеет |
 | `--color-border` / `--color-border-strong` | белый 10 % / 22 % | рамки |
 
+Переход между темами (06.12.2026): браузерная анимация смены вида (View Transitions) — новая тема проявляется поверх старой эффектом `DEFAULT_THEME_FX` из `src/lib/themeSwitch.ts`, анимации в `src/styles/base.css`. Варианты: `circle` (круг от кнопки), `soft` (круг с мягким краем `--theme-feather`), `diagonal` (косая шторка, наклон `--theme-slant`), `blinds` (жалюзи, шаг `--theme-blind`); длительность `--duration-theme` 700 мс, `--ease-theme`. Нет поддержки в браузере или «меньше движения» — мгновенно. Временная страница выбора — `/theme-test`.
+
 Не меняются: `--color-ink` (фон картинок обложек, подвал, верхняя полоса), `--color-accent` (кнопки с белым текстом), `--color-brand`, `--color-text-on-dark`. Правило: красный **текст** — только `--color-link`, `--color-accent` — заливки, рамки и галочки; бежевый текст на коричневом — `--color-text-on-dark`, а не `--color-sand`.
 
 ## Размеры, которых нет на cad.kz
