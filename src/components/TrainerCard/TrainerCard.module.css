@@ -41,7 +41,7 @@
 }
 
 .card:hover .name {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .position {

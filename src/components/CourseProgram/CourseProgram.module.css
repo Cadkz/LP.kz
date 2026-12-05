@@ -108,7 +108,7 @@
 }
 
 .module:is(details) .summary:hover .title {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .body {

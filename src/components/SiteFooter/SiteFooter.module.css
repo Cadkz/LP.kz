@@ -78,7 +78,7 @@
 }
 
 .test {
-  color: var(--color-sand);
+  color: var(--color-text-on-dark);
   font-weight: var(--weight-semibold);
 }
 

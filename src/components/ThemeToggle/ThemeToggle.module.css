@@ -1,0 +1,36 @@
+/* Кнопка-значок шапки: как кнопка WhatsApp рядом — без рамки, фон только при наведении. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-heading);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--color-hover);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* В светлой теме — луна (включить тёмную), в тёмной — солнце. */
+.sun {
+  display: none;
+}
+
+:global(html[data-site-theme="dark"]) .sun {
+  display: block;
+}
+
+:global(html[data-site-theme="dark"]) .moon {
+  display: none;
+}

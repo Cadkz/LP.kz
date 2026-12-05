@@ -47,7 +47,7 @@
 }
 
 .overline {
-  color: var(--color-sand);
+  color: var(--color-text-on-dark);
   font-size: var(--text-overline);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-overline);
@@ -106,7 +106,7 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--color-ink-deep);
-  color: var(--color-sand);
+  color: var(--color-text-on-dark);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
 }

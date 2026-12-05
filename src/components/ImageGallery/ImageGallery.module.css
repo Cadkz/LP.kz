@@ -21,7 +21,7 @@
 }
 
 .thumb:hover {
-  border-color: var(--color-accent-border);
+  border-color: var(--color-accent);
   box-shadow: var(--shadow-sm);
 }
 

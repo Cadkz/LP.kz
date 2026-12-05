@@ -68,7 +68,7 @@
 }
 
 .today .date {
-  color: var(--color-accent);
+  color: var(--color-link);
   font-weight: var(--weight-semibold);
 }
 

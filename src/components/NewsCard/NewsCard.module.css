@@ -48,7 +48,7 @@
 }
 
 .card:hover .title {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .excerpt {

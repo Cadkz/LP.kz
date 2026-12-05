@@ -3,6 +3,7 @@ import { preload } from 'react-dom'
 import { SiteFooter } from '@/components/SiteFooter/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader/SiteHeader'
 import { WhatsappFab } from '@/components/WhatsappFab/WhatsappFab'
+import { THEME_INIT_SCRIPT } from '@/domain/siteTheme.mjs'
 import { getContacts } from '@/lib/contacts'
 import { isProduction, SITE_NAME, siteUrl } from '@/lib/seo'
 import '@/styles/fonts.css'
@@ -36,7 +37,11 @@ export default async function Layout({ children }: { children: React.ReactNode }
   }
   const contacts = await getContacts()
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: статический скрипт без данных посетителя, нужен до первого кадра, чтобы не мигала светлая тема */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         <SiteHeader />
         {children}

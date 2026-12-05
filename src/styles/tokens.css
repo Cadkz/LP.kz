@@ -23,7 +23,7 @@
   --color-text: #2e2727; /* основной текст */
   --color-text-muted: #6f6461; /* подписи, мета (5,2 : 1 на фоне) */
   --color-text-inverse: #ffffff;
-  --color-text-on-dark: var(--color-sand); /* вторичный текст на --color-ink */
+  --color-text-on-dark: #e4dcc9; /* вторичный текст на --color-ink (= бежевый, в обеих темах) */
   --color-link: var(--color-accent);
   --color-link-hover: var(--color-accent-hover);
   --color-border: var(--color-sand);
@@ -155,4 +155,38 @@
   :root {
     --control-height-sm: 36px;
   }
+}
+
+/*
+ * Тёмная тема (06.12.2026): та же палитра Лайн-Практик, только «наоборот». Фон — тёплый
+ * почти чёрный в тон коричневому, карточки и плашки — на ступень светлее. Коричневый
+ * --color-ink не меняется: это фон картинок обложек (#473C3C), подвала и верхней полосы.
+ * Кнопки остаются фирменного красного --color-accent с белым текстом; красный текст ссылок
+ * светлее (#F27A72), иначе на тёмном фоне он не читается. Включается переключателем в шапке
+ * (html[data-site-theme="dark"], выбор хранится в браузере посетителя).
+ */
+:root[data-site-theme="dark"] {
+  color-scheme: dark;
+  --color-sand: #3a3131; /* плашки и рамки на тёмном */
+  --color-sand-soft: #2e2727; /* мягкая плашка, наведение */
+  --color-bg: #1b1717;
+  --color-surface: #241f1f;
+  --color-heading: #f6f0e7;
+  --color-text: #ece5db; /* 14 : 1 на фоне */
+  --color-text-muted: #b3a89f; /* 7,6 : 1 на фоне */
+  --color-link: #f27a72; /* 6,6 : 1 на фоне */
+  --color-link-hover: #ff9d95;
+  --color-accent-hover: #d93a3d; /* кнопка при наведении — светлее, а не темнее */
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-strong: rgba(255, 255, 255, 0.22);
+  --color-hover: rgba(255, 255, 255, 0.06);
+  --color-header-glass: rgba(27, 23, 23, 0.92);
+  --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-focus: #f27a72;
+  --color-success: #6fcf97;
+  --color-error: #ff8a80;
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --shadow-header: 0 1px 0 rgba(255, 255, 255, 0.08);
 }

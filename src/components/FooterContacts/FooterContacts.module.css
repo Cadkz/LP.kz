@@ -39,7 +39,7 @@
 
 .phone:hover,
 .mail:hover {
-  color: var(--color-sand);
+  color: var(--color-text-on-dark);
 }
 
 .place {

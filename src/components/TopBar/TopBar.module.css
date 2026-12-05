@@ -28,11 +28,11 @@
 }
 
 .item svg {
-  color: var(--color-sand);
+  color: var(--color-text-on-dark);
 }
 
 a.item:hover {
-  color: var(--color-sand);
+  color: var(--color-text-on-dark);
 }
 
 .muted {

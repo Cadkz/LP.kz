@@ -44,11 +44,11 @@
 }
 
 .stack .link[aria-current="page"] {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .link:hover {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 @media (min-width: 1200px) {

@@ -21,7 +21,7 @@
 }
 
 a.item:hover {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .hours {
