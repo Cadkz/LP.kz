@@ -144,9 +144,7 @@
   /* Смена темы (View Transitions, src/styles/base.css). */
   --duration-theme: 700ms;
   --ease-theme: cubic-bezier(0.65, 0, 0.35, 1); /* плавный разгон и торможение */
-  --theme-feather: 160px; /* ширина мягкого края круга (эффект soft) */
-  --theme-blind: 48px; /* шаг полос жалюзи (эффект blinds) */
-  --theme-slant: 40%; /* наклон края косой шторки (эффект diagonal) */
+  --theme-feather: 160px; /* ширина мягкого края круга */
   --color-mask: #000; /* непрозрачная часть маски: не цвет на экране, только «видно / не видно» */
 }
 

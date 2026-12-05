@@ -3,13 +3,13 @@
 import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { THEME_STORAGE_KEY } from '@/domain/siteTheme.mjs'
-import { DEFAULT_THEME_FX, switchTheme } from '@/lib/themeSwitch'
+import { switchTheme } from '@/lib/themeSwitch'
 import styles from './ThemeToggle.module.css'
 
 /**
  * Кнопка шапки «тёмная / светлая тема». Значок выбирает CSS ещё до загрузки скрипта,
  * поэтому он не мигает; выбор сохраняется в браузере и подхватывается другими вкладками.
- * Новая тема раскрывается от кнопки (эффект DEFAULT_THEME_FX).
+ * Новая тема растекается от кнопки мягким кругом.
  */
 export function ThemeToggle() {
   const button = useRef<HTMLButtonElement>(null)
@@ -29,7 +29,7 @@ export function ThemeToggle() {
     window.addEventListener('storage', storage)
     return () => window.removeEventListener('storage', storage)
   }, [])
-  const toggle = () => setDark(switchTheme(DEFAULT_THEME_FX, button.current) === 'dark')
+  const toggle = () => setDark(switchTheme(button.current) === 'dark')
   const label =
     dark === null ? 'Переключить тему' : dark ? 'Включить светлую тему' : 'Включить тёмную тему'
   return (

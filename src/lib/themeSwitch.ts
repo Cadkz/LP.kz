@@ -1,23 +1,13 @@
 import { THEME_STORAGE_KEY } from '@/domain/siteTheme.mjs'
 
-/**
- * Эффекты перехода между темами (View Transitions, анимации — в src/styles/base.css):
- * circle — круг растёт от кнопки; soft — тот же круг с мягким краем;
- * diagonal — косая шторка слева направо; blinds — жалюзи сверху вниз.
- */
-export const THEME_FX = ['circle', 'soft', 'diagonal', 'blinds'] as const
-export type ThemeFx = (typeof THEME_FX)[number]
-
-/** Эффект кнопки в шапке. Поменять после выбора владельца на странице /theme-test. */
-export const DEFAULT_THEME_FX: ThemeFx = 'circle'
-
 export type SiteTheme = 'light' | 'dark'
 
 /**
- * Переключает тему с эффектом, который начинается из центра кнопки origin. Где браузер не
- * умеет View Transitions или у человека включено «меньше движения» — мгновенно.
+ * Переключает тему: новая тема растекается мягким кругом из центра кнопки origin
+ * (View Transitions, анимация — в src/styles/base.css; выбор владельца 06.12.2026).
+ * Где браузер так не умеет или у человека включено «меньше движения» — мгновенно.
  */
-export function switchTheme(fx: ThemeFx, origin: HTMLElement | null): SiteTheme {
+export function switchTheme(origin: HTMLElement | null): SiteTheme {
   const root = document.documentElement
   const next: SiteTheme = root.dataset.siteTheme === 'dark' ? 'light' : 'dark'
   const apply = () => {
@@ -41,7 +31,7 @@ export function switchTheme(fx: ThemeFx, origin: HTMLElement | null): SiteTheme 
   root.style.setProperty('--fx-x', `${Math.round(x)}px`)
   root.style.setProperty('--fx-y', `${Math.round(y)}px`)
   root.style.setProperty('--fx-r', `${radius}px`)
-  root.dataset.themeFx = fx
+  root.dataset.themeFx = ''
   const transition = document.startViewTransition(apply)
   transition.finished.finally(() => {
     delete root.dataset.themeFx
