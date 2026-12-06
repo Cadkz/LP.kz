@@ -65,10 +65,16 @@ const ART = new Map([
   ['revit-modelirovanie-inzhenernyh-razdelov-oblakam-tochek', 58], // Онлайн курс «Revit. Моделирование инженерных разделов по облакам точек»
   ['zapisi-ventilyaciya-zhilyh-zdaniy-revit', 59], // Онлайн курс в записи «Вентиляция жилых зданий в Revit»
   ['zapisi-kondicionirovanie-zhilyh-zdaniy-revit', 60], // Онлайн курс в записи «Кондиционирование жилых зданий в Revit»
+  ['zapisi-otoplenie-zhilyh-zdaniy-revit', 61], // Онлайн курс в записи «Отопление жилых зданий в Revit»
+  ['zapisi-razrabotka-razdela-eom-autodesk-revit', 62], // Онлайн курс в записи «Разработка раздела ЭОМ в Autodesk Revit»
+  ['ot-razrabotchika-zapisi-platforma-nanocad-avtomatizaciya', 63], // Платформа nanoCAD. Автоматизация в проектировании (в записи)
+  ['ot-razrabotchika-zapisi-platforma-nanocad-bazovyy', 64], // Платформа nanoCAD. Базовый курс (в записи)
   ['ot-razrabotchika-zapisi-platforma-nanocad-modul-mehanika', 65], // nanoCAD. Модуль «Механика» (в записи)
   ['ot-razrabotchika-zapisi-platforma-nanocad-modul-spds', 66], // nanoCAD. Модуль «СПДС» (в записи)
   ['ot-razrabotchika-zapisi-platforma-nanocad-osnovy-3d', 67], // nanoCAD. Основы 3D-моделирования (в записи)
   ['ot-razrabotchika-zapisi-nanocad-bim-konstrukcii', 68], // NanoCAD BIM Конструкции (в записи)
+  ['ot-razrabotchika-zapisi-nanocad-bim-ops', 69], // nanoCAD BIM ОПС (в записи)
+  ['ot-razrabotchika-zapisi-nanocad-bim-sks-bazovyy', 70], // NanoCAD BIM СКС. Базовый курс (в записи)
   ['autodesk-civil-3d-zheleznye-dorogi', 72], // Онлайн курс Autodesk Civil 3D. Железные дороги
   ['autodesk-revit-mep-ov-vk-2027', 73], // Онлайн курс Autodesk Revit MEP: ОВ и ВК. 2027
   ['revit-modelirovanie-arhitekturnyh-konstruktivnyh-inzhenernyh', 74], // Онлайн курс Revit. Моделирование АР, КР и инженерных разделов по облакам точек
@@ -97,6 +103,8 @@ const ART = new Map([
   ['autodesk-revit-architecture-dizayn-interera', 52],
   // Двойник № 99 (Спецкурс Revit проектирование конструкций ЛЭП) → № 82.
   ['speckurs-revit-proektirovanie-konstrukciy-lep', 82],
+  // Двойник № 98 (Платформа NanoCAD) → № 64.
+  ['platforma-nanocad', 64],
 ])
 
 /**
