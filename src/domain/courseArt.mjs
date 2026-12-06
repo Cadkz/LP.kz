@@ -45,6 +45,30 @@ const ART = new Map([
   ['bim-menedzhment-uglublennyy', 38], // Курс BIM менеджмент. Углубленный курс
   ['civil-3d-inzhenernaya-geodeziya-geologiya', 39], // Курс Civil 3D Инженерная геодезия и геология
   ['civil-3d-geodeziya', 40], // Курс Civil 3D. Геодезия
+  ['civil-3d-proektirovanie-avtomobilnyh-dorog', 41], // Курс Civil 3D. Проектирование автомобильных дорог
+  ['unreal-engine-5-vizualizaciya-interera', 42], // Курс Unreal Engine 5 визуализация интерьера
+  ['intensiv-rabota-metallicheskimi-konstrukciyami-km-uzly', 43], // Онлайн интенсив «Работа с металлическими конструкциями. КМ узлы»
+  ['tektonicheskie-dvizheniya-deformacii-gornyh-porod', 44], // Онлайн курс «Тектонические движения и деформации горных пород»
+  ['raschet-ventilyacii-truboprovodov-magicad-revit-mep', 45], // Онлайн курс «Расчёт вентиляции и трубопроводов в MagiCAD для Revit MEP»
+  ['sovremennaya-obrabotka-inzhenerno-geodezicheskih-izyskaniy', 46], // Онлайн курс «Современная обработка инженерно-геодезических изысканий…»
+  ['topomatik-robur-inzhenernye-seti', 47], // Онлайн курс «Топоматик Robur — Инженерные сети»
+  ['autodesk-civil-3d-proektirovanie-generalnyh-planov', 48], // Онлайн курс «Autodesk Civil 3D. Проектирование генеральных планов»
+  ['autodesk-fusion-360', 49], // Онлайн курс «Autodesk Fusion 360»
+  ['autodesk-revit-konstruktiv', 50], // Онлайн курс «Autodesk Revit – конструктив»
+  ['autodesk-revit-architecture-2027', 51], // Онлайн курс «Autodesk Revit Architecture 2027»
+  ['autodesk-revit-dizayn-interera', 52], // Онлайн курс «Autodesk Revit. Дизайн интерьера»
+  ['autodesk-revit-kak-razrabatyvat-plaginy-c-pomoschyu-ii-esli', 53], // Онлайн курс «Autodesk Revit. Как разрабатывать плагины на C# с помощью ИИ…»
+  ['geonics-plan-zemelnogo-uchastka', 54], // Онлайн курс «GeoniCS. План земельного участка»
+  ['mapinfo-professional-geoinformacionnaya-sistema', 55], // Онлайн курс «MapInfo Professional»
+  ['model-studio-cs-truboprovody', 56], // Онлайн курс «Model Studio CS Трубопроводы»
+  ['revit-modelirovanie-arhitekturnogo-konstruktivnogo-razdelov', 57], // Онлайн курс «Revit. Моделирование АР и КР по облакам точек»
+  ['revit-modelirovanie-inzhenernyh-razdelov-oblakam-tochek', 58], // Онлайн курс «Revit. Моделирование инженерных разделов по облакам точек»
+  ['zapisi-ventilyaciya-zhilyh-zdaniy-revit', 59], // Онлайн курс в записи «Вентиляция жилых зданий в Revit»
+  ['zapisi-kondicionirovanie-zhilyh-zdaniy-revit', 60], // Онлайн курс в записи «Кондиционирование жилых зданий в Revit»
+  ['ot-razrabotchika-zapisi-platforma-nanocad-modul-mehanika', 65], // nanoCAD. Модуль «Механика» (в записи)
+  ['ot-razrabotchika-zapisi-platforma-nanocad-modul-spds', 66], // nanoCAD. Модуль «СПДС» (в записи)
+  ['ot-razrabotchika-zapisi-platforma-nanocad-osnovy-3d', 67], // nanoCAD. Основы 3D-моделирования (в записи)
+  ['ot-razrabotchika-zapisi-nanocad-bim-konstrukcii', 68], // NanoCAD BIM Конструкции (в записи)
   ['zhanadan-bastaushylarga-arnalgan-kr-ezh-en-standarttary', 2], // Жаңадан бастаушыларға арналған «ҚР ЕЖ EN стандарттары бойынш
   ['raschet-pk-lira-fem-soglasno-evronormam-sp-rk-en', 2], // Курс «Расчет в ПК LIRA-FEM согласно Евронормам СП РК EN» для
   ['raschet-pk-lira-fem-soglasno-evronormam-sp-rk-en-nulya', 2], // Курс «Расчет в ПК LIRA-FEM согласно Евронормам СП РК EN» с н
@@ -52,6 +76,8 @@ const ART = new Map([
   ['autodesk-inventor-2', 35], // Онлайн курс Autodesk Inventor
   ['praktikum-autodesk-revit-structure', 3], // Онлайн практикум «Autodesk Revit Structure»
   ['ochnyy-raschet-normam-sp-rk-en-pk-lira-fem-prodvinutyy', 15], // Очный курс «Расчет по нормам СП РК EN в ПК LIRA-FEM» продвин
+  // Двойник № 95 (Revit Architecture – Дизайн интерьера) → № 52; адрес выведен по правилу старого сайта — проверить в админке.
+  ['autodesk-revit-architecture-dizayn-interera', 52],
 ])
 
 /**
