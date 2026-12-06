@@ -75,6 +75,7 @@ const ART = new Map([
   ['ot-razrabotchika-zapisi-nanocad-bim-konstrukcii', 68], // NanoCAD BIM Конструкции (в записи)
   ['ot-razrabotchika-zapisi-nanocad-bim-ops', 69], // nanoCAD BIM ОПС (в записи)
   ['ot-razrabotchika-zapisi-nanocad-bim-sks-bazovyy', 70], // NanoCAD BIM СКС. Базовый курс (в записи)
+  ['ot-razrabotchika-zapisi-nanocad-geonics', 71], // nanoCAD GeoniCS (в записи)
   ['autodesk-civil-3d-zheleznye-dorogi', 72], // Онлайн курс Autodesk Civil 3D. Железные дороги
   ['autodesk-revit-mep-ov-vk-2027', 73], // Онлайн курс Autodesk Revit MEP: ОВ и ВК. 2027
   ['revit-modelirovanie-arhitekturnyh-konstruktivnyh-inzhenernyh', 74], // Онлайн курс Revit. Моделирование АР, КР и инженерных разделов по облакам точек
