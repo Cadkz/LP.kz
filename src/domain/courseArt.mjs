@@ -69,6 +69,23 @@ const ART = new Map([
   ['ot-razrabotchika-zapisi-platforma-nanocad-modul-spds', 66], // nanoCAD. Модуль «СПДС» (в записи)
   ['ot-razrabotchika-zapisi-platforma-nanocad-osnovy-3d', 67], // nanoCAD. Основы 3D-моделирования (в записи)
   ['ot-razrabotchika-zapisi-nanocad-bim-konstrukcii', 68], // NanoCAD BIM Конструкции (в записи)
+  ['autodesk-civil-3d-zheleznye-dorogi', 72], // Онлайн курс Autodesk Civil 3D. Железные дороги
+  ['autodesk-revit-mep-ov-vk-2027', 73], // Онлайн курс Autodesk Revit MEP: ОВ и ВК. 2027
+  ['revit-modelirovanie-arhitekturnyh-konstruktivnyh-inzhenernyh', 74], // Онлайн курс Revit. Моделирование АР, КР и инженерных разделов по облакам точек
+  ['seminar-vse-o-sovmestnoy-rabote-revit', 75], // Онлайн семинар «Всё о совместной работе в Revit»
+  ['seminar-sozdanie-sistemy-pozharotusheniya', 76], // Онлайн семинар «Создание системы пожаротушения»
+  ['ekspress-inzhener-pto-stroitelstve-teplovyh-setey', 77], // Онлайн экспресс-курс «Инженер ПТО в строительстве тепловых сетей»
+  ['proektirovanie-inzhenernyh-setey-civil-3d-iteris-seti', 78], // Проектирование инженерных сетей в Civil 3D (+ Итерис-сети)
+  ['raschet-konstrukciy-zdaniy-sisteme-evrokodov-en-1992-1993', 79], // Расчет конструкций зданий по еврокодам EN 1992-1993 в Robot Structural Analysis
+  ['sertifikaciya-autodesk-certified-professional-acp', 80], // Сертификация Autodesk Certified Professional (ACP)
+  ['specialnyy-revit-metallicheskie-konstrukcii', 81], // Специальный курс «Revit. Металлические конструкции»
+  ['specialnyy-revit-proektirovanie-konstrukciy-lep', 82], // Специальный курс Revit проектирование конструкций ЛЭП
+  ['formirovanie-raschetnyh-shem-analiz-rezultatov-rascheta', 83], // Формирование расчетных схем … в SCAD Office v23 по СП РК EN для начинающих
+  ['autodesk-civil-3d', 84], // Autodesk Civil 3D
+  ['autodesk-revit-architecture-rasshirennyy', 85], // Autodesk Revit Architecture. Расширенный курс
+  ['autodesk-revit-mep-slabotochnye-seti', 86], // Autodesk Revit MEP: слаботочные сети
+  ['autodesk-revit-structure', 87], // Autodesk Revit Structure
+  ['autodesk-revit-kombinirovannyy', 88], // Autodesk Revit. Комбинированный курс
   ['zhanadan-bastaushylarga-arnalgan-kr-ezh-en-standarttary', 2], // Жаңадан бастаушыларға арналған «ҚР ЕЖ EN стандарттары бойынш
   ['raschet-pk-lira-fem-soglasno-evronormam-sp-rk-en', 2], // Курс «Расчет в ПК LIRA-FEM согласно Евронормам СП РК EN» для
   ['raschet-pk-lira-fem-soglasno-evronormam-sp-rk-en-nulya', 2], // Курс «Расчет в ПК LIRA-FEM согласно Евронормам СП РК EN» с н
@@ -78,6 +95,8 @@ const ART = new Map([
   ['ochnyy-raschet-normam-sp-rk-en-pk-lira-fem-prodvinutyy', 15], // Очный курс «Расчет по нормам СП РК EN в ПК LIRA-FEM» продвин
   // Двойник № 95 (Revit Architecture – Дизайн интерьера) → № 52; адрес выведен по правилу старого сайта — проверить в админке.
   ['autodesk-revit-architecture-dizayn-interera', 52],
+  // Двойник № 99 (Спецкурс Revit проектирование конструкций ЛЭП) → № 82.
+  ['speckurs-revit-proektirovanie-konstrukciy-lep', 82],
 ])
 
 /**
