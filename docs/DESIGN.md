@@ -74,8 +74,11 @@
 
 ## Шрифт
 
-- Заголовки: `Tahoma, Verdana, system-ui, sans-serif` — системный, не встраивается (см. DECISIONS). У Tahoma нет начертания 600: заголовки только 700 (`--weight-bold`).
-- Текст: Golos Text, как на cad.kz (локальные файлы `public/fonts`, latin + cyrillic, OFL).
+Как на старом l-p.kz (решение владельца 07.12.2026):
+- Заголовки: Comfortaa — локальные файлы `public/fonts` (вариативная 300–700, latin, latin-ext, cyrillic, cyrillic-ext — казахские буквы), OFL. Запасные: Tahoma, Arial.
+- Текст, меню, кнопки, поля: Tahoma — системная, не встраивается (лицензия Microsoft). На телефонах без Tahoma — Verdana / Arial / системный. У Tahoma нет 500 и 600: такие места выглядят обычным или жирным.
+- Знак ₸ в обоих наборах — из «LP Tenge» (Inter, один знак).
+- PDF счёта — по-прежнему Golos Text (`src/assets/fonts`, TTF): Tahoma в PDF встроить нельзя.
 
 ## Логотипы (`brand/`)
 

@@ -24,12 +24,9 @@ export function generateMetadata(): Metadata {
   }
 }
 
-// Шрифт текста Golos Text: кириллица и латиница нужны на первом экране, без предзагрузки
-// браузер узнаёт о них только из стилей. Заголовки — системная Tahoma, грузить нечего.
-const criticalFonts = [
-  '/fonts/golos-text-cyrillic-wght-normal.woff2',
-  '/fonts/golos-text-latin-wght-normal.woff2',
-]
+// Шрифт заголовков Comfortaa: кириллица нужна на первом экране (h1), без предзагрузки браузер
+// узнаёт о ней только из стилей. Текст — системная Tahoma, грузить нечего.
+const criticalFonts = ['/fonts/comfortaa-cyrillic-wght-normal.woff2']
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   for (const href of criticalFonts) {

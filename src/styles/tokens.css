@@ -41,10 +41,10 @@
   --blur-glass: blur(14px);
 
   /* ---------- Шрифты ---------- */
-  /* Заголовки — Tahoma, системный шрифт: файл не встраиваем (лицензия Microsoft). */
-  --font-heading: Tahoma, Verdana, system-ui, sans-serif;
-  /* Текст — Golos Text, локальный (public/fonts, OFL), как на cad.kz. */
-  --font-body: "Golos Text", system-ui, sans-serif;
+  /* Как на старом l-p.kz: заголовки — Comfortaa (локальная, public/fonts, OFL), текст — Tahoma (системная,
+     не встраивается — лицензия Microsoft; на телефонах без неё — Verdana / системный). Тенге — из «LP Tenge». */
+  --font-heading: "LP Tenge", Comfortaa, Tahoma, Arial, sans-serif;
+  --font-body: "LP Tenge", Tahoma, Verdana, Arial, sans-serif;
 
   --weight-regular: 400;
   --weight-medium: 500;
