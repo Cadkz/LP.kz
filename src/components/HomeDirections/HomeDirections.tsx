@@ -6,10 +6,10 @@ import type { Direction } from '@/lib/homePage'
 import styles from './HomeDirections.module.css'
 
 /**
- * Направления обучения (арт-дирекшн 08.12.2026): асимметричная сетка — первое направление
- * крупной плиткой на 6 колонок и две строки, следующие четыре — 3 колонки, остальные — 4.
+ * Направления обучения (арт-дирекшн 08.12.2026, правки владельца 08.12): первые две плитки
+ * крупные (6 колонок), дальше по 4; картинка у всех прямоугольная 3 : 2.
  * В плитке картинка направления, название, программы и число курсов; ведёт в каталог с
- * фильтром по теме. Данные — «Темы курсов» в админке (порядок задаёт, какая плитка крупная).
+ * фильтром по теме. Данные — «Темы курсов» в админке (порядок задаёт, какие плитки крупные).
  */
 export function HomeDirections({ directions }: { directions: Direction[] }) {
   return (
@@ -22,9 +22,7 @@ export function HomeDirections({ directions }: { directions: Direction[] }) {
                 src={direction.image}
                 alt=""
                 fill
-                sizes={
-                  i === 0 ? '(min-width: 960px) 588px, 92vw' : '(min-width: 960px) 288px, 46vw'
-                }
+                sizes={i < 2 ? '(min-width: 960px) 668px, 92vw' : '(min-width: 960px) 436px, 46vw'}
               />
             </div>
             <div className={styles.text}>

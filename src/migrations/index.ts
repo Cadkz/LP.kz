@@ -16,6 +16,7 @@ import * as migration_20261207_205615_home_page from './20261207_205615_home_pag
 import * as migration_20261207_214338_hero_trainer_experience from './20261207_214338_hero_trainer_experience'
 import * as migration_20261207_224745_home_stats from './20261207_224745_home_stats'
 import * as migration_20261207_225000_trainer_facts from './20261207_225000_trainer_facts'
+import * as migration_20261208_000000_topic_order from './20261208_000000_topic_order'
 
 export const migrations = [
   {
@@ -107,5 +108,10 @@ export const migrations = [
     up: migration_20261207_225000_trainer_facts.up,
     down: migration_20261207_225000_trainer_facts.down,
     name: '20261207_225000_trainer_facts',
+  },
+  {
+    up: migration_20261208_000000_topic_order.up,
+    down: migration_20261208_000000_topic_order.down,
+    name: '20261208_000000_topic_order',
   },
 ]

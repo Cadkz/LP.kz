@@ -43,7 +43,7 @@ export function TrainerCard({
               sizes={
                 compact
                   ? '(min-width: 1200px) 282px, (min-width: 960px) 30vw, 45vw'
-                  : '(min-width: 960px) 384px, (min-width: 640px) 50vw, 100vw'
+                  : '(min-width: 960px) 436px, (min-width: 640px) 50vw, 100vw'
               }
             />
           ) : (

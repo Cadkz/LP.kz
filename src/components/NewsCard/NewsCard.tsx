@@ -13,7 +13,7 @@ export function NewsCard({ item }: { item: NewsItem }) {
             src={item.cover.url}
             alt={item.cover.alt}
             fill
-            sizes="(min-width: 960px) 384px, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 960px) 436px, (min-width: 640px) 50vw, 100vw"
           />
         ) : (
           <span className={styles.kind}>{item.kindLabel}</span>

@@ -51,7 +51,7 @@ export function CourseView({
             fill
             quality={90}
             priority
-            sizes="(min-width: 1200px) 792px, (min-width: 960px) 64vw, 92vw"
+            sizes="(min-width: 1200px) 856px, (min-width: 960px) 64vw, 92vw"
           />
         </div>
         <div className={styles.main}>
