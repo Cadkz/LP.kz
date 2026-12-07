@@ -1,9 +1,10 @@
 import styles from './OfficeMap.module.css'
 
-/** Адрес для поиска на карте: без «г.», «ул.», «д.» карты находят дом точнее. */
+/** Адрес для поиска на карте: без «г.», «ул.», «д.» и этажа/офиса карты находят дом точнее. */
 export function mapQuery(address: string) {
   return address
     .replace(/\s+/g, ' ')
+    .replace(/,\s*(\d+\s*этаж|этаж\s*\d+|офис\s*\S+)/giu, '')
     .replace(/(^|[\s,])(г|ул|д|пр|пр-т)\.\s*/giu, '$1')
     .trim()
 }
