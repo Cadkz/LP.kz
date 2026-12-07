@@ -1,7 +1,6 @@
-/* Первый экран главной (дизайн-аудит 07.12.2026). Два варианта на сравнение:
-   dark — коричневый баннер, картинка сливается с фоном; light — светлый тёплый фон, картинка
-   на тёмной плашке. Телефон: текст, поиск, компактная картинка 16 : 9 с карточкой старта,
-   ссылки и факты. Без overflow: hidden — подсказки поиска выпадают за край баннера. От 960 px: текст — 7 колонок, картинка — 5, факты — строкой внизу. */
+/* Первый экран главной (дизайн-аудит 07.12.2026): светлый тёплый фон, картинка на тёмной
+   плашке (решение 08.12.2026; тёмным он становится только в тёмной теме сайта).
+   Телефон: текст, поиск, компактная картинка 16 : 9 с карточкой старта, ссылки и факты. Без overflow: hidden — подсказки поиска выпадают за край баннера. От 960 px: текст — 7 колонок, картинка — 5, факты — строкой внизу. */
 .hero {
   padding-top: var(--page-top);
 }
@@ -11,16 +10,8 @@
   display: grid;
   gap: var(--space-8);
   padding: var(--space-8) var(--space-5);
-  border-radius: var(--radius-lg);
-}
-
-.dark {
-  background: var(--color-ink);
-  color: var(--color-text-on-dark);
-}
-
-.light {
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   background: var(--color-sand-soft);
   color: var(--color-text);
 }
@@ -44,39 +35,25 @@
 .partner {
   width: auto;
   height: var(--logo-footer-height);
-}
-
-/* Белый знак на светлом фоне — тёмным (в тёмной теме светлый фон сам становится тёмным). */
-.light .partner {
+  /* Белый знак на светлом фоне — тёмным (в тёмной теме фон сам становится тёмным). */
   filter: brightness(0);
 }
 
-:global(html[data-site-theme="dark"]) .light .partner {
+:global(html[data-site-theme="dark"]) .partner {
   filter: none;
 }
 
 .overline {
-  color: inherit;
+  color: var(--color-text-muted);
   font-size: var(--text-overline);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-overline);
   text-transform: uppercase;
 }
 
-.light .overline {
-  color: var(--color-text-muted);
-}
-
 .title {
   max-width: var(--measure);
-}
-
-.title {
   font-size: var(--text-hero);
-}
-
-.dark .title {
-  color: var(--color-text-inverse);
 }
 
 .lead {
@@ -111,10 +88,6 @@
   color: var(--color-link);
   font-weight: var(--weight-semibold);
   text-decoration: none;
-}
-
-.dark .link {
-  color: var(--color-text-inverse);
 }
 
 .link:hover {
@@ -181,11 +154,7 @@
 
   .overline {
     padding-left: var(--space-4);
-    border-left: 1px solid var(--color-on-dark-line);
-  }
-
-  .light .overline {
-    border-left-color: var(--color-border-strong);
+    border-left: 1px solid var(--color-border-strong);
   }
 
   .card {
@@ -216,11 +185,6 @@
 
   .picture {
     aspect-ratio: var(--ratio-hero);
-  }
-
-  /* В тёмном варианте фон картинки = фон баннера: без плашки, картинка крупнее и «свободнее». */
-  .dark .picture {
-    border-radius: 0;
   }
 
   /* Картинка в 5 колонках ниже текста: карточка свисает под неё, здание остаётся видно. */

@@ -9,9 +9,9 @@ const FACTS = [
   { Icon: Users, text: 'Группы для компаний от 5 человек' },
 ] as const
 
-export function HeroFacts({ tone }: { tone: 'dark' | 'light' }) {
+export function HeroFacts() {
   return (
-    <ul className={tone === 'dark' ? `${styles.facts} ${styles.dark}` : styles.facts}>
+    <ul className={styles.facts}>
       {FACTS.map(({ Icon, text }) => (
         <li key={text} className={styles.fact}>
           <Icon size={16} strokeWidth={1.75} aria-hidden="true" className={styles.icon} />

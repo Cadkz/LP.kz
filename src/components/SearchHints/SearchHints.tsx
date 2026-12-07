@@ -3,19 +3,10 @@ import type { SearchHint } from '@/lib/searchHints'
 import styles from './SearchHints.module.css'
 
 /** Быстрые ссылки под полем поиска: «Часто ищут: Revit · AutoCAD · …» → каталог программы. */
-export function SearchHints({
-  hints,
-  tone = 'light',
-  onPick,
-}: {
-  hints: SearchHint[]
-  /** dark — на тёмном первом экране. */
-  tone?: 'light' | 'dark'
-  onPick?: () => void
-}) {
+export function SearchHints({ hints, onPick }: { hints: SearchHint[]; onPick?: () => void }) {
   if (!hints.length) return null
   return (
-    <div className={tone === 'dark' ? `${styles.hints} ${styles.dark}` : styles.hints}>
+    <div className={styles.hints}>
       <span className={styles.label}>Часто ищут:</span>
       <ul className={styles.list}>
         {hints.map((hint) => (

@@ -21,11 +21,6 @@
   color: var(--color-brand);
 }
 
-.dark {
-  border-top-color: var(--color-on-dark-line);
-  color: var(--color-text-on-dark);
-}
-
 @media (min-width: 640px) {
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));

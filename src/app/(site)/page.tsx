@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
 import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
-import { type HeroTone, HomeHero } from '@/components/HomeHero/HomeHero'
+import { HomeHero } from '@/components/HomeHero/HomeHero'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { LaunchList } from '@/components/LaunchList/LaunchList'
 import { NewsGrid } from '@/components/NewsGrid/NewsGrid'
@@ -57,19 +57,7 @@ async function organizationJsonLd() {
  * Главная: первый экран, ближайшие запуски (на которые можно записаться), популярные курсы
  * (сначала с галочкой «Популярный курс», затем остальные; без курсов из «Ближайших запусков»), новости.
  */
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
-
-/**
- * Вариант первого экрана на сравнение (дизайн-аудит 07.12.2026, временно): ?hero=light —
- * светлый. Когда владелец выберет, параметр убрать.
- */
-function heroVariant(params: Awaited<Props['searchParams']>) {
-  const tone: HeroTone = params.hero === 'light' ? 'light' : 'dark'
-  return { tone }
-}
-
-export default async function HomePage({ searchParams }: Props) {
-  const variant = heroVariant(await searchParams)
+export default async function HomePage() {
   const [news, launches, catalog, organization, hints] = await Promise.all([
     getNews(3),
     getLaunches({ course: { exists: true } }),
@@ -86,7 +74,6 @@ export default async function HomePage({ searchParams }: Props) {
     <main>
       <JsonLd data={organization} />
       <HomeHero
-        {...variant}
         hints={hints}
         next={upcoming.find((launch) => launch.state === 'sale') ?? upcoming[0] ?? null}
       />

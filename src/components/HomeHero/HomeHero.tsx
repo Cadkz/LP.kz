@@ -11,11 +11,7 @@ import { SearchBox } from '../SearchBox/SearchBox'
 import { SearchHints } from '../SearchHints/SearchHints'
 import styles from './HomeHero.module.css'
 
-export type HeroTone = 'dark' | 'light'
-
 type Props = {
-  /** dark — коричневый баннер (как раньше), light — светлый тёплый фон, картинка на тёмной плашке. */
-  tone: HeroTone
   hints: SearchHint[]
   /** Ближайший запуск — карточка поверх картинки. Нет — картинка без карточки. */
   next: LaunchItem | null
@@ -31,11 +27,12 @@ const LINKS = [
  * Первый экран главной (дизайн-аудит 07.12.2026): знак Autodesk, заголовок, крупный поиск
  * с быстрыми ссылками на программы, факты доверия; справа одна крупная картинка — здание
  * с конструкциями и инженерными сетями в разрезе — и карточка ближайшего старта поверх неё.
+ * Всегда светлый (решение 08.12.2026); в тёмной теме сайта светлые токены сами становятся тёмными.
  */
-export function HomeHero({ tone, hints, next }: Props) {
+export function HomeHero({ hints, next }: Props) {
   return (
     <section className={styles.hero}>
-      <Container className={`${styles.inner} ${styles[tone]}`}>
+      <Container className={styles.inner}>
         <div className={styles.text}>
           <div className={styles.badge}>
             <Image
@@ -54,7 +51,7 @@ export function HomeHero({ tone, hints, next }: Props) {
           </p>
           <div className={styles.search}>
             <SearchBox variant="hero" />
-            <SearchHints hints={hints} tone={tone} />
+            <SearchHints hints={hints} />
           </div>
           <ul className={styles.links}>
             {LINKS.map((link) => (
@@ -85,7 +82,7 @@ export function HomeHero({ tone, hints, next }: Props) {
           )}
         </div>
         <div className={styles.facts}>
-          <HeroFacts tone={tone} />
+          <HeroFacts />
         </div>
       </Container>
     </section>
