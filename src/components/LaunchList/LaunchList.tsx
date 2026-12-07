@@ -16,7 +16,7 @@ export function LaunchList({ launches, showCourse = true }: Props) {
   return (
     <ul className={styles.list}>
       {launches.map((launch) => (
-        <li key={launch.id} className={styles.item}>
+        <li key={launch.id} className={styles.item} data-reveal="">
           <div className={styles.when}>
             <span className={styles.period}>{launch.period}</span>
             <StateBadge state={launch.state} />

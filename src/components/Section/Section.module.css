@@ -10,3 +10,39 @@
   gap: var(--space-2) var(--space-6);
   margin-bottom: var(--title-gap);
 }
+
+/* Заголовок поднимается из-под маски (как на cad.kz): строка обрезается краем заголовка с
+   запасом на хвосты букв «у», «д». Сам блок заголовка не проявляется и не размывается — общие
+   правила [data-reveal] здесь перебиты, двигается только строка. */
+.titleLine {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title {
+    overflow: clip;
+    overflow-clip-margin: var(--space-1);
+  }
+
+  .head[data-reveal] {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  .head[data-reveal="wait"] .titleLine {
+    transform: translateY(calc(100% + var(--space-2)));
+  }
+
+  .head[data-reveal="wait"] .action {
+    opacity: 0;
+  }
+
+  .head[data-reveal="in"] .titleLine {
+    transition: transform var(--duration-reveal) var(--ease-reveal);
+  }
+
+  .head[data-reveal="in"] .action {
+    transition: opacity var(--duration-reveal) var(--ease-reveal) var(--duration-base);
+  }
+}

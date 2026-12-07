@@ -12,7 +12,7 @@ import styles from './CourseCard.module.css'
 export function CourseCard({ course }: { course: Card }) {
   const href = `/courses/${course.slug}`
   return (
-    <li className={styles.card}>
+    <li className={styles.card} data-reveal="">
       <div className={styles.cover}>
         <Image
           src={course.image}

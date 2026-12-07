@@ -163,3 +163,30 @@ html[data-theme-fx]::view-transition-new(root) {
   }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: конец блока reduced-motion */
+
+/* Появление при прокрутке (как на cad.kz): RevealObserver ставит data-reveal — wait: блок ниже
+   экрана, ждёт; in — вошёл в экран, проявляется из лёгкого размытия и поднимается, по времени
+   до конца. Уже видимое при загрузке не трогается. Без JavaScript атрибут пустой — блок виден
+   сразу. Карточки в ряду (до трёх) — с шагом --delay-reveal-step: :nth-child среди соседей. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="wait"] {
+    opacity: 0;
+    filter: blur(var(--blur-reveal));
+    transform: translateY(var(--shift-reveal));
+  }
+
+  [data-reveal="in"] {
+    transition:
+      opacity var(--duration-reveal) var(--ease-reveal),
+      filter var(--duration-reveal) var(--ease-focus) var(--delay-reveal-step),
+      transform var(--duration-reveal) var(--ease-reveal);
+  }
+
+  [data-reveal="in"]:nth-child(3n + 2) {
+    transition-delay: var(--delay-reveal-step);
+  }
+
+  [data-reveal="in"]:nth-child(3n) {
+    transition-delay: calc(var(--delay-reveal-step) * 2);
+  }
+}

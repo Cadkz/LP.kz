@@ -6,7 +6,7 @@ import styles from './NewsCard.module.css'
 /** Карточка новости в списке: обложка 16 : 9 (или бежевая плашка), дата, название, анонс. */
 export function NewsCard({ item }: { item: NewsItem }) {
   return (
-    <Link href={`/news/${item.slug}`} className={styles.card}>
+    <Link href={`/news/${item.slug}`} className={styles.card} data-reveal="">
       <div className={styles.cover}>
         {item.cover ? (
           <Image

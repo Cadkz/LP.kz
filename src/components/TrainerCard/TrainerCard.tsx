@@ -7,7 +7,7 @@ import styles from './TrainerCard.module.css'
 /** Карточка тренера: фото 3 : 4 (или значок), имя, должность. Ведёт на резюме. */
 export function TrainerCard({ trainer }: { trainer: TrainerCardData }) {
   return (
-    <li>
+    <li data-reveal="">
       <Link href={`/trainers/${trainer.slug}`} className={styles.card}>
         <div className={styles.photo}>
           {trainer.photo ? (
