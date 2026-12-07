@@ -1,5 +1,7 @@
 // Контакты из «Контакты и подвал» (админка) в вид для шапки и подвала.
 
+import { isMobilePhone } from './phone.mjs'
+
 /**
  * Ссылка WhatsApp из номера в любом виде. Пусто — ссылки нет.
  * @param {string | null | undefined} value
@@ -31,7 +33,8 @@ export function safeUrl(value) {
  * @typedef {{ label: string, tel: string }} Phone
  * @typedef {{ network: string, url: string }} Social
  * @typedef {{
- *   phones: { label: string, href: string }[],
+ *   phones: { label: string, href: string, mobile: boolean }[],
+ *   callPhone: { label: string, href: string, mobile: boolean } | null,
  *   whatsappHref: string | null,
  *   telegramHref: string | null,
  *   email: string | null,
@@ -58,11 +61,17 @@ export function toContacts(settings) {
   const phones = Array.isArray(s.phones) ? s.phones : []
   /** @type {Social[]} */
   const socials = Array.isArray(s.socials) ? s.socials : []
+  const list = phones.flatMap((phone) => {
+    const href = telHref(phone?.tel)
+    return href && phone.label
+      ? [{ label: phone.label, href, mobile: isMobilePhone(phone.tel) }]
+      : []
+  })
   return {
-    phones: phones.flatMap((phone) => {
-      const href = telHref(phone?.tel)
-      return href && phone.label ? [{ label: phone.label, href }] : []
-    }),
+    phones: list,
+    // «Позвоните …» в текстах сайта и письмах — мобильный (владелец 07.12.2026: до городского
+    // не дозвониться), городской — только если мобильного в настройках нет.
+    callPhone: list.find((phone) => phone.mobile) ?? list[0] ?? null,
     whatsappHref: whatsappHref(s.whatsapp),
     telegramHref: safeUrl(s.telegram),
     email: text(s.email),

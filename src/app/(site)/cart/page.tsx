@@ -23,7 +23,7 @@ export default async function CartPage() {
   const [contacts, invoice] = await Promise.all([getContacts(), loadRequisites(payload)])
   const contact = {
     seller: invoice.requisites.name,
-    phone: contacts.phones[0] ?? null,
+    phone: contacts.callPhone,
     whatsappHref: contacts.whatsappHref,
   }
   return (

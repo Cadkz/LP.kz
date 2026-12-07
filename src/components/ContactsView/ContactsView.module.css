@@ -1,13 +1,121 @@
+/* Три карточки: на телефоне столбиком, от 960 px — в ряд по 4 колонки сетки. */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--grid-gap);
+}
+
+@media (min-width: 960px) {
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-5);
-  max-width: var(--measure);
+  gap: var(--space-3);
+  height: 100%;
   padding: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+}
+
+.title {
+  font-size: var(--text-h3);
+  line-height: var(--leading-snug);
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+}
+
+.line svg {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+  color: var(--color-link);
+}
+
+.address {
+  white-space: pre-line;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.more:hover {
+  color: var(--color-link-hover);
+}
+
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+}
+
+.contact svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  color: var(--color-link);
+}
+
+.contact:hover .value {
+  color: var(--color-link-hover);
+}
+
+.value {
+  font-weight: var(--weight-semibold);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Карта на всю ширину под карточками: высота — в высотах кнопки, на телефоне ниже. */
+.map {
+  height: calc(var(--control-height) * 7);
+  margin-top: var(--grid-gap);
+}
+
+@media (min-width: 960px) {
+  .map {
+    height: calc(var(--control-height) * 10);
+  }
 }
 
 .ask {
@@ -15,7 +123,7 @@
   flex-direction: column;
   gap: var(--title-gap);
   max-width: var(--measure);
-  margin-top: var(--block-gap);
+  margin-top: var(--section-gap);
 }
 
 .lead {

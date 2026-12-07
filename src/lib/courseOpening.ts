@@ -149,7 +149,7 @@ async function notify(
       period: shown.period,
       format: shown.format,
       url: `${siteUrl()}/courses/${course.slug ?? course.id}`,
-      phone: contacts.phones[0]?.label ?? null,
+      phone: contacts.callPhone?.label ?? null,
     })
     const sent = await sendMail({
       to: [doc.email],

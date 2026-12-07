@@ -15,6 +15,7 @@ import {
   teacherList,
   teacherPage,
 } from '../domain/lpLegacy.mjs'
+import { fixOfficeAddress } from '../domain/officeAddress.mjs'
 import { saveState } from './integrations'
 import { mediaStorageReady, saveRemoteImage } from './remoteMedia'
 import { readScheduleNow } from './schedule'
@@ -477,7 +478,7 @@ async function stepPages(payload: Payload): Promise<StepResult> {
         ...options,
       })
       const data = {
-        body: page.body,
+        body: fixOfficeAddress(page.body),
         lead: null,
         legacyKey: `lp-page-${info.slug}`,
         legacyUrl: `${OLD_SITE}${info.path}`,

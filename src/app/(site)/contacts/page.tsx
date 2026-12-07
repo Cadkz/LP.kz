@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const contacts = await getContacts()
   const facts = [
     contacts.address ? `адрес: ${contacts.address.replace(/\s+/g, ' ').trim()}` : null,
-    contacts.phones[0] ? `телефон ${contacts.phones[0].label}` : null,
+    contacts.callPhone ? `телефон ${contacts.callPhone.label}` : null,
     contacts.hours,
   ].filter((fact) => typeof fact === 'string')
   const line = facts.join(', ')

@@ -35,9 +35,28 @@ test('toContacts: пустые строки пропускаются, пусты
     email: '  ',
     whatsapp: '77019247880',
   })
-  assert.deepEqual(contacts.phones, [{ label: '8 (7172) 57-11-00', href: 'tel:+77172571100' }])
+  assert.deepEqual(contacts.phones, [
+    { label: '8 (7172) 57-11-00', href: 'tel:+77172571100', mobile: false },
+  ])
+  assert.equal(contacts.callPhone?.label, '8 (7172) 57-11-00')
   assert.equal(contacts.socials.length, 1)
   assert.equal(contacts.email, null)
   assert.equal(contacts.whatsappHref, 'https://wa.me/77019247880')
   assert.deepEqual(toContacts(null).phones, [])
+  assert.equal(toContacts(null).callPhone, null)
+})
+
+test('toContacts: «позвоните» — мобильный, даже если городской первый', () => {
+  const contacts = toContacts({
+    phones: [
+      { label: '8 (7172) 57-11-00', tel: '+77172571100' },
+      { label: '8 (701) 924-78-80', tel: '+77019247880' },
+    ],
+  })
+  assert.equal(contacts.phones[0]?.label, '8 (7172) 57-11-00')
+  assert.deepEqual(contacts.callPhone, {
+    label: '8 (701) 924-78-80',
+    href: 'tel:+77019247880',
+    mobile: true,
+  })
 })

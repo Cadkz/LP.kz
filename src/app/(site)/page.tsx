@@ -40,7 +40,7 @@ async function organizationJsonLd() {
     alternateName: 'Лайн-Практик',
     url: base,
     logo: `${base}/images/brand/lp-logo-red.png`,
-    ...(contacts.phones[0] ? { telephone: contacts.phones[0].label } : {}),
+    ...(contacts.callPhone ? { telephone: contacts.callPhone.label } : {}),
     ...(contacts.email ? { email: contacts.email } : {}),
     address: {
       '@type': 'PostalAddress',
