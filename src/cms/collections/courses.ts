@@ -87,7 +87,7 @@ export const FORMAT_OPTIONS = [
 /** Уровень курса — метка на карточке каталога (дизайн 04.12.2026). */
 export const LEVEL_OPTIONS = [
   { label: 'С нуля', value: 'start' },
-  { label: 'Для работающих', value: 'working' },
+  { label: 'Продвинутый', value: 'working' },
 ]
 
 /**

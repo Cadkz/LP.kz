@@ -9,7 +9,7 @@
   position: relative;
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-8) var(--space-5);
+  padding: var(--space-8) var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-sand-soft);

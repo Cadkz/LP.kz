@@ -29,7 +29,7 @@ export const FORMAT_SHORT: Record<Format, string> = { online: 'Онлайн', of
 export type Level = 'start' | 'working'
 export const LEVEL_LABELS: Record<Level, string> = {
   start: 'С нуля',
-  working: 'Для работающих',
+  working: 'Продвинутый',
 }
 
 export type SaleState = 'sale' | 'reserve' | 'running'
@@ -76,7 +76,7 @@ export type CourseCard = {
   next: LaunchItem | null
   action: CourseActionKind
   featured: boolean
-  /** Метка уровня на карточке: «С нуля» / «Для работающих» (поле «Уровень» курса). */
+  /** Метка уровня на карточке: «С нуля» / «Продвинутый» (поле «Уровень» курса). */
   level: Level | null
   /** Галочка курса «Можно оплатить сразу»: в корзине — оплата без подтверждения менеджера. */
   payNow: boolean
