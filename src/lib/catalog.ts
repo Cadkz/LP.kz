@@ -5,6 +5,7 @@ import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
 import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
 import { matchesSearch } from '../domain/courseSearch.mjs'
+import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
 import { cms } from './payload'
@@ -60,6 +61,10 @@ export type CourseCard = {
   id: number
   slug: string
   title: string
+  /** Для карточек: «Короткое название» из админки или название без «Онлайн курс «…»». */
+  shortTitle: string
+  /** Метка программы на обложке карточки: первая программа (ПО) курса, текстом. */
+  program: string | null
   summary: string | null
   duration: string | null
   price: number | null
@@ -85,10 +90,24 @@ function relCover(item: number | { id: number; cover?: unknown }, map: Map<numbe
   return typeof item === 'object' ? (item.cover ?? null) : map.get(item)
 }
 
-/** Обложки программ и тем по ID — запасные для курсов без своей. */
-type CoverLookup = { software: Map<number, unknown>; topics: Map<number, unknown> }
+/** Обложки программ и тем по ID — запасные для курсов без своей; названия программ — для метки. */
+type CoverLookup = {
+  software: Map<number, unknown>
+  topics: Map<number, unknown>
+  programs: Map<number, string>
+}
 
-const NO_COVERS: CoverLookup = { software: new Map(), topics: new Map() }
+const NO_COVERS: CoverLookup = { software: new Map(), topics: new Map(), programs: new Map() }
+
+/** Метка программы на карточке: без «Autodesk» — его логотипа и имени на обложке не надо. */
+function programLabel(
+  item: number | { id: number; title?: string | null } | undefined,
+  map: Map<number, string>,
+) {
+  if (item == null) return null
+  const title = typeof item === 'object' ? item.title : map.get(item)
+  return title?.replace(/^Autodesk\s+/i, '').trim() || null
+}
 
 /** Карта «ID → обложка» из справочника (программы или темы). */
 function coverMap(docs: { id: number; cover?: unknown }[]) {
@@ -193,6 +212,8 @@ export function toCard(
     id: doc.id,
     slug,
     title: doc.title,
+    shortTitle: shortCourseTitle(doc.title, doc.shortTitle),
+    program: programLabel(doc.software?.[0], covers.programs),
     summary: doc.summary ?? null,
     duration: doc.duration ?? null,
     price,
@@ -264,7 +285,11 @@ export async function getCatalog() {
     return item ? [item] : []
   })
   const grouped = byCourse(launches)
-  const covers = { software: coverMap(software.docs), topics: coverMap(topics.docs) }
+  const covers = {
+    software: coverMap(software.docs),
+    topics: coverMap(topics.docs),
+    programs: new Map(software.docs.map((doc) => [doc.id, doc.title])),
+  }
   const cards = courses.docs.map((doc) => toCard(doc, grouped.get(doc.id) ?? [], covers))
   // Сначала курсы с ближайшим стартом, затем остальные по названию.
   cards.sort((a, b) => {

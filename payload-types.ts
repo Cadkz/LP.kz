@@ -264,6 +264,10 @@ export interface Course {
   id: number;
   title: string;
   /**
+   * Для карточек в каталоге и на главной, например «AutoCAD. Основы работы». Пусто — возьмём название без «Онлайн курс» и кавычек.
+   */
+  shortTitle?: string | null;
+  /**
    * Нет — курс скрыта с сайта (черновик).
    */
   status: 'draft' | 'published';
@@ -1181,6 +1185,7 @@ export interface CourseSubscriptionsSelect<T extends boolean = true> {
  */
 export interface CoursesSelect<T extends boolean = true> {
   title?: T;
+  shortTitle?: T;
   status?: T;
   slug?: T;
   featured?: T;

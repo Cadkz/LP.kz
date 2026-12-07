@@ -106,6 +106,16 @@ export const courses: CollectionConfig = {
   hooks: { beforeValidate: [slugDefaults('courses', 'kurs')] },
   fields: [
     translated(textField('title', 'Название', true)),
+    translated({
+      name: 'shortTitle',
+      label: 'Короткое название',
+      type: 'text',
+      admin: {
+        description:
+          'Для карточек в каталоге и на главной, например «AutoCAD. Основы работы». Пусто — ' +
+          'возьмём название без «Онлайн курс» и кавычек.',
+      },
+    }),
     activityField('курс'),
     {
       ...slugField(),
