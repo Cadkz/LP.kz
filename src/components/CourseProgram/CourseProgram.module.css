@@ -1,23 +1,18 @@
+/* Программа модулями (дизайн-аудит 07.12.2026): нумерованный список с тонкими линиями между
+   модулями, без карточек и теней. Модуль раскрывается по нажатию на строку. */
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--color-border);
   list-style: none;
 }
 
-.module {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  interpolate-size: allow-keywords;
-  transition: box-shadow var(--duration-base) var(--ease);
+.list > li {
+  border-bottom: 1px solid var(--color-border);
 }
 
-.module:is(details):hover,
-.module[open] {
-  box-shadow: var(--shadow-sm);
+.module {
+  interpolate-size: allow-keywords;
 }
 
 /* Плавное раскрытие: высота содержимого от 0 до auto. Браузер без этого открывает сразу. */
@@ -35,9 +30,9 @@
 
 .summary {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
   cursor: pointer;
   list-style: none;
 }
@@ -50,23 +45,20 @@
   display: none;
 }
 
+/* Номер модуля — просто цифра заголовочным шрифтом в колонке постоянной ширины. */
 .number {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--icon-box);
-  height: var(--icon-box);
-  border-radius: var(--radius-sm);
-  background: var(--color-sand-soft);
-  color: var(--color-brand);
-  font-family: var(--font-heading);
+  width: var(--space-8);
+  color: var(--color-text-muted);
   font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--duration-base) var(--ease);
 }
 
-.module[open] .number {
-  background: var(--color-brand);
-  color: var(--color-text-inverse);
+.module[open] .number,
+.module:is(details) .summary:hover .number {
+  color: var(--color-brand);
 }
 
 .heading {
@@ -81,6 +73,7 @@
   color: var(--color-heading);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-snug);
+  transition: color var(--duration-base) var(--ease);
 }
 
 .subtitle {
@@ -99,6 +92,7 @@
 
 .chevron {
   flex: none;
+  align-self: center;
   color: var(--color-text-muted);
   transition: transform var(--duration-base) var(--ease);
 }
@@ -112,22 +106,20 @@
 }
 
 .body {
-  padding: 0 var(--space-4) var(--space-4);
+  padding: 0 0 var(--space-5) calc(var(--space-8) + var(--space-4));
 }
 
 @media (min-width: 640px) {
   .topics {
     display: inline;
   }
-
-  .body {
-    padding-left: calc(var(--space-4) + var(--icon-box) + var(--space-3));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .module::details-content,
-  .chevron {
+  .chevron,
+  .number,
+  .title {
     transition: none;
   }
 }
@@ -149,12 +141,6 @@
   gap: var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border);
-}
-
-.flatItem .number {
-  width: var(--space-8);
-  height: var(--space-8);
-  font-size: var(--text-sm);
 }
 
 .flatBody {

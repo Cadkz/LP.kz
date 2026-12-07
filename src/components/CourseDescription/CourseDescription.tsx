@@ -4,7 +4,7 @@ import { CourseProgram } from '../CourseProgram/CourseProgram'
 import styles from './CourseDescription.module.css'
 
 /**
- * Описание курса: вступление текстом, программа — карточками модулей, остальное — текстом.
+ * Описание курса: вступление текстом, программа — нумерованным списком модулей, остальное — текстом.
  * Если программа не разбивается на модули, текст целиком, как в админке.
  */
 export function CourseDescription({ markup }: { markup: string | null | undefined }) {
