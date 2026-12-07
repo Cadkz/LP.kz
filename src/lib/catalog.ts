@@ -22,6 +22,9 @@ export const FORMAT_LABELS: Record<Format, string> = {
   offline: 'Очно в учебном центре',
 }
 
+/** Формат одним словом — для строк, где мало места (подсказки поиска, мета карточки). */
+export const FORMAT_SHORT: Record<Format, string> = { online: 'Онлайн', offline: 'Очно' }
+
 export type Level = 'start' | 'working'
 export const LEVEL_LABELS: Record<Level, string> = {
   start: 'С нуля',

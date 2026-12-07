@@ -67,3 +67,16 @@ export function matchesSearch(query, names) {
   const haystack = normalizeSearch(names.join(' '))
   return words.every((word) => variants(word).some((variant) => haystack.includes(variant)))
 }
+
+/**
+ * Запрос как написан и он же с латинскими именами программ вместо русских («ревит 3д» →
+ * «revit 3д»): для порядка в поиске по сайту — что начинается с запроса, то выше.
+ * @param {string} query
+ * @returns {string[]}
+ */
+export function queryForms(query) {
+  const words = normalizeSearch(query).split(' ').filter(Boolean)
+  const latin = words.map((word) => variants(word)[1] ?? word).join(' ')
+  const plain = words.join(' ')
+  return latin === plain ? [plain] : [plain, latin]
+}

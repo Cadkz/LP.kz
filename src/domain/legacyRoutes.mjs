@@ -131,7 +131,9 @@ const RULES = [
   [/^\/mmkz_education(\/.*)?$/, '/courses'],
   [/^\/mmkz_[^/]*(\/.*)?$/, '/'],
   [/^\/sitemap_[^/]*\.xml$/, '/sitemap.xml'],
-  [/^\/(bitrix|auth|personal|search|login|forum|users|cgi-bin)(\/.*)?$/, '/'],
+  // /search — страница поиска нового сайта; старые /search/index.php и т. п. — на неё.
+  [/^\/search\/.+$/, '/search'],
+  [/^\/(bitrix|auth|personal|login|forum|users|cgi-bin)(\/.*)?$/, '/'],
   // Любая другая страница старого движка (map.php и т. п.) — на главную.
   [/^\/.*\.php$/, '/'],
 ]

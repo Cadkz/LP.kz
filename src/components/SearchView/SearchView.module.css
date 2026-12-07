@@ -1,0 +1,15 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin-bottom: var(--block-gap);
+}
+
+.block + .block {
+  margin-top: var(--block-gap);
+}
+
+.title {
+  margin-bottom: var(--title-gap);
+}

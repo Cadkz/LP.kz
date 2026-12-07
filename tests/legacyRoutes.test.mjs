@@ -65,11 +65,16 @@ test('страницы нового сайта — не старые адрес�
     '/trainers/ivanov',
     '/news/novost',
     '/contacts',
+    '/search',
+    '/search/',
     '/upload/iblock/photo.jpg',
   ])
     assert.equal(legacyAddress(path), null, path)
   // Новый фильтр каталога — не старый адрес.
   assert.equal(legacyAddress('/courses', '?topic=bim'), null)
+  // Поиск нового сайта открывается, старая страница поиска Битрикса ведёт на него.
+  assert.equal(legacyAddress('/search', '?q=revit'), null)
+  assert.equal(legacyAddress('/search/index.php', '?q=revit')?.fallback, '/search')
 })
 
 test('курс, тренер, новость, тема — ищутся по «Прежнему адресу»', () => {
