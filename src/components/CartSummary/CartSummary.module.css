@@ -1,0 +1,83 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.row dt {
+  color: var(--color-text-muted);
+}
+
+.row dd {
+  margin: 0;
+  color: var(--color-heading);
+  white-space: nowrap;
+}
+
+.strong {
+  font-weight: var(--weight-semibold);
+}
+
+.total {
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.total dt {
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.total dd {
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+}
+
+.note,
+.notice {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.note {
+  color: var(--color-text-muted);
+}
+
+.notice {
+  color: var(--color-success);
+}
+
+/* Сумма в кнопке длинная — в узкой колонке переносится, а не вылезает. */
+.submit {
+  white-space: normal;
+}

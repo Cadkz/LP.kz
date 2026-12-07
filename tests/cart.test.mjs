@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  cartPath,
+  cartSums,
+  INSTALLMENT_DEFAULTS,
+  installmentPlan,
+  installmentRule,
+} from '../src/domain/cart.mjs'
+
+test('путь курса в корзине', () => {
+  assert.equal(cartPath({ state: 'sale', payNow: true }), 'pay')
+  assert.equal(cartPath({ state: 'sale', payNow: false }), 'confirm')
+  assert.equal(cartPath({ state: 'reserve', payNow: true }), 'reserve')
+  assert.equal(cartPath({ state: null, payNow: true }), 'request')
+  assert.equal(cartPath({ state: 'running', payNow: false }), 'request')
+})
+
+test('рассрочка: порог, наценка, Revit и Civil 3D без наценки, срок акции', () => {
+  const s = INSTALLMENT_DEFAULTS
+  assert.equal(installmentRule(149_999, ['AutoCAD'], s), null)
+  assert.equal(installmentRule(null, ['AutoCAD'], s), null)
+  assert.deepEqual(installmentRule(150_000, ['ЛИРА-САПР'], s), { months: 12, markup: 15.5 })
+  assert.deepEqual(installmentRule(240_000, ['Autodesk Revit'], s), { months: 12, markup: 0 })
+  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s), { months: 12, markup: 0 })
+  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s, 6), { months: 6, markup: 0 })
+  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s, 1), { months: 12, markup: 0 })
+})
+
+test('платёж по рассрочке — вверх до тенге', () => {
+  assert.deepEqual(installmentPlan(240_000, 1, { months: 12, markup: 0 }), {
+    months: 12,
+    total: 240_000,
+    monthly: 20_000,
+    markup: 0,
+  })
+  const plan = installmentPlan(210_000, 2, { months: 12, markup: 15.5 })
+  assert.equal(plan.total, 485_100)
+  assert.equal(plan.monthly, 40_425)
+  assert.equal(installmentPlan(150_001, 1, { months: 12, markup: 15.5 }).total, 173_252)
+})
+
+test('итоги корзины по путям', () => {
+  const sums = cartSums([
+    { path: 'pay', price: 240_000, seats: 2 },
+    { path: 'confirm', price: 120_000, seats: 1 },
+    { path: 'reserve', price: 280_000, seats: 1 },
+    { path: 'request', price: null, seats: 3 },
+  ])
+  assert.deepEqual(sums, { payNow: 480_000, afterConfirm: 120_000, total: 600_000, waiting: 2 })
+})
