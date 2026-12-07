@@ -7,7 +7,8 @@ import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
-import { filterCourses, getCatalog } from '@/lib/catalog'
+import { readSearch } from '@/domain/courseSearch.mjs'
+import { type CatalogFilter as Filter, filterCourses, getCatalog } from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -21,15 +22,13 @@ const CATALOG_DESCRIPTION =
 /** Каталог один раз на запрос: и для метаданных, и для страницы. */
 const loadCatalog = cache(getCatalog)
 
-type Filter = { topic?: string; software?: string; format?: string }
-
 /**
  * Каталог по одной теме или одной программе («Курсы Revit») — своя страница в поиске со своим
  * адресом и заголовком: на такие ведут старые адреса l-p.kz (?th=, ?pr=). Остальные сочетания
  * фильтров — тот же каталог, для поиска это каталог целиком.
  */
 function landing(catalog: Awaited<ReturnType<typeof getCatalog>>, filter: Filter) {
-  if (!filter.topic === !filter.software || filter.format) return null
+  if (!filter.topic === !filter.software || filter.format || filter.q) return null
   if (filter.topic) {
     const topic = catalog.topics.find((t) => t.slug === filter.topic)
     return topic
@@ -43,7 +42,12 @@ function landing(catalog: Awaited<ReturnType<typeof getCatalog>>, filter: Filter
 }
 
 function readFilter(params: Awaited<Props['searchParams']>): Filter {
-  return { topic: one(params.topic), software: one(params.software), format: one(params.format) }
+  return {
+    topic: one(params.topic),
+    software: one(params.software),
+    format: one(params.format),
+    q: readSearch(params.q),
+  }
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
@@ -70,7 +74,7 @@ export default async function CoursesPage({ searchParams }: Props) {
     <PageShell>
       <PageIntro
         title={landing(catalog, filter)?.title ?? 'Каталог курсов'}
-        lead="Очно в Астане и онлайн в Zoom с тренером. Нет удобных дат — соберём корпоративную группу от 5 человек."
+        lead="Очно в Астане и онлайн в Zoom с тренером. Нет удобных дат — оставьте заявку, а для компании от 5 человек соберём отдельную группу."
       />
       <CatalogFilter
         topics={catalog.topics}
@@ -86,7 +90,7 @@ export default async function CoursesPage({ searchParams }: Props) {
         </CardGrid>
       ) : (
         <EmptyState
-          text="По этому фильтру курсов нет — попробуйте другую тему или формат. Нужного курса нет в каталоге — спросите нас: соберём группу или подскажем замену."
+          text="Таких курсов не нашлось — попробуйте другое слово, тему или формат. Нужного курса нет в каталоге — спросите нас: соберём группу или подскажем замену."
           actions={
             <>
               <ButtonLink href="/courses" size="sm">

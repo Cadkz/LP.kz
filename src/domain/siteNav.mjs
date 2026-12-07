@@ -19,7 +19,7 @@ export const FOOTER_COLUMNS = [
       { title: 'Каталог курсов', href: '/courses' },
       { title: 'Расписание', href: '/schedule' },
       { title: 'Тренеры', href: '/trainers' },
-      { title: 'Корпоративное обучение', href: '/courses?format=corporate' },
+      { title: 'Обучение сотрудников', href: '/request?kind=corporate' },
     ],
   },
   {

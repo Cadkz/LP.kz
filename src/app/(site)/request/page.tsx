@@ -15,7 +15,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 /**
  * Заявка с сайта: /request?kind=signup|reserve|corporate|question&course=<адрес>&launch=<ID>.
- * Курса нет или снят с публикации — в каталог (кроме общего вопроса).
+ * Курса нет или снят с публикации — в каталог (кроме общего вопроса и обучения сотрудников без курса).
  */
 export default async function RequestPage({ searchParams }: Props) {
   const params = await searchParams

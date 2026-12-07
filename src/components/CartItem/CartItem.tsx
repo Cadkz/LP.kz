@@ -2,6 +2,7 @@ import { Minus, Plus, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { CART_PATH_TEXT, type PayMode, splitDue } from '@/domain/cart.mjs'
+import { timeText } from '@/domain/courseSchedule.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
 import { CartPayMode } from '../CartPayMode/CartPayMode'
@@ -77,7 +78,11 @@ export function CartItem({
 }: Props) {
   const text = CART_PATH_TEXT[line.path]
   const paid = line.path === 'pay' || line.path === 'confirm'
-  const meta = [line.period ?? 'Дата не назначена', line.format, line.time].filter(Boolean)
+  const meta = [
+    line.period ?? 'Дата не назначена',
+    line.format,
+    line.time ? timeText(line.time) : null,
+  ].filter(Boolean)
   const fee = paid ? line.bookingFee : null
   const sum = splitDue(line.price, seats, fee && mode === 'booking' ? fee : null)
   return (

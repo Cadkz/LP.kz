@@ -11,7 +11,7 @@ export function CourseFacts({ card, certificate }: { card: CourseCard; certifica
       : null,
     card.next
       ? { icon: CalendarDays, text: `Старт ${card.next.period}` }
-      : { icon: CalendarDays, text: 'Даты под вашу группу' },
+      : { icon: CalendarDays, text: 'Даты по заявке' },
     certificate ? { icon: Award, text: 'Сертификат' } : null,
   ].flatMap((fact) => (fact ? [fact] : []))
   return (

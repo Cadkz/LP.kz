@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { LaunchList } from '@/components/LaunchList/LaunchList'
 import { NewsGrid } from '@/components/NewsGrid/NewsGrid'
 import { Section } from '@/components/Section/Section'
+import { popularCourses } from '@/domain/homeCourses.mjs'
 import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getNews } from '@/lib/news'
@@ -53,7 +54,7 @@ async function organizationJsonLd() {
 
 /**
  * Главная: первый экран, ближайшие запуски (на которые можно записаться), популярные курсы
- * (галочка «Популярный курс» в админке; не отмечено ни одного — курсы с ближайшим стартом), новости.
+ * (сначала с галочкой «Популярный курс», затем остальные; без курсов из «Ближайших запусков»), новости.
  */
 export default async function HomePage() {
   const [news, launches, catalog, organization] = await Promise.all([
@@ -63,8 +64,10 @@ export default async function HomePage() {
     organizationJsonLd(),
   ])
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
-  const featured = catalog.courses.filter((course) => course.featured)
-  const popular = (featured.length ? featured : catalog.courses.filter((c) => c.next)).slice(0, 6)
+  const popular = popularCourses(
+    catalog.courses,
+    upcoming.map((launch) => launch.courseId),
+  )
   return (
     <main>
       <JsonLd data={organization} />

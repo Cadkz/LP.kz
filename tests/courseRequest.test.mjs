@@ -59,6 +59,17 @@ test('корпоративный запуск — от 5 человек и бе�
   assert.equal(ok.ok, true)
   assert.equal(ok.value.seats, 5)
   assert.equal(ok.value.launch, null)
+  const noCourse = validateRequest({
+    ...base,
+    kind: 'corporate',
+    course: null,
+    seats: '',
+    email: '',
+  })
+  assert.equal(noCourse.ok, true)
+  assert.equal(noCourse.ok && noCourse.value.course, null)
+  const signup = validateRequest({ ...base, kind: 'signup', course: null })
+  assert.equal(signup.ok, false)
 })
 
 test('вопрос: курс не обязателен, текст вопроса обязателен', () => {

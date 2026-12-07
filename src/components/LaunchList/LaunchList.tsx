@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { timeText } from '@/domain/courseSchedule.mjs'
 import { FORMAT_LABELS, type LaunchItem } from '@/lib/catalog'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { StateBadge } from '../StateBadge/StateBadge'
@@ -28,7 +29,7 @@ export function LaunchList({ launches, showCourse = true }: Props) {
             )}
             <ul className={styles.details}>
               <li>{FORMAT_LABELS[launch.format]}</li>
-              {launch.time && <li>{launch.time}</li>}
+              {launch.time && <li>{timeText(launch.time)}</li>}
               {launch.days && <li>занятий: {launch.days}</li>}
               {launch.trainer ? (
                 <li>

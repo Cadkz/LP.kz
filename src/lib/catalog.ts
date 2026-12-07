@@ -4,6 +4,7 @@ import { bookingFee, installmentPlan, installmentRule } from '../domain/cart.mjs
 import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
 import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
+import { matchesSearch } from '../domain/courseSearch.mjs'
 import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
 import { cms } from './payload'
@@ -274,18 +275,34 @@ export async function getCatalog() {
   return { courses: cards, topics: filter(topics.docs), software: filter(software.docs) }
 }
 
-export type CatalogFilter = { topic?: string; software?: string; format?: string }
+export type CatalogFilter = {
+  topic?: string
+  software?: string
+  format?: string
+  /** Поиск по названию курса и программы. */
+  q?: string
+}
 
-/** Фильтр каталога по теме, программе и формату (corporate — курсы без дат, под группу). */
+/** Фильтр каталога по теме, программе, формату (corporate — курсы без дат) и поиску по названию. */
 export function filterCourses(
   catalog: Awaited<ReturnType<typeof getCatalog>>,
   filter: CatalogFilter,
 ) {
   const topic = catalog.topics.find((t) => t.slug === filter.topic)
   const program = catalog.software.find((s) => s.slug === filter.software)
+  const programTitles = new Map(catalog.software.map((s) => [s.id, s.title]))
+  const query = filter.q ?? ''
   return catalog.courses.filter((course) => {
     if (topic && !course.topics.includes(topic.id)) return false
     if (program && !course.software.includes(program.id)) return false
+    if (
+      query &&
+      !matchesSearch(query, [
+        course.title,
+        ...course.software.flatMap((id) => programTitles.get(id) ?? []),
+      ])
+    )
+      return false
     if (filter.format === 'corporate') return course.action === 'corporate'
     if (filter.format === 'online' || filter.format === 'offline')
       return course.formats.includes(filter.format)
@@ -356,7 +373,7 @@ export type CourseOffer = {
 }
 
 /**
- * Что открывает «Узнать цену» на странице курса: цена ближайшего запуска с открытой записью,
+ * Что открывает «Показать цену» на странице курса: цена ближайшего запуска с открытой записью,
  * рассрочка и бронь по настройкам. Нет записи или цены — null (у резерва и заявки цены нет).
  */
 export function courseOffer(
@@ -409,8 +426,11 @@ export async function getRequestContext(kind: string, slug: string | null, launc
   const asked: RequestKind =
     kind === 'signup' || kind === 'reserve' || kind === 'corporate' ? kind : 'question'
   const data = slug ? await getCourse(slug) : null
+  // Вопрос и обучение сотрудников можно отправить и без курса.
   if (!data)
-    return asked === 'question' ? { kind: asked, course: null, launches: [], launch: null } : null
+    return asked === 'question' || (asked === 'corporate' && !slug)
+      ? { kind: asked, course: null, launches: [], launch: null }
+      : null
   let final: RequestKind = asked
   if (asked === 'signup' || asked === 'reserve') {
     const has = data.launches.some((item) => item.state === KIND_STATE[asked])

@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import autodesk from '../../../public/images/brand/autodesk-training-center-white.png'
 import { ButtonLink } from '../Button/Button'
 import { Container } from '../Container/Container'
@@ -19,7 +20,7 @@ const COLLAGE: { src: string; label: string }[] = [
 
 /**
  * Первый экран главной: знак Autodesk Authorized Training Center рядом с заголовком, кто мы,
- * два главных пути — каталог и расписание; справа (на телефоне — ниже) коллаж обложек направлений.
+ * два главных пути — каталог и расписание, ссылка «Обучение сотрудников» для компаний; справа (на телефоне — ниже) коллаж обложек направлений.
  */
 export function HomeHero() {
   return (
@@ -47,6 +48,13 @@ export function HomeHero() {
               Расписание
             </ButtonLink>
           </div>
+          <p className={styles.corporate}>
+            Нужно обучить команду?{' '}
+            <Link href="/request?kind=corporate" className={styles.corporateLink}>
+              Обучение сотрудников
+            </Link>{' '}
+            — своя группа от 5 человек, очно, онлайн или выезд к вам.
+          </p>
         </div>
         <ul className={styles.collage} aria-label="Направления обучения">
           {COLLAGE.map((tile) => (

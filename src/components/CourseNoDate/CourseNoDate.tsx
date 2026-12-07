@@ -10,7 +10,7 @@ export function CourseNoDate({ course, whatsapp }: { course: string; whatsapp: s
     <div className={styles.box}>
       <p className={styles.title}>Не подходит дата?</p>
       <p className={styles.text}>
-        Напишите нам — подскажем ближайшие даты или соберём группу от 5 человек под вашу компанию.
+        Напишите нам — подскажем ближайшие даты. Для компании от 5 человек соберём отдельную группу.
       </p>
       <p className={styles.links}>
         {whatsapp ? (
@@ -23,7 +23,7 @@ export function CourseNoDate({ course, whatsapp }: { course: string; whatsapp: s
           </Link>
         )}
         <Link href={`/request?kind=corporate&course=${course}`} className={styles.link}>
-          Корпоративная группа
+          Группа для компании
         </Link>
       </p>
     </div>

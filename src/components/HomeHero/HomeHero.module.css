@@ -71,6 +71,23 @@
   margin-top: var(--space-2);
 }
 
+.corporate {
+  margin: 0;
+  color: var(--color-text-on-dark);
+  font-size: var(--text-sm);
+}
+
+.corporateLink {
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.corporateLink:hover {
+  color: var(--color-text-on-dark);
+}
+
 /* Коллаж: на телефоне — две первые плитки в ряд, от 960 px — 2 × 2 справа от текста. */
 .collage {
   display: grid;

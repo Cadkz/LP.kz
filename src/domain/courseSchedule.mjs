@@ -483,3 +483,14 @@ export function scheduleReport(list, courses, today) {
     extra: courses.filter((course) => !list.some((program) => program.courseId === course.id)),
   }
 }
+
+/**
+ * Время занятий для сайта с часовым поясом: «19:00–20:30 по времени Астаны». Онлайн-слушатель
+ * может быть в другом поясе; если пояс уже вписан в таблицу — не повторяем.
+ * @param {string} time
+ */
+export function timeText(time) {
+  const text = time.trim()
+  if (!text || /астан|алмат|utc|gmt|мск/i.test(text)) return text
+  return `${text} по времени Астаны`
+}

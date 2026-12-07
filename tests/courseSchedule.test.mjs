@@ -142,3 +142,10 @@ test('сверка: есть везде, нет на сайте, лишние н
     [9],
   )
 })
+
+test('время занятий — по времени Астаны, без повтора', async () => {
+  const { timeText } = await import('../src/domain/courseSchedule.mjs')
+  assert.equal(timeText('19:00–20:30'), '19:00–20:30 по времени Астаны')
+  assert.equal(timeText('19:00 (Астана)'), '19:00 (Астана)')
+  assert.equal(timeText(' '), '')
+})

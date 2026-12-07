@@ -14,7 +14,10 @@ type Props = {
 const COMMENT: Record<RequestKind, { label: string; hint?: string }> = {
   signup: { label: 'Комментарий', hint: 'Например, нужен счёт на организацию' },
   reserve: { label: 'Комментарий' },
-  corporate: { label: 'Пожелания', hint: 'Удобные даты, очно или онлайн, уровень группы' },
+  corporate: {
+    label: 'Пожелания',
+    hint: 'Какие программы, удобные даты, очно или онлайн, уровень группы',
+  },
   question: { label: 'Ваш вопрос' },
 }
 

@@ -113,7 +113,7 @@ export async function saveCourseRequest(
   if (recent.totalDocs >= HOURLY_PHONE_LIMIT) return 'rate_limited'
 
   const course = await findCourse(payload, request.course)
-  if (!course && request.kind !== 'question') return 'no_course'
+  if (!course && request.kind !== 'question' && request.kind !== 'corporate') return 'no_course'
   const launch = await findLaunch(payload, course, request.launch)
   const shown = launch ? launchText(launch) : null
   const launchInfo =

@@ -5,7 +5,7 @@ import styles from './CourseMobileBar.module.css'
 /**
  * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): ближайший старт
  * и кнопка курса («В корзину», «В резерв», «Заявка»). Цены нет — она в «Условиях обучения» по
- * кнопке «Узнать цену» и в корзине. Липкая внутри страницы курса — до подвала.
+ * кнопке «Показать цену» и в корзине. Липкая внутри страницы курса — до подвала.
  */
 export function CourseMobileBar({ card }: { card: CourseCard }) {
   return (
@@ -19,7 +19,7 @@ export function CourseMobileBar({ card }: { card: CourseCard }) {
             <span className={styles.period}>{card.next.period}</span>
           </>
         ) : (
-          <span className={styles.label}>Даты под вашу группу</span>
+          <span className={styles.label}>Даты по заявке</span>
         )}
       </div>
       <CourseCartAction card={card} size="sm" />

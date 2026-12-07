@@ -134,7 +134,7 @@ export function validateFields(raw) {
  * @typedef {object} CourseRequest
  * @property {string} idempotencyKey
  * @property {RequestKind} kind
- * @property {string | null} course  Адрес курса (slug); у вопроса может не быть.
+ * @property {string | null} course  Адрес курса (slug); у вопроса и обучения сотрудников может не быть.
  * @property {number | null} launch  ID запуска — у записи и резерва, если выбран конкретный.
  * @property {string} name
  * @property {string} phone  +77011234567
@@ -160,7 +160,8 @@ export function validateRequest(raw) {
   const kind = REQUEST_KINDS.find((k) => k === input.kind)
   if (!kind) errors.form = 'Некорректный тип заявки'
   const course = typeof input.course === 'string' && SLUG.test(input.course) ? input.course : null
-  if (kind && kind !== 'question' && !course) errors.form = 'Не выбран курс'
+  // Без курса — вопрос и обучение сотрудников (ссылка с главной и из меню).
+  if (kind && kind !== 'question' && kind !== 'corporate' && !course) errors.form = 'Не выбран курс'
   const launchValue = input.launch == null || input.launch === '' ? null : Number(input.launch)
   const launch =
     launchValue !== null && Number.isSafeInteger(launchValue) && launchValue > 0

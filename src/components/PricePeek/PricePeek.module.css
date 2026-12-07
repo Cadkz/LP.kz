@@ -23,7 +23,28 @@
   font-weight: var(--weight-bold);
 }
 
-/* Кнопка-ссылка «Узнать цену»: заметная, но не главнее «В корзину». */
+.peekWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.perks {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-heading);
+  font-size: var(--text-sm);
+}
+
+/* Кнопка-ссылка «Показать цену»: заметная, но не главнее «В корзину». */
 .peek {
   min-height: var(--control-height-sm);
   padding: 0 var(--space-4);
