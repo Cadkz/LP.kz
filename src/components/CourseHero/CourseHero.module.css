@@ -1,0 +1,104 @@
+/* Первый экран курса: надпись-путь с красной чертой, крупный заголовок, результат, факты и
+   тренер — на инженерной сетке 1 px (как первый экран главной), сетка гаснет к краям. */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.hero::before {
+  position: absolute;
+  z-index: var(--z-below);
+  inset: calc(-1 * var(--space-8)) 0 0;
+  background-image:
+    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
+  background-size: var(--grid-step) var(--grid-step);
+  content: "";
+  mask-image: radial-gradient(ellipse at 30% 40%, var(--color-mask) 25%, transparent 75%);
+}
+
+/* «КАТАЛОГ / AUTOCAD / С НУЛЯ» — служебная строка капсом с красной чертой. */
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.path::before {
+  width: var(--accent-line);
+  height: 2px;
+  margin-right: var(--space-1);
+  background: var(--color-brand);
+  content: "";
+}
+
+.path li + li::before {
+  margin-right: var(--space-2);
+  content: "/";
+}
+
+.path a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.path a:hover {
+  color: var(--color-link);
+}
+
+.title {
+  max-width: var(--measure);
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
+  overflow-wrap: break-word;
+}
+
+.full {
+  max-width: var(--measure);
+  margin-top: calc(-1 * var(--space-2));
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.lead {
+  max-width: var(--measure);
+  color: var(--color-text);
+  font-size: var(--text-lead);
+  line-height: var(--leading-normal);
+}
+
+.trainer {
+  color: var(--color-text-muted);
+}
+
+.trainer a {
+  color: var(--color-heading);
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand);
+  text-underline-offset: 3px;
+}
+
+.trainer a:hover {
+  color: var(--color-link);
+}
+
+@media (min-width: 960px) {
+  .hero {
+    gap: var(--space-5);
+  }
+}

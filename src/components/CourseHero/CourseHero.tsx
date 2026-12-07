@@ -1,0 +1,62 @@
+import Link from 'next/link'
+import { type CourseCard, LEVEL_LABELS } from '@/lib/catalog'
+import { trainerName } from '@/lib/trainers'
+import type { Trainer } from '../../../payload-types'
+import { CourseFacts } from '../CourseFacts/CourseFacts'
+import styles from './CourseHero.module.css'
+
+type Item = { id: number; slug?: string | null; title: string }
+
+type Props = {
+  card: CourseCard
+  /** Полное название курса (как в договоре и сертификате). */
+  title: string
+  lead: string | null
+  software: Item[]
+  trainers: Trainer[]
+  certificate: boolean
+}
+
+/**
+ * Первый экран курса (арт-дирекшн 08.12.2026, «Пример первого экрана курса»): на инженерной
+ * сетке — путь «КАТАЛОГ / AUTOCAD / С НУЛЯ», крупное короткое название, результат курса одной
+ * строкой, факты (часы, формат, старт, сертификат) и «Ваш тренер: … — опыт». Полное название
+ * курса, если отличается от короткого, — мелкой строкой под заголовком. Цена и запись — в
+ * «Условиях обучения» справа.
+ */
+export function CourseHero({ card, title, lead, software, trainers, certificate }: Props) {
+  const program = software[0]
+  const trainer = trainers[0]
+  const fullTitle = title.trim() !== card.shortTitle.trim() ? title : null
+  return (
+    <header className={styles.hero}>
+      <nav aria-label="Где вы находитесь">
+        <ol className={styles.path}>
+          <li>
+            <Link href="/courses">Каталог</Link>
+          </li>
+          {program?.slug && (
+            <li>
+              <Link href={`/courses?software=${program.slug}`}>{program.title}</Link>
+            </li>
+          )}
+          {card.level && <li>{LEVEL_LABELS[card.level]}</li>}
+        </ol>
+      </nav>
+      <h1 className={styles.title}>{card.shortTitle}</h1>
+      {fullTitle && <p className={styles.full}>{fullTitle}</p>}
+      {lead && <p className={styles.lead}>{lead}</p>}
+      <CourseFacts card={card} certificate={certificate} />
+      {trainer?.slug && (
+        <p className={styles.trainer}>
+          {trainers.length > 1 ? 'Тренеры: ' : 'Ваш тренер: '}
+          <Link href={`/trainers/${trainer.slug}`}>{trainerName(trainer.title)}</Link>
+          {trainers.length === 1 && trainer.experience?.trim()
+            ? ` — ${trainer.experience.trim()}`
+            : null}
+          {trainers.length > 1 ? ` и ещё ${trainers.length - 1}` : null}
+        </p>
+      )}
+    </header>
+  )
+}

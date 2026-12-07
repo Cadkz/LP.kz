@@ -6,8 +6,8 @@ import { CourseAudience } from '../CourseAudience/CourseAudience'
 import { CourseCertificate } from '../CourseCertificate/CourseCertificate'
 import { CourseConditions } from '../CourseConditions/CourseConditions'
 import { CourseDescription } from '../CourseDescription/CourseDescription'
-import { CourseFacts } from '../CourseFacts/CourseFacts'
 import { CourseFaq } from '../CourseFaq/CourseFaq'
+import { CourseHero } from '../CourseHero/CourseHero'
 import { CourseLaunches } from '../CourseLaunches/CourseLaunches'
 import { CourseMobileBar } from '../CourseMobileBar/CourseMobileBar'
 import { CourseReviews } from '../CourseReviews/CourseReviews'
@@ -17,14 +17,14 @@ import { CourseSteps } from '../CourseSteps/CourseSteps'
 import { CourseTags } from '../CourseTags/CourseTags'
 import { CourseTracker } from '../CourseTracker/CourseTracker'
 import { CourseTrainers } from '../CourseTrainers/CourseTrainers'
-import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
 import styles from './CourseView.module.css'
 
 type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
 /**
- * Страница курса (шаблон «Товар» cad.kz). Слева сверху вниз: обложка, факты, «Для кого»,
+ * Страница курса (шаблон «Товар» cad.kz, первый экран — по арт-дирекшну 08.12.2026). Слева
+ * сверху вниз: первый экран (путь, название, результат, факты, тренер), обложка, «Для кого»,
  * «Чему научитесь», запуски с «Не подходит дата?», описание и программа, «Как проходит обучение»,
  * тренеры, сертификат, отзывы, вопросы. Справа — закреплённые «Условия обучения» с кнопкой и
  * WhatsApp; на телефоне — внизу экрана полоса со стартом и кнопкой. Под всем —
@@ -42,8 +42,17 @@ export function CourseView({
   const { doc, card, launches, trainers, topics, software, offer } = data
   return (
     <PageShell>
-      <PageIntro title={doc.title} lead={blocks.outcome ?? doc.summary} />
       <div className={styles.layout}>
+        <div className={styles.hero}>
+          <CourseHero
+            card={card}
+            title={doc.title}
+            lead={blocks.outcome ?? doc.summary ?? null}
+            software={software}
+            trainers={trainers}
+            certificate={Boolean(blocks.certificate)}
+          />
+        </div>
         <div className={styles.cover}>
           <Image
             src={card.image}
@@ -55,7 +64,6 @@ export function CourseView({
           />
         </div>
         <div className={styles.main}>
-          <CourseFacts card={card} certificate={Boolean(blocks.certificate)} />
           <CourseAudience items={blocks.audience} />
           <CourseSkills items={blocks.skills} />
           <CourseLaunches launches={launches} course={card.slug} whatsapp={blocks.whatsapp} />

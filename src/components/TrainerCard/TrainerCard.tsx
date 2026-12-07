@@ -1,18 +1,12 @@
 import { ArrowUpRight, UserRound } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import type { TrainerCardData } from '@/lib/trainers'
+import { type TrainerCardData, trainerName } from '@/lib/trainers'
 import styles from './TrainerCard.module.css'
-
-/** Имя для карточки: «Габидулин Вилен Ринатович» → «Вилен Габидулин» (в админке — «Фамилия Имя Отчество»). */
-function cardName(title: string) {
-  const words = title.trim().split(/\s+/)
-  return words.length >= 2 ? `${words[1]} ${words[0]}` : title
-}
 
 /**
  * Карточка тренера (арт-дирекшн 08.12.2026: преподаватели — главные герои): портрет 4 : 5 в
- * единой тёплой ч/б обработке (при наведении — в цвете), «Эксперт / 01», имя, факт из поля
+ * единой тёплой ч/б обработке, «Эксперт / 01», имя, факт из поля
  * «Опыт — коротко для карточки» (пусто — должность), что ведёт, стрелка к полному резюме.
  * compact — лента на главной: подписи мельче.
  */
@@ -54,7 +48,7 @@ export function TrainerCard({
           {index !== undefined && (
             <p className={styles.index}>Эксперт / {String(index).padStart(2, '0')}</p>
           )}
-          <h3 className={styles.name}>{cardName(trainer.title)}</h3>
+          <h3 className={styles.name}>{trainerName(trainer.title)}</h3>
           {note && <p className={styles.position}>{note}</p>}
           {trainer.teaches && <p className={styles.teaches}>{trainer.teaches}</p>}
           <span className={styles.more}>

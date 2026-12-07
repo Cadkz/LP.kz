@@ -1,6 +1,7 @@
 .layout {
   display: grid;
   grid-template-areas:
+    "hero"
     "cover"
     "aside"
     "main";
@@ -22,6 +23,11 @@
   object-fit: cover;
 }
 
+.hero {
+  grid-area: hero;
+  min-width: 0;
+}
+
 .main {
   grid-area: main;
   display: flex;
@@ -38,10 +44,11 @@
 @media (min-width: 960px) {
   .layout {
     grid-template-areas:
+      "hero aside"
       "cover aside"
       "main aside";
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     align-items: start;
     gap: var(--space-8) var(--grid-gap);
   }
