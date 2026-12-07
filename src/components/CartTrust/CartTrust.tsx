@@ -1,10 +1,11 @@
 import { FileText, Phone, ShieldCheck } from 'lucide-react'
-import type { CartMethod } from '../CartPayment/CartPayment'
+import type { CartMethod } from '@/domain/cartOrder.mjs'
 import { WhatsappIcon } from '../icons/icons'
 import styles from './CartTrust.module.css'
 
 type Props = {
   method: CartMethod
+  cardOnline: boolean
   /** Продавец из «Реквизитов для счёта»: ТОО «Лайн-Практик». */
   seller: string
   phone: { label: string; href: string } | null
@@ -12,11 +13,15 @@ type Props = {
 }
 
 /** Где и от кого придёт оплата — чтобы человек узнал её и не принял за мошенников. */
-function safety(method: CartMethod, seller: string) {
+function safety(method: CartMethod, seller: string, cardOnline: boolean) {
   const from = seller ? ` от ${seller}` : ''
   switch (method) {
     case 'card':
-      return 'Карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.'
+      return cardOnline
+        ? 'Карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.'
+        : 'Ссылка на оплату придёт от менеджера, карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.'
+    case 'none':
+      return 'Платить сейчас ничего не нужно: менеджер свяжется с вами и всё уточнит.'
     case 'invoice':
       return `Счёт${from} — с реквизитами и договором-офертой, оплата с расчётного счёта.`
     default:
@@ -28,12 +33,12 @@ function safety(method: CartMethod, seller: string) {
  * Почему платить не страшно — у кнопки оплаты (владелец 07.12: многие клиенты в возрасте,
  * боятся мошенников). Только правда: где вводится карта, какие документы придут, кому позвонить.
  */
-export function CartTrust({ method, seller, phone, whatsappHref }: Props) {
+export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: Props) {
   return (
     <ul className={styles.list}>
       <li className={styles.item}>
         <ShieldCheck size={20} strokeWidth={1.75} aria-hidden className={styles.icon} />
-        <span>{safety(method, seller)}</span>
+        <span>{safety(method, seller, cardOnline)}</span>
       </li>
       <li className={styles.item}>
         <FileText size={20} strokeWidth={1.75} aria-hidden className={styles.icon} />

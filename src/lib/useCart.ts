@@ -1,50 +1,63 @@
 'use client'
 
 import { useState } from 'react'
-import { bookingFee, cartSums, installmentPlan, type PayMode } from '@/domain/cart.mjs'
-import type { Listener } from '../components/CartListeners/CartListeners'
-import { type CartMethod, cartMethods } from '../components/CartPayment/CartPayment'
-import type { CartLine } from './cartPreview'
-
-export type CartItemInput = { line: CartLine; seats: number }
-
-const EMPTY: Listener = { name: '', phone: '', email: '', self: false }
+import {
+  type CartEntry,
+  cartKey,
+  cartSums,
+  installmentPlan,
+  isPaidPath,
+  type PayMode,
+} from '@/domain/cart.mjs'
+import { type CartMethod, cartMethods } from '@/domain/cartOrder.mjs'
+import { EMPTY_LISTENER, type Listener } from '../components/CartListeners/CartListeners'
+import { useCartStore } from '../components/CartProvider/CartProvider'
+import type { CartLine } from './cart'
 
 /**
- * Состояние корзины в браузере: курсы, места, полностью/бронь, слушатели, покупатель, способ
- * оплаты, последний убранный курс (для «Вернуть»). Суммы — только показ, считает сервер.
+ * Состояние оформления корзины в браузере. Курсы, места и «полностью / бронь» живут в корзине
+ * браузера (переживают перезагрузку), слушатели, покупатель и способ оплаты — только на странице.
+ * Суммы — показ; заказ считает и сверяет сервер.
  */
-export function useCart(items: CartItemInput[]) {
-  const [lines, setLines] = useState(items.map((item) => item.line))
-  const [seats, setSeats] = useState<Record<string, number>>(() =>
-    Object.fromEntries(items.map(({ line, seats: n }) => [line.key, n])),
-  )
-  const [listeners, setListeners] = useState<Record<string, Listener[]>>(() =>
-    Object.fromEntries(
-      items.map(({ line }, index) => [line.key, [{ ...EMPTY, self: index === 0 }]]),
-    ),
-  )
-  const [modes, setModes] = useState<Record<string, PayMode>>({})
+export function useCart(lines: CartLine[]) {
+  const store = useCartStore()
+  const [listeners, setListeners] = useState<Record<string, Listener[]>>({})
   const [buyerType, setBuyerType] = useState<'person' | 'company'>('person')
   const [method, setMethod] = useState<CartMethod>('card')
-  const [removed, setRemoved] = useState<{ line: CartLine; index: number } | null>(null)
+  const [removed, setRemoved] = useState<{ entry: CartEntry; index: number; title: string } | null>(
+    null,
+  )
 
-  const paidLines = lines.filter((line) => line.path === 'pay' || line.path === 'confirm')
+  const byKey = new Map(store.entries.map((entry) => [cartKey(entry), entry]))
+  const seats = Object.fromEntries(lines.map((line) => [line.key, byKey.get(line.key)?.seats ?? 1]))
+  const modes: Record<string, PayMode> = Object.fromEntries(
+    lines.map((line) => [
+      line.key,
+      line.bookingFee && byKey.get(line.key)?.mode === 'booking' ? 'booking' : 'full',
+    ]),
+  )
+  const paidLines = lines.filter((line) => isPaidPath(line.path))
+  const firstPaid = paidLines[0]?.key
+  const listenersOf = (key: string): Listener[] =>
+    listeners[key] ?? [{ ...EMPTY_LISTENER, self: key === firstPaid }]
+
   const sums = cartSums(
     lines.map((line) => ({
-      ...line,
+      path: line.path,
+      price: line.price,
       seats: seats[line.key] ?? 1,
-      mode: modes[line.key] ?? 'full',
+      mode: modes[line.key],
+      fee: line.bookingFee,
     })),
   )
-  const methods = cartMethods(buyerType, paidLines)
-  const chosen = methods.includes(method) ? method : (methods[0] ?? 'card')
+  const methods = cartMethods(buyerType, lines)
+  const chosen = methods.includes(method) ? method : (methods[0] ?? 'none')
   const monthly =
     chosen === 'kaspi-credit'
       ? paidLines.reduce((sum, line) => {
           if (!line.price || !line.installment) return sum
           const count = seats[line.key] ?? 1
-          const fee = modes[line.key] === 'booking' ? (bookingFee(line.price) ?? 0) : 0
+          const fee = modes[line.key] === 'booking' ? (line.bookingFee ?? 0) : 0
           return sum + installmentPlan(line.price, count, line.installment, fee * count).monthly
         }, 0) || null
       : null
@@ -52,8 +65,8 @@ export function useCart(items: CartItemInput[]) {
   return {
     lines,
     seats,
-    listeners,
     modes,
+    listenersOf,
     buyerType,
     method: chosen,
     removed,
@@ -61,12 +74,12 @@ export function useCart(items: CartItemInput[]) {
     sums,
     monthly,
     setMethod,
-    setSeats: (key: string, value: number) => setSeats((prev) => ({ ...prev, [key]: value })),
-    setMode: (key: string, value: PayMode) => setModes((prev) => ({ ...prev, [key]: value })),
+    setSeats: (key: string, value: number) => store.update(key, { seats: value }),
+    setMode: (key: string, value: PayMode) => store.update(key, { mode: value }),
     setListener: (key: string, index: number, patch: Partial<Listener>) =>
       setListeners((prev) => {
-        const list = [...(prev[key] ?? [])]
-        list[index] = { ...(list[index] ?? EMPTY), ...patch }
+        const list = [...(prev[key] ?? listenersOf(key))]
+        list[index] = { ...(list[index] ?? EMPTY_LISTENER), ...patch }
         return { ...prev, [key]: list }
       }),
     setBuyer: (type: 'person' | 'company') => {
@@ -74,24 +87,18 @@ export function useCart(items: CartItemInput[]) {
       setMethod(type === 'company' ? 'invoice' : 'card')
     },
     remove: (key: string) => {
-      const index = lines.findIndex((line) => line.key === key)
-      const line = lines[index]
-      if (!line) return
-      setRemoved({ line, index })
-      setLines((prev) => prev.filter((item) => item.key !== key))
+      const index = store.entries.findIndex((entry) => cartKey(entry) === key)
+      const entry = store.entries[index]
+      if (!entry) return
+      setRemoved({ entry, index, title: lines.find((line) => line.key === key)?.title ?? '' })
+      store.remove(key)
     },
     undo: () => {
       if (!removed) return
-      setLines((prev) => {
-        const next = [...prev]
-        next.splice(Math.min(removed.index, next.length), 0, removed.line)
-        return next
-      })
-      setRemoved(null)
-    },
-    reset: () => {
-      setLines(items.map((item) => item.line))
+      store.restore(removed.entry, removed.index)
       setRemoved(null)
     },
   }
 }
+
+export type CartState = ReturnType<typeof useCart>

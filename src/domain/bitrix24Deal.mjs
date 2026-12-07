@@ -1,5 +1,5 @@
-// Заказ сайта → сделка Битрикс24 (этап 4): контакт покупателя, компания (у организации),
-// сделка со строкой курса и комментарием для менеджера. Только собирает запросы, сеть —
+// Заказ сайта → сделка Битрикс24 (этап 4, с 07.12 — из корзины): контакт покупателя, компания
+// (у организации), сделка со строкой на каждый курс и комментарием для менеджера. Только собирает запросы, сеть —
 // в bitrix24Client.mjs. Ключ заказа пишется в ORIGIN_ID сделки, контакта и компании: повтор
 // после обрыва связи находит созданное, а не создаёт второе.
 
@@ -12,18 +12,105 @@ const kzt = (value) => `${money.format(Number(value))} ₸`
 const TITLE_LIMIT = 200
 const NAME_LIMIT = 255
 
+/** @typedef {import('./integrations').CrmDeal} CrmDeal */
+/** @typedef {import('./integrations').CrmDealLine} CrmDealLine */
+
 /**
- * «Заказ с сайта l-p.kz: Revit. Базовый (LP-20261204-K7M2P)».
- * @param {import('./integrations').CrmDeal} deal
+ * Строки заказа. Снимки до 07.12 (один курс: course, launch с ценой, seats, listeners) лежат в
+ * очереди в прежнем виде — из них получается одна строка «после подтверждения», полная оплата.
+ * @param {CrmDeal} deal
+ * @returns {CrmDealLine[]}
+ */
+export function dealLines(deal) {
+  if (Array.isArray(deal.lines)) return deal.lines
+  const old =
+    /** @type {{ course: string, launch: { code: string | null, period: string, format: string, price: number }, seats: number, listeners: CrmDealLine['listeners'] }} */ (
+      /** @type {unknown} */ (deal)
+    )
+  const due = old.launch.price * old.seats
+  return [
+    {
+      course: old.course,
+      path: 'confirm',
+      launch: { code: old.launch.code, period: old.launch.period, format: old.launch.format },
+      seats: old.seats,
+      price: old.launch.price,
+      mode: 'full',
+      due,
+      rest: 0,
+      installment: null,
+      listeners: old.listeners ?? [],
+    },
+  ]
+}
+
+/** @param {number} n */
+const courses = (n) =>
+  n % 10 === 1 && n % 100 !== 11
+    ? 'курс'
+    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+      ? 'курса'
+      : 'курсов'
+
+/**
+ * «Заказ с сайта l-p.kz: Revit. Базовый (LP-20261204-K7M2P)», у нескольких курсов —
+ * «… Revit. Базовый и ещё 2 курса (…)».
+ * @param {CrmDeal} deal
  */
 export function dealTitle(deal) {
-  const what = `Заказ с сайта l-p.kz: ${deal.course}`
-  const tail = ` (${deal.orderNumber})`
+  const lines = dealLines(deal)
+  const more = lines.length > 1 ? ` и ещё ${lines.length - 1} ${courses(lines.length - 1)}` : ''
+  const tail = `${more} (${deal.orderNumber})`
+  const what = `Заказ с сайта l-p.kz: ${lines[0]?.course ?? ''}`
   const room = TITLE_LIMIT - tail.length
   return `${what.length > room ? `${what.slice(0, room - 1)}…` : what}${tail}`
 }
 
-/** @param {import('./integrations').CrmDeal} deal */
+/** Путь строки словами — для менеджера. */
+const PATH_TEXT = {
+  pay: 'оплата сразу',
+  confirm: 'подтвердить места, потом оплата',
+  reserve: 'резерв, без оплаты',
+  request: 'заявка, дата не назначена',
+}
+
+/**
+ * Курс в комментарии: путь, запуск, места и деньги, рассрочка, слушатели.
+ * @param {CrmDealLine} line
+ * @param {number} index
+ * @param {number} count
+ */
+function lineBlock(line, index, count) {
+  const head = count > 1 ? `${index + 1}. ` : ''
+  const rows = [`${head}Курс: ${line.course} — ${PATH_TEXT[line.path]}`]
+  if (line.launch) {
+    const where = [
+      line.launch.period,
+      line.launch.format,
+      line.launch.code && `код ${line.launch.code}`,
+    ]
+    rows.push(`Запуск: ${where.filter(Boolean).join(', ')}`)
+  }
+  const paid = line.path === 'pay' || line.path === 'confirm'
+  if (paid && line.price) {
+    rows.push(`Мест: ${line.seats} × ${kzt(line.price)} = ${kzt(line.price * line.seats)}`)
+    if (line.mode === 'booking')
+      rows.push(`Бронь: ${kzt(line.due)} сейчас, остаток ${kzt(line.rest)} — до старта`)
+  } else if (line.price) rows.push(`Человек: ${line.seats}, цена ${kzt(line.price)} за слушателя`)
+  else rows.push(`Человек: ${line.seats}`)
+  if (line.installment)
+    rows.push(
+      `Рассрочка Kaspi${line.mode === 'booking' ? ' на остаток' : ''}: ${line.installment.months} мес. по ${kzt(line.installment.monthly)}, всего ${kzt(line.installment.total)}`,
+    )
+  if (line.listeners.length)
+    rows.push(
+      'Слушатели (для сертификатов):',
+      ...line.listeners.map((item, n) => `${n + 1}. ${item.name}, ${item.phone}, ${item.email}`),
+    )
+  return rows
+}
+
+/** @param {CrmDeal} deal */
 function paymentLine(deal) {
   const { payment } = deal
   if (payment.method === 'kaspi-credit' && payment.months && payment.monthly)
@@ -31,7 +118,7 @@ function paymentLine(deal) {
   return `Оплата: ${payment.label}`
 }
 
-/** @param {import('./integrations').CrmDeal} deal */
+/** @param {CrmDeal} deal */
 function buyerLines(deal) {
   const { buyer } = deal
   const contacts = [buyer.phone, buyer.email].filter(Boolean).join(', ')
@@ -43,42 +130,79 @@ function buyerLines(deal) {
   ]
 }
 
-/** Что ждёт клиент — последняя строка, чтобы менеджер сразу понял следующий шаг. */
-const NEXT_STEP = {
-  invoice:
-    'Клиенту выдан счёт на оплату. Проверьте счёт, при необходимости отправьте договор, подтвердите места после оплаты.',
-  kaspi: 'Клиент хочет оплатить через Kaspi.kz: выставьте счёт в Kaspi Pay и подтвердите места.',
-  'kaspi-credit':
-    'Клиент хочет рассрочку Kaspi: выставьте счёт на рассрочку в Kaspi Pay и подтвердите места.',
-  card: 'Клиент хочет оплатить картой. Онлайн-оплата на сайте ещё не подключена — отправьте ссылку на оплату и подтвердите места.',
+/**
+ * Что сделать менеджеру — последним блоком, по путям строк и способу оплаты.
+ * @param {CrmDeal} deal
+ * @param {CrmDealLine[]} lines
+ */
+function nextSteps(deal, lines) {
+  const names = (/** @type {CrmDealLine['path']} */ path) =>
+    lines
+      .filter((line) => line.path === path)
+      .map((line) => `«${line.course}»`)
+      .join(', ')
+  const steps = []
+  const pay = names('pay')
+  const confirm = names('confirm')
+  const method = deal.payment.method
+  if (pay) {
+    if (method === 'card')
+      steps.push(
+        deal.cardOnline
+          ? `Оплата картой на сайте: ${pay}. Статус оплаты придёт от банка.`
+          : `Клиент хочет оплатить картой: ${pay}. Онлайн-оплата на сайте ещё не подключена — отправьте ссылку на оплату и закрепите места.`,
+      )
+    else if (method === 'invoice')
+      steps.push(
+        deal.invoiceUrl
+          ? `Клиенту выдан счёт на ${pay}. Проверьте счёт, закрепите места после оплаты.`
+          : `Выставьте счёт на ${pay} — реквизиты для счёта на сайте не подтверждены.`,
+      )
+    else if (method === 'kaspi')
+      steps.push(
+        `Выставьте счёт в Kaspi.kz на номер клиента: ${pay}. Закрепите места после оплаты.`,
+      )
+    else if (method === 'kaspi-credit')
+      steps.push(`Выставьте в Kaspi.kz счёт на рассрочку на номер клиента: ${pay}.`)
+  }
+  if (confirm)
+    steps.push(
+      `Проверьте места и подтвердите клиенту: ${confirm}. Затем отправьте ${method === 'invoice' ? 'счёт' : method === 'card' ? 'ссылку на оплату картой' : 'счёт в Kaspi.kz'}.`,
+    )
+  const reserve = names('reserve')
+  if (reserve)
+    steps.push(
+      `Резерв: ${reserve}. Когда откроется запись, сайт отправит клиенту письмо и поставит вам дело.`,
+    )
+  const request = names('request')
+  if (request)
+    steps.push(`Заявка без даты: ${request}. Подберите группу и даты, позвоните клиенту.`)
+  return steps
 }
 
 /**
- * Комментарий сделки: курс и запуск, покупатель, способ оплаты, слушатели, слова клиента.
- * @param {import('./integrations').CrmDeal} deal
+ * Комментарий сделки: итог, курсы с путями и слушателями, покупатель, слова клиента, что делать.
+ * @param {CrmDeal} deal
  */
 export function dealComment(deal) {
-  const { launch } = deal
-  const where = [launch.period, launch.format, launch.code && `код ${launch.code}`]
-  const blocks = [
-    [
-      `Курс: ${deal.course}`,
-      `Запуск: ${where.filter(Boolean).join(', ')}`,
-      `Мест: ${deal.seats} × ${kzt(launch.price)} = ${kzt(deal.totalKzt)}`,
-      paymentLine(deal),
-    ],
-    buyerLines(deal),
-    [
-      'Слушатели (для сертификатов):',
-      ...deal.listeners.map(
-        (item, index) => `${index + 1}. ${item.name}, ${item.phone}, ${item.email}`,
-      ),
-    ],
-  ]
+  const lines = dealLines(deal)
+  const totals = deal.totals
+  const summary = [paymentLine(deal)]
+  if (totals) {
+    const parts = [
+      totals.payNow && `сразу ${kzt(totals.payNow)}`,
+      totals.afterConfirm && `после подтверждения ${kzt(totals.afterConfirm)}`,
+      totals.rest && `остаток по броням до старта ${kzt(totals.rest)}`,
+    ].filter(Boolean)
+    if (parts.length) summary.push(`К оплате: ${parts.join('; ')}. Всего: ${kzt(deal.totalKzt)}`)
+  }
+  /** @type {string[][]} */
+  const blocks = [summary, ...lines.map((line, index) => lineBlock(line, index, lines.length))]
+  blocks.push(buyerLines(deal))
   if (deal.invoiceUrl) blocks.push([`Счёт на оплату: ${deal.invoiceUrl}`])
   if (deal.comment) blocks.push(['Комментарий клиента:', deal.comment])
   const from = deal.source.page ? `Откуда: страница ${deal.source.page}` : ''
-  blocks.push([from, NEXT_STEP[deal.payment.method]].filter(Boolean))
+  blocks.push([from, ...nextSteps(deal, lines)].filter(Boolean))
   return blocks.map((block) => block.join('\n')).join('\n\n')
 }
 
@@ -172,22 +296,25 @@ export function toBitrix24Deal(deal, links, options = {}) {
 }
 
 /**
- * Строка курса в сделке: название с кодом и датами запуска, цена за слушателя, места.
- * @param {import('./integrations').CrmDeal} deal
+ * Строки сделки — по курсу на строку: название с кодом и датами, цена за слушателя, места.
+ * У резерва и заявки цена 0 (за них не платят), путь — в названии.
+ * @param {CrmDeal} deal
  */
 export function toBitrix24DealRows(deal) {
-  const extra = [deal.launch.code, deal.launch.period].filter(Boolean).join(', ')
-  const name = extra ? `${deal.course} (${extra})` : deal.course
-  return [
-    {
+  return dealLines(deal).map((line) => {
+    const extra = [line.launch?.code, line.launch?.period].filter(Boolean).join(', ')
+    const paid = line.path === 'pay' || line.path === 'confirm'
+    const tail = paid ? '' : ` — ${PATH_TEXT[line.path]}`
+    const name = `${line.course}${extra ? ` (${extra})` : ''}${tail}`
+    return {
       PRODUCT_ID: 0,
       PRODUCT_NAME: name.length > NAME_LIMIT ? `${name.slice(0, NAME_LIMIT - 1)}…` : name,
-      PRICE: String(deal.launch.price),
-      QUANTITY: deal.seats,
+      PRICE: String(paid ? (line.price ?? 0) : 0),
+      QUANTITY: line.seats,
       MEASURE_CODE: 796,
       MEASURE_NAME: 'шт',
-    },
-  ]
+    }
+  })
 }
 
 /**

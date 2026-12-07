@@ -1,17 +1,13 @@
 import type { Where } from 'payload'
 import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
+import { bookingFee, installmentPlan, installmentRule } from '../domain/cart.mjs'
 import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
 import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
-import {
-  courseAction,
-  dateToDay,
-  dayToDate,
-  monthlyPayment,
-  saleState,
-} from '../domain/launchSync.mjs'
+import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
 import { cms } from './payload'
+import { loadPaymentSettings, type PaymentSettings } from './paymentSettings'
 
 /**
  * Данные страниц курсов, расписания и тренеров: курсы и запуски из базы (запуски приносит
@@ -72,8 +68,8 @@ export type CourseCard = {
   featured: boolean
   /** Метка уровня на карточке: «С нуля» / «Для работающих» (поле «Уровень» курса). */
   level: Level | null
-  /** Платёж в месяц по рассрочке Kaspi — считает сервер от цены ближайшего запуска. */
-  monthly: number | null
+  /** Галочка курса «Можно оплатить сразу»: в корзине — оплата без подтверждения менеджера. */
+  payNow: boolean
   /** Картинка направления (public/images/covers). */
   cover: CoverKey
   /** Что показывать: своя картинка курса, если есть, иначе картинка направления. */
@@ -161,7 +157,7 @@ export async function getLaunches(where: Where = {}) {
 }
 
 /** Ближайший запуск для записи: сначала в продаже, иначе резерв. */
-function nextLaunch(launches: LaunchItem[]) {
+export function nextLaunch(launches: LaunchItem[]) {
   return (
     launches.find((launch) => launch.state === 'sale') ??
     launches.find((launch) => launch.state === 'reserve') ??
@@ -169,7 +165,11 @@ function nextLaunch(launches: LaunchItem[]) {
   )
 }
 
-function toCard(doc: Course, launches: LaunchItem[], covers: CoverLookup = NO_COVERS): CourseCard {
+export function toCard(
+  doc: Course,
+  launches: LaunchItem[],
+  covers: CoverLookup = NO_COVERS,
+): CourseCard {
   const next = nextLaunch(launches)
   const softwareIds = relIds(doc.software)
   const topicIds = relIds(doc.topics)
@@ -178,7 +178,6 @@ function toCard(doc: Course, launches: LaunchItem[], covers: CoverLookup = NO_CO
   )
   for (const launch of launches) formats.add(launch.format)
   const price = next?.price ?? doc.price ?? null
-  const months = doc.installment?.enabled ? (doc.installment.months ?? null) : null
   const slug = doc.slug ?? String(doc.id)
   const cover = pickCover({
     cover: doc.cover,
@@ -200,7 +199,7 @@ function toCard(doc: Course, launches: LaunchItem[], covers: CoverLookup = NO_CO
     action: courseAction(launches.map((launch) => launch.state)),
     featured: Boolean(doc.featured),
     level: doc.level === 'start' || doc.level === 'working' ? doc.level : null,
-    monthly: months ? monthlyPayment(price, months) : null,
+    payNow: Boolean(doc.payNow),
     cover,
     image: courseArtSrc(slug) ?? coverSrc(cover),
   }
@@ -326,7 +325,7 @@ export async function getCourse(slug: string) {
     })
     for (const trainer of more) if (trainer.slug) trainers.set(trainer.slug, trainer)
   }
-  const months = doc.installment?.enabled ? (doc.installment.months ?? null) : null
+  const settings = await loadPaymentSettings(payload)
   return {
     doc,
     card,
@@ -334,7 +333,55 @@ export async function getCourse(slug: string) {
     trainers: [...trainers.values()],
     topics: (doc.topics ?? []).flatMap((t) => (typeof t === 'object' ? [t] : [])),
     software: (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s] : [])),
-    installment: months ? { months, monthly: monthlyPayment(card.price, months) } : null,
+    offer: courseOffer(doc, card, settings),
+  }
+}
+
+/** Названия курса и его программ — по ним ищутся слова «без наценки» рассрочки. */
+export function courseNames(doc: Course) {
+  const software = (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s.title] : []))
+  return [doc.title, ...software]
+}
+
+export type CourseOffer = {
+  /** Запуск, который ляжет в корзину. */
+  launchId: number
+  price: number
+  /** Рассрочка Kaspi за одного слушателя (без брони), если есть. */
+  monthly: number | null
+  months: number | null
+  /** Бронь за место, если есть. */
+  booking: number | null
+  cancelDays: number
+}
+
+/**
+ * Что открывает «Узнать цену» на странице курса: цена ближайшего запуска с открытой записью,
+ * рассрочка и бронь по настройкам. Нет записи или цены — null (у резерва и заявки цены нет).
+ */
+export function courseOffer(
+  doc: Course,
+  card: CourseCard,
+  settings: PaymentSettings,
+): CourseOffer | null {
+  const launch = card.next?.state === 'sale' ? card.next : null
+  const price = launch?.price ?? null
+  if (!launch || !price) return null
+  const rule = installmentRule(
+    price,
+    courseNames(doc),
+    settings.installment,
+    doc.installment?.months ?? null,
+    Boolean(doc.installment?.off),
+  )
+  const plan = rule ? installmentPlan(price, 1, rule) : null
+  return {
+    launchId: launch.id,
+    price,
+    monthly: plan?.monthly ?? null,
+    months: plan?.months ?? null,
+    booking: bookingFee(price, settings.booking),
+    cancelDays: settings.booking.cancelDays,
   }
 }
 

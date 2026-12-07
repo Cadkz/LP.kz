@@ -1,0 +1,41 @@
+import type { CourseActionKind, CourseCard } from '@/lib/catalog'
+import { AddToCart } from '../AddToCart/AddToCart'
+
+const LABELS: Record<CourseActionKind, { md: string; sm: string }> = {
+  sale: { md: 'В корзину', sm: 'В корзину' },
+  reserve: { md: 'Записаться в резерв', sm: 'В резерв' },
+  corporate: { md: 'Оставить заявку', sm: 'Заявка' },
+}
+
+type Props = {
+  size?: 'md' | 'sm'
+  block?: boolean
+} & (
+  | { card: CourseCard; course?: never; action?: never; launch?: never }
+  | { card?: never; course: string; action: CourseActionKind; launch: number | null }
+)
+
+/**
+ * Кнопка курса по статусу (с 07.12 — всё через корзину): запись открыта — «В корзину»; старт
+ * позже 3 месяцев — «Записаться в резерв» (без оплаты); дат нет — «Оставить заявку» (без даты,
+ * менеджер подберёт группу). Курс — целиком (ближайший запуск) или конкретный запуск из списка.
+ */
+export function CourseCartAction(props: Props) {
+  const action = props.card ? props.card.action : props.action
+  const course = props.card ? props.card.slug : props.course
+  const launch = props.card
+    ? action === 'corporate'
+      ? null
+      : (props.card.next?.id ?? null)
+    : props.launch
+  return (
+    <AddToCart
+      course={course}
+      launch={launch}
+      label={LABELS[action][props.size === 'sm' ? 'sm' : 'md']}
+      variant={action === 'sale' ? 'primary' : 'outline'}
+      size={props.size}
+      block={props.block}
+    />
+  )
+}

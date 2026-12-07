@@ -92,22 +92,3 @@
   gap: var(--space-1);
   font-size: var(--text-sm);
 }
-
-.money {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-1);
-}
-
-.price {
-  color: var(--color-heading);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
-
-.monthly {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}

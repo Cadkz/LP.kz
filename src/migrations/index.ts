@@ -8,6 +8,7 @@ import * as migration_20261204_102450_course_page from './20261204_102450_course
 import * as migration_20261204_104318_cover_12c from './20261204_104318_cover_12c'
 import * as migration_20261204_112659_course_level from './20261204_112659_course_level'
 import * as migration_20261204_122000_course_level_draft from './20261204_122000_course_level_draft'
+import * as migration_20261207_081811_cart_payment_settings from './20261207_081811_cart_payment_settings'
 
 export const migrations = [
   {
@@ -59,5 +60,10 @@ export const migrations = [
     up: migration_20261204_122000_course_level_draft.up,
     down: migration_20261204_122000_course_level_draft.down,
     name: '20261204_122000_course_level_draft',
+  },
+  {
+    up: migration_20261207_081811_cart_payment_settings.up,
+    down: migration_20261207_081811_cart_payment_settings.down,
+    name: '20261207_081811_cart_payment_settings',
   },
 ]

@@ -64,3 +64,9 @@
     top: calc(var(--header-height) + var(--space-6));
   }
 }
+
+.error {
+  margin: calc(var(--space-2) * -1) 0 0;
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}

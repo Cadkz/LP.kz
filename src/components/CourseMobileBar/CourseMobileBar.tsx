@@ -1,27 +1,28 @@
 import type { CourseCard } from '@/lib/catalog'
-import { formatKzt } from '@/lib/format'
-import { CourseAction } from '../CourseAction/CourseAction'
+import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import styles from './CourseMobileBar.module.css'
 
 /**
- * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): цена и кнопка
- * курса. Липкая внутри страницы курса — до подвала, поэтому подвал не перекрывает. Без скриптов.
+ * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): ближайший старт
+ * и кнопка курса («В корзину», «В резерв», «Заявка»). Цены нет — она в «Условиях обучения» по
+ * кнопке «Узнать цену» и в корзине. Липкая внутри страницы курса — до подвала.
  */
-export function CourseMobileBar({ card, monthly }: { card: CourseCard; monthly: number | null }) {
-  const showPrice = card.price && card.action !== 'corporate'
+export function CourseMobileBar({ card }: { card: CourseCard }) {
   return (
     <div className={styles.bar}>
-      <div className={styles.price}>
-        {showPrice && card.price ? (
+      <div className={styles.when}>
+        {card.next ? (
           <>
-            <span className={styles.sum}>{formatKzt(card.price)}</span>
-            {monthly && <span className={styles.monthly}>от {formatKzt(monthly)}/мес</span>}
+            <span className={styles.label}>
+              {card.action === 'reserve' ? 'Старт · резерв без оплаты' : 'Ближайший старт'}
+            </span>
+            <span className={styles.period}>{card.next.period}</span>
           </>
         ) : (
-          <span className={styles.monthly}>Даты под вашу группу</span>
+          <span className={styles.label}>Даты под вашу группу</span>
         )}
       </div>
-      <CourseAction action={card.action} course={card.slug} launch={card.next?.id} size="sm" />
+      <CourseCartAction card={card} size="sm" />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import {
   describeSources,
   findLeadQuery,
   OPENED_MARK,
+  OWNER_TYPE,
   pickFoundLead,
   toBitrix24Lead,
   toBitrix24Rows,
@@ -196,13 +197,16 @@ export function createBitrix24Client(options) {
   }
 
   /**
-   * Дело менеджеру в лиде резерва: открылась запись. Перед созданием смотрим дела лида — если
-   * прошлая попытка его создала, но ответ не дошёл, второе не ставим.
+   * Дело менеджеру в лиде резерва или в сделке заказа: открылась запись. Перед созданием смотрим
+   * дела лида (сделки) — если прошлая попытка его создала, но ответ не дошёл, второе не ставим.
    * @param {Parameters<typeof toBitrix24Todo>[0]} input
    */
   async function addOpenedTodo(input) {
     const list = await call('crm.activity.list', {
-      filter: { OWNER_TYPE_ID: 1, OWNER_ID: Number(input.leadId) },
+      filter: {
+        OWNER_TYPE_ID: OWNER_TYPE[input.ownerType ?? 'lead'],
+        OWNER_ID: Number(input.leadId),
+      },
       select: ['ID', 'SUBJECT'],
     })
     const found = Array.isArray(list)

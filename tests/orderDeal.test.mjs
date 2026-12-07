@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createBitrix24Client } from '../src/domain/bitrix24Client.mjs'
-import { dealComment, dealTitle, toBitrix24Deal } from '../src/domain/bitrix24Deal.mjs'
-import { buildInvoice, missingRequisites, money, vatInside } from '../src/domain/invoice.mjs'
+import {
+  dealComment,
+  dealTitle,
+  toBitrix24Deal,
+  toBitrix24DealRows,
+} from '../src/domain/bitrix24Deal.mjs'
+import {
+  buildInvoice,
+  courseInvoiceRow,
+  missingRequisites,
+  money,
+  vatInside,
+} from '../src/domain/invoice.mjs'
 import { attemptDelivery } from '../src/domain/outbox.mjs'
 
 const WEBHOOK = 'https://orient.bitrix24.kz/rest/69/s3cr3tkey123/'
@@ -34,6 +45,63 @@ const deal = {
   consent: { accepted: true, at: '2026-12-04T05:00:00Z', version: 'v1' },
   source: { button: 'Оформить заказ', page: '/courses/revit' },
   invoiceUrl: 'https://lp-kz.vercel.app/api/order/invoice?n=LP-20261204-ABCDE&t=abc',
+}
+
+/** Заказ из корзины: Revit на 2 места с бронью и рассрочкой, AutoCAD после подтверждения, LIRA в резерве. */
+const cartDeal = {
+  entity: 'deal',
+  idempotencyKey: KEY,
+  orderNumber: 'LP-20261207-CART1',
+  lines: [
+    {
+      course: 'Revit. Базовый курс',
+      path: 'pay',
+      launch: { code: '2701-RVT', period: '18–29 января', format: 'онлайн в Zoom' },
+      seats: 2,
+      price: 240000,
+      mode: 'booking',
+      due: 40000,
+      rest: 440000,
+      installment: { months: 12, monthly: 36667, total: 440000 },
+      listeners: [
+        { name: 'Пестриков Сергей', phone: '+77011234567', email: 's@mail.kz' },
+        { name: 'Иванова Алия', phone: '+77020001122', email: 'a@mail.kz' },
+      ],
+    },
+    {
+      course: 'AutoCAD 2D',
+      path: 'confirm',
+      launch: { code: null, period: '3–7 февраля', format: 'очно в учебном центре' },
+      seats: 1,
+      price: 98600,
+      mode: 'full',
+      due: 98600,
+      rest: 0,
+      installment: null,
+      listeners: [{ name: 'Пестриков Сергей', phone: '+77011234567', email: 's@mail.kz' }],
+    },
+    {
+      course: 'ЛИРА-САПР',
+      path: 'reserve',
+      launch: { code: '2705-LIR', period: '12–20 мая', format: 'онлайн в Zoom' },
+      seats: 1,
+      price: 150000,
+      mode: 'full',
+      due: 0,
+      rest: 0,
+      installment: null,
+      listeners: [],
+    },
+  ],
+  totalKzt: '578600',
+  totals: { payNow: 40000, afterConfirm: 98600, rest: 440000 },
+  payment: { method: 'kaspi-credit', label: 'Рассрочка Kaspi' },
+  cardOnline: false,
+  buyer: { ...deal.buyer, type: 'person', company: null, bin: null, address: null },
+  comment: null,
+  consent: deal.consent,
+  source: { button: 'Корзина: оформить заказ', page: '/cart' },
+  invoiceUrl: null,
 }
 
 /** Подставной портал: сделки, контакты, компании в памяти. */
@@ -84,6 +152,37 @@ test('сделка: название, сумма, комментарий со с
   assert.equal(fields.OPPORTUNITY, '240000')
   assert.equal(fields.CATEGORY_ID, '4')
   assert.equal(fields.ORIGIN_ID, KEY)
+})
+
+test('сделка из корзины: курсы строками, бронь, рассрочка, резерв без цены, что делать менеджеру', () => {
+  assert.equal(
+    dealTitle(cartDeal),
+    'Заказ с сайта l-p.kz: Revit. Базовый курс и ещё 2 курса (LP-20261207-CART1)',
+  )
+  const comment = dealComment(cartDeal)
+  assert.match(comment, /1\. Курс: Revit\. Базовый курс — оплата сразу/)
+  assert.match(comment, /Бронь: 40\s000 ₸ сейчас, остаток 440\s000 ₸ — до старта/)
+  assert.match(comment, /Рассрочка Kaspi на остаток: 12 мес\. по 36\s667 ₸/)
+  assert.match(comment, /3\. Курс: ЛИРА-САПР — резерв, без оплаты/)
+  assert.match(comment, /К оплате: сразу 40\s000 ₸; после подтверждения 98\s600 ₸/)
+  assert.match(comment, /Выставьте в Kaspi\.kz счёт на рассрочку.*«Revit\. Базовый курс»/)
+  assert.match(comment, /Проверьте места и подтвердите клиенту: «AutoCAD 2D»/)
+  assert.match(comment, /Резерв: «ЛИРА-САПР»/)
+  const rows = toBitrix24DealRows(cartDeal)
+  assert.equal(rows.length, 3)
+  assert.equal(rows[0].PRICE, '240000')
+  assert.equal(rows[0].QUANTITY, 2)
+  assert.equal(rows[2].PRICE, '0')
+  assert.match(rows[2].PRODUCT_NAME, /резерв, без оплаты$/)
+  const { fields } = toBitrix24Deal(cartDeal, {}).params
+  assert.equal(fields.OPPORTUNITY, '578600')
+})
+
+test('прежний снимок заказа (один курс) по-прежнему уходит одной строкой', () => {
+  const rows = toBitrix24DealRows(deal)
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].PRICE, '120000')
+  assert.match(rows[0].PRODUCT_NAME, /^Revit\. Базовый курс \(2703-RVTb, 1–14 марта 2027\)$/)
 })
 
 test('сделка в портале: контакт, компания, сделка и строка курса; повтор не плодит дубли', async () => {
@@ -149,15 +248,18 @@ test('счёт: реквизиты, строка курса, итог, НДС и
     'ИИК',
     'руководитель',
   ])
+  const row = courseInvoiceRow({
+    course: 'Revit. Базовый курс',
+    launch: deal.launch,
+    seats: 2,
+    price: 120000,
+  })
   const invoice = buildInvoice(
     {
       number: deal.orderNumber,
       createdAt: '2026-12-03T20:30:00Z',
       buyer: { company: 'ТОО «Ромашка»', bin: '061040001127', address: 'Астана' },
-      course: deal.course,
-      launch: deal.launch,
-      seats: 2,
-      total: 240000,
+      rows: [row],
     },
     requisites,
   )
@@ -167,19 +269,28 @@ test('счёт: реквизиты, строка курса, итог, НДС и
   assert.match(invoice.rows[0].name, /код 2703-RVTb, 1–14 марта 2027, онлайн в Zoom/)
   assert.equal(invoice.vat, 'Без НДС')
   assert.equal(invoice.words, 'Всего к оплате: Двести сорок тысяч тенге 00 тиын')
-  const withVat = buildInvoice(
+  const two = buildInvoice(
     {
       number: 'x',
       createdAt: '2026-12-04T05:00:00Z',
       buyer: { company: 'a', bin: 'b', address: 'c' },
-      course: 'c',
-      launch: deal.launch,
-      seats: 1,
-      total: 116000,
+      rows: [
+        row,
+        courseInvoiceRow({
+          course: 'ЛИРА',
+          launch: { code: null, period: '1–5 мая', format: 'очно' },
+          seats: 1,
+          price: 20000,
+          booking: true,
+        }),
+      ],
     },
     { ...requisites, vat: '16' },
   )
-  assert.equal(withVat.vat, 'В том числе НДС 16 %: 16 000,00')
+  assert.equal(two.total, '260 000,00')
+  assert.equal(two.summary, 'Всего наименований 2, на сумму 260 000,00 KZT')
+  assert.match(two.rows[1].name, /^Предоплата \(бронь места\)/)
+  assert.equal(two.vat, 'В том числе НДС 16 %: 35 862,07')
 })
 
 test('НДС внутри суммы округляется до тиына, половина — вверх', () => {
@@ -187,4 +298,25 @@ test('НДС внутри суммы округляется до тиына, п�
   assert.equal(vatInside(1, 16), 0)
   assert.equal(vatInside(4, 16), 1, '0,55 тиына → 1')
   assert.equal(money(12345678), '123 456,78')
+})
+
+test('дело «открылась запись» по резерву из корзины ставится в сделку, а не в лид', async () => {
+  const { toBitrix24Todo } = await import('../src/domain/bitrix24.mjs')
+  const input = {
+    leadId: '901',
+    ownerType: 'deal',
+    number: 'LP-20261207-CART1',
+    course: 'ЛИРА-САПР',
+    launch: '12–20 мая, онлайн',
+    name: 'Пестриков Сергей',
+    phone: '+77011234567',
+    email: 's@mail.kz',
+    mailed: true,
+    now: new Date('2026-12-07T08:00:00Z'),
+  }
+  const { params } = toBitrix24Todo(input)
+  assert.equal(params.ownerTypeId, 2)
+  assert.equal(params.ownerId, 901)
+  assert.match(params.description, /заказ LP-20261207-CART1/)
+  assert.equal(toBitrix24Todo({ ...input, ownerType: undefined }).params.ownerTypeId, 1)
 })

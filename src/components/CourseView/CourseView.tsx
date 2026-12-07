@@ -15,6 +15,7 @@ import { CourseSimilar } from '../CourseSimilar/CourseSimilar'
 import { CourseSkills } from '../CourseSkills/CourseSkills'
 import { CourseSteps } from '../CourseSteps/CourseSteps'
 import { CourseTags } from '../CourseTags/CourseTags'
+import { CourseTracker } from '../CourseTracker/CourseTracker'
 import { CourseTrainers } from '../CourseTrainers/CourseTrainers'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
@@ -26,7 +27,7 @@ type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
  * Страница курса (шаблон «Товар» cad.kz). Слева сверху вниз: обложка, факты, «Для кого»,
  * «Чему научитесь», запуски с «Не подходит дата?», описание и программа, «Как проходит обучение»,
  * тренеры, сертификат, отзывы, вопросы. Справа — закреплённые «Условия обучения» с кнопкой и
- * WhatsApp; на телефоне вместо них внизу экрана — полоса с ценой и кнопкой. Под всем —
+ * WhatsApp; на телефоне — внизу экрана полоса со стартом и кнопкой. Под всем —
  * «Похожие курсы» на всю ширину.
  */
 export function CourseView({
@@ -38,7 +39,7 @@ export function CourseView({
   blocks: CourseBlocks
   similar: CourseCard[]
 }) {
-  const { doc, card, launches, trainers, topics, software, installment } = data
+  const { doc, card, launches, trainers, topics, software, offer } = data
   return (
     <PageShell>
       <PageIntro title={doc.title} lead={blocks.outcome ?? doc.summary} />
@@ -68,11 +69,12 @@ export function CourseView({
           <BackLink href="/courses">Все курсы</BackLink>
         </div>
         <div className={styles.aside}>
-          <CourseConditions card={card} installment={installment} whatsapp={blocks.whatsapp} />
+          <CourseConditions card={card} offer={offer} whatsapp={blocks.whatsapp} />
         </div>
       </div>
       <CourseSimilar courses={similar} />
-      <CourseMobileBar card={card} monthly={installment?.monthly ?? null} />
+      <CourseMobileBar card={card} />
+      <CourseTracker course={card.slug} />
     </PageShell>
   )
 }

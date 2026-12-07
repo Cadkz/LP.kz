@@ -1,4 +1,4 @@
-import { BOOKING_TERMS, type PayMode } from '@/domain/cart.mjs'
+import { bookingTerms, type PayMode } from '@/domain/cart.mjs'
 import { formatKzt } from '@/lib/format'
 import styles from './CartPayMode.module.css'
 
@@ -7,6 +7,7 @@ type Props = {
   value: PayMode
   full: number
   booking: number
+  cancelDays: number
   onChange: (mode: PayMode) => void
 }
 
@@ -14,7 +15,7 @@ type Props = {
  * Полностью или бронь (владелец, 07.12): бронь закрепляет место за клиентом сразу, пока он
  * сравнивает учебные центры; остаток — до начала курса.
  */
-export function CartPayMode({ name, value, full, booking, onChange }: Props) {
+export function CartPayMode({ name, value, full, booking, cancelDays, onChange }: Props) {
   const options = [
     { mode: 'full' as const, label: 'Оплатить полностью', sum: full },
     { mode: 'booking' as const, label: 'Забронировать место', sum: booking },
@@ -39,7 +40,7 @@ export function CartPayMode({ name, value, full, booking, onChange }: Props) {
           </label>
         ))}
       </div>
-      {value === 'booking' && <p className={styles.terms}>{BOOKING_TERMS}</p>}
+      {value === 'booking' && <p className={styles.terms}>{bookingTerms(cancelDays)}</p>}
     </div>
   )
 }

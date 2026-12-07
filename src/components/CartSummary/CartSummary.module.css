@@ -62,19 +62,11 @@
   font-weight: var(--weight-bold);
 }
 
-.note,
-.notice {
+.error {
   margin: 0;
+  color: var(--color-error);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
-}
-
-.note {
-  color: var(--color-text-muted);
-}
-
-.notice {
-  color: var(--color-success);
 }
 
 /* Сумма в кнопке длинная — в узкой колонке переносится, а не вылезает. */

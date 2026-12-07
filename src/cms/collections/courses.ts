@@ -100,7 +100,7 @@ export const courses: CollectionConfig = {
   access: { read: publishedOrSignedIn, create: isEditor, update: isEditor, delete: isAdmin },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'price', 'featured', 'status', 'updatedAt'],
+    defaultColumns: ['title', 'price', 'payNow', 'featured', 'status', 'updatedAt'],
     listSearchableFields: ['title', 'aliases'],
   },
   hooks: { beforeValidate: [slugDefaults('courses', 'kurs')] },
@@ -121,6 +121,17 @@ export const courses: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       admin: { position: 'sidebar', description: 'Показывать на главной в «Популярных курсах».' },
+    },
+    {
+      name: 'payNow',
+      label: 'Можно оплатить сразу',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description:
+          'Стоит — в корзине курс с открытой записью можно оплатить сразу (или внести бронь). Нет — сначала менеджер подтвердит места и пришлёт ссылку или счёт.',
+      },
     },
     {
       name: 'level',
@@ -226,23 +237,26 @@ export const courses: CollectionConfig = {
               name: 'installment',
               label: 'Рассрочка Kaspi',
               type: 'group',
+              admin: {
+                description:
+                  'Общие правила (от какой цены, срок, наценка) — «Заказы и заявки» → «Оплата: рассрочка и бронь». Здесь — только исключения для этого курса.',
+              },
               fields: [
                 {
-                  name: 'enabled',
-                  label: 'Можно в рассрочку Kaspi',
+                  name: 'off',
+                  label: 'Без рассрочки у этого курса',
                   type: 'checkbox',
                   defaultValue: false,
                 },
                 {
                   name: 'months',
-                  label: 'Срок, месяцев',
+                  label: 'Свой срок, месяцев (акция)',
                   type: 'number',
                   min: 2,
                   max: 60,
-                  defaultValue: 12,
                   admin: {
-                    condition: (_, sibling) => Boolean(sibling?.enabled),
-                    description: 'Платёж в месяц сайт считает сам: цена / срок, вверх до тенге.',
+                    condition: (_, sibling) => !sibling?.off,
+                    description: 'Пусто — срок из общих настроек.',
                   },
                 },
               ],

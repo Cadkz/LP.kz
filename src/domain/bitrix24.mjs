@@ -185,16 +185,20 @@ export function todoDeadline(/** @type {Date} */ now) {
   return `${astana.toISOString().slice(0, 19)}+05:00`
 }
 
+/** Тип владельца дела в Битрикс24: 1 — лид (заявка резерва), 2 — сделка (заказ из корзины). */
+export const OWNER_TYPE = /** @type {const} */ ({ lead: 1, deal: 2 })
+
 /**
- * Дело менеджеру в лиде резерва: «Открылась запись — позвонить клиенту» (crm.activity.todo.add,
- * тип владельца 1 = лид). Описание — что открылось и отправлено ли письмо клиенту.
- * @param {{ leadId: string, number: string, course: string, launch: string, name: string,
- *   phone: string, email: string, mailed: boolean, now: Date, responsibleId?: string }} input
+ * Дело менеджеру в лиде резерва или в сделке заказа: «Открылась запись — позвонить клиенту»
+ * (crm.activity.todo.add). Описание — что открылось и отправлено ли письмо клиенту.
+ * @param {{ leadId: string, ownerType?: 'lead' | 'deal', number: string, course: string,
+ *   launch: string, name: string, phone: string, email: string, mailed: boolean, now: Date,
+ *   responsibleId?: string }} input  leadId — номер лида или сделки
  */
 export function toBitrix24Todo(input) {
   const description = [
     `${OPENED_MARK}: ${input.course}, ${input.launch}.`,
-    `Клиент из резерва (заявка ${input.number}): ${input.name}, ${input.phone}${input.email ? `, ${input.email}` : ''}.`,
+    `Клиент из резерва (${input.ownerType === 'deal' ? 'заказ' : 'заявка'} ${input.number}): ${input.name}, ${input.phone}${input.email ? `, ${input.email}` : ''}.`,
     input.mailed
       ? 'Сайт отправил клиенту письмо об открытии записи. Позвоните и подтвердите место.'
       : 'Письмо клиенту сайт не отправил (почта сайта не настроена или не сработала). Позвоните и сообщите сами.',
@@ -202,7 +206,7 @@ export function toBitrix24Todo(input) {
   return {
     method: 'crm.activity.todo.add',
     params: {
-      ownerTypeId: 1,
+      ownerTypeId: OWNER_TYPE[input.ownerType ?? 'lead'],
       ownerId: Number(input.leadId),
       deadline: todoDeadline(input.now),
       title: `${OPENED_MARK} — позвонить клиенту`,

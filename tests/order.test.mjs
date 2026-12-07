@@ -3,41 +3,62 @@ import test from 'node:test'
 import { amountWords, numberWords } from '../src/domain/amountWords.mjs'
 import { normalizeBin } from '../src/domain/bin.mjs'
 import {
-  makeOrderNumber,
-  orderTotal,
-  paymentMethods,
-  readOrderLaunch,
-  validateOrder,
-  validateOrderFields,
-} from '../src/domain/order.mjs'
+  cartMethods,
+  readCartHead,
+  validateCartFields,
+  validateCartOrder,
+} from '../src/domain/cartOrder.mjs'
+import { makeOrderNumber } from '../src/domain/order.mjs'
 
 const KEY = '0f8fad5b-d9cb-469f-a165-70867728950e'
-const LIMITS = { installment: true, seatsMax: 50 }
+const RULE = { months: 12, markup: 0 }
+/** Строки из базы: оплата сразу (2 места, бронь есть), резерв. */
+const LINES = [
+  { path: 'pay', price: 120000, seatsMax: 50, installment: RULE, bookingFee: 10000 },
+  { path: 'reserve', price: 98600, seatsMax: 50, installment: null, bookingFee: null },
+]
+const NO_CREDIT = [{ ...LINES[0], installment: null }, LINES[1]]
 
 const person = {
   idempotencyKey: KEY,
-  launch: 42,
-  seats: 2,
+  items: [
+    {
+      course: 'revit-bazovyy',
+      launch: 42,
+      seats: 2,
+      mode: 'booking',
+      listeners: [
+        { self: true },
+        { name: 'Иванова Алия Маратовна', phone: '+7 702 000 11 22', email: 'aliya@mail.kz' },
+      ],
+    },
+    { course: 'autocad-2d', launch: 77, seats: 3, mode: 'full', listeners: [] },
+  ],
   buyer: {
     type: 'person',
     name: 'Пестриков Сергей',
     phone: '8 701 123 45 67',
     email: 'Sergey@Mail.kz',
   },
-  listeners: [
-    { self: true },
-    { name: 'Иванова Алия Маратовна', phone: '+7 702 000 11 22', email: 'aliya@mail.kz' },
-  ],
   payment: 'kaspi-credit',
   comment: '',
   consent: true,
-  expectedTotal: 240000,
-  page: '/courses/revit',
+  expected: { payNow: 20000, total: 240000 },
+  page: '/cart',
 }
 
 const company = {
   ...person,
-  seats: 1,
+  items: [
+    {
+      course: 'revit-bazovyy',
+      launch: 42,
+      seats: 1,
+      mode: 'full',
+      listeners: [{ name: 'Сериков Арман', phone: '87011112233', email: 'arman@firma.kz' }],
+    },
+    person.items[1],
+  ],
   buyer: {
     type: 'company',
     name: 'Бухгалтерия',
@@ -47,7 +68,6 @@ const company = {
     bin: '061040001127',
     address: 'г. Астана, ул. Пушкина, 6/1',
   },
-  listeners: [{ name: 'Сериков Арман', phone: '87011112233', email: 'arman@firma.kz' }],
   payment: 'invoice',
 }
 
@@ -70,84 +90,104 @@ test('сумма прописью: род, падежи, тиыны', () => {
   assert.equal(amountWords(0), 'Ноль тенге 00 тиын')
 })
 
-test('способы оплаты по ТЗ: физлицу — Kaspi и карта, рассрочка только если есть; юрлицу — счёт и карта', () => {
-  assert.deepEqual(paymentMethods('person', true), ['kaspi', 'kaspi-credit', 'card'])
-  assert.deepEqual(paymentMethods('person', false), ['kaspi', 'card'])
-  assert.deepEqual(paymentMethods('company', true), ['invoice', 'card'])
+test('способы оплаты: физлицу — карта и Kaspi, рассрочка если есть у курса; юрлицу — счёт и карта; без оплаты — «none»', () => {
+  assert.deepEqual(cartMethods('person', LINES), ['card', 'kaspi', 'kaspi-credit'])
+  assert.deepEqual(cartMethods('person', NO_CREDIT), ['card', 'kaspi'])
+  assert.deepEqual(cartMethods('company', LINES), ['invoice', 'card'])
+  assert.deepEqual(cartMethods('person', [LINES[1]]), ['none'])
 })
 
-test('заказ физлица: «это я» берёт данные покупателя, телефоны и почта приводятся к одному виду', () => {
-  const checked = validateOrder(person, LIMITS)
+test('заказ физлица: «я сам(а)» берёт данные покупателя, телефоны и почта к одному виду, у резерва слушателей нет', () => {
+  const checked = validateCartOrder(person, LINES)
   assert.equal(checked.ok, true)
   if (!checked.ok) return
   const { value } = checked
   assert.equal(value.buyer.phone, '+77011234567')
   assert.equal(value.buyer.email, 'sergey@mail.kz')
-  assert.deepEqual(value.listeners[0], {
+  assert.deepEqual(value.items[0].listeners[0], {
     self: true,
     name: 'Пестриков Сергей',
     phone: '+77011234567',
     email: 'sergey@mail.kz',
   })
-  assert.equal(value.listeners[1].phone, '+77020001122')
-  assert.equal(value.buyer.company, '')
+  assert.equal(value.items[0].listeners[1].phone, '+77020001122')
+  assert.equal(value.items[0].mode, 'booking')
+  assert.deepEqual(value.items[1], { seats: 3, mode: 'full', listeners: [] })
+  assert.deepEqual(value.expected, { payNow: 20000, total: 240000 })
+  assert.equal(value.entries[0].course, 'revit-bazovyy')
 })
 
 test('слушателей столько же, сколько мест; у каждого ФИО, телефон и почта', () => {
-  const fewer = validateOrderFields({ ...person, seats: 3 }, LIMITS)
-  assert.equal(fewer.ok, false)
-  assert.ok(!fewer.ok && fewer.errors.listeners)
-  const bad = validateOrderFields(
-    { ...person, listeners: [{ self: true }, { name: 'Алия', phone: '1', email: 'x' }] },
-    LIMITS,
+  const fewer = validateCartFields(
+    { ...person, items: [{ ...person.items[0], seats: 3 }, person.items[1]] },
+    LINES,
+  )
+  assert.ok(!fewer.ok && fewer.errors['items.0.listeners'])
+  const bad = validateCartFields(
+    {
+      ...person,
+      items: [
+        {
+          ...person.items[0],
+          listeners: [{ self: true }, { name: 'Алия', phone: '1', email: 'x' }],
+        },
+        person.items[1],
+      ],
+    },
+    LINES,
   )
   assert.ok(!bad.ok)
-  assert.ok(!bad.ok && bad.errors['listeners.1.name'])
-  assert.ok(!bad.ok && bad.errors['listeners.1.phone'])
-  assert.ok(!bad.ok && bad.errors['listeners.1.email'])
+  assert.ok(!bad.ok && bad.errors['items.0.listeners.1.name'])
+  assert.ok(!bad.ok && bad.errors['items.0.listeners.1.phone'])
+  assert.ok(!bad.ok && bad.errors['items.0.listeners.1.email'])
 })
 
-test('«это я» только у первого слушателя физлица', () => {
-  const checked = validateOrderFields(
-    { ...company, listeners: [{ self: true }] },
-    { ...LIMITS, installment: false },
+test('«я сам(а)» — только у физлица', () => {
+  const checked = validateCartFields(
+    { ...company, items: [{ ...company.items[0], listeners: [{ self: true }] }, company.items[1]] },
+    LINES,
   )
-  assert.ok(!checked.ok && checked.errors['listeners.0.name'])
+  assert.ok(!checked.ok && checked.errors['items.0.listeners.0.name'])
 })
 
 test('организация: БИН с контрольной цифрой, адрес, способ оплаты из своего списка', () => {
-  assert.equal(validateOrder(company, LIMITS).ok, true)
-  const wrongBin = validateOrderFields(
+  assert.equal(validateCartOrder(company, LINES).ok, true)
+  const wrongBin = validateCartFields(
     { ...company, buyer: { ...company.buyer, bin: '1234' } },
-    LIMITS,
+    LINES,
   )
   assert.ok(!wrongBin.ok && wrongBin.errors['buyer.bin'])
-  const kaspi = validateOrderFields({ ...company, payment: 'kaspi' }, LIMITS)
+  const kaspi = validateCartFields({ ...company, payment: 'kaspi' }, LINES)
   assert.ok(!kaspi.ok && kaspi.errors.payment)
-  const noAddress = validateOrderFields(
+  const noAddress = validateCartFields(
     { ...company, buyer: { ...company.buyer, address: '' } },
-    LIMITS,
+    LINES,
   )
   assert.ok(!noAddress.ok && noAddress.errors['buyer.address'])
 })
 
-test('рассрочка Kaspi недоступна, если у курса её нет; места не больше, чем в группе', () => {
-  const noCredit = validateOrderFields(person, { installment: false, seatsMax: 50 })
+test('рассрочки нет у курсов — нельзя; места не больше, чем в группе; бронь только где она есть', () => {
+  const noCredit = validateCartFields(person, NO_CREDIT)
   assert.ok(!noCredit.ok && noCredit.errors.payment)
-  const full = validateOrderFields(person, { installment: true, seatsMax: 1 })
-  assert.ok(!full.ok && full.errors.seats)
+  const full = validateCartFields(person, [{ ...LINES[0], seatsMax: 1 }, LINES[1]])
+  assert.ok(!full.ok && full.errors['items.0.seats'])
+  const noBooking = validateCartOrder(person, [{ ...LINES[0], bookingFee: null }, LINES[1]])
+  assert.ok(noBooking.ok && noBooking.value.items[0].mode === 'full')
 })
 
-test('без согласия с офертой и без ключа формы заказ не принимается', () => {
-  assert.ok(!validateOrderFields({ ...person, consent: false }, LIMITS).ok)
-  const noKey = readOrderLaunch({ ...person, idempotencyKey: 'x' })
+test('без согласия, без ключа формы и с повтором курса заказ не принимается', () => {
+  assert.ok(!validateCartFields({ ...person, consent: false }, LINES).ok)
+  const noKey = readCartHead({ ...person, idempotencyKey: 'x' })
   assert.ok(!noKey.ok && noKey.errors.form)
-  const noLaunch = readOrderLaunch({ ...person, launch: 'abc' })
-  assert.ok(!noLaunch.ok && noLaunch.errors.form)
+  const empty = readCartHead({ ...person, items: [] })
+  assert.ok(!empty.ok && empty.errors.form)
+  const twice = readCartHead({ ...person, items: [person.items[0], person.items[0]] })
+  assert.ok(!twice.ok && twice.errors.form)
+  const badSlug = readCartHead({ ...person, items: [{ ...person.items[0], course: '../x' }] })
+  assert.ok(!badSlug.ok)
 })
 
-test('сумма и номер заказа', () => {
-  assert.equal(orderTotal(120000, 3), 360000)
+test('номер заказа', () => {
   const number = makeOrderNumber(new Date('2026-12-03T20:00:00Z'), () => 0)
   assert.equal(number, 'LP-20261204-AAAAA', 'дата по Астане')
 })

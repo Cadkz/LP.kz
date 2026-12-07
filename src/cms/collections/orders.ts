@@ -13,7 +13,89 @@ const PAYMENT_OPTIONS = [
   { label: 'Рассрочка Kaspi', value: 'kaspi-credit' },
   { label: 'Картой онлайн', value: 'card' },
   { label: 'Счёт на оплату', value: 'invoice' },
+  { label: 'Без оплаты (резерв или заявка)', value: 'none' },
 ]
+
+const PATH_OPTIONS = [
+  { label: 'Оплата сразу', value: 'pay' },
+  { label: 'После подтверждения менеджера', value: 'confirm' },
+  { label: 'Резерв, без оплаты', value: 'reserve' },
+  { label: 'Заявка, дата не назначена', value: 'request' },
+]
+
+const listenersField = (label: string): Field => ({
+  name: 'listeners',
+  label,
+  type: 'array',
+  labels: { singular: 'Слушатель', plural: 'Слушатели' },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        textField('name', 'ФИО', true),
+        textField('phone', 'Телефон', true),
+        textField('email', 'Почта', true),
+      ],
+    },
+  ],
+})
+
+/** Курс в заказе из корзины: путь, запуск, места, цена, полностью или бронь, деньги, слушатели. */
+const items: Field = {
+  name: 'items',
+  label: 'Курсы в заказе',
+  type: 'array',
+  labels: { singular: 'Курс', plural: 'Курсы' },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        { name: 'path', label: 'Путь', type: 'select', required: true, options: PATH_OPTIONS },
+        relation('course', 'Курс', 'courses'),
+        relation('launch', 'Запуск', 'launches'),
+      ],
+    },
+    textField('courseTitle', 'Курс (как был назван)', true),
+    textField('launchText', 'Запуск (как был показан)'),
+    {
+      type: 'row',
+      fields: [
+        { name: 'seats', label: 'Мест / человек', type: 'number', required: true },
+        { name: 'price', label: 'Цена за слушателя, ₸', type: 'number' },
+        {
+          name: 'mode',
+          label: 'Как платит',
+          type: 'select',
+          options: [
+            { label: 'Полностью', value: 'full' },
+            { label: 'Бронь места', value: 'booking' },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'due', label: 'К оплате по строке, ₸', type: 'number' },
+        { name: 'rest', label: 'Остаток до старта, ₸', type: 'number' },
+        { name: 'installmentMonthly', label: 'Рассрочка: в месяц, ₸', type: 'number' },
+        { name: 'installmentMonths', label: 'Рассрочка, мес.', type: 'number' },
+      ],
+    },
+    { name: 'launchSnapshot', label: 'Запуск для счёта', type: 'json', admin: { hidden: true } },
+    listenersField('Слушатели (для сертификатов)'),
+  ],
+}
+
+/** Поля заказа на один курс (до корзины, 04–07.12): видны только у таких заказов. */
+const single = (field: Field): Field =>
+  ({
+    ...field,
+    admin: {
+      ...('admin' in field ? field.admin : {}),
+      condition: (data: { items?: unknown[] }) => !data?.items?.length,
+    },
+  }) as Field
 
 /** Покупатель: физлицо или организация (у организации — название, БИН, юридический адрес). */
 const buyer: Field = {
@@ -51,16 +133,16 @@ const buyer: Field = {
 }
 
 /**
- * Заказы с сайта (этап 4): оформление заказа на курс. Неизменяемый снимок того, что видел
- * покупатель: курс, запуск, цена, места, слушатели, способ оплаты. Создаёт только сервер
- * (/api/order) вместе с записью очереди передачи сделкой в Битрикс24 — одной транзакцией.
+ * Заказы с сайта (этап 4, с 07.12 — из корзины): неизменяемый снимок того, что видел покупатель —
+ * курсы с путями, запусками, ценами, местами, бронью и слушателями, способ оплаты. Создаёт только
+ * сервер (/api/cart) вместе с записью очереди передачи сделкой в Битрикс24 — одной транзакцией.
  */
 export const orders: CollectionConfig = {
   slug: 'orders',
   labels: { singular: 'Заказ', plural: 'Заказы' },
   admin: {
     useAsTitle: 'number',
-    defaultColumns: ['number', 'createdAt', 'courseTitle', 'total', 'payment', 'buyer.name'],
+    defaultColumns: ['number', 'createdAt', 'total', 'payNow', 'payment', 'buyer.name'],
     description:
       'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа и счёт на оплату. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
   },
@@ -86,18 +168,14 @@ export const orders: CollectionConfig = {
       ],
       admin: { position: 'sidebar' },
     },
-    {
-      type: 'row',
-      fields: [relation('course', 'Курс', 'courses'), relation('launch', 'Запуск', 'launches')],
-    },
-    textField('courseTitle', 'Курс (как был назван)', true),
-    textField('launchText', 'Запуск (как был показан)', true),
+    items,
     {
       type: 'row',
       fields: [
-        { name: 'seats', label: 'Мест', type: 'number', required: true },
-        { name: 'price', label: 'Цена за слушателя, ₸', type: 'number', required: true },
-        { name: 'total', label: 'Сумма, ₸', type: 'number', required: true },
+        { name: 'payNow', label: 'Сразу, ₸', type: 'number' },
+        { name: 'afterConfirm', label: 'После подтверждения, ₸', type: 'number' },
+        { name: 'rest', label: 'Остаток по броням до старта, ₸', type: 'number' },
+        { name: 'total', label: 'Всего по заказу, ₸', type: 'number', required: true },
       ],
     },
     {
@@ -110,27 +188,32 @@ export const orders: CollectionConfig = {
           required: true,
           options: PAYMENT_OPTIONS,
         },
-        { name: 'installmentMonths', label: 'Рассрочка, мес.', type: 'number' },
-        { name: 'installmentMonthly', label: 'Платёж в месяц, ₸', type: 'number' },
+        single({ name: 'installmentMonths', label: 'Рассрочка, мес.', type: 'number' }),
+        single({ name: 'installmentMonthly', label: 'Платёж в месяц, ₸', type: 'number' }),
       ],
     },
-    buyer,
     {
-      name: 'listeners',
-      label: 'Слушатели (для сертификатов)',
-      type: 'array',
-      labels: { singular: 'Слушатель', plural: 'Слушатели' },
+      type: 'collapsible',
+      label: 'Заказ на один курс (до корзины)',
+      admin: { condition: (data) => !data?.items?.length },
       fields: [
         {
           type: 'row',
+          fields: [relation('course', 'Курс', 'courses'), relation('launch', 'Запуск', 'launches')],
+        },
+        textField('courseTitle', 'Курс (как был назван)'),
+        textField('launchText', 'Запуск (как был показан)'),
+        {
+          type: 'row',
           fields: [
-            textField('name', 'ФИО', true),
-            textField('phone', 'Телефон', true),
-            textField('email', 'Почта', true),
+            { name: 'seats', label: 'Мест', type: 'number' },
+            { name: 'price', label: 'Цена за слушателя, ₸', type: 'number' },
           ],
         },
+        listenersField('Слушатели (для сертификатов)'),
       ],
     },
+    buyer,
     { name: 'comment', label: 'Комментарий покупателя', type: 'textarea' },
     textField('page', 'Страница'),
     {

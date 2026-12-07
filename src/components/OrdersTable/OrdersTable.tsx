@@ -2,7 +2,16 @@ import type { Payload } from 'payload'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import { DELIVERY_LABELS } from '@/lib/bitrix24Run'
 import { formatDateTime, formatKzt } from '@/lib/format'
+import type { Order } from '../../../payload-types'
 import { AdminTable } from '../AdminTable/AdminTable'
+
+/** Курсы заказа: один — название, несколько — первое и «ещё N». */
+function courseText(doc: Order) {
+  const items = doc.items ?? []
+  if (!items.length) return `${doc.courseTitle ?? '—'} (${doc.seats ?? 0} мест)`
+  const first = items[0]?.courseTitle ?? ''
+  return items.length > 1 ? `${first} и ещё ${items.length - 1}` : first
+}
 
 const idOf = (value: unknown) =>
   value && typeof value === 'object' && 'id' in value ? (value as { id: number }).id : value
@@ -33,8 +42,8 @@ export async function OrdersTable({ payload, host }: { payload: Payload; host: s
     <AdminTable
       id="orders-last"
       title={`Последние заказы: ${orders.totalDocs}`}
-      note="Заказ уходит в Битрикс24 сделкой с контактом покупателя (и компанией, если покупает организация)."
-      head={['Номер', 'Когда', 'Курс', 'Сумма', 'Оплата', 'Покупатель', 'Битрикс24']}
+      note="Заказ из корзины уходит в Битрикс24 одной сделкой — строка на каждый курс, с контактом покупателя (и компанией, если покупает организация)."
+      head={['Номер', 'Когда', 'Курсы', 'Сумма', 'Оплата', 'Покупатель', 'Битрикс24']}
       rows={orders.docs.map((doc) => {
         const delivery = byOrder.get(doc.id)
         const state = delivery ? (DELIVERY_LABELS[delivery.state] ?? delivery.state) : '—'
@@ -47,8 +56,10 @@ export async function OrdersTable({ payload, host }: { payload: Payload; host: s
             {doc.number}
           </a>,
           formatDateTime(doc.createdAt),
-          doc.courseTitle,
-          `${formatKzt(doc.total)} (${doc.seats} мест)`,
+          courseText(doc),
+          doc.payNow
+            ? `${formatKzt(doc.total)}, сразу ${formatKzt(doc.payNow)}`
+            : formatKzt(doc.total),
           PAYMENT_LABELS[doc.payment],
           buyer,
           host && delivery?.externalId ? (

@@ -1,0 +1,373 @@
+import { createHash, randomBytes, randomInt } from 'node:crypto'
+import {
+  commitTransaction,
+  createLocalReq,
+  initTransaction,
+  killTransaction,
+  type Payload,
+} from 'payload'
+import { cartSums, installmentPlan, isPaidPath, linePayment } from '@/domain/cart.mjs'
+import {
+  type CartMethod,
+  type CartOrderRequest,
+  readCartHead,
+  validateCartOrder,
+} from '@/domain/cartOrder.mjs'
+import type { CrmDeal, CrmDealLine } from '@/domain/integrations'
+import {
+  makeOrderNumber,
+  ORDER_CONSENT_TEXT,
+  ORDER_CONSENT_VERSION,
+  PAYMENT_LABELS,
+} from '@/domain/order.mjs'
+import { type CartCourse, type CartLine, lineInfo, quoteCart } from './cart'
+import { siteMode } from './courseRequest'
+import { countCourseEvent } from './courseStats'
+import { invoiceAccess, invoiceUrl, loadRequisites } from './invoice'
+import { cardOnline, loadPaymentSettings } from './paymentSettings'
+
+const options = { overrideAccess: true, depth: 0 } as const
+
+/** Больше стольких заказов с одного телефона за час — отказ (как у заявок). */
+const HOURLY_PHONE_LIMIT = 5
+
+export type CartOrderResult =
+  | { status: 'invalid'; errors: Record<string, string> }
+  | { status: 'changed' }
+  | { status: 'price_changed'; payNow: number; total: number }
+  | { status: 'rate_limited' }
+  | { status: 'key_conflict' }
+  | {
+      status: 'created'
+      repeated: boolean
+      number: string
+      idempotencyKey: string
+      payNow: number
+      total: number
+      payment: CartMethod
+      email: string
+      invoice: string | null
+      courses: number[]
+    }
+
+/** Отпечаток данных формы: тот же ключ с другими данными — не повтор, а ошибка (409). */
+function fingerprint(request: CartOrderRequest) {
+  const { expected: _expected, page: _page, ...rest } = request
+  return createHash('sha256').update(JSON.stringify(rest)).digest('hex')
+}
+
+/** Строка заказа с деньгами: сколько платить по ней, остаток, рассрочка (если выбрана). */
+type PricedLine = {
+  line: CartLine
+  course: CartCourse
+  seats: number
+  mode: 'full' | 'booking'
+  due: number
+  rest: number
+  installment: CrmDealLine['installment']
+  listeners: CrmDealLine['listeners']
+}
+
+function priceLines(
+  lines: CartLine[],
+  request: CartOrderRequest,
+  courses: Map<string, CartCourse>,
+  booking: Parameters<typeof linePayment>[3],
+): PricedLine[] {
+  return lines.map((line, index) => {
+    const item = request.items[index]
+    const course = courses.get(line.slug)
+    if (!item || !course) throw new Error('Строка заказа не совпала с корзиной')
+    const paid = isPaidPath(line.path)
+    const money = paid
+      ? linePayment(line.price, item.seats, item.mode, booking)
+      : { due: 0, rest: 0 }
+    const plan =
+      paid && request.payment === 'kaspi-credit' && line.installment && line.price
+        ? installmentPlan(line.price, item.seats, line.installment, money.rest ? money.due : 0)
+        : null
+    return {
+      line,
+      course,
+      seats: item.seats,
+      mode: item.mode,
+      due: money.due,
+      rest: money.rest,
+      installment: plan ? { months: plan.months, monthly: plan.monthly, total: plan.total } : null,
+      listeners: item.listeners.map(({ name, phone, email }) => ({ name, phone, email })),
+    }
+  })
+}
+
+const launchLabel = (line: CartLine) =>
+  line.period ? [line.period, line.format].filter(Boolean).join(', ') : 'дата не назначена'
+
+/** Снимок для сделки в Битрикс24. */
+function toCrmDeal(
+  request: CartOrderRequest,
+  priced: PricedLine[],
+  sums: ReturnType<typeof cartSums>,
+  number: string,
+  at: string,
+  invoice: string | null,
+): CrmDeal {
+  return {
+    entity: 'deal',
+    idempotencyKey: request.idempotencyKey,
+    orderNumber: number,
+    lines: priced.map((item) => {
+      const launch = item.course.launches.find((l) => l.id === item.line.launchId)
+      return {
+        course: item.line.title,
+        path: item.line.path,
+        launch: item.line.period
+          ? {
+              code: launch?.code ?? null,
+              period: item.line.period,
+              format: item.line.format ?? '',
+            }
+          : null,
+        seats: item.seats,
+        price: item.line.price,
+        mode: item.mode,
+        due: item.due,
+        rest: item.rest,
+        installment: item.installment,
+        listeners: item.listeners,
+      }
+    }),
+    totalKzt: String(sums.total),
+    totals: { payNow: sums.payNow, afterConfirm: sums.afterConfirm, rest: sums.rest },
+    payment: { method: request.payment, label: PAYMENT_LABELS[request.payment] },
+    cardOnline: cardOnline(),
+    buyer: {
+      type: request.buyer.type,
+      name: request.buyer.name,
+      phone: request.buyer.phone,
+      email: request.buyer.email,
+      company: request.buyer.company || null,
+      bin: request.buyer.bin || null,
+      address: request.buyer.address || null,
+    },
+    comment: request.comment || null,
+    consent: { accepted: true, at, version: ORDER_CONSENT_VERSION },
+    source: { button: 'Корзина: оформить заказ', page: request.page },
+    invoiceUrl: invoice,
+  }
+}
+
+/** Заказ, запись очереди Битрикс24 и подписки резерва — одной транзакцией. */
+async function persist(
+  payload: Payload,
+  request: CartOrderRequest,
+  priced: PricedLine[],
+  sums: ReturnType<typeof cartSums>,
+  hash: string,
+  print: string,
+) {
+  const now = new Date()
+  const number = makeOrderNumber(now, randomInt)
+  const token = randomBytes(24).toString('base64url')
+  // Счёт сразу — только на курсы «оплатить сейчас»; на остальные менеджер выставит после подтверждения.
+  const access =
+    request.payment === 'invoice' && sums.payNow > 0
+      ? invoiceAccess(await loadRequisites(payload))
+      : 'off'
+  const invoice = access === 'off' ? null : invoiceUrl(number, token)
+  const req = await createLocalReq({}, payload)
+  const owner = await initTransaction(req)
+  try {
+    const created = await payload.create({
+      collection: 'orders',
+      data: {
+        number,
+        mode: siteMode(),
+        items: priced.map((item) => {
+          const launch = item.course.launches.find((l) => l.id === item.line.launchId)
+          return {
+            path: item.line.path,
+            course: item.course.doc.id,
+            launch: item.line.launchId ?? undefined,
+            courseTitle: item.line.title,
+            launchText: [launch?.code, launchLabel(item.line)].filter(Boolean).join(', '),
+            launchSnapshot: item.line.period
+              ? { code: launch?.code ?? null, period: item.line.period, format: item.line.format }
+              : null,
+            seats: item.seats,
+            price: item.line.price ?? undefined,
+            mode: isPaidPath(item.line.path) ? item.mode : undefined,
+            due: item.due,
+            rest: item.rest,
+            installmentMonths: item.installment?.months,
+            installmentMonthly: item.installment?.monthly,
+            listeners: item.listeners,
+          }
+        }),
+        payNow: sums.payNow,
+        afterConfirm: sums.afterConfirm,
+        rest: sums.rest,
+        total: sums.total,
+        payment: request.payment,
+        buyer: request.buyer,
+        comment: request.comment || undefined,
+        page: request.page ?? undefined,
+        consent: {
+          accepted: true,
+          at: now.toISOString(),
+          version: ORDER_CONSENT_VERSION,
+          text: ORDER_CONSENT_TEXT,
+        },
+        idempotencyKey: request.idempotencyKey,
+        fingerprint: print,
+        invoiceToken: token,
+        clientHash: hash || undefined,
+      },
+      req,
+      ...options,
+    })
+    await payload.create({
+      collection: 'crm-deliveries',
+      data: {
+        idempotencyKey: request.idempotencyKey,
+        order: created.id,
+        state: 'pending',
+        attempts: 0,
+        snapshot: structuredClone(
+          toCrmDeal(request, priced, sums, number, now.toISOString(), invoice),
+        ),
+      },
+      req,
+      ...options,
+    })
+    // Резерв: когда откроется запись, сайт напишет покупателю и поставит дело в сделке.
+    for (const item of priced) {
+      if (item.line.path !== 'reserve') continue
+      const waiting = await payload.count({
+        collection: 'course-subscriptions',
+        where: {
+          and: [
+            { course: { equals: item.course.doc.id } },
+            { email: { equals: request.buyer.email } },
+            { status: { equals: 'waiting' } },
+          ],
+        },
+        req,
+        overrideAccess: true,
+      })
+      if (waiting.totalDocs) continue
+      await payload.create({
+        collection: 'course-subscriptions',
+        data: {
+          status: 'waiting',
+          course: item.course.doc.id,
+          launch: item.line.launchId ?? undefined,
+          order: created.id,
+          email: request.buyer.email,
+          name: request.buyer.name,
+          phone: request.buyer.phone,
+        },
+        req,
+        ...options,
+      })
+    }
+    if (owner) await commitTransaction(req)
+    return { order: created, invoice: access === 'off' ? null : token }
+  } catch (error) {
+    if (owner) await killTransaction(req)
+    throw error
+  }
+}
+
+/**
+ * Оформление заказа из корзины: строки заново из базы (курс сняли, запуск прошёл — «changed»,
+ * браузер пересчитает корзину), проверка формы, повтор по ключу, лимит частоты, сверка сумм,
+ * сохранение заказа с очередью сделки и подписками резерва. Цены — только из базы.
+ */
+export async function submitCart(
+  payload: Payload,
+  raw: unknown,
+  hash: string,
+): Promise<CartOrderResult> {
+  const head = readCartHead(raw)
+  if (!head.ok) return { status: 'invalid', errors: head.errors }
+  const [quote, settings] = await Promise.all([
+    quoteCart(payload, head.entries),
+    loadPaymentSettings(payload),
+  ])
+  if (quote.changes.length || quote.lines.length !== head.entries.length)
+    return { status: 'changed' }
+  const checked = validateCartOrder(raw, quote.lines.map(lineInfo))
+  if (!checked.ok) return { status: 'invalid', errors: checked.errors }
+  const request = checked.value
+  const print = fingerprint(request)
+  const courses = quote.lines.flatMap((line) => {
+    const id = quote.courses.get(line.slug)?.doc.id
+    return id ? [id] : []
+  })
+
+  const { docs: same } = await payload.find({
+    collection: 'orders',
+    where: { idempotencyKey: { equals: request.idempotencyKey } },
+    limit: 1,
+    ...options,
+  })
+  const existing = same[0]
+  if (existing) {
+    if (existing.fingerprint !== print) return { status: 'key_conflict' }
+    const access =
+      request.payment === 'invoice' && (existing.payNow ?? 0) > 0
+        ? invoiceAccess(await loadRequisites(payload))
+        : 'off'
+    return {
+      status: 'created',
+      repeated: true,
+      number: existing.number,
+      idempotencyKey: request.idempotencyKey,
+      payNow: existing.payNow ?? 0,
+      total: existing.total,
+      payment: request.payment,
+      email: existing.buyer.email,
+      invoice: access === 'off' ? null : (existing.invoiceToken ?? null),
+      courses,
+    }
+  }
+  const recent = await payload.count({
+    collection: 'orders',
+    where: {
+      and: [
+        { 'buyer.phone': { equals: request.buyer.phone } },
+        { createdAt: { greater_than: new Date(Date.now() - 3_600_000).toISOString() } },
+      ],
+    },
+    overrideAccess: true,
+  })
+  if (recent.totalDocs >= HOURLY_PHONE_LIMIT) return { status: 'rate_limited' }
+
+  const sums = cartSums(
+    quote.lines.map((line, index) => ({
+      path: line.path,
+      price: line.price,
+      seats: request.items[index]?.seats ?? 1,
+      mode: request.items[index]?.mode ?? 'full',
+    })),
+    settings.booking,
+  )
+  if (sums.payNow !== request.expected.payNow || sums.total !== request.expected.total)
+    return { status: 'price_changed', payNow: sums.payNow, total: sums.total }
+
+  const priced = priceLines(quote.lines, request, quote.courses, settings.booking)
+  const saved = await persist(payload, request, priced, sums, hash, print)
+  for (const id of courses) await countCourseEvent(payload, id, 'order')
+  return {
+    status: 'created',
+    repeated: false,
+    number: saved.order.number,
+    idempotencyKey: request.idempotencyKey,
+    payNow: sums.payNow,
+    total: sums.total,
+    payment: request.payment,
+    email: request.buyer.email,
+    invoice: saved.invoice,
+    courses,
+  }
+}

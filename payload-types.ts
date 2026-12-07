@@ -83,6 +83,7 @@ export interface Config {
     users: User;
     integrations: Integration;
     'crm-deliveries': CrmDelivery;
+    'course-stats': CourseStat;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -106,6 +107,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     'crm-deliveries': CrmDeliveriesSelect<false> | CrmDeliveriesSelect<true>;
+    'course-stats': CourseStatsSelect<false> | CourseStatsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -118,11 +120,13 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'course-page': CoursePage;
+    'payment-settings': PaymentSetting;
     'invoice-settings': InvoiceSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'course-page': CoursePageSelect<false> | CoursePageSelect<true>;
+    'payment-settings': PaymentSettingsSelect<false> | PaymentSettingsSelect<true>;
     'invoice-settings': InvoiceSettingsSelect<false> | InvoiceSettingsSelect<true>;
   };
   locale: 'ru' | 'kk' | 'en';
@@ -163,16 +167,61 @@ export interface Order {
   id: number;
   number: string;
   mode: 'demo' | 'live';
-  course?: (number | null) | Course;
-  launch?: (number | null) | Launch;
-  courseTitle: string;
-  launchText: string;
-  seats: number;
-  price: number;
+  items?:
+    | {
+        path: 'pay' | 'confirm' | 'reserve' | 'request';
+        course?: (number | null) | Course;
+        launch?: (number | null) | Launch;
+        courseTitle: string;
+        launchText?: string | null;
+        seats: number;
+        price?: number | null;
+        mode?: ('full' | 'booking') | null;
+        due?: number | null;
+        rest?: number | null;
+        installmentMonthly?: number | null;
+        installmentMonths?: number | null;
+        launchSnapshot?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        listeners?:
+          | {
+              name: string;
+              phone: string;
+              email: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  payNow?: number | null;
+  afterConfirm?: number | null;
+  rest?: number | null;
   total: number;
-  payment: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice';
+  payment: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice' | 'none';
   installmentMonths?: number | null;
   installmentMonthly?: number | null;
+  course?: (number | null) | Course;
+  launch?: (number | null) | Launch;
+  courseTitle?: string | null;
+  launchText?: string | null;
+  seats?: number | null;
+  price?: number | null;
+  listeners?:
+    | {
+        name: string;
+        phone: string;
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
   buyer: {
     type: 'person' | 'company';
     name: string;
@@ -182,14 +231,6 @@ export interface Order {
     bin?: string | null;
     address?: string | null;
   };
-  listeners?:
-    | {
-        name: string;
-        phone: string;
-        email: string;
-        id?: string | null;
-      }[]
-    | null;
   comment?: string | null;
   page?: string | null;
   mail?: ('sent' | 'failed' | 'off') | null;
@@ -234,6 +275,10 @@ export interface Course {
    * Показывать на главной в «Популярных курсах».
    */
   featured?: boolean | null;
+  /**
+   * Стоит — в корзине курс с открытой записью можно оплатить сразу (или внести бронь). Нет — сначала менеджер подтвердит места и пришлёт ссылку или счёт.
+   */
+  payNow?: boolean | null;
   /**
    * Метка на карточке курса в каталоге. Пусто — метки нет.
    */
@@ -313,10 +358,13 @@ export interface Course {
    * Обновляется сама из таблицы «Расписание курсов» (цена ближайшего запуска). У каждого запуска своя цена — на сайте показывается она.
    */
   price?: number | null;
+  /**
+   * Общие правила (от какой цены, срок, наценка) — «Заказы и заявки» → «Оплата: рассрочка и бронь». Здесь — только исключения для этого курса.
+   */
   installment?: {
-    enabled?: boolean | null;
+    off?: boolean | null;
     /**
-     * Платёж в месяц сайт считает сам: цена / срок, вверх до тенге.
+     * Пусто — срок из общих настроек.
      */
     months?: number | null;
   };
@@ -603,7 +651,7 @@ export interface CourseRequest {
   createdAt: string;
 }
 /**
- * Резерв: когда у курса откроется запись, сайт сам отправит письмо человеку и поставит дело менеджеру в лиде. Проверка — каждую ночь и кнопкой на странице «Битрикс24 и заявки».
+ * Резерв: когда у курса откроется запись, сайт сам отправит письмо человеку и поставит дело менеджеру в лиде (заявка) или в сделке (заказ из корзины). Проверка — каждую ночь и кнопкой на странице «Битрикс24 и заявки».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "course-subscriptions".
@@ -614,6 +662,7 @@ export interface CourseSubscription {
   course?: (number | null) | Course;
   launch?: (number | null) | Launch;
   request?: (number | null) | CourseRequest;
+  order?: (number | null) | Order;
   email: string;
   name: string;
   phone: string;
@@ -836,6 +885,23 @@ export interface CrmDelivery {
   createdAt: string;
 }
 /**
+ * Счётчики по дням. Сводка с долями — «Сервис» → «Интерес к курсам». Посетители без JavaScript и роботы поисковиков сюда не попадают.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-stats".
+ */
+export interface CourseStat {
+  id: number;
+  course?: (number | null) | Course;
+  day: string;
+  views?: number | null;
+  peeks?: number | null;
+  adds?: number | null;
+  orders?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -922,6 +988,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'crm-deliveries';
         value: number | CrmDelivery;
+      } | null)
+    | ({
+        relationTo: 'course-stats';
+        value: number | CourseStat;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -972,16 +1042,53 @@ export interface PayloadMigration {
 export interface OrdersSelect<T extends boolean = true> {
   number?: T;
   mode?: T;
+  items?:
+    | T
+    | {
+        path?: T;
+        course?: T;
+        launch?: T;
+        courseTitle?: T;
+        launchText?: T;
+        seats?: T;
+        price?: T;
+        mode?: T;
+        due?: T;
+        rest?: T;
+        installmentMonthly?: T;
+        installmentMonths?: T;
+        launchSnapshot?: T;
+        listeners?:
+          | T
+          | {
+              name?: T;
+              phone?: T;
+              email?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  payNow?: T;
+  afterConfirm?: T;
+  rest?: T;
+  total?: T;
+  payment?: T;
+  installmentMonths?: T;
+  installmentMonthly?: T;
   course?: T;
   launch?: T;
   courseTitle?: T;
   launchText?: T;
   seats?: T;
   price?: T;
-  total?: T;
-  payment?: T;
-  installmentMonths?: T;
-  installmentMonthly?: T;
+  listeners?:
+    | T
+    | {
+        name?: T;
+        phone?: T;
+        email?: T;
+        id?: T;
+      };
   buyer?:
     | T
     | {
@@ -992,14 +1099,6 @@ export interface OrdersSelect<T extends boolean = true> {
         company?: T;
         bin?: T;
         address?: T;
-      };
-  listeners?:
-    | T
-    | {
-        name?: T;
-        phone?: T;
-        email?: T;
-        id?: T;
       };
   comment?: T;
   page?: T;
@@ -1062,6 +1161,7 @@ export interface CourseSubscriptionsSelect<T extends boolean = true> {
   course?: T;
   launch?: T;
   request?: T;
+  order?: T;
   email?: T;
   name?: T;
   phone?: T;
@@ -1084,6 +1184,7 @@ export interface CoursesSelect<T extends boolean = true> {
   status?: T;
   slug?: T;
   featured?: T;
+  payNow?: T;
   level?: T;
   cover?: T;
   summary?: T;
@@ -1115,7 +1216,7 @@ export interface CoursesSelect<T extends boolean = true> {
   installment?:
     | T
     | {
-        enabled?: T;
+        off?: T;
         months?: T;
       };
   topics?: T;
@@ -1366,6 +1467,20 @@ export interface CrmDeliveriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-stats_select".
+ */
+export interface CourseStatsSelect<T extends boolean = true> {
+  course?: T;
+  day?: T;
+  views?: T;
+  peeks?: T;
+  adds?: T;
+  orders?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1495,6 +1610,57 @@ export interface CoursePage {
   createdAt?: string | null;
 }
 /**
+ * Действует на все курсы сразу: корзина, страница курса («Узнать цену»), сделка в Битрикс24. Цены курсов здесь не меняются — они из таблицы «Расписание курсов».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payment-settings".
+ */
+export interface PaymentSetting {
+  id: number;
+  /**
+   * Платёж в месяц сайт считает сам: (цена + наценка) / срок, вверх до тенге. Внимание: правила Kaspi Pay запрещают разные цены за один товар в зависимости от способа оплаты — наценку уточните у менеджера Kaspi до запуска (вопрос 16).
+   */
+  installment: {
+    enabled?: boolean | null;
+    /**
+     * Дешевле — без рассрочки.
+     */
+    minPrice: number;
+    /**
+     * У курса можно поставить свой срок (акция).
+     */
+    months: number;
+    /**
+     * Например, 15,5. Ноль — без наценки.
+     */
+    markup: number;
+    /**
+     * Если слово есть в названии курса или его программы (без учёта регистра) — рассрочка без наценки.
+     */
+    noMarkup?:
+      | {
+          word: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * Клиент может не платить сразу всю сумму, а забронировать место. Бронь входит в стоимость курса, остаток — до старта. Только у курсов с открытой записью; у резерва брони нет.
+   */
+  booking: {
+    enabled?: boolean | null;
+    threshold: number;
+    high: number;
+    low: number;
+    /**
+     * Текст условий на сайте: «отмените не позже чем за N дней — вернём бронь полностью, позже — перенесём на другую дату или курс». Условия возврата — согласовать с юристом и в оферте (вопрос 15).
+     */
+    cancelDays: number;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Эти реквизиты печатаются в счёте на оплату, который сайт выдаёт организациям при оформлении заказа. Сверьте их с бухгалтерией и поставьте галочку «Реквизиты проверены».
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1582,6 +1748,38 @@ export interface CoursePageSelect<T extends boolean = true> {
         id?: T;
       };
   whatsappText?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payment-settings_select".
+ */
+export interface PaymentSettingsSelect<T extends boolean = true> {
+  installment?:
+    | T
+    | {
+        enabled?: T;
+        minPrice?: T;
+        months?: T;
+        markup?: T;
+        noMarkup?:
+          | T
+          | {
+              word?: T;
+              id?: T;
+            };
+      };
+  booking?:
+    | T
+    | {
+        enabled?: T;
+        threshold?: T;
+        high?: T;
+        low?: T;
+        cancelDays?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

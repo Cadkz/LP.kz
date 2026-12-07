@@ -1,12 +1,21 @@
 // @ts-check
-// Корзина (решения 07.12): несколько курсов в одном заказе, у каждого свой путь —
-// оплатить сразу, с подтверждением менеджера, резерв, заявка без даты. Рассрочка Kaspi — по
-// настройкам из админки. Чистые функции без базы: одни и те же в браузере (показ) и на сервере
-// (расчёт, который идёт в заказ). Цены берёт сервер из базы, клиент передаёт только ID и места.
+// Корзина (решения 07.12): несколько курсов в одном заказе, у каждого свой путь — оплатить сразу,
+// с подтверждением менеджера, резерв, заявка без даты. Рассрочка Kaspi и бронь — по настройкам
+// из админки («Заказы и заявки» → «Оплата: рассрочка и бронь»). Чистые функции без базы: одни и те
+// же в браузере (показ) и на сервере (расчёт, который идёт в заказ). Цены берёт сервер из базы,
+// браузер хранит и передаёт только адрес курса, ID запуска, места и «полностью / бронь».
+
+import { ORDER_SEATS_MAX } from './order.mjs'
 
 /** @typedef {'pay' | 'confirm' | 'reserve' | 'request'} CartPath */
 
 export const CART_PATHS = /** @type {const} */ (['pay', 'confirm', 'reserve', 'request'])
+
+/** Ключ корзины в браузере посетителя (localStorage). v1 — формат строк ниже. */
+export const CART_STORAGE_KEY = 'lp.cart.v1'
+
+/** Больше стольких курсов в одной корзине — это уже корпоративный заказ, пусть звонит менеджер. */
+export const CART_MAX_LINES = 10
 
 /** Как путь курса видит покупатель: метка и что будет дальше. */
 export const CART_PATH_TEXT = /** @type {const} */ ({
@@ -43,11 +52,68 @@ export function cartPath({ state, payNow }) {
 /** Пути, за которые берутся деньги (сразу или после подтверждения). */
 export const PAID_PATHS = /** @type {const} */ (['pay', 'confirm'])
 
+/** @param {CartPath} path */
+export const isPaidPath = (path) => path === 'pay' || path === 'confirm'
+
+/** @typedef {'full' | 'booking'} PayMode */
+
+/**
+ * Строка корзины в браузере: какой курс, какой запуск (null — заявка без даты), сколько мест,
+ * полностью или бронь. Цены здесь нет — её каждый раз считает сервер.
+ * @typedef {{ course: string, launch: number | null, seats: number, mode: PayMode }} CartEntry
+ */
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,119}$/
+
+/**
+ * Один ключ на строку: курс + запуск.
+ * @param {{ course: string, launch: number | null }} entry
+ */
+export const cartKey = (entry) => `${entry.course}:${entry.launch ?? 0}`
+
+/**
+ * Строка из браузера → проверенная строка или null (мусор и старые форматы просто отбрасываются).
+ * @param {unknown} raw
+ * @returns {CartEntry | null}
+ */
+export function readCartEntry(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const input = /** @type {Record<string, unknown>} */ (raw)
+  const course = typeof input.course === 'string' ? input.course : ''
+  if (!SLUG.test(course)) return null
+  const launch = input.launch == null || input.launch === 0 ? null : Number(input.launch)
+  if (launch !== null && (!Number.isSafeInteger(launch) || launch <= 0)) return null
+  const seats = Number(input.seats ?? 1)
+  if (!Number.isInteger(seats) || seats < 1 || seats > ORDER_SEATS_MAX) return null
+  const mode = input.mode === 'booking' ? 'booking' : 'full'
+  return { course, launch, seats, mode }
+}
+
+/**
+ * Корзина из браузера: только верные строки, без повторов (повтор — последняя версия), не больше
+ * CART_MAX_LINES.
+ * @param {unknown} input
+ * @returns {CartEntry[]}
+ */
+export function normalizeCart(input) {
+  if (!Array.isArray(input)) return []
+  /** @type {Map<string, CartEntry>} */
+  const merged = new Map()
+  for (const raw of input) {
+    const entry = readCartEntry(raw)
+    if (!entry) continue
+    merged.delete(cartKey(entry))
+    merged.set(cartKey(entry), entry)
+  }
+  return [...merged.values()].slice(-CART_MAX_LINES)
+}
+
 /**
  * Настройки рассрочки Kaspi по умолчанию (владелец, 07.12): от 150 000 ₸ за слушателя,
- * 12 месяцев, наценка 15,5 %, без наценки — Revit и Civil 3D. В админке их можно поменять.
+ * 12 месяцев, наценка 15,5 %, без наценки — Revit и Civil 3D. Меняются в админке.
  */
 export const INSTALLMENT_DEFAULTS = Object.freeze({
+  enabled: true,
   minPrice: 150_000,
   months: 12,
   markup: 15.5,
@@ -55,27 +121,29 @@ export const INSTALLMENT_DEFAULTS = Object.freeze({
 })
 
 /**
- * @typedef {{ minPrice: number, months: number, markup: number, noMarkup: readonly string[] }} InstallmentSettings
+ * @typedef {{ enabled?: boolean, minPrice: number, months: number, markup: number, noMarkup: readonly string[] }} InstallmentSettings
  * @typedef {{ months: number, markup: number }} InstallmentRule
  */
 
 /**
- * Правило рассрочки для курса: null — рассрочки нет (цена за слушателя ниже порога). Наценки нет,
- * если в названиях программ курса есть слово из списка «без наценки». Срок курса (акция) важнее
- * общего.
+ * Правило рассрочки для курса: null — рассрочки нет (выключена в настройках или у курса, цена за
+ * слушателя ниже порога). Наценки нет, если в названиях программ курса есть слово из списка
+ * «без наценки». Срок курса (акция) важнее общего.
  * @param {number | null} price цена за слушателя
- * @param {string[]} names названия программ курса (и сам курс, если программ нет)
+ * @param {string[]} names названия курса и его программ
  * @param {InstallmentSettings} settings
- * @param {number | null} [monthsOverride]
+ * @param {number | null} [monthsOverride] свой срок курса
+ * @param {boolean} [off] у курса стоит «Без рассрочки»
  * @returns {InstallmentRule | null}
  */
-export function installmentRule(price, names, settings, monthsOverride = null) {
+export function installmentRule(price, names, settings, monthsOverride = null, off = false) {
+  if (settings.enabled === false || off) return null
   if (!price || price < settings.minPrice) return null
   const months = monthsOverride && monthsOverride >= 2 ? monthsOverride : settings.months
   if (!months || months < 2) return null
   const lower = names.map((name) => name.toLowerCase())
-  const free = settings.noMarkup.some((word) =>
-    lower.some((name) => name.includes(word.toLowerCase())),
+  const free = settings.noMarkup.some(
+    (word) => word.trim() && lower.some((name) => name.includes(word.trim().toLowerCase())),
   )
   return { months, markup: free ? 0 : settings.markup }
 }
@@ -100,13 +168,12 @@ export function installmentPlan(price, seats, rule, paid = 0) {
   }
 }
 
-/** @typedef {'full' | 'booking'} PayMode */
-
 /**
  * Бронь места (владелец, 07.12): курс от 150 000 ₸ за слушателя — 20 000 ₸ за место, дешевле —
- * 10 000 ₸. Остаток — до начала курса. Потом эти числа переедут в настройки админки.
+ * 10 000 ₸. Остаток — до начала курса. Меняется в админке.
  */
 export const BOOKING_DEFAULTS = Object.freeze({
+  enabled: true,
   threshold: 150_000,
   high: 20_000,
   low: 10_000,
@@ -114,50 +181,84 @@ export const BOOKING_DEFAULTS = Object.freeze({
   cancelDays: 5,
 })
 
-/** Условия брони одной строкой — рядом с выбором и у цены курса. */
-export const BOOKING_TERMS = `Бронь входит в стоимость курса — потом доплачиваете только остаток. Передумали — вернём бронь полностью, если отмените не позже чем за ${BOOKING_DEFAULTS.cancelDays} дней до старта; позже — перенесём её на другую дату или курс.`
+/** @typedef {{ enabled?: boolean, threshold: number, high: number, low: number, cancelDays: number }} BookingSettings */
 
 /**
- * Бронь за одно место; null — брони нет (нет цены или цена не больше брони).
- * @param {number | null} price цена за слушателя
- * @param {{ threshold: number, high: number, low: number }} [settings]
+ * Условия брони одной строкой — рядом с выбором и у цены курса.
+ * @param {number} cancelDays
  */
-export function bookingFee(price, settings = BOOKING_DEFAULTS) {
-  if (!price) return null
-  const fee = price >= settings.threshold ? settings.high : settings.low
-  return fee < price ? fee : null
+export const bookingTerms = (cancelDays) =>
+  `Бронь входит в стоимость курса — потом доплачиваете только остаток. Передумали — вернём бронь полностью, если отмените не позже чем за ${cancelDays} ${dayWord(cancelDays)} до старта; позже — перенесём её на другую дату или курс.`
+
+/** @param {number} n */
+function dayWord(n) {
+  const last = n % 10
+  const tens = n % 100
+  if (last === 1 && tens !== 11) return 'день'
+  if (last >= 2 && last <= 4 && (tens < 12 || tens > 14)) return 'дня'
+  return 'дней'
 }
 
 /**
- * Сколько платить по строке сейчас (или после подтверждения) и сколько останется до старта.
+ * Бронь за одно место; null — брони нет (выключена, нет цены или цена не больше брони).
+ * @param {number | null} price цена за слушателя
+ * @param {BookingSettings} [settings]
+ */
+export function bookingFee(price, settings = BOOKING_DEFAULTS) {
+  if (!price || settings.enabled === false) return null
+  const fee = price >= settings.threshold ? settings.high : settings.low
+  return fee > 0 && fee < price ? fee : null
+}
+
+/**
+ * Сколько платить по строке сейчас (или после подтверждения) и сколько останется до старта, если
+ * бронь за место уже известна (fee; null — полная оплата).
  * @param {number | null} price
  * @param {number} seats
- * @param {PayMode} mode
+ * @param {number | null} fee
  */
-export function linePayment(price, seats, mode) {
+export function splitDue(price, seats, fee) {
   if (!price) return { due: 0, rest: 0 }
   const full = price * seats
-  const fee = mode === 'booking' ? bookingFee(price) : null
   if (!fee) return { due: full, rest: 0 }
   return { due: fee * seats, rest: full - fee * seats }
 }
 
 /**
- * Итоги корзины: к оплате сразу, после подтверждения, остаток по броням до старта и сколько
- * курсов без оплаты (резерв, заявка).
- * @param {{ path: CartPath, price: number | null, seats: number, mode?: PayMode }[]} lines
+ * То же по настройкам брони.
+ * @param {number | null} price
+ * @param {number} seats
+ * @param {PayMode} mode
+ * @param {BookingSettings} [settings]
  */
-export function cartSums(lines) {
+export function linePayment(price, seats, mode, settings = BOOKING_DEFAULTS) {
+  return splitDue(price, seats, mode === 'booking' ? bookingFee(price, settings) : null)
+}
+
+/**
+ * Итоги корзины: к оплате сразу, после подтверждения, остаток по броням до старта, всего по
+ * оплачиваемым курсам и сколько курсов без оплаты (резерв, заявка). У строки может быть уже
+ * посчитанная сервером бронь за место (`fee`) — тогда настройки не нужны (браузер).
+ * @param {{ path: CartPath, price: number | null, seats: number, mode?: PayMode, fee?: number | null }[]} lines
+ * @param {BookingSettings} [settings]
+ */
+export function cartSums(lines, settings = BOOKING_DEFAULTS) {
   let payNow = 0
   let afterConfirm = 0
   let rest = 0
   let waiting = 0
   for (const line of lines) {
-    if (line.path !== 'pay' && line.path !== 'confirm') {
+    if (!isPaidPath(line.path)) {
       waiting += 1
       continue
     }
-    const sum = linePayment(line.price, line.seats, line.mode ?? 'full')
+    const booking = line.mode === 'booking'
+    const fee = !booking
+      ? null
+      : line.fee !== undefined
+        ? line.fee
+        : bookingFee(line.price, settings)
+    const sum = splitDue(line.price, line.seats, fee)
     if (line.path === 'pay') payNow += sum.due
     else afterConfirm += sum.due
     rest += sum.rest

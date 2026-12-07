@@ -157,7 +157,7 @@ export const courseSubscriptions: CollectionConfig = {
     useAsTitle: 'email',
     defaultColumns: ['email', 'course', 'status', 'openedAt', 'mail', 'task'],
     description:
-      'Резерв: когда у курса откроется запись, сайт сам отправит письмо человеку и поставит дело менеджеру в лиде. Проверка — каждую ночь и кнопкой на странице «Битрикс24 и заявки».',
+      'Резерв: когда у курса откроется запись, сайт сам отправит письмо человеку и поставит дело менеджеру в лиде (заявка) или в сделке (заказ из корзины). Проверка — каждую ночь и кнопкой на странице «Битрикс24 и заявки».',
   },
   defaultSort: '-createdAt',
   access: { read: isEditor, create: nobody, update: isAdmin, delete: isAdmin },
@@ -179,6 +179,7 @@ export const courseSubscriptions: CollectionConfig = {
     relation('course', 'Курс', 'courses'),
     relation('launch', 'Запуск, на который вставал в резерв', 'launches'),
     relation('request', 'Заявка', 'course-requests'),
+    relation('order', 'Заказ из корзины', 'orders'),
     { ...textField('email', 'Почта', true), admin: readOnly } as Field,
     { ...textField('name', 'Имя', true), admin: readOnly } as Field,
     { ...textField('phone', 'Телефон', true), admin: readOnly } as Field,

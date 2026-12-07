@@ -74,17 +74,28 @@ async function markOpened(
   }
 }
 
-/** Номер лида в Битрикс24 по заявке подписки: только если заявка уже дошла. */
-async function leadOf(payload: Payload, requestId: number | null, options: Opts) {
-  if (requestId === null) return null
+/**
+ * Где ставить дело: лид заявки резерва или сделка заказа из корзины — только если они уже дошли
+ * до Битрикс24.
+ */
+async function ownerOf(payload: Payload, doc: CourseSubscription, options: Opts) {
+  const requestId = idOf(doc.request)
+  const orderId = idOf(doc.order)
+  const where: Where =
+    requestId !== null ? { request: { equals: requestId } } : { order: { equals: orderId } }
+  if (requestId === null && orderId === null) return null
   const { docs } = await payload.find({
     collection: 'crm-deliveries',
-    where: { request: { equals: requestId } },
+    where,
     limit: 1,
     ...options,
   })
   const delivery = docs[0]
-  return delivery?.state === 'sent' && delivery.externalId ? delivery.externalId : null
+  if (delivery?.state !== 'sent' || !delivery.externalId) return null
+  return {
+    id: delivery.externalId,
+    type: requestId !== null ? ('lead' as const) : ('deal' as const),
+  }
 }
 
 /** Письмо и дело по одной открывшейся подписке. Ошибки записываются в подписку, не бросаются. */
@@ -113,6 +124,9 @@ async function notify(
     id: idOf(doc.request) ?? 0,
     ...one,
   })
+  const order = request
+    ? null
+    : await payload.findByID({ collection: 'orders', id: idOf(doc.order) ?? 0, ...one })
   if (!course || !launch) {
     await payload.update({
       collection: 'course-subscriptions',
@@ -150,17 +164,18 @@ async function notify(
   }
   if (steps.task) {
     const client = bitrix24Client()
-    const leadId = await leadOf(payload, idOf(doc.request), options)
+    const owner = await ownerOf(payload, doc, options)
     patch.taskTries = (doc.taskTries ?? 0) + 1
     if (!client) patch.task = 'off'
-    else if (!leadId) {
+    else if (!owner) {
       patch.task = 'failed'
-      errors.push('Дело: заявка ещё не дошла до Битрикс24, повторю позже')
+      errors.push('Дело: заявка или заказ ещё не дошли до Битрикс24, повторю позже')
     } else
       try {
         await client.addOpenedTodo({
-          leadId,
-          number: request?.number ?? '',
+          leadId: owner.id,
+          ownerType: owner.type,
+          number: request?.number ?? order?.number ?? '',
           course: course.title,
           launch: `${shown.period}, ${shown.format}`,
           name: doc.name,

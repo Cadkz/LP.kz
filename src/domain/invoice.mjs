@@ -1,6 +1,6 @@
 // @ts-check
 // Счёт на оплату организации (этап 4): что напечатать в PDF. Реквизиты учебного центра — из админки
-// («Реквизиты для счёта»), строки и сумма — из снимка заказа. Вёрстка — src/lib/invoicePdf.ts.
+// («Реквизиты для счёта»), строки и сумма — из снимка заказа (курс целиком или бронь места). Вёрстка — src/lib/invoicePdf.ts.
 
 import { amountWords } from './amountWords.mjs'
 
@@ -84,14 +84,35 @@ export function vatInside(tiyn, rate) {
 }
 
 /**
+ * Строка счёта в тенге.
+ * @typedef {{ name: string, quantity: number, price: number, amount: number }} InvoiceRow
+ */
+
+/**
+ * Строка счёта за курс: обучение целиком или бронь места (предоплата, входит в стоимость).
+ * @param {{ course: string, launch: { code: string | null, period: string, format: string },
+ *   seats: number, price: number, booking?: boolean }} input  price — за одно место (у брони — бронь)
+ * @returns {InvoiceRow}
+ */
+export function courseInvoiceRow({ course, launch, seats, price, booking = false }) {
+  const when = [launch.code && `код ${launch.code}`, launch.period, launch.format]
+  const what = booking
+    ? `Предоплата (бронь места) за обучение по курсу «${course}», входит в стоимость`
+    : `Обучение по курсу «${course}»`
+  return {
+    name: `${what} (${when.filter(Boolean).join(', ')})`,
+    quantity: seats,
+    price,
+    amount: price * seats,
+  }
+}
+
+/**
  * @typedef {object} InvoiceOrder
  * @property {string} number
  * @property {string} createdAt  ISO
  * @property {{ company: string, bin: string, address: string }} buyer
- * @property {string} course
- * @property {{ code: string | null, period: string, format: string, price: number }} launch
- * @property {number} seats
- * @property {number} total  тенге
+ * @property {InvoiceRow[]} rows
  */
 
 /**
@@ -101,8 +122,8 @@ export function vatInside(tiyn, rate) {
  * @param {{ sample?: boolean }} [options] sample — тестовая копия: счёт с пометкой «ОБРАЗЕЦ»
  */
 export function buildInvoice(order, requisites, options = {}) {
-  const launch = [order.launch.code && `код ${order.launch.code}`, order.launch.period]
-  const totalTiyn = order.total * 100
+  const total = order.rows.reduce((sum, row) => sum + row.amount, 0)
+  const totalTiyn = total * 100
   const vat =
     requisites.vat === '16' ? `В том числе НДС 16 %: ${money(vatInside(totalTiyn, 16))}` : 'Без НДС'
   return {
@@ -119,19 +140,17 @@ export function buildInvoice(order, requisites, options = {}) {
     supplier: `${requisites.name}, БИН ${requisites.bin}, ${requisites.address}`,
     buyer: `${order.buyer.company}, БИН ${order.buyer.bin}, ${order.buyer.address}`,
     contract: 'Договор публичной оферты (l-p.kz)',
-    rows: [
-      {
-        index: 1,
-        name: `Обучение по курсу «${order.course}» (${launch.filter(Boolean).join(', ')}, ${order.launch.format})`,
-        quantity: order.seats,
-        unit: 'чел.',
-        price: money(order.launch.price * 100),
-        amount: money(totalTiyn),
-      },
-    ],
+    rows: order.rows.map((row, index) => ({
+      index: index + 1,
+      name: row.name,
+      quantity: row.quantity,
+      unit: 'чел.',
+      price: money(row.price * 100),
+      amount: money(row.amount * 100),
+    })),
     total: money(totalTiyn),
     vat,
-    summary: `Всего наименований 1, на сумму ${money(totalTiyn)} KZT`,
+    summary: `Всего наименований ${order.rows.length}, на сумму ${money(totalTiyn)} KZT`,
     words: `Всего к оплате: ${amountWords(totalTiyn)}`,
     note: requisites.note,
     director: requisites.director,

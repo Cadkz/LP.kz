@@ -1,16 +1,16 @@
 'use client'
 
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect } from 'react'
 import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
-import { formatKzt } from '@/lib/format'
-import { type CartItemInput, useCart } from '@/lib/useCart'
-import { Button, ButtonLink } from '../Button/Button'
+import type { CartLine } from '@/lib/cart'
+import { useCart } from '@/lib/useCart'
+import { useCartSubmit } from '@/lib/useCartSubmit'
+import type { CartDoneResult } from '../CartDone/CartDone'
 import { CartItems } from '../CartItems/CartItems'
 import { CartListeners } from '../CartListeners/CartListeners'
 import { CartMobileBar } from '../CartMobileBar/CartMobileBar'
 import { CartPayment } from '../CartPayment/CartPayment'
 import { CartSummary } from '../CartSummary/CartSummary'
-import { EmptyState } from '../EmptyState/EmptyState'
 import { OrderBuyer } from '../OrderBuyer/OrderBuyer'
 import { requestFieldStyles as field, RequestField } from '../RequestField/RequestField'
 import styles from './CartForm.module.css'
@@ -21,48 +21,45 @@ export type CartContact = {
   whatsappHref: string | null
 }
 
-type Props = { items: CartItemInput[]; preview: boolean; contact: CartContact }
+type Props = {
+  lines: CartLine[]
+  cancelDays: number
+  cardOnline: boolean
+  invoiceReady: boolean
+  contact: CartContact
+  /** Сервер сказал, что цены или даты изменились: пересчитать корзину. */
+  onRefresh: () => void
+  onDone: (result: CartDoneResult) => void
+}
 
 /**
  * Корзина шагами с номерами (владелец 07.12: понятно и без ошибок для неопытных покупателей):
  * 1 — курсы и места, 2 — ваши данные, 3 — кто будет учиться, 4 — как оплатить; справа — итог,
- * что будет дальше, почему платить безопасно. Суммы здесь — только показ, считает сервер.
+ * что будет дальше, почему платить безопасно. Суммы здесь — показ, считает и сверяет сервер.
  */
-export function CartForm({ items, preview, contact }: Props) {
-  const cart = useCart(items)
-  const [notice, setNotice] = useState<string | null>(null)
+export function CartForm({
+  lines,
+  cancelDays,
+  cardOnline,
+  invoiceReady,
+  contact,
+  onRefresh,
+  onDone,
+}: Props) {
+  const cart = useCart(lines)
+  const { submit, errors, busy, result } = useCartSubmit(onRefresh)
   const { sums, paidLines } = cart
   const paid = paidLines.length > 0
   const steps = { listeners: paid ? 3 : 0, payment: paid ? 4 : 0 }
 
+  useEffect(() => {
+    if (result) onDone(result)
+  }, [result, onDone])
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!preview) return
-    const pay =
-      cart.method === 'card' && sums.payNow > 0
-        ? `откроется оплата картой Halyk на ${formatKzt(sums.payNow)}, `
-        : ''
-    setNotice(
-      `Показ: в настоящей корзине здесь ${pay}менеджеру уйдёт одна сделка с ${cart.lines.length} строками, а вам — письмо с номером заказа.`,
-    )
+    void submit(event.currentTarget, cart)
   }
-
-  if (cart.lines.length === 0)
-    return (
-      <EmptyState
-        text="Корзина пуста. Добавьте курс со страницы курса — кнопкой «В корзину»."
-        actions={
-          <>
-            <ButtonLink href="/courses">Перейти в каталог</ButtonLink>
-            {preview && (
-              <Button variant="outline" onClick={cart.reset}>
-                Вернуть пример
-              </Button>
-            )}
-          </>
-        }
-      />
-    )
 
   return (
     <form className={styles.layout} onSubmit={onSubmit} noValidate>
@@ -72,15 +69,11 @@ export function CartForm({ items, preview, contact }: Props) {
           lines={cart.lines}
           seats={cart.seats}
           modes={cart.modes}
-          removed={cart.removed?.line ?? null}
-          onSeats={(key, value) => {
-            cart.setSeats(key, value)
-            setNotice(null)
-          }}
-          onMode={(key, value) => {
-            cart.setMode(key, value)
-            setNotice(null)
-          }}
+          cancelDays={cancelDays}
+          errors={errors}
+          removed={cart.removed?.title ?? null}
+          onSeats={cart.setSeats}
+          onMode={cart.setMode}
           onRemove={cart.remove}
           onUndo={cart.undo}
         />
@@ -89,14 +82,16 @@ export function CartForm({ items, preview, contact }: Props) {
           title="Ваши данные"
           type={cart.buyerType}
           onType={cart.setBuyer}
-          errors={{}}
+          errors={errors}
         />
         <CartListeners
           step={steps.listeners}
           lines={paidLines}
+          itemIndex={(key) => cart.lines.findIndex((line) => line.key === key)}
           seats={cart.seats}
-          values={cart.listeners}
+          listenersOf={cart.listenersOf}
           buyerType={cart.buyerType}
+          errors={errors}
           onChange={cart.setListener}
         />
         {paid && sums.waiting > 0 && (
@@ -113,18 +108,27 @@ export function CartForm({ items, preview, contact }: Props) {
           value={cart.method}
           onChange={cart.setMethod}
           payNow={sums.payNow}
+          cardOnline={cardOnline}
+          invoiceReady={invoiceReady}
+          error={errors.payment}
         />
-        <RequestField id="comment" label="Комментарий к заказу (если нужно)">
+        <RequestField id="comment" label="Комментарий к заказу (если нужно)" error={errors.comment}>
           <textarea
             id="comment"
             name="comment"
             rows={3}
             maxLength={1000}
             className={`${field.input} ${field.textarea}`}
+            aria-invalid={Boolean(errors.comment)}
           />
         </RequestField>
         <label className={styles.consent}>
-          <input type="checkbox" name="consent" className={styles.check} />
+          <input
+            type="checkbox"
+            name="consent"
+            className={styles.check}
+            aria-invalid={Boolean(errors.consent)}
+          />
           <span>
             {ORDER_CONSENT_TEXT}{' '}
             <a href="/about/oferta" target="_blank" rel="noreferrer">
@@ -132,6 +136,11 @@ export function CartForm({ items, preview, contact }: Props) {
             </a>
           </span>
         </label>
+        {errors.consent && (
+          <p className={styles.error} role="alert">
+            {errors.consent}
+          </p>
+        )}
         <CartMobileBar
           label={sums.payNow > 0 ? 'Оплатить сейчас' : paid ? 'Всего по заказу' : 'Без оплаты'}
           sum={sums.payNow > 0 ? sums.payNow : paid ? sums.total : null}
@@ -146,8 +155,9 @@ export function CartForm({ items, preview, contact }: Props) {
           waiting={sums.waiting}
           method={cart.method}
           monthly={cart.monthly}
-          preview={preview}
-          notice={notice}
+          cardOnline={cardOnline}
+          busy={busy}
+          error={errors.form ?? null}
           seller={contact.seller}
           phone={contact.phone}
           whatsappHref={contact.whatsappHref}

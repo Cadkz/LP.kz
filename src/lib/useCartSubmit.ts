@@ -1,0 +1,107 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { isPaidPath } from '@/domain/cart.mjs'
+import { validateCartFields } from '@/domain/cartOrder.mjs'
+import type { CartDoneResult } from '../components/CartDone/CartDone'
+import { EMPTY_LISTENER } from '../components/CartListeners/CartListeners'
+import type { CartState } from './useCart'
+
+/** Форма → заказ: строки корзины со слушателями, покупатель из полей, способ оплаты. */
+function collect(form: HTMLFormElement, cart: CartState) {
+  const data = new FormData(form)
+  const value = (name: string) => String(data.get(name) ?? '')
+  return {
+    items: cart.lines.map((line) => {
+      const seats = cart.seats[line.key] ?? 1
+      const list = cart.listenersOf(line.key)
+      return {
+        course: line.slug,
+        launch: line.launchId,
+        seats,
+        mode: cart.modes[line.key] ?? 'full',
+        listeners: isPaidPath(line.path)
+          ? Array.from({ length: seats }, (_, index) => {
+              const person = list[index] ?? EMPTY_LISTENER
+              return index === 0 && person.self && cart.buyerType === 'person'
+                ? { self: true }
+                : { name: person.name, phone: person.phone, email: person.email }
+            })
+          : [],
+      }
+    }),
+    buyer: {
+      type: cart.buyerType,
+      name: value('buyer.name'),
+      phone: value('buyer.phone'),
+      email: value('buyer.email'),
+      company: value('buyer.company'),
+      bin: value('buyer.bin'),
+      address: value('buyer.address'),
+    },
+    payment: cart.method,
+    comment: value('comment'),
+    consent: data.get('consent') === 'on',
+  }
+}
+
+/**
+ * Отправка заказа из корзины: проверка теми же правилами, что на сервере, ключ повтора на попытку
+ * (повторное нажатие не создаёт второй заказ), сверка сумм. Изменились цены или даты — сервер
+ * говорит об этом, корзина пересчитывается и просит нажать ещё раз.
+ */
+export function useCartSubmit(onChanged: () => void) {
+  const key = useRef<string | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<CartDoneResult | null>(null)
+
+  async function submit(form: HTMLFormElement, cart: CartState) {
+    const data = collect(form, cart)
+    const checked = validateCartFields(data, cart.lines)
+    if (!checked.ok) {
+      setErrors({ ...checked.errors, form: 'Проверьте поля, отмеченные красным.' })
+      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      return
+    }
+    key.current ??= crypto.randomUUID()
+    setBusy(true)
+    setErrors({})
+    try {
+      const response = await fetch('/api/cart', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ...data,
+          expected: { payNow: cart.sums.payNow, total: cart.sums.total },
+          page: '/cart',
+          idempotencyKey: key.current,
+        }),
+      })
+      const reply = await response.json().catch(() => ({}))
+      if (response.ok) setResult(reply)
+      else if (reply.status === 'price_changed' || reply.status === 'changed') {
+        onChanged()
+        setErrors({
+          form:
+            reply.error ??
+            'Цена или даты курса изменились — проверьте новые суммы и нажмите «Оформить заказ» ещё раз.',
+        })
+      } else if (reply.status === 'key_conflict') {
+        key.current = null
+        setErrors({ form: 'Данные изменились после прошлой отправки. Нажмите ещё раз.' })
+      } else if (reply.errors)
+        setErrors({
+          ...reply.errors,
+          form: reply.errors.form ?? 'Проверьте поля, отмеченные красным.',
+        })
+      else setErrors({ form: reply.error ?? 'Не удалось оформить заказ. Повторите через минуту.' })
+    } catch {
+      setErrors({ form: 'Нет связи с сайтом. Проверьте интернет и отправьте ещё раз.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return { submit, errors, busy, result }
+}

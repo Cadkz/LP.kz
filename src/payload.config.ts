@@ -6,6 +6,7 @@ import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type CollectionConfig } from 'payload'
 import { pages, publications } from './cms/collections/content'
+import { courseStats } from './cms/collections/courseStats'
 import { courses, courseTopics, software } from './cms/collections/courses'
 import { integrations } from './cms/collections/integrations'
 import { launches } from './cms/collections/launches'
@@ -18,6 +19,7 @@ import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
 import { coursePage } from './cms/globals/coursePage'
 import { invoiceSettings } from './cms/globals/invoiceSettings'
+import { paymentSettings } from './cms/globals/paymentSettings'
 import { siteSettings } from './cms/globals/siteSettings'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -76,7 +78,7 @@ export default buildConfig({
       importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts'),
     },
     // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24, перенос со старого
-    // сайта и проверка старых адресов.
+    // сайта, интерес к курсам и проверка старых адресов.
     components: {
       afterNavLinks: ['/components/AdminNavLinks/AdminNavLinks#AdminNavLinks'],
       views: {
@@ -94,6 +96,11 @@ export default buildConfig({
           Component: '/components/ImportView/ImportView#ImportView',
           path: '/import',
           meta: { title: 'Перенос со старого сайта' },
+        },
+        courseInterest: {
+          Component: '/components/CourseInterestView/CourseInterestView#CourseInterestView',
+          path: '/course-interest',
+          meta: { title: 'Интерес к курсам' },
         },
         oldAddresses: {
           Component: '/components/OldAddressesView/OldAddressesView#OldAddressesView',
@@ -130,10 +137,15 @@ export default buildConfig({
     inGroup('Настройки', users),
     integrations,
     crmDeliveries,
+    courseStats,
   ],
   globals: [
     { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },
     { ...coursePage, admin: { ...coursePage.admin, group: 'Обучение', hideAPIURL: true } },
+    {
+      ...paymentSettings,
+      admin: { ...paymentSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },
+    },
     {
       ...invoiceSettings,
       admin: { ...invoiceSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },

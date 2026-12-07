@@ -48,4 +48,16 @@
   .nav {
     display: block;
   }
+
+  /* 960–1199: разделы, тема, WhatsApp и корзина занимают всю строку — кнопка не помещается
+     (в разделах есть «Курсы», рядом корзина). */
+  .cta {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .cta {
+    display: inline-flex;
+  }
 }

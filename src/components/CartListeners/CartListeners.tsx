@@ -1,5 +1,5 @@
 import { CERTIFICATE_NOTE } from '@/domain/order.mjs'
-import type { CartLine } from '@/lib/cartPreview'
+import type { CartLine } from '@/lib/cart'
 import { CartListenerRow } from '../CartListenerRow/CartListenerRow'
 import { OrderSection } from '../OrderSection/OrderSection'
 import styles from './CartListeners.module.css'
@@ -9,19 +9,29 @@ export type Listener = { name: string; phone: string; email: string; self: boole
 export const EMPTY_LISTENER: Listener = { name: '', phone: '', email: '', self: false }
 
 type Props = {
+  /** Оплачиваемые курсы. */
   lines: CartLine[]
+  /** Номер строки в корзине целиком — в ключах ошибок (`items.2.listeners.0.name`). */
+  itemIndex: (key: string) => number
   seats: Record<string, number>
-  values: Record<string, Listener[]>
+  listenersOf: (key: string) => Listener[]
   buyerType: 'person' | 'company'
+  errors: Record<string, string>
   onChange: (key: string, index: number, patch: Partial<Listener>) => void
   step?: number
 }
 
 /** Люди, уже вписанные в других курсах: чтобы не набирать одного человека дважды. */
-function known(values: Record<string, Listener[]>, skipKey: string, skipIndex: number) {
+function known(
+  lines: CartLine[],
+  listenersOf: (key: string) => Listener[],
+  skipKey: string,
+  skipIndex: number,
+) {
   const seen = new Map<string, Listener>()
-  for (const [key, list] of Object.entries(values)) {
-    list.forEach((item, index) => {
+  for (const line of lines) {
+    const key = line.key
+    listenersOf(key).forEach((item, index) => {
       if (key === skipKey && index === skipIndex) return
       if (!item.self && item.name.trim().length >= 5) seen.set(item.name.trim(), item)
     })
@@ -41,12 +51,23 @@ const seatsText = (n: number) =>
  * «Курс 1 из 2 · название · даты · места», внутри строки слушателей через черту, без карточек в
  * карточках (владелец 07.12: курсы сливались). Нужны только оплачиваемым курсам.
  */
-export function CartListeners({ lines, seats, values, buyerType, onChange, step }: Props) {
+export function CartListeners({
+  lines,
+  itemIndex,
+  seats,
+  listenersOf,
+  buyerType,
+  errors,
+  onChange,
+  step,
+}: Props) {
   if (lines.length === 0) return null
   return (
     <OrderSection title="Кто будет учиться" step={step} note={CERTIFICATE_NOTE}>
       {lines.map((line, lineIndex) => {
         const count = seats[line.key] ?? 1
+        const item = itemIndex(line.key)
+        const listError = errors[`items.${item}.listeners`]
         return (
           <section key={line.key} className={styles.course} aria-label={line.title}>
             <header className={styles.head}>
@@ -64,15 +85,21 @@ export function CartListeners({ lines, seats, values, buyerType, onChange, step 
                   // Номер места — ключ: строки добавляются и убираются только с конца.
                   // biome-ignore lint/suspicious/noArrayIndexKey: номер места не меняется местами
                   key={index}
-                  id={`${line.key}.${index}`}
+                  id={`items.${item}.listeners.${index}`}
                   index={index}
-                  value={values[line.key]?.[index] ?? EMPTY_LISTENER}
-                  people={known(values, line.key, index)}
+                  value={listenersOf(line.key)[index] ?? EMPTY_LISTENER}
+                  people={known(lines, listenersOf, line.key, index)}
+                  errors={errors}
                   canBeSelf={buyerType === 'person' && index === 0}
                   onChange={(patch) => onChange(line.key, index, patch)}
                 />
               ))}
             </div>
+            {listError && (
+              <p className={styles.error} role="alert">
+                {listError}
+              </p>
+            )}
           </section>
         )
       })}

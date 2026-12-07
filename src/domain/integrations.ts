@@ -24,26 +24,48 @@ export type CrmLead = {
   totalKzt: string
 }
 
+/** Строка заказа для сделки: курс, путь, места, деньги, слушатели. Считает сервер. */
+export type CrmDealLine = {
+  course: string
+  /** pay — оплата сразу, confirm — после подтверждения, reserve — резерв, request — без даты. */
+  path: 'pay' | 'confirm' | 'reserve' | 'request'
+  launch: { code: string | null; period: string; format: string } | null
+  seats: number
+  /** Цена за слушателя; у заявки без даты — null. */
+  price: number | null
+  mode: 'full' | 'booking'
+  /** Платить по строке (сразу или после подтверждения); у брони — бронь. Остаток — до старта. */
+  due: number
+  rest: number
+  /** Рассрочка Kaspi по строке, если выбрана. */
+  installment: { months: number; monthly: number; total: number } | null
+  listeners: { name: string; phone: string; email: string }[]
+}
+
 /**
- * Заказ для CRM (этап 4) — снимок для сделки в Битрикс24. Собирается `toCrmDeal`
- * (src/lib/order.ts) один раз при сохранении заказа: повтор отправки шлёт ровно то, что видел клиент.
+ * Заказ для CRM (этап 4, с 07.12 — из корзины) — снимок для сделки в Битрикс24. Собирается
+ * `toCrmDeal` (src/lib/cart.ts) один раз при сохранении заказа: повтор отправки шлёт ровно то, что
+ * видел клиент. В очереди могут лежать снимки прежнего вида (один курс: `course`, `launch`,
+ * `seats`, `listeners` вместо `lines`) — bitrix24Deal.mjs понимает оба.
  */
 export type CrmDeal = {
   entity: 'deal'
   idempotencyKey: string
   orderNumber: string
-  course: string
-  launch: { code: string | null; period: string; format: string; price: number }
-  seats: number
-  /** Сумма сделки в тенге строкой. */
+  lines: CrmDealLine[]
+  /** Сумма сделки (полная стоимость оплачиваемых курсов) в тенге строкой. */
   totalKzt: string
+  /** К оплате сразу, после подтверждения, остаток по броням до старта. */
+  totals: { payNow: number; afterConfirm: number; rest: number }
   payment: {
-    method: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice'
+    method: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice' | 'none'
     label: string
-    /** Рассрочка Kaspi: срок и платёж в месяц (считает сервер). */
-    months: number | null
-    monthly: number | null
+    /** Прежний вид: рассрочка одного курса. В новом — у строк. */
+    months?: number | null
+    monthly?: number | null
   }
+  /** Оплата картой на сайте подключена (этап 5); нет — менеджер шлёт ссылку сам. */
+  cardOnline: boolean
   buyer: {
     type: 'person' | 'company'
     name: string
@@ -53,11 +75,10 @@ export type CrmDeal = {
     bin: string | null
     address: string | null
   }
-  listeners: { name: string; phone: string; email: string }[]
   comment: string | null
   consent: { accepted: true; at: string; version: string }
   source: { button: string; page: string | null }
-  /** Ссылка на счёт PDF (только у счёта организации, если реквизиты готовы). */
+  /** Ссылка на счёт PDF (организации, если реквизиты готовы и есть что оплатить сразу). */
   invoiceUrl: string | null
 }
 

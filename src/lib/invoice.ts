@@ -1,5 +1,11 @@
 import type { Payload } from 'payload'
-import { buildInvoice, missingRequisites, type Requisites } from '@/domain/invoice.mjs'
+import {
+  buildInvoice,
+  courseInvoiceRow,
+  type InvoiceRow,
+  missingRequisites,
+  type Requisites,
+} from '@/domain/invoice.mjs'
 import type { Order } from '../../payload-types'
 import { siteUrl } from './seo'
 
@@ -48,17 +54,59 @@ export const invoiceFileName = (number: string) => `schet-${number}.pdf`
 export const invoiceUrl = (number: string, token: string) =>
   `${siteUrl()}${invoicePath(number, token)}`
 
-/** Модель счёта по сохранённому заказу (снимок, не текущие цены). */
+type Snapshot = { code: string | null; period: string; format: string } | null
+
+/**
+ * Строки счёта по сохранённому заказу (снимок, не текущие цены). `now` — ссылка покупателя: только
+ * курсы «оплатить сейчас» (на остальные счёт выставит менеджер после подтверждения мест); `all` —
+ * админка: все оплачиваемые курсы. Сумма строки — то, что платят сейчас: целиком или бронь.
+ */
+export function invoiceRows(order: Order, scope: 'now' | 'all'): InvoiceRow[] {
+  const items = order.items ?? []
+  if (!items.length) {
+    // Заказ на один курс (до корзины).
+    const snapshot = order.launchSnapshot as Snapshot
+    return [
+      courseInvoiceRow({
+        course: order.courseTitle ?? '',
+        launch: {
+          code: snapshot?.code ?? null,
+          period: snapshot?.period ?? order.launchText ?? '',
+          format: snapshot?.format ?? '',
+        },
+        seats: order.seats ?? 1,
+        price: order.price ?? 0,
+      }),
+    ]
+  }
+  return items.flatMap((item) => {
+    const paid = item.path === 'pay' || (scope === 'all' && item.path === 'confirm')
+    if (!paid || !item.due || !item.seats) return []
+    const snapshot = item.launchSnapshot as Snapshot
+    const booking = item.mode === 'booking'
+    return [
+      courseInvoiceRow({
+        course: item.courseTitle,
+        launch: {
+          code: snapshot?.code ?? null,
+          period: snapshot?.period ?? item.launchText ?? '',
+          format: snapshot?.format ?? '',
+        },
+        seats: item.seats,
+        price: booking ? Math.round(item.due / item.seats) : (item.price ?? 0),
+        booking,
+      }),
+    ]
+  })
+}
+
+/** Модель счёта по сохранённому заказу. */
 export function invoiceModel(
   order: Order,
   state: Awaited<ReturnType<typeof loadRequisites>>,
   access: InvoiceAccess,
+  scope: 'now' | 'all' = 'now',
 ) {
-  const snapshot = order.launchSnapshot as {
-    code: string | null
-    period: string
-    format: string
-  } | null
   return buildInvoice(
     {
       number: order.number,
@@ -68,15 +116,7 @@ export function invoiceModel(
         bin: order.buyer.bin ?? '',
         address: order.buyer.address ?? '',
       },
-      course: order.courseTitle,
-      launch: {
-        code: snapshot?.code ?? null,
-        period: snapshot?.period ?? order.launchText,
-        format: snapshot?.format ?? '',
-        price: order.price,
-      },
-      seats: order.seats,
-      total: order.total,
+      rows: invoiceRows(order, scope),
     },
     state.requisites,
     { sample: access === 'sample' },

@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { FORMAT_LABELS, type LaunchItem } from '@/lib/catalog'
-import { formatKzt } from '@/lib/format'
-import { CourseAction } from '../CourseAction/CourseAction'
+import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './LaunchList.module.css'
 
@@ -11,7 +10,7 @@ type Props = {
   showCourse?: boolean
 }
 
-/** Запуски списком: даты и статус, курс, расписание и тренер, цена и кнопка. */
+/** Запуски списком: даты и статус, курс, расписание и тренер, кнопка «В корзину» / «В резерв». Цены в списках нет (решение 07.12) — она на странице курса и в корзине. */
 export function LaunchList({ launches, showCourse = true }: Props) {
   return (
     <ul className={styles.list}>
@@ -44,9 +43,8 @@ export function LaunchList({ launches, showCourse = true }: Props) {
             </ul>
           </div>
           <div className={styles.side}>
-            {launch.price && <span className={styles.price}>{formatKzt(launch.price)}</span>}
             {launch.course && launch.state !== 'running' && (
-              <CourseAction
+              <CourseCartAction
                 action={launch.state}
                 course={launch.course.slug}
                 launch={launch.id}

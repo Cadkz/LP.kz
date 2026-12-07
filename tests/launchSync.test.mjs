@@ -9,7 +9,6 @@ import {
   formatOf,
   matchCourse,
   matchTrainer,
-  monthlyPayment,
   planLaunchSync,
   saleState,
   sheetKeys,
@@ -178,12 +177,8 @@ test('статус запуска на сайте: продажа, резерв 
   assert.equal(saleState({ start: null, status: 'open' }, today), 'hidden')
 })
 
-test('кнопка курса и рассрочка', () => {
+test('кнопка курса', () => {
   assert.equal(courseAction(['running', 'sale', 'reserve']), 'sale')
   assert.equal(courseAction(['reserve', 'hidden']), 'reserve')
   assert.equal(courseAction([]), 'corporate')
-  assert.equal(monthlyPayment(229680, 12), 19140)
-  assert.equal(monthlyPayment(98600, 12), 8217)
-  assert.equal(monthlyPayment(98600, 0), null)
-  assert.equal(monthlyPayment(null, 12), null)
 })

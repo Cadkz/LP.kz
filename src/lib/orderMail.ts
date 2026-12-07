@@ -2,37 +2,102 @@ import type { Payload } from 'payload'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import type { Order } from '../../payload-types'
 import { formatKzt } from './format'
-import { invoiceAccess, invoiceFileName, invoiceModel, invoiceUrl, loadRequisites } from './invoice'
+import {
+  invoiceAccess,
+  invoiceFileName,
+  invoiceModel,
+  invoiceRows,
+  invoiceUrl,
+  loadRequisites,
+} from './invoice'
 import { renderInvoice } from './invoicePdf'
 import { mailConfigured, sendMail } from './mail'
 
-/** Что будет дальше — по способу оплаты. Онлайн-оплата и Kaspi подключаются на этапе 5. */
+/** Что будет дальше — по способу оплаты. Онлайн-оплата картой подключается на этапе 5. */
 const NEXT: Record<Order['payment'], string> = {
   invoice:
-    'Счёт на оплату — во вложении. Место в группе закрепляется после поступления оплаты. Если нужен договор или акт, ответьте на это письмо.',
-  kaspi: 'Менеджер пришлёт счёт в Kaspi.kz для оплаты и подтвердит места.',
-  'kaspi-credit': 'Менеджер пришлёт счёт на рассрочку в Kaspi.kz и подтвердит места.',
-  card: 'Менеджер пришлёт ссылку на оплату картой и подтвердит места.',
+    'Счёт на курсы, которые можно оплатить сейчас, — во вложении; на остальные менеджер выставит счёт после подтверждения мест. Место в группе закрепляется после поступления оплаты. Если нужен договор или акт, ответьте на это письмо.',
+  kaspi: 'Менеджер выставит счёт в Kaspi.kz на ваш номер и подтвердит места.',
+  'kaspi-credit': 'Менеджер выставит счёт на рассрочку в Kaspi.kz на ваш номер и подтвердит места.',
+  card: 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank) и подтвердит места.',
+  none: 'Платить сейчас ничего не нужно: менеджер свяжется с вами. Когда откроется запись на курс из резерва, мы напишем.',
 }
 
-/** Текст письма: номер заказа, курс, места, сумма, способ оплаты, слушатели. */
+const PATH_TEXT = {
+  pay: 'можно оплатить сейчас',
+  confirm: 'места подтвердит менеджер',
+  reserve: 'резерв — напишем, когда откроется запись',
+  request: 'заявка — менеджер подберёт даты',
+} as const
+
+type Item = NonNullable<Order['items']>[number]
+
+/** Курс в письме: даты, путь, места и деньги, слушатели. */
+function itemLines(item: Item, index: number, count: number) {
+  const head = count > 1 ? `${index + 1}. ` : ''
+  const rows = [
+    `${head}${item.courseTitle}`,
+    `   ${item.launchText || 'дата не назначена'} — ${PATH_TEXT[item.path]}`,
+  ]
+  if ((item.path === 'pay' || item.path === 'confirm') && item.price) {
+    const full = item.price * item.seats
+    rows.push(`   Мест: ${item.seats} × ${formatKzt(item.price)} = ${formatKzt(full)}`)
+    if (item.mode === 'booking' && item.due)
+      rows.push(
+        `   Бронь: ${formatKzt(item.due)}, остаток ${formatKzt(item.rest ?? 0)} — до старта`,
+      )
+    if (item.installmentMonthly && item.installmentMonths)
+      rows.push(
+        `   Рассрочка Kaspi: ${item.installmentMonths} мес. по ${formatKzt(item.installmentMonthly)}`,
+      )
+  } else rows.push(`   Человек: ${item.seats}`)
+  const listeners = item.listeners ?? []
+  if (listeners.length)
+    rows.push(
+      '   Слушатели (так будет в сертификатах):',
+      ...listeners.map((person, n) => `   ${n + 1}) ${person.name}`),
+    )
+  return rows
+}
+
+/** Заказ на один курс (до корзины, 04–07.12). */
+function singleLines(order: Order) {
+  return [
+    `Курс: ${order.courseTitle}`,
+    `Даты: ${order.launchText}`,
+    `Мест: ${order.seats} × ${formatKzt(order.price ?? 0)} = ${formatKzt(order.total)}`,
+    '',
+    'Слушатели (так будет в сертификатах):',
+    ...(order.listeners ?? []).map((item, index) => `${index + 1}. ${item.name}`),
+  ]
+}
+
+/** Тема письма: курс или «курс и ещё N». */
+function subject(order: Order) {
+  const items = order.items ?? []
+  const first = items[0]?.courseTitle ?? order.courseTitle ?? 'курсы'
+  return items.length > 1 ? `${first} и ещё ${items.length - 1}` : first
+}
+
+/** Текст письма: номер заказа, курсы, суммы, способ оплаты, слушатели, что дальше. */
 function letter(order: Order) {
+  const items = order.items ?? []
+  const money = [
+    order.payNow ? `Оплатить сейчас: ${formatKzt(order.payNow)}` : '',
+    order.afterConfirm ? `После подтверждения менеджера: ${formatKzt(order.afterConfirm)}` : '',
+    order.rest ? `Остаток по броням — до старта: ${formatKzt(order.rest)}` : '',
+    order.total ? `Всего по заказу: ${formatKzt(order.total)}` : '',
+  ].filter(Boolean)
   const lines = [
     'Здравствуйте!',
     '',
     `Мы получили ваш заказ ${order.number} в учебном центре «Лайн-Практик».`,
     '',
-    `Курс: ${order.courseTitle}`,
-    `Даты: ${order.launchText}`,
-    `Мест: ${order.seats} × ${formatKzt(order.price)} = ${formatKzt(order.total)}`,
-    `Оплата: ${PAYMENT_LABELS[order.payment]}${
-      order.payment === 'kaspi-credit' && order.installmentMonthly && order.installmentMonths
-        ? `, ${order.installmentMonths} мес. по ${formatKzt(order.installmentMonthly)}`
-        : ''
-    }`,
-    '',
-    'Слушатели (так будет в сертификатах):',
-    ...(order.listeners ?? []).map((item, index) => `${index + 1}. ${item.name}`),
+    ...(items.length
+      ? items.flatMap((item, index) => [...itemLines(item, index, items.length), ''])
+      : [...singleLines(order), '']),
+    ...money,
+    `Оплата: ${PAYMENT_LABELS[order.payment]}`,
     '',
     NEXT[order.payment],
     '',
@@ -63,7 +128,7 @@ export async function sendOrderMail(payload: Payload, number: string) {
     try {
       const attachments = []
       let link = ''
-      if (order.payment === 'invoice' && order.invoiceToken) {
+      if (order.payment === 'invoice' && order.invoiceToken && invoiceRows(order, 'now').length) {
         const state = await loadRequisites(payload)
         const access = invoiceAccess(state)
         if (access !== 'off') {
@@ -79,7 +144,7 @@ export async function sendOrderMail(payload: Payload, number: string) {
       const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
       const sent = await sendMail({
         to: [order.buyer.email],
-        subject: `Заказ ${order.number}: ${order.courseTitle}`,
+        subject: `Заказ ${order.number}: ${subject(order)}`,
         text: `${letter(order)}${link}`,
         replyTo: settings.email || undefined,
         attachments,

@@ -1,13 +1,13 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { type CourseCard as Card, FORMAT_LABELS, LEVEL_LABELS } from '@/lib/catalog'
-import { formatKzt } from '@/lib/format'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseCard.module.css'
 
 /**
  * Карточка курса в каталоге и на главной: обложка направления, метка уровня, название, коротко,
- * длительность и формат, ближайший старт со статусом, цена и «от … ₸/мес» при рассрочке Kaspi. Вся карточка — не ссылка: внутри ссылка-название.
+ * длительность и формат, ближайший старт со статусом. Цены нет (решение 07.12: цена — на странице
+ * курса по кнопке «Узнать цену»). Вся карточка — не ссылка: внутри ссылка-название.
  */
 export function CourseCard({ course }: { course: Card }) {
   const href = `/courses/${course.slug}`
@@ -45,14 +45,6 @@ export function CourseCard({ course }: { course: Card }) {
               <StateBadge state="corporate" />
             )}
           </div>
-          {course.price && course.action !== 'corporate' && (
-            <div className={styles.money}>
-              <span className={styles.price}>{formatKzt(course.price)}</span>
-              {course.monthly && (
-                <span className={styles.monthly}>от {formatKzt(course.monthly)}/мес</span>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </li>

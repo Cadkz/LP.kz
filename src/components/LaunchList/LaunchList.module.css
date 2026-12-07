@@ -71,12 +71,6 @@
   gap: var(--space-3);
 }
 
-.price {
-  color: var(--color-heading);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
-
 /* Три колонки — когда списку хватает ширины (720 px = --measure), а не по ширине экрана:
    в колонке страницы курса на 960 px строка остаётся в столбик. */
 @container (min-width: 720px) {

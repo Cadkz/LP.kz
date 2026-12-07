@@ -1,0 +1,38 @@
+/* Значок корзины: как кнопки темы и WhatsApp рядом — без рамки, фон только при наведении. */
+.cart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-control);
+  color: var(--color-heading);
+}
+
+.cart:hover {
+  background: var(--color-hover);
+}
+
+.cart:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Число курсов: маленький красный кружок у правого верхнего угла значка. */
+.count {
+  position: absolute;
+  top: var(--space-1);
+  right: 0;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding: 0 var(--space-1);
+  border: 2px solid var(--color-bg);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: var(--space-4);
+  text-align: center;
+}

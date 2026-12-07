@@ -10,6 +10,8 @@ type Props = {
   /** Уже вписанные в других курсах — «Заполнить как…». */
   people: Listener[]
   canBeSelf: boolean
+  /** Ошибки формы; ключи — `${id}.name` и т. п. */
+  errors: Record<string, string>
   onChange: (patch: Partial<Listener>) => void
 }
 
@@ -17,7 +19,7 @@ type Props = {
  * Один слушатель. Вместо галочки «Это я» — явный выбор «Я сам(а) / Другой человек»: галочку
  * неопытный покупатель легко пропускает или не понимает.
  */
-export function CartListenerRow({ id, index, value, people, canBeSelf, onChange }: Props) {
+export function CartListenerRow({ id, index, value, people, canBeSelf, errors, onChange }: Props) {
   const mine = canBeSelf && value.self
   return (
     <div className={styles.row}>
@@ -69,6 +71,7 @@ export function CartListenerRow({ id, index, value, people, canBeSelf, onChange 
               label="Фамилия, имя, отчество (при наличии)"
               hint="Так будет написано в сертификате"
               value={value.name}
+              error={errors[`${id}.name`]}
               onChange={(event) => onChange({ name: event.target.value })}
             />
           </div>
@@ -79,6 +82,7 @@ export function CartListenerRow({ id, index, value, people, canBeSelf, onChange 
             inputMode="tel"
             placeholder="+7 701 123-45-67"
             value={value.phone}
+            error={errors[`${id}.phone`]}
             onChange={(event) => onChange({ phone: event.target.value })}
           />
           <OrderInput
@@ -87,6 +91,7 @@ export function CartListenerRow({ id, index, value, people, canBeSelf, onChange 
             type="email"
             inputMode="email"
             value={value.email}
+            error={errors[`${id}.email`]}
             onChange={(event) => onChange({ email: event.target.value })}
           />
         </div>

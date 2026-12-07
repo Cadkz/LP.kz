@@ -1,14 +1,15 @@
 import Link from 'next/link'
-import { type CourseCard, FORMAT_LABELS } from '@/lib/catalog'
-import { formatKzt } from '@/lib/format'
-import { CourseAction } from '../CourseAction/CourseAction'
+import { type CourseCard, type CourseOffer, FORMAT_LABELS } from '@/lib/catalog'
+import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { WhatsappIcon } from '../icons/icons'
+import { PricePeek } from '../PricePeek/PricePeek'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseConditions.module.css'
 
 type Props = {
   card: CourseCard
-  installment: { months: number; monthly: number | null } | null
+  /** Цена, рассрочка и бронь для «Узнать цену» (запись открыта и цена есть). */
+  offer: CourseOffer | null
   /** Ссылка wa.me с готовым текстом про этот курс; нет номера — null. */
   whatsapp: string | null
 }
@@ -16,14 +17,17 @@ type Props = {
 const NOTES = {
   sale: null,
   reserve:
-    'До старта больше трёх месяцев: запишитесь в резерв — пришлём письмо, когда откроется запись, и менеджер свяжется с вами.',
+    'До старта больше трёх месяцев: запишитесь в резерв, платить сейчас не нужно — пришлём письмо, когда откроется запись, и менеджер свяжется с вами.',
   corporate:
-    'Ближайших дат нет. Соберём группу от 5 человек под вашу компанию — в удобные даты, очно или онлайн.',
+    'Ближайших дат нет. Оставьте заявку без оплаты — менеджер подберёт ближайшую группу или соберёт группу от 5 человек под вашу компанию.',
 } as const
 
-/** «Условия обучения» на странице курса: формат, длительность, цена, рассрочка, старт, кнопка. */
-export function CourseConditions({ card, installment, whatsapp }: Props) {
-  const showPrice = card.price && card.action !== 'corporate'
+/**
+ * «Условия обучения» на странице курса: формат, длительность, старт и кнопка. Цены в списках нет
+ * (решение 07.12): запись открыта — «Узнать цену» (с рассрочкой и бронью) и «В корзину»; резерв
+ * и курс без дат кладутся в корзину без оплаты.
+ */
+export function CourseConditions({ card, offer, whatsapp }: Props) {
   return (
     <aside className={styles.box} aria-labelledby="conditions">
       <h2 id="conditions" className={styles.title}>
@@ -52,22 +56,12 @@ export function CourseConditions({ card, installment, whatsapp }: Props) {
             </dd>
           </div>
         )}
-        {showPrice && card.price && (
-          <div className={styles.row}>
-            <dt className={styles.label}>Стоимость за слушателя</dt>
-            <dd className={`${styles.value} ${styles.price}`}>{formatKzt(card.price)}</dd>
-          </div>
-        )}
-        {showPrice && installment?.monthly && (
-          <div className={styles.row}>
-            <dt className={styles.label}>Рассрочка Kaspi</dt>
-            <dd className={styles.value}>
-              {formatKzt(installment.monthly)} в месяц, {installment.months} мес.
-            </dd>
-          </div>
-        )}
       </dl>
-      <CourseAction action={card.action} course={card.slug} launch={card.next?.id} block />
+      {offer ? (
+        <PricePeek course={card.slug} offer={offer} />
+      ) : (
+        <CourseCartAction card={card} block />
+      )}
       {NOTES[card.action] && <p className={styles.note}>{NOTES[card.action]}</p>}
       <div className={styles.asks}>
         {whatsapp && (

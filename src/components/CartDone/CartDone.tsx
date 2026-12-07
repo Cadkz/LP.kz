@@ -1,0 +1,77 @@
+import { CircleCheck, FileText } from 'lucide-react'
+import type { CartMethod } from '@/domain/cartOrder.mjs'
+import { formatKzt } from '@/lib/format'
+import { ButtonLink } from '../Button/Button'
+import styles from './CartDone.module.css'
+
+/** Ответ сервера на оформленный заказ. */
+export type CartDoneResult = {
+  number: string
+  payNow: number
+  total: number
+  payment: CartMethod
+  email: string
+  crm: 'sent' | 'queued' | 'demo'
+  mode: 'demo' | 'live'
+  mailed: boolean | null
+  invoice: string | null
+}
+
+/** Передан ли заказ менеджеру — только правда (как у заявок). */
+function crmText({ crm, mode }: CartDoneResult) {
+  if (crm === 'sent') return 'Передали менеджеру — он свяжется с вами в рабочее время.'
+  if (crm === 'queued') return 'Менеджер получит заказ в ближайшие минуты и свяжется с вами.'
+  return mode === 'demo'
+    ? 'Это тестовая копия сайта: заказ сохранён, но менеджерам пока не передаётся.'
+    : 'Заказ сохранён, менеджер увидит его в рабочее время и свяжется с вами.'
+}
+
+const NEXT: Record<CartMethod, string> = {
+  invoice: 'Место в группе закрепляется после поступления оплаты по счёту.',
+  kaspi: 'Менеджер выставит счёт в Kaspi.kz на ваш номер — оплатите в приложении.',
+  'kaspi-credit': 'Менеджер выставит счёт на рассрочку в Kaspi.kz на ваш номер.',
+  card: 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank).',
+  none: 'Платить сейчас ничего не нужно. Когда откроется запись на курс из резерва, мы напишем.',
+}
+
+/** Итог оформления: номер, суммы, что дальше, счёт PDF для организации. */
+export function CartDone({ result }: { result: CartDoneResult }) {
+  return (
+    <div className={styles.done} role="status">
+      <CircleCheck size={24} strokeWidth={1.75} className={styles.icon} aria-hidden />
+      <div className={styles.text}>
+        <p className={styles.title}>Заказ {result.number} оформлен</p>
+        {result.total > 0 && (
+          <p>
+            Всего по заказу: {formatKzt(result.total)}
+            {result.payNow > 0 && result.payNow !== result.total
+              ? `, оплатить сейчас — ${formatKzt(result.payNow)}`
+              : ''}
+            .
+          </p>
+        )}
+        <p>{crmText(result)}</p>
+        <p>
+          {result.payment === 'invoice' && !result.invoice
+            ? 'Счёт на оплату пришлёт менеджер на почту. '
+            : ''}
+          {NEXT[result.payment]}
+        </p>
+        {result.mailed && <p>Письмо с заказом отправили на {result.email}.</p>}
+        {result.invoice && (
+          <div className={styles.action}>
+            <ButtonLink href={result.invoice} external>
+              <FileText size={20} strokeWidth={1.75} aria-hidden />
+              Скачать счёт на оплату (PDF)
+            </ButtonLink>
+          </div>
+        )}
+        <div className={styles.action}>
+          <ButtonLink href="/courses" variant="outline">
+            Вернуться в каталог
+          </ButtonLink>
+        </div>
+      </div>
+    </div>
+  )
+}

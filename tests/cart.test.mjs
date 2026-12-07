@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  BOOKING_DEFAULTS,
   bookingFee,
+  bookingTerms,
+  cartKey,
   cartPath,
   cartSums,
   INSTALLMENT_DEFAULTS,
   installmentPlan,
   installmentRule,
   linePayment,
+  normalizeCart,
 } from '../src/domain/cart.mjs'
 
 test('путь курса в корзине', () => {
@@ -84,4 +88,55 @@ test('бронь: 20 000 ₸ за место от 150 000 ₸, дешевле �
     total: 578_600,
     waiting: 0,
   })
+})
+
+test('бронь и рассрочка выключаются в настройках, у курса — «Без рассрочки»', () => {
+  const s = INSTALLMENT_DEFAULTS
+  assert.equal(installmentRule(240_000, ['Revit'], { ...s, enabled: false }), null)
+  assert.equal(installmentRule(240_000, ['Revit'], s, null, true), null)
+  assert.deepEqual(installmentRule(240_000, ['Курс'], { ...s, noMarkup: ['  '] }), {
+    months: 12,
+    markup: 15.5,
+  })
+  assert.equal(bookingFee(240_000, { ...BOOKING_DEFAULTS, enabled: false }), null)
+  assert.equal(bookingFee(240_000, { ...BOOKING_DEFAULTS, high: 0 }), null)
+  assert.match(bookingTerms(5), /за 5 дней до старта/)
+  assert.match(bookingTerms(1), /за 1 день до старта/)
+  assert.match(bookingTerms(3), /за 3 дня до старта/)
+})
+
+test('итоги в браузере — по брони за место с сервера, без настроек', () => {
+  const sums = cartSums([
+    { path: 'pay', price: 240_000, seats: 2, mode: 'booking', fee: 25_000 },
+    { path: 'confirm', price: 98_600, seats: 1, mode: 'booking', fee: null },
+  ])
+  assert.deepEqual(sums, {
+    payNow: 50_000,
+    afterConfirm: 98_600,
+    rest: 430_000,
+    total: 578_600,
+    waiting: 0,
+  })
+})
+
+test('корзина из браузера: мусор отбрасывается, повтор — последняя версия, не больше 10 курсов', () => {
+  assert.deepEqual(normalizeCart('x'), [])
+  const list = normalizeCart([
+    { course: 'revit', launch: 5, seats: 2, mode: 'booking' },
+    { course: 'REVIT', launch: 5 },
+    { course: 'autocad', launch: 0 },
+    { course: 'revit', launch: 5, seats: 3 },
+    { course: 'lira', launch: -1 },
+    { course: 'scad', seats: 51 },
+    null,
+  ])
+  assert.deepEqual(list, [
+    { course: 'autocad', launch: null, seats: 1, mode: 'full' },
+    { course: 'revit', launch: 5, seats: 3, mode: 'full' },
+  ])
+  assert.equal(cartKey(list[0]), 'autocad:0')
+  const many = Array.from({ length: 12 }, (_, i) => ({ course: `c${i}`, launch: i + 1 }))
+  const kept = normalizeCart(many)
+  assert.equal(kept.length, 10)
+  assert.equal(kept[0]?.course, 'c2', 'остаются последние добавленные')
 })

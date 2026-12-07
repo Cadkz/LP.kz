@@ -1,6 +1,6 @@
+import type { CartMethod } from '@/domain/cartOrder.mjs'
 import { formatKzt } from '@/lib/format'
 import { Button } from '../Button/Button'
-import type { CartMethod } from '../CartPayment/CartPayment'
 import { CartTrust } from '../CartTrust/CartTrust'
 import styles from './CartSummary.module.css'
 
@@ -14,20 +14,24 @@ type Props = {
   method: CartMethod
   /** Платёж в месяц по всей рассрочке, если выбрана. */
   monthly: number | null
-  /** Показ: кнопка не отправляет заказ, а говорит об этом. */
-  preview: boolean
-  notice: string | null
+  /** Оплата картой на сайте подключена (этап 5). */
+  cardOnline: boolean
+  busy: boolean
+  /** Ошибка отправки — у кнопки, чтобы её увидели. */
+  error: string | null
   seller: string
   phone: { label: string; href: string } | null
   whatsappHref: string | null
 }
 
 /** Что произойдёт после нажатия — одной фразой, чтобы не было страшно нажимать. */
-function nextText(method: CartMethod, payNow: number, paid: boolean) {
+function nextText(method: CartMethod, payNow: number, paid: boolean, cardOnline: boolean) {
   if (!paid)
     return 'Дальше менеджер позвонит в течение рабочего дня. Платить сейчас ничего не нужно.'
-  if (method === 'card' && payNow > 0)
+  if (method === 'card' && payNow > 0 && cardOnline)
     return 'Дальше откроется страница Halyk Bank для оплаты. После оплаты придёт письмо, менеджер позвонит.'
+  if (method === 'card')
+    return 'Дальше менеджер позвонит в течение рабочего дня и пришлёт ссылку на оплату картой.'
   return 'Дальше менеджер позвонит в течение рабочего дня и пришлёт счёт.'
 }
 
@@ -38,9 +42,10 @@ const courseWord = (n: number) =>
       ? 'курса'
       : 'курсов'
 
-function buttonText(method: CartMethod, payNow: number, paid: boolean) {
+function buttonText(method: CartMethod, payNow: number, paid: boolean, cardOnline: boolean) {
   if (!paid) return 'Отправить заявку'
-  if (method === 'card' && payNow > 0) return `Оформить и оплатить ${formatKzt(payNow)}`
+  if (method === 'card' && payNow > 0 && cardOnline)
+    return `Оформить и оплатить ${formatKzt(payNow)}`
   return 'Оформить заказ'
 }
 
@@ -53,8 +58,9 @@ export function CartSummary({
   waiting,
   method,
   monthly,
-  preview,
-  notice,
+  cardOnline,
+  busy,
+  error,
   seller,
   phone,
   whatsappHref,
@@ -103,17 +109,22 @@ export function CartSummary({
           </div>
         )}
       </dl>
-      <Button type="submit" block className={styles.submit}>
-        {buttonText(method, payNow, paid)}
-      </Button>
-      <p className={styles.next}>{nextText(method, payNow, paid)}</p>
-      {notice && (
-        <p className={styles.notice} role="status">
-          {notice}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
         </p>
       )}
-      {!notice && preview && <p className={styles.note}>Это показ корзины: заказ не отправится.</p>}
-      <CartTrust method={method} seller={seller} phone={phone} whatsappHref={whatsappHref} />
+      <Button type="submit" block className={styles.submit} disabled={busy}>
+        {busy ? 'Оформляю…' : buttonText(method, payNow, paid, cardOnline)}
+      </Button>
+      <p className={styles.next}>{nextText(method, payNow, paid, cardOnline)}</p>
+      <CartTrust
+        method={method}
+        cardOnline={cardOnline}
+        seller={seller}
+        phone={phone}
+        whatsappHref={whatsappHref}
+      />
     </aside>
   )
 }

@@ -1,5 +1,6 @@
 import { getContacts } from '@/lib/contacts'
 import { ButtonLink } from '../Button/Button'
+import { CartButton } from '../CartButton/CartButton'
 import { ContactList } from '../ContactList/ContactList'
 import { Container } from '../Container/Container'
 import { HeaderShell } from '../HeaderShell/HeaderShell'
@@ -13,8 +14,10 @@ import styles from './SiteHeader.module.css'
 
 /**
  * Общая шапка сайта, ширина — рамка --container. От 960 px: тёмная полоса с контактами
- * и закреплённая строка — логотип, разделы, тема, WhatsApp, «Записаться на курс».
- * Уже 960 px: меню, логотип, WhatsApp, кнопка (от 640 px); разделы и контакты — в меню.
+ * и закреплённая строка — логотип, разделы, тема, WhatsApp, корзина, «Записаться на курс»
+ * (от 1200 px; на 960–1199 кнопка не помещается).
+ * Уже 960 px: меню, логотип, тема, WhatsApp, корзина, кнопка (от 640 px); разделы и контакты —
+ * в меню.
  */
 export async function SiteHeader() {
   const contacts = await getContacts()
@@ -41,6 +44,7 @@ export async function SiteHeader() {
                 <WhatsappIcon size={24} />
               </a>
             )}
+            <CartButton />
             <span className={styles.cta}>
               <ButtonLink href="/courses" size="sm">
                 Записаться на курс

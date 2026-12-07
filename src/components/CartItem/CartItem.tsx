@@ -1,8 +1,8 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { bookingFee, CART_PATH_TEXT, linePayment, type PayMode } from '@/domain/cart.mjs'
-import type { CartLine } from '@/lib/cartPreview'
+import { CART_PATH_TEXT, type PayMode, splitDue } from '@/domain/cart.mjs'
+import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
 import { CartPayMode } from '../CartPayMode/CartPayMode'
 import styles from './CartItem.module.css'
@@ -11,6 +11,9 @@ type Props = {
   line: CartLine
   seats: number
   mode: PayMode
+  /** Срок бесплатной отмены брони, дней (настройки). */
+  cancelDays: number
+  error?: string
   onSeats: (seats: number) => void
   onMode: (mode: PayMode) => void
   onRemove: () => void
@@ -62,12 +65,21 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
  * Курс в корзине: обложка, даты и формат, путь (оплата сразу / после подтверждения / резерв /
  * заявка) с пояснением, что будет дальше, места и сумма. У резерва и заявки места — сколько человек.
  */
-export function CartItem({ line, seats, mode, onSeats, onMode, onRemove }: Props) {
+export function CartItem({
+  line,
+  seats,
+  mode,
+  cancelDays,
+  error,
+  onSeats,
+  onMode,
+  onRemove,
+}: Props) {
   const text = CART_PATH_TEXT[line.path]
   const paid = line.path === 'pay' || line.path === 'confirm'
   const meta = [line.period ?? 'Дата не назначена', line.format, line.time].filter(Boolean)
-  const fee = paid ? bookingFee(line.price) : null
-  const sum = linePayment(line.price, seats, fee ? mode : 'full')
+  const fee = paid ? line.bookingFee : null
+  const sum = splitDue(line.price, seats, fee && mode === 'booking' ? fee : null)
   return (
     <article className={styles.item}>
       <div className={styles.thumb}>
@@ -92,6 +104,7 @@ export function CartItem({ line, seats, mode, onSeats, onMode, onRemove }: Props
             value={mode}
             full={line.price * seats}
             booking={fee * seats}
+            cancelDays={cancelDays}
             onChange={onMode}
           />
         )}
@@ -121,6 +134,11 @@ export function CartItem({ line, seats, mode, onSeats, onMode, onRemove }: Props
           </div>
           <LineSum line={line} seats={seats} due={sum.due} rest={sum.rest} paid={paid} />
         </div>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </article>
   )
