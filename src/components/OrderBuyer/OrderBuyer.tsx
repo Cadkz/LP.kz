@@ -6,6 +6,9 @@ type Props = {
   type: 'person' | 'company'
   onType: (type: 'person' | 'company') => void
   errors: Record<string, string>
+  /** В корзине — шаг с номером и своим заголовком. */
+  step?: number
+  title?: string
 }
 
 const TYPES = [
@@ -14,10 +17,10 @@ const TYPES = [
 ] as const
 
 /** Покупатель (ТЗ): физлицо — ФИО и контакты; организация — название, БИН, адрес и контактное лицо. */
-export function OrderBuyer({ type, onType, errors }: Props) {
+export function OrderBuyer({ type, onType, errors, step, title = 'Покупатель' }: Props) {
   const company = type === 'company'
   return (
-    <OrderSection title="Покупатель">
+    <OrderSection title={title} step={step}>
       <div className={styles.switch} role="radiogroup" aria-label="Кто покупает">
         {TYPES.map((item) => (
           <label key={item.value} className={styles.option}>

@@ -1,0 +1,101 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.rowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+/* «Я сам(а) / Другой человек» — две плашки, как «Физлицо / Организация». */
+.who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.whoOption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.whoOption:hover {
+  border-color: var(--color-border-strong);
+}
+
+.whoOption:has(:checked) {
+  border-color: var(--color-accent);
+  color: var(--color-heading);
+  font-weight: var(--weight-medium);
+}
+
+.whoOption:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.radio {
+  flex-shrink: 0;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+/* «Заполнить как…» — человек уже вписан в другом курсе. */
+.pick {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-link);
+  font-family: var(--font-body);
+  font-size: var(--text-input);
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--color-border-strong);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .who {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .pick {
+    font-size: var(--text-sm);
+  }
+}

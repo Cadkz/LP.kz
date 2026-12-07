@@ -1,6 +1,7 @@
 import { formatKzt } from '@/lib/format'
 import { Button } from '../Button/Button'
 import type { CartMethod } from '../CartPayment/CartPayment'
+import { CartTrust } from '../CartTrust/CartTrust'
 import styles from './CartSummary.module.css'
 
 type Props = {
@@ -16,6 +17,18 @@ type Props = {
   /** Показ: кнопка не отправляет заказ, а говорит об этом. */
   preview: boolean
   notice: string | null
+  seller: string
+  phone: { label: string; href: string } | null
+  whatsappHref: string | null
+}
+
+/** Что произойдёт после нажатия — одной фразой, чтобы не было страшно нажимать. */
+function nextText(method: CartMethod, payNow: number, paid: boolean) {
+  if (!paid)
+    return 'Дальше менеджер позвонит в течение рабочего дня. Платить сейчас ничего не нужно.'
+  if (method === 'card' && payNow > 0)
+    return 'Дальше откроется страница Halyk Bank для оплаты. После оплаты придёт письмо, менеджер позвонит.'
+  return 'Дальше менеджер позвонит в течение рабочего дня и пришлёт счёт.'
 }
 
 const courseWord = (n: number) =>
@@ -42,6 +55,9 @@ export function CartSummary({
   monthly,
   preview,
   notice,
+  seller,
+  phone,
+  whatsappHref,
 }: Props) {
   const paid = payNow + afterConfirm > 0
   return (
@@ -52,7 +68,7 @@ export function CartSummary({
       <dl className={styles.list}>
         {payNow > 0 && (
           <div className={styles.row}>
-            <dt>Оплата сразу</dt>
+            <dt>Оплатить сейчас</dt>
             <dd className={styles.strong}>{formatKzt(payNow)}</dd>
           </div>
         )}
@@ -90,12 +106,14 @@ export function CartSummary({
       <Button type="submit" block className={styles.submit}>
         {buttonText(method, payNow, paid)}
       </Button>
+      <p className={styles.next}>{nextText(method, payNow, paid)}</p>
       {notice && (
         <p className={styles.notice} role="status">
           {notice}
         </p>
       )}
       {!notice && preview && <p className={styles.note}>Это показ корзины: заказ не отправится.</p>}
+      <CartTrust method={method} seller={seller} phone={phone} whatsappHref={whatsappHref} />
     </aside>
   )
 }

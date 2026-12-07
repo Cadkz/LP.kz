@@ -15,6 +15,7 @@ type Props = {
   value: CartMethod
   onChange: (method: CartMethod) => void
   payNow: number
+  step?: number
 }
 
 const LABELS: Record<CartMethod, string> = {
@@ -69,25 +70,34 @@ function hint(method: CartMethod, payNow: number) {
   switch (method) {
     case 'card':
       return payNow > 0
-        ? `Visa, Mastercard через Halyk. Сейчас — ${formatKzt(payNow)} за курсы «Оплата сразу», за остальные пришлём ссылку после подтверждения.`
-        : 'Visa, Mastercard через Halyk. Ссылку на оплату пришлём после подтверждения мест.'
+        ? `Картой любого банка (Visa, Mastercard) на защищённой странице Halyk Bank. Сейчас — ${formatKzt(payNow)} за курсы «Можно оплатить сейчас», за остальные пришлём ссылку после подтверждения.`
+        : 'Картой любого банка (Visa, Mastercard) на защищённой странице Halyk Bank. Ссылку на оплату пришлём после подтверждения мест.'
     case 'kaspi':
       return 'Выставим счёт на ваш номер в Kaspi.kz — оплатите в приложении. Место закрепим после оплаты.'
     case 'kaspi-credit':
       return 'Выставим счёт на рассрочку на ваш номер в Kaspi.kz — оформите в приложении.'
     default:
       return payNow > 0
-        ? 'Счёт PDF на курсы «Оплата сразу» — сразу после оформления и на почту, на остальные — после подтверждения.'
+        ? 'Счёт PDF на курсы «Можно оплатить сейчас» — сразу после оформления и на почту, на остальные — после подтверждения.'
         : 'Счёт пришлём на почту после подтверждения мест.'
   }
 }
 
 /** Способ оплаты: одна на весь заказ. Резерв и заявки сюда не входят — за них не платят. */
-export function CartPayment({ lines, seats, modes, buyerType, value, onChange, payNow }: Props) {
+export function CartPayment({
+  lines,
+  seats,
+  modes,
+  buyerType,
+  value,
+  onChange,
+  payNow,
+  step,
+}: Props) {
   if (lines.length === 0) return null
   const methods = cartMethods(buyerType, lines)
   return (
-    <OrderSection title="Способ оплаты">
+    <OrderSection title="Как оплатить" step={step}>
       <div className={styles.list} role="radiogroup" aria-label="Способ оплаты">
         {methods.map((method) => (
           <label key={method} className={styles.option}>

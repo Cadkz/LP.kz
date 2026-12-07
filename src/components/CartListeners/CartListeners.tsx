@@ -1,7 +1,7 @@
 import { CERTIFICATE_NOTE } from '@/domain/order.mjs'
 import type { CartLine } from '@/lib/cartPreview'
-import { OrderInput } from '../OrderInput/OrderInput'
-import { OrderSection, orderSectionStyles as section } from '../OrderSection/OrderSection'
+import { CartListenerRow } from '../CartListenerRow/CartListenerRow'
+import { OrderSection } from '../OrderSection/OrderSection'
 import styles from './CartListeners.module.css'
 
 export type Listener = { name: string; phone: string; email: string; self: boolean }
@@ -14,6 +14,7 @@ type Props = {
   values: Record<string, Listener[]>
   buyerType: 'person' | 'company'
   onChange: (key: string, index: number, patch: Partial<Listener>) => void
+  step?: number
 }
 
 /** Люди, уже вписанные в других курсах: чтобы не набирать одного человека дважды. */
@@ -28,107 +29,53 @@ function known(values: Record<string, Listener[]>, skipKey: string, skipIndex: n
   return [...seen.values()]
 }
 
+const seatsText = (n: number) =>
+  n % 10 === 1 && n % 100 !== 11
+    ? `${n} место`
+    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+      ? `${n} места`
+      : `${n} мест`
+
 /**
- * Слушатели по курсам (решение 07.12): N мест — N строк. Нужны только курсам, за которые платят
- * (сразу или после подтверждения); у резерва и заявки слушателей уточнит менеджер. Один человек
- * на нескольких курсах выбирается из списка «Заполнить как», без повторного набора.
+ * Слушатели по курсам (решение 07.12): N мест — N строк. Каждый курс — своя рамка с шапкой
+ * «Курс 1 из 2 · название · даты · места», внутри строки слушателей через черту, без карточек в
+ * карточках (владелец 07.12: курсы сливались). Нужны только оплачиваемым курсам.
  */
-export function CartListeners({ lines, seats, values, buyerType, onChange }: Props) {
+export function CartListeners({ lines, seats, values, buyerType, onChange, step }: Props) {
   if (lines.length === 0) return null
   return (
-    <OrderSection title="Слушатели" note={CERTIFICATE_NOTE}>
-      {lines.map((line, lineIndex) => (
-        <div key={line.key} className={styles.course}>
-          <p className={styles.courseTitle}>{line.title}</p>
-          {Array.from({ length: seats[line.key] ?? 1 }, (_, index) => {
-            const item = values[line.key]?.[index] ?? EMPTY_LISTENER
-            const people = known(values, line.key, index)
-            const id = `${line.key}.${index}`
-            const canBeSelf = buyerType === 'person' && index === 0
-            return (
-              // Номер места — ключ: строки добавляются и убираются только с конца.
-              // biome-ignore lint/suspicious/noArrayIndexKey: номер места не меняется местами
-              <div key={index} className={styles.block}>
-                <div className={styles.row}>
-                  <p className={styles.title}>Слушатель {index + 1}</p>
-                  {people.length > 0 && !item.self && (
-                    <select
-                      className={styles.pick}
-                      value=""
-                      aria-label={`Заполнить слушателя ${index + 1} как`}
-                      onChange={(event) => {
-                        const person = people.find((p) => p.name.trim() === event.target.value)
-                        if (person)
-                          onChange(line.key, index, {
-                            name: person.name,
-                            phone: person.phone,
-                            email: person.email,
-                          })
-                      }}
-                    >
-                      <option value="">Заполнить как…</option>
-                      {people.map((person) => (
-                        <option key={person.name} value={person.name.trim()}>
-                          {person.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-                {canBeSelf && (
-                  <label className={styles.self}>
-                    <input
-                      type="checkbox"
-                      checked={item.self}
-                      onChange={(event) =>
-                        onChange(line.key, index, { self: event.target.checked })
-                      }
-                      className={styles.check}
-                    />
-                    <span>
-                      {lineIndex === 0
-                        ? 'Это я — данные как у покупателя'
-                        : 'Это я — тоже учусь на этом курсе'}
-                    </span>
-                  </label>
-                )}
-                {!(canBeSelf && item.self) && (
-                  <div className={section.grid}>
-                    <div className={section.wide}>
-                      <OrderInput
-                        name={`${id}.name`}
-                        label="Фамилия, имя, отчество (при наличии)"
-                        hint="Как написать в сертификате"
-                        value={item.name}
-                        onChange={(event) =>
-                          onChange(line.key, index, { name: event.target.value })
-                        }
-                      />
-                    </div>
-                    <OrderInput
-                      name={`${id}.phone`}
-                      label="Телефон"
-                      type="tel"
-                      inputMode="tel"
-                      placeholder="+7 701 123-45-67"
-                      value={item.phone}
-                      onChange={(event) => onChange(line.key, index, { phone: event.target.value })}
-                    />
-                    <OrderInput
-                      name={`${id}.email`}
-                      label="Почта"
-                      type="email"
-                      inputMode="email"
-                      value={item.email}
-                      onChange={(event) => onChange(line.key, index, { email: event.target.value })}
-                    />
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      ))}
+    <OrderSection title="Кто будет учиться" step={step} note={CERTIFICATE_NOTE}>
+      {lines.map((line, lineIndex) => {
+        const count = seats[line.key] ?? 1
+        return (
+          <section key={line.key} className={styles.course} aria-label={line.title}>
+            <header className={styles.head}>
+              <span className={styles.overline}>
+                Курс {lineIndex + 1} из {lines.length}
+              </span>
+              <span className={styles.courseTitle}>{line.title}</span>
+              <span className={styles.meta}>
+                {[line.period, seatsText(count)].filter(Boolean).join(' · ')}
+              </span>
+            </header>
+            <div className={styles.rows}>
+              {Array.from({ length: count }, (_, index) => (
+                <CartListenerRow
+                  // Номер места — ключ: строки добавляются и убираются только с конца.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: номер места не меняется местами
+                  key={index}
+                  id={`${line.key}.${index}`}
+                  index={index}
+                  value={values[line.key]?.[index] ?? EMPTY_LISTENER}
+                  people={known(values, line.key, index)}
+                  canBeSelf={buyerType === 'person' && index === 0}
+                  onChange={(patch) => onChange(line.key, index, patch)}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
     </OrderSection>
   )
 }

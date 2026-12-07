@@ -1,20 +1,20 @@
 import { bookingFee, installmentPlan } from '@/domain/cart.mjs'
 import type { CartLine } from '@/lib/cartPreview'
-import { CartForm } from '../CartForm/CartForm'
+import { type CartContact, CartForm } from '../CartForm/CartForm'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
 import { PricePeek } from '../PricePeek/PricePeek'
 import styles from './CartPreviewView.module.css'
 
-type Props = { items: { line: CartLine; seats: number }[] }
+type Props = { items: { line: CartLine; seats: number }[]; contact: CartContact }
 
 /**
  * Показ корзины владельцу (/cart-preview, закрыта от поиска): настоящие курсы сайта, по одному на
  * каждый путь, и как курс попадает в корзину со страницы курса. После согласования страница
  * уходит, а блоки становятся настоящей корзиной /cart.
  */
-export function CartPreviewView({ items }: Props) {
+export function CartPreviewView({ items, contact }: Props) {
   const sample = items.find((item) => item.line.installment)?.line ?? items[0]?.line
   const plan =
     sample?.price && sample.installment
@@ -23,16 +23,16 @@ export function CartPreviewView({ items }: Props) {
   return (
     <PageShell>
       <p className={styles.banner}>
-        Показ корзины. Курсы настоящие, с сайта; «Оплата сразу» и «После подтверждения» назначены
-        для примера — в админке это будет галочка у курса. Места, слушателей, покупателя и способ
-        оплаты можно менять, заказ не отправляется.
+        Показ корзины. Курсы настоящие, с сайта; «Можно оплатить сейчас» и «Сначала подтвердит
+        менеджер» назначены для примера — в админке это будет галочка у курса. Места, слушателей,
+        покупателя и способ оплаты можно менять, заказ не отправляется.
       </p>
       <PageIntro
         title="Корзина"
-        lead="Проверьте курсы и места, укажите покупателя и слушателей. У каждого курса написано, что будет дальше: оплата сразу, после подтверждения менеджера, резерв или заявка."
+        lead="Четыре шага: курсы и места, ваши данные, кто будет учиться, как оплатить. У каждого курса написано, что будет дальше, справа — итог и кому позвонить, если есть вопросы."
       />
       {items.length > 0 ? (
-        <CartForm items={items} preview />
+        <CartForm items={items} preview contact={contact} />
       ) : (
         <EmptyState text="На сайте пока нет курсов с датами — показывать нечего." />
       )}

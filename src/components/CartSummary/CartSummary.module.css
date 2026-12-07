@@ -81,3 +81,10 @@
 .submit {
   white-space: normal;
 }
+
+.next {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
