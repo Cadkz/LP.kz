@@ -62,7 +62,7 @@ export function OrderBuyer({ type, onType, errors }: Props) {
         <div className={section.wide}>
           <OrderInput
             name="buyer.name"
-            label={company ? 'Контактное лицо' : 'Фамилия, имя, отчество'}
+            label={company ? 'Контактное лицо' : 'Фамилия, имя, отчество (при наличии)'}
             autoComplete="name"
             error={errors['buyer.name']}
           />

@@ -1,4 +1,4 @@
-import { installmentPlan } from '@/domain/cart.mjs'
+import { bookingFee, installmentPlan, type PayMode } from '@/domain/cart.mjs'
 import type { CartLine } from '@/lib/cartPreview'
 import { formatKzt } from '@/lib/format'
 import { OrderSection } from '../OrderSection/OrderSection'
@@ -10,6 +10,7 @@ type Props = {
   /** Курсы, за которые платят (сразу или после подтверждения). */
   lines: CartLine[]
   seats: Record<string, number>
+  modes: Record<string, PayMode>
   buyerType: 'person' | 'company'
   value: CartMethod
   onChange: (method: CartMethod) => void
@@ -32,11 +33,26 @@ export function cartMethods(buyerType: 'person' | 'company', lines: CartLine[]):
 }
 
 /** Рассрочка по курсам: у кого есть — срок и платёж, у кого нет — почему. */
-function Installments({ lines, seats }: { lines: CartLine[]; seats: Record<string, number> }) {
+function Installments({
+  lines,
+  seats,
+  modes,
+}: {
+  lines: CartLine[]
+  seats: Record<string, number>
+  modes: Record<string, PayMode>
+}) {
   return (
     <ul className={styles.plans}>
       {lines.map((line) => {
         if (!line.price) return null
+        const fee = bookingFee(line.price)
+        if (modes[line.key] === 'booking' && fee)
+          return (
+            <li key={line.key}>
+              {line.title} — бронь {formatKzt(fee * (seats[line.key] ?? 1))} оплачивается сразу
+            </li>
+          )
         if (!line.installment)
           return (
             <li key={line.key}>{line.title} — без рассрочки (дешевле 150 000 ₸), оплата целиком</li>
@@ -57,12 +73,12 @@ function hint(method: CartMethod, payNow: number) {
   switch (method) {
     case 'card':
       return payNow > 0
-        ? `Visa, Mastercard через Halyk. Сейчас спишем ${formatKzt(payNow)} за курсы «Оплата сразу», за остальные пришлём ссылку после подтверждения.`
+        ? `Visa, Mastercard через Halyk. Сейчас — ${formatKzt(payNow)} за курсы «Оплата сразу», за остальные пришлём ссылку после подтверждения.`
         : 'Visa, Mastercard через Halyk. Ссылку на оплату пришлём после подтверждения мест.'
     case 'kaspi':
-      return 'Кассир выставит счёт на ваш номер в Kaspi.kz — оплатите в приложении. Место закрепим после оплаты.'
+      return 'Выставим счёт на ваш номер в Kaspi.kz — оплатите в приложении. Место закрепим после оплаты.'
     case 'kaspi-credit':
-      return 'Кассир выставит счёт на рассрочку в Kaspi.kz.'
+      return 'Выставим счёт на рассрочку на ваш номер в Kaspi.kz — оформите в приложении.'
     default:
       return payNow > 0
         ? 'Счёт PDF на курсы «Оплата сразу» — сразу после оформления и на почту, на остальные — после подтверждения.'
@@ -71,7 +87,7 @@ function hint(method: CartMethod, payNow: number) {
 }
 
 /** Способ оплаты: одна на весь заказ. Резерв и заявки сюда не входят — за них не платят. */
-export function CartPayment({ lines, seats, buyerType, value, onChange, payNow }: Props) {
+export function CartPayment({ lines, seats, modes, buyerType, value, onChange, payNow }: Props) {
   if (lines.length === 0) return null
   const methods = cartMethods(buyerType, lines)
   return (
@@ -91,7 +107,7 @@ export function CartPayment({ lines, seats, buyerType, value, onChange, payNow }
               <span className={styles.label}>{LABELS[method]}</span>
               <span className={styles.hint}>{hint(method, payNow)}</span>
               {method === 'kaspi-credit' && value === method && (
-                <Installments lines={lines} seats={seats} />
+                <Installments lines={lines} seats={seats} modes={modes} />
               )}
             </span>
           </label>

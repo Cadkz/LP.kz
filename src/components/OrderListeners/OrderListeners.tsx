@@ -46,7 +46,7 @@ export function OrderListeners({ seats, buyerType, errors }: Props) {
                 <div className={section.wide}>
                   <OrderInput
                     name={`${key}.name`}
-                    label="Фамилия, имя, отчество"
+                    label="Фамилия, имя, отчество (при наличии)"
                     hint="Как написать в сертификате"
                     error={errors[`${key}.name`]}
                   />

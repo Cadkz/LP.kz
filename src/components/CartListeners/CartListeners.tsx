@@ -97,7 +97,7 @@ export function CartListeners({ lines, seats, values, buyerType, onChange }: Pro
                     <div className={section.wide}>
                       <OrderInput
                         name={`${id}.name`}
-                        label="Фамилия, имя, отчество"
+                        label="Фамилия, имя, отчество (при наличии)"
                         hint="Как написать в сертификате"
                         value={item.name}
                         onChange={(event) =>

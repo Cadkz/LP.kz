@@ -1,7 +1,7 @@
 'use client'
 
 import { type FormEvent, useState } from 'react'
-import { cartSums, installmentPlan } from '@/domain/cart.mjs'
+import { cartSums, installmentPlan, type PayMode } from '@/domain/cart.mjs'
 import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
 import type { CartLine } from '@/lib/cartPreview'
 import { formatKzt } from '@/lib/format'
@@ -35,18 +35,25 @@ export function CartForm({ items, preview }: Props) {
   const [listeners, setListeners] = useState<Record<string, Listener[]>>(() =>
     firstListeners(items),
   )
+  const [modes, setModes] = useState<Record<string, PayMode>>({})
   const [buyerType, setBuyerType] = useState<'person' | 'company'>('person')
   const [method, setMethod] = useState<CartMethod>('card')
   const [notice, setNotice] = useState<string | null>(null)
 
   const paidLines = lines.filter((line) => line.path === 'pay' || line.path === 'confirm')
-  const sums = cartSums(lines.map((line) => ({ ...line, seats: seats[line.key] ?? 1 })))
+  const sums = cartSums(
+    lines.map((line) => ({
+      ...line,
+      seats: seats[line.key] ?? 1,
+      mode: modes[line.key] ?? 'full',
+    })),
+  )
   const methods = cartMethods(buyerType, paidLines)
   const chosen = methods.includes(method) ? method : (methods[0] ?? 'card')
   const monthly =
     chosen === 'kaspi-credit'
       ? paidLines.reduce((sum, line) => {
-          if (!line.price || !line.installment) return sum
+          if (!line.price || !line.installment || modes[line.key] === 'booking') return sum
           return sum + installmentPlan(line.price, seats[line.key] ?? 1, line.installment).monthly
         }, 0) || null
       : null
@@ -107,7 +114,12 @@ export function CartForm({ items, preview }: Props) {
               key={line.key}
               line={line}
               seats={seats[line.key] ?? 1}
+              mode={modes[line.key] ?? 'full'}
               onSeats={(value) => changeSeats(line.key, value)}
+              onMode={(value) => {
+                setModes((prev) => ({ ...prev, [line.key]: value }))
+                setNotice(null)
+              }}
               onRemove={() => setLines((prev) => prev.filter((item) => item.key !== line.key))}
             />
           ))}
@@ -128,6 +140,7 @@ export function CartForm({ items, preview }: Props) {
         <CartPayment
           lines={paidLines}
           seats={seats}
+          modes={modes}
           buyerType={buyerType}
           value={chosen}
           onChange={setMethod}
@@ -157,6 +170,7 @@ export function CartForm({ items, preview }: Props) {
           count={lines.length}
           payNow={sums.payNow}
           afterConfirm={sums.afterConfirm}
+          rest={sums.rest}
           waiting={sums.waiting}
           method={chosen}
           monthly={monthly}

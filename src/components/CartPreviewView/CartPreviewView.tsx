@@ -1,4 +1,4 @@
-import { installmentPlan } from '@/domain/cart.mjs'
+import { bookingFee, installmentPlan } from '@/domain/cart.mjs'
 import type { CartLine } from '@/lib/cartPreview'
 import { CartForm } from '../CartForm/CartForm'
 import { EmptyState } from '../EmptyState/EmptyState'
@@ -44,8 +44,8 @@ export function CartPreviewView({ items }: Props) {
             </h2>
             <p>
               На странице курса в «Условиях обучения» вместо цены — кнопка «Узнать цену». Нажали —
-              цена открывается сразу, без формы и телефона. Ниже — «В корзину». В каталоге,
-              расписании и на главной цены нет.
+              цена открывается сразу, без формы и телефона, а рядом — сколько стоит бронь места.
+              Ниже — «В корзину». В каталоге, расписании и на главной цены нет.
             </p>
             <p>
               Сайт считает по каждому курсу: сколько человек открыли страницу, сколько нажали
@@ -62,6 +62,7 @@ export function CartPreviewView({ items }: Props) {
               price={sample.price}
               monthly={plan?.monthly ?? null}
               months={plan?.months ?? null}
+              booking={bookingFee(sample.price)}
               cartHref="#top"
             />
           </div>

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  bookingFee,
   cartPath,
   cartSums,
   INSTALLMENT_DEFAULTS,
   installmentPlan,
   installmentRule,
+  linePayment,
 } from '../src/domain/cart.mjs'
 
 test('путь курса в корзине', () => {
@@ -47,5 +49,32 @@ test('итоги корзины по путям', () => {
     { path: 'reserve', price: 280_000, seats: 1 },
     { path: 'request', price: null, seats: 3 },
   ])
-  assert.deepEqual(sums, { payNow: 480_000, afterConfirm: 120_000, total: 600_000, waiting: 2 })
+  assert.deepEqual(sums, {
+    payNow: 480_000,
+    afterConfirm: 120_000,
+    rest: 0,
+    total: 600_000,
+    waiting: 2,
+  })
+})
+
+test('бронь: 20 000 ₸ за место от 150 000 ₸, дешевле — 10 000 ₸', () => {
+  assert.equal(bookingFee(150_000), 20_000)
+  assert.equal(bookingFee(149_999), 10_000)
+  assert.equal(bookingFee(10_000), null)
+  assert.equal(bookingFee(null), null)
+  assert.deepEqual(linePayment(240_000, 2, 'booking'), { due: 40_000, rest: 440_000 })
+  assert.deepEqual(linePayment(98_600, 1, 'booking'), { due: 10_000, rest: 88_600 })
+  assert.deepEqual(linePayment(98_600, 1, 'full'), { due: 98_600, rest: 0 })
+  const sums = cartSums([
+    { path: 'pay', price: 240_000, seats: 2, mode: 'booking' },
+    { path: 'confirm', price: 98_600, seats: 1, mode: 'full' },
+  ])
+  assert.deepEqual(sums, {
+    payNow: 40_000,
+    afterConfirm: 98_600,
+    rest: 440_000,
+    total: 578_600,
+    waiting: 0,
+  })
 })

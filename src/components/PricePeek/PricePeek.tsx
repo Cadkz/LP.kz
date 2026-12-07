@@ -12,6 +12,8 @@ type Props = {
   /** Платёж в месяц по рассрочке Kaspi (сервер), если есть. */
   monthly: number | null
   months: number | null
+  /** Бронь за место (сервер), если есть. */
+  booking: number | null
   cartHref: string
 }
 
@@ -20,7 +22,7 @@ type Props = {
  * и телефона; сайт считает просмотры курса → нажатия → «В корзину». Счётчик подключается вместе
  * с корзиной; здесь — вид.
  */
-export function PricePeek({ price, monthly, months, cartHref }: Props) {
+export function PricePeek({ price, monthly, months, booking, cartHref }: Props) {
   const [open, setOpen] = useState(false)
   const [added, setAdded] = useState(false)
   return (
@@ -38,6 +40,11 @@ export function PricePeek({ price, monthly, months, cartHref }: Props) {
       {open && monthly && months && (
         <p className={styles.muted}>
           или {formatKzt(monthly)} в месяц, рассрочка Kaspi на {months} мес.
+        </p>
+      )}
+      {open && booking && (
+        <p className={styles.booking}>
+          Забронировать место — {formatKzt(booking)}, остаток до начала курса.
         </p>
       )}
       {added ? (

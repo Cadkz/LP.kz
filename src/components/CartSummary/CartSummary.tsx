@@ -7,6 +7,8 @@ type Props = {
   count: number
   payNow: number
   afterConfirm: number
+  /** Остаток по броням — до начала курсов. */
+  rest: number
   waiting: number
   method: CartMethod
   /** Платёж в месяц по всей рассрочке, если выбрана. */
@@ -34,6 +36,7 @@ export function CartSummary({
   count,
   payNow,
   afterConfirm,
+  rest,
   waiting,
   method,
   monthly,
@@ -59,6 +62,12 @@ export function CartSummary({
             <dd>{formatKzt(afterConfirm)}</dd>
           </div>
         )}
+        {rest > 0 && (
+          <div className={styles.row}>
+            <dt>Остаток по броням — до старта</dt>
+            <dd>{formatKzt(rest)}</dd>
+          </div>
+        )}
         {waiting > 0 && (
           <div className={styles.row}>
             <dt>Резерв и заявки</dt>
@@ -67,8 +76,8 @@ export function CartSummary({
         )}
         {paid && (
           <div className={`${styles.row} ${styles.total}`}>
-            <dt>Всего к оплате</dt>
-            <dd>{formatKzt(payNow + afterConfirm)}</dd>
+            <dt>Всего по заказу</dt>
+            <dd>{formatKzt(payNow + afterConfirm + rest)}</dd>
           </div>
         )}
         {monthly && (

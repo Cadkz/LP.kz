@@ -12,11 +12,11 @@ export const CART_PATHS = /** @type {const} */ (['pay', 'confirm', 'reserve', 'r
 export const CART_PATH_TEXT = /** @type {const} */ ({
   pay: {
     label: 'Оплата сразу',
-    note: 'Места есть — оплатите сейчас, и место за слушателем.',
+    note: 'Можно оплатить на сайте: полностью или только бронь. Место закрепим сразу после оплаты.',
   },
   confirm: {
     label: 'После подтверждения',
-    note: 'Менеджер проверит места и пришлёт ссылку или счёт на оплату — обычно в течение рабочего дня.',
+    note: 'Менеджер проверит, есть ли места, и пришлёт ссылку или счёт — на всю сумму или на бронь. Обычно в течение рабочего дня.',
   },
   reserve: {
     label: 'Резерв',
@@ -99,19 +99,58 @@ export function installmentPlan(price, seats, rule) {
   }
 }
 
+/** @typedef {'full' | 'booking'} PayMode */
+
 /**
- * Итоги корзины: к оплате сразу, после подтверждения, и сколько курсов без оплаты (резерв, заявка).
- * @param {{ path: CartPath, price: number | null, seats: number }[]} lines
+ * Бронь места (владелец, 07.12): курс от 150 000 ₸ за слушателя — 20 000 ₸ за место, дешевле —
+ * 10 000 ₸. Остаток — до начала курса. Потом эти числа переедут в настройки админки.
+ */
+export const BOOKING_DEFAULTS = Object.freeze({ threshold: 150_000, high: 20_000, low: 10_000 })
+
+/**
+ * Бронь за одно место; null — брони нет (нет цены или цена не больше брони).
+ * @param {number | null} price цена за слушателя
+ * @param {{ threshold: number, high: number, low: number }} [settings]
+ */
+export function bookingFee(price, settings = BOOKING_DEFAULTS) {
+  if (!price) return null
+  const fee = price >= settings.threshold ? settings.high : settings.low
+  return fee < price ? fee : null
+}
+
+/**
+ * Сколько платить по строке сейчас (или после подтверждения) и сколько останется до старта.
+ * @param {number | null} price
+ * @param {number} seats
+ * @param {PayMode} mode
+ */
+export function linePayment(price, seats, mode) {
+  if (!price) return { due: 0, rest: 0 }
+  const full = price * seats
+  const fee = mode === 'booking' ? bookingFee(price) : null
+  if (!fee) return { due: full, rest: 0 }
+  return { due: fee * seats, rest: full - fee * seats }
+}
+
+/**
+ * Итоги корзины: к оплате сразу, после подтверждения, остаток по броням до старта и сколько
+ * курсов без оплаты (резерв, заявка).
+ * @param {{ path: CartPath, price: number | null, seats: number, mode?: PayMode }[]} lines
  */
 export function cartSums(lines) {
   let payNow = 0
   let afterConfirm = 0
+  let rest = 0
   let waiting = 0
   for (const line of lines) {
-    const sum = line.price ? line.price * line.seats : 0
-    if (line.path === 'pay') payNow += sum
-    else if (line.path === 'confirm') afterConfirm += sum
-    else waiting += 1
+    if (line.path !== 'pay' && line.path !== 'confirm') {
+      waiting += 1
+      continue
+    }
+    const sum = linePayment(line.price, line.seats, line.mode ?? 'full')
+    if (line.path === 'pay') payNow += sum.due
+    else afterConfirm += sum.due
+    rest += sum.rest
   }
-  return { payNow, afterConfirm, total: payNow + afterConfirm, waiting }
+  return { payNow, afterConfirm, rest, total: payNow + afterConfirm + rest, waiting }
 }
