@@ -1,7 +1,7 @@
 'use client'
 
 import { type FormEvent, useState } from 'react'
-import { cartSums, installmentPlan, type PayMode } from '@/domain/cart.mjs'
+import { bookingFee, cartSums, installmentPlan, type PayMode } from '@/domain/cart.mjs'
 import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
 import type { CartLine } from '@/lib/cartPreview'
 import { formatKzt } from '@/lib/format'
@@ -53,8 +53,10 @@ export function CartForm({ items, preview }: Props) {
   const monthly =
     chosen === 'kaspi-credit'
       ? paidLines.reduce((sum, line) => {
-          if (!line.price || !line.installment || modes[line.key] === 'booking') return sum
-          return sum + installmentPlan(line.price, seats[line.key] ?? 1, line.installment).monthly
+          if (!line.price || !line.installment) return sum
+          const count = seats[line.key] ?? 1
+          const fee = modes[line.key] === 'booking' ? (bookingFee(line.price) ?? 0) : 0
+          return sum + installmentPlan(line.price, count, line.installment, fee * count).monthly
         }, 0) || null
       : null
 

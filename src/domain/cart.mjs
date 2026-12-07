@@ -82,13 +82,14 @@ export function installmentRule(price, names, settings, monthsOverride = null) {
 
 /**
  * Сумма и платёж в месяц по рассрочке: наценка в десятых долях процента целыми числами,
- * вверх до тенге.
+ * вверх до тенге. paid — уже оплачено бронью: в рассрочку идёт остаток.
  * @param {number} price
  * @param {number} seats
  * @param {InstallmentRule} rule
+ * @param {number} [paid]
  */
-export function installmentPlan(price, seats, rule) {
-  const base = price * seats
+export function installmentPlan(price, seats, rule, paid = 0) {
+  const base = price * seats - paid
   const tenths = Math.round(rule.markup * 10)
   const total = Math.ceil((base * (1000 + tenths)) / 1000)
   return {
@@ -105,7 +106,16 @@ export function installmentPlan(price, seats, rule) {
  * Бронь места (владелец, 07.12): курс от 150 000 ₸ за слушателя — 20 000 ₸ за место, дешевле —
  * 10 000 ₸. Остаток — до начала курса. Потом эти числа переедут в настройки админки.
  */
-export const BOOKING_DEFAULTS = Object.freeze({ threshold: 150_000, high: 20_000, low: 10_000 })
+export const BOOKING_DEFAULTS = Object.freeze({
+  threshold: 150_000,
+  high: 20_000,
+  low: 10_000,
+  /** Бесплатная отмена брони — не позже стольких дней до старта (предложение, ждёт владельца). */
+  cancelDays: 5,
+})
+
+/** Условия брони одной строкой — рядом с выбором и у цены курса. */
+export const BOOKING_TERMS = `Бронь входит в стоимость курса — потом доплачиваете только остаток. Передумали — вернём бронь полностью, если отмените не позже чем за ${BOOKING_DEFAULTS.cancelDays} дней до старта; позже — перенесём её на другую дату или курс.`
 
 /**
  * Бронь за одно место; null — брони нет (нет цены или цена не больше брони).

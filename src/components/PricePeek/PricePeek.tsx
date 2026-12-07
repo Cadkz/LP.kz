@@ -3,6 +3,7 @@
 import { Check, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
+import { BOOKING_DEFAULTS } from '@/domain/cart.mjs'
 import { formatKzt } from '@/lib/format'
 import { Button } from '../Button/Button'
 import styles from './PricePeek.module.css'
@@ -44,7 +45,8 @@ export function PricePeek({ price, monthly, months, booking, cartHref }: Props) 
       )}
       {open && booking && (
         <p className={styles.booking}>
-          Забронировать место — {formatKzt(booking)}, остаток до начала курса.
+          Забронировать место — {formatKzt(booking)}. Бронь входит в стоимость курса, отмена без
+          потерь — за {BOOKING_DEFAULTS.cancelDays} дней до старта.
         </p>
       )}
       {added ? (

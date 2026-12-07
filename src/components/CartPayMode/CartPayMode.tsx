@@ -1,4 +1,4 @@
-import type { PayMode } from '@/domain/cart.mjs'
+import { BOOKING_TERMS, type PayMode } from '@/domain/cart.mjs'
 import { formatKzt } from '@/lib/format'
 import styles from './CartPayMode.module.css'
 
@@ -20,23 +20,26 @@ export function CartPayMode({ name, value, full, booking, onChange }: Props) {
     { mode: 'booking' as const, label: 'Забронировать место', sum: booking },
   ]
   return (
-    <div className={styles.switch} role="radiogroup" aria-label="Как оплатить курс">
-      {options.map((option) => (
-        <label key={option.mode} className={styles.option}>
-          <input
-            type="radio"
-            name={name}
-            value={option.mode}
-            checked={value === option.mode}
-            onChange={() => onChange(option.mode)}
-            className={styles.radio}
-          />
-          <span className={styles.text}>
-            <span className={styles.label}>{option.label}</span>
-            <span className={styles.sum}>{formatKzt(option.sum)}</span>
-          </span>
-        </label>
-      ))}
+    <div className={styles.wrap}>
+      <div className={styles.switch} role="radiogroup" aria-label="Как оплатить курс">
+        {options.map((option) => (
+          <label key={option.mode} className={styles.option}>
+            <input
+              type="radio"
+              name={name}
+              value={option.mode}
+              checked={value === option.mode}
+              onChange={() => onChange(option.mode)}
+              className={styles.radio}
+            />
+            <span className={styles.text}>
+              <span className={styles.label}>{option.label}</span>
+              <span className={styles.sum}>{formatKzt(option.sum)}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {value === 'booking' && <p className={styles.terms}>{BOOKING_TERMS}</p>}
     </div>
   )
 }

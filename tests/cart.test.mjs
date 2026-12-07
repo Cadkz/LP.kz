@@ -40,6 +40,13 @@ test('платёж по рассрочке — вверх до тенге', () =
   assert.equal(plan.total, 485_100)
   assert.equal(plan.monthly, 40_425)
   assert.equal(installmentPlan(150_001, 1, { months: 12, markup: 15.5 }).total, 173_252)
+  // Остаток после брони 20 000 ₸ за место.
+  assert.deepEqual(installmentPlan(240_000, 2, { months: 12, markup: 0 }, 40_000), {
+    months: 12,
+    total: 440_000,
+    monthly: 36_667,
+    markup: 0,
+  })
 })
 
 test('итоги корзины по путям', () => {

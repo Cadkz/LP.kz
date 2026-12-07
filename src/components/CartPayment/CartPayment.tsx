@@ -32,6 +32,19 @@ export function cartMethods(buyerType: 'person' | 'company', lines: CartLine[]):
     : ['card', 'kaspi']
 }
 
+/** Строка рассрочки по курсу: бронь сразу + остаток, или вся сумма, или почему рассрочки нет. */
+function planText(line: CartLine, count: number, mode: PayMode) {
+  if (!line.price) return null
+  const fee = mode === 'booking' ? bookingFee(line.price) : null
+  const paid = fee ? fee * count : 0
+  const head = fee ? `бронь ${formatKzt(paid)} сразу, остаток ` : ''
+  if (!line.installment)
+    return `${line.title} — ${head}без рассрочки (курс дешевле 150 000 ₸)${fee ? '' : ', оплата целиком'}`
+  const plan = installmentPlan(line.price, count, line.installment, paid)
+  const tail = fee ? '' : plan.markup > 0 ? `, всего ${formatKzt(plan.total)}` : ', без переплаты'
+  return `${line.title} — ${head}${plan.months} мес. по ${formatKzt(plan.monthly)}${tail}`
+}
+
 /** Рассрочка по курсам: у кого есть — срок и платёж, у кого нет — почему. */
 function Installments({
   lines,
@@ -45,25 +58,8 @@ function Installments({
   return (
     <ul className={styles.plans}>
       {lines.map((line) => {
-        if (!line.price) return null
-        const fee = bookingFee(line.price)
-        if (modes[line.key] === 'booking' && fee)
-          return (
-            <li key={line.key}>
-              {line.title} — бронь {formatKzt(fee * (seats[line.key] ?? 1))} оплачивается сразу
-            </li>
-          )
-        if (!line.installment)
-          return (
-            <li key={line.key}>{line.title} — без рассрочки (дешевле 150 000 ₸), оплата целиком</li>
-          )
-        const plan = installmentPlan(line.price, seats[line.key] ?? 1, line.installment)
-        return (
-          <li key={line.key}>
-            {line.title} — {plan.months} мес. по {formatKzt(plan.monthly)}
-            {plan.markup > 0 ? `, всего ${formatKzt(plan.total)}` : ', без переплаты'}
-          </li>
-        )
+        const text = planText(line, seats[line.key] ?? 1, modes[line.key] ?? 'full')
+        return text ? <li key={line.key}>{text}</li> : null
       })}
     </ul>
   )
