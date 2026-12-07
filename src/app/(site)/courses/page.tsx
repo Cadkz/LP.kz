@@ -3,11 +3,13 @@ import { cache } from 'react'
 import { ButtonLink } from '@/components/Button/Button'
 import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { CatalogFilter } from '@/components/CatalogFilter/CatalogFilter'
+import { CatalogTopics } from '@/components/CatalogTopics/CatalogTopics'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { readSearch } from '@/domain/courseSearch.mjs'
+import { plural } from '@/domain/homeStats.mjs'
 import { type CatalogFilter as Filter, filterCourses, getCatalog } from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
 
@@ -73,9 +75,11 @@ export default async function CoursesPage({ searchParams }: Props) {
   return (
     <PageShell>
       <PageIntro
+        overline={`Каталог · ${catalog.courses.length} ${plural(catalog.courses.length, 'курс', 'курса', 'курсов')}`}
         title={landing(catalog, filter)?.title ?? 'Каталог курсов'}
         lead="Очно в Астане и онлайн в Zoom с тренером. Нет удобных дат — оставьте заявку, а для компании от 5 человек соберём отдельную группу."
       />
+      <CatalogTopics topics={catalog.topics} value={filter} />
       <CatalogFilter
         topics={catalog.topics}
         software={catalog.software}

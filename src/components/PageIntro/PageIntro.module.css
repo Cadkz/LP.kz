@@ -18,6 +18,29 @@
   content: "";
 }
 
+/* Надпись капсом с красной чертой — как индекс раздела главной. */
+.overline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+
+.overline::before {
+  width: var(--accent-line);
+  height: 2px;
+  background: var(--color-brand);
+  content: "";
+}
+
+.plain {
+  letter-spacing: var(--tracking-tight);
+}
+
 .lead {
   color: var(--color-text-muted);
   font-size: var(--text-lead);
