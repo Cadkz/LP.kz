@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
 import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
-import { HomeHero } from '@/components/HomeHero/HomeHero'
+import { type HeroTone, HomeHero } from '@/components/HomeHero/HomeHero'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { LaunchList } from '@/components/LaunchList/LaunchList'
 import { NewsGrid } from '@/components/NewsGrid/NewsGrid'
@@ -11,6 +11,7 @@ import { popularCourses } from '@/domain/homeCourses.mjs'
 import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getNews } from '@/lib/news'
+import { getSearchHints } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
 
 const HOME_TITLE = 'Лайн-Практик — курсы AutoCAD, Revit, ЛИРА, SCAD в Астане'
@@ -56,12 +57,25 @@ async function organizationJsonLd() {
  * Главная: первый экран, ближайшие запуски (на которые можно записаться), популярные курсы
  * (сначала с галочкой «Популярный курс», затем остальные; без курсов из «Ближайших запусков»), новости.
  */
-export default async function HomePage() {
-  const [news, launches, catalog, organization] = await Promise.all([
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+/**
+ * Варианты первого экрана на сравнение (дизайн-аудит 07.12.2026, временно): ?hero=light —
+ * светлый, ?title=lg — крупный заголовок. Когда владелец выберет, параметры убрать.
+ */
+function heroVariant(params: Awaited<Props['searchParams']>) {
+  const tone: HeroTone = params.hero === 'light' ? 'light' : 'dark'
+  return { tone, bigTitle: params.title === 'lg' }
+}
+
+export default async function HomePage({ searchParams }: Props) {
+  const variant = heroVariant(await searchParams)
+  const [news, launches, catalog, organization, hints] = await Promise.all([
     getNews(3),
     getLaunches({ course: { exists: true } }),
     getCatalog(),
     organizationJsonLd(),
+    getSearchHints(),
   ])
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
   const popular = popularCourses(
@@ -71,7 +85,11 @@ export default async function HomePage() {
   return (
     <main>
       <JsonLd data={organization} />
-      <HomeHero />
+      <HomeHero
+        {...variant}
+        hints={hints}
+        next={upcoming.find((launch) => launch.state === 'sale') ?? upcoming[0] ?? null}
+      />
       {upcoming.length > 0 && (
         <Section
           title="Ближайшие запуски"
