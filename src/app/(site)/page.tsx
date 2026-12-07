@@ -60,12 +60,12 @@ async function organizationJsonLd() {
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
 /**
- * Варианты первого экрана на сравнение (дизайн-аудит 07.12.2026, временно): ?hero=light —
- * светлый, ?title=lg — крупный заголовок. Когда владелец выберет, параметры убрать.
+ * Вариант первого экрана на сравнение (дизайн-аудит 07.12.2026, временно): ?hero=light —
+ * светлый. Когда владелец выберет, параметр убрать.
  */
 function heroVariant(params: Awaited<Props['searchParams']>) {
   const tone: HeroTone = params.hero === 'light' ? 'light' : 'dark'
-  return { tone, bigTitle: params.title === 'lg' }
+  return { tone }
 }
 
 export default async function HomePage({ searchParams }: Props) {

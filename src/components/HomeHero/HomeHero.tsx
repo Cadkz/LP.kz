@@ -16,8 +16,6 @@ export type HeroTone = 'dark' | 'light'
 type Props = {
   /** dark — коричневый баннер (как раньше), light — светлый тёплый фон, картинка на тёмной плашке. */
   tone: HeroTone
-  /** Крупный заголовок (до 44 px) — вариант на сравнение по дизайн-аудиту 07.12.2026. */
-  bigTitle: boolean
   hints: SearchHint[]
   /** Ближайший запуск — карточка поверх картинки. Нет — картинка без карточки. */
   next: LaunchItem | null
@@ -34,11 +32,10 @@ const LINKS = [
  * с быстрыми ссылками на программы, факты доверия; справа одна крупная картинка — здание
  * с конструкциями и инженерными сетями в разрезе — и карточка ближайшего старта поверх неё.
  */
-export function HomeHero({ tone, bigTitle, hints, next }: Props) {
-  const classes = [styles.inner, styles[tone], bigTitle ? styles.big : '']
+export function HomeHero({ tone, hints, next }: Props) {
   return (
     <section className={styles.hero}>
-      <Container className={classes.filter(Boolean).join(' ')}>
+      <Container className={`${styles.inner} ${styles[tone]}`}>
         <div className={styles.text}>
           <div className={styles.badge}>
             <Image
@@ -78,7 +75,7 @@ export function HomeHero({ tone, bigTitle, hints, next }: Props) {
               fill
               priority
               quality={90}
-              sizes="(min-width: 1200px) 552px, (min-width: 960px) 46vw, 92vw"
+              sizes="(min-width: 1200px) 456px, (min-width: 960px) 38vw, 92vw"
             />
           </div>
           {next && (

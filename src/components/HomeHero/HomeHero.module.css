@@ -1,7 +1,7 @@
 /* Первый экран главной (дизайн-аудит 07.12.2026). Два варианта на сравнение:
    dark — коричневый баннер, картинка сливается с фоном; light — светлый тёплый фон, картинка
    на тёмной плашке. Телефон: текст, поиск, компактная картинка 16 : 9 с карточкой старта,
-   ссылки и факты. Без overflow: hidden — подсказки поиска выпадают за край баннера. От 960 px: текст — 6 колонок, картинка — 6, факты — строкой внизу. */
+   ссылки и факты. Без overflow: hidden — подсказки поиска выпадают за край баннера. От 960 px: текст — 7 колонок, картинка — 5, факты — строкой внизу. */
 .hero {
   padding-top: var(--page-top);
 }
@@ -71,13 +71,12 @@
   max-width: var(--measure);
 }
 
-.dark .title {
-  color: var(--color-text-inverse);
+.title {
+  font-size: var(--text-hero);
 }
 
-.big .title {
-  font-size: var(--text-hero);
-  line-height: var(--leading-tight);
+.dark .title {
+  color: var(--color-text-inverse);
 }
 
 .lead {
@@ -206,12 +205,13 @@
     padding: var(--space-12);
   }
 
+  /* Текст — 7 колонок: крупному заголовку (до 46 px) нужно место, иначе четыре строки. */
   .text {
-    grid-column: span 6;
+    grid-column: span 7;
   }
 
   .visual {
-    grid-column: span 6;
+    grid-column: span 5;
   }
 
   .picture {
@@ -223,8 +223,9 @@
     border-radius: 0;
   }
 
+  /* Картинка в 5 колонках ниже текста: карточка свисает под неё, здание остаётся видно. */
   .card {
-    bottom: var(--space-6);
+    bottom: calc(var(--space-12) * -1);
     left: 0;
   }
 
