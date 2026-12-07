@@ -14,7 +14,7 @@ export function HeroNextStart({ launch }: { launch: LaunchItem }) {
   return (
     <Link href={`/courses/${launch.course.slug}`} className={styles.card}>
       <span className={styles.label}>Ближайший старт</span>
-      <span className={styles.title}>{launch.course.title}</span>
+      <span className={styles.title}>{launch.course.shortTitle}</span>
       <span className={styles.meta}>
         {launch.period} · {FORMAT_SHORT[launch.format]}
       </span>

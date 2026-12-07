@@ -12,6 +12,7 @@ import * as migration_20261207_081811_cart_payment_settings from './20261207_081
 import * as migration_20261207_190000_office_address from './20261207_190000_office_address'
 import * as migration_20261207_200000_office_address_fix from './20261207_200000_office_address_fix'
 import * as migration_20261207_204317_course_short_title from './20261207_204317_course_short_title'
+import * as migration_20261207_205615_home_page from './20261207_205615_home_page'
 
 export const migrations = [
   {
@@ -83,5 +84,10 @@ export const migrations = [
     up: migration_20261207_204317_course_short_title.up,
     down: migration_20261207_204317_course_short_title.down,
     name: '20261207_204317_course_short_title',
+  },
+  {
+    up: migration_20261207_205615_home_page.up,
+    down: migration_20261207_205615_home_page.down,
+    name: '20261207_205615_home_page',
   },
 ]

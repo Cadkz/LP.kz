@@ -23,8 +23,12 @@ export function LaunchList({ launches, showCourse = true }: Props) {
           </div>
           <div className={styles.info}>
             {showCourse && launch.course && (
-              <Link href={`/courses/${launch.course.slug}`} className={styles.course}>
-                {launch.course.title}
+              <Link
+                href={`/courses/${launch.course.slug}`}
+                className={styles.course}
+                title={launch.course.title}
+              >
+                {launch.course.shortTitle}
               </Link>
             )}
             <ul className={styles.details}>

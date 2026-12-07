@@ -119,12 +119,14 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'kk' | 'en') | ('ru' | 'kk' | 'en')[];
   globals: {
     'site-settings': SiteSetting;
+    'home-page': HomePage;
     'course-page': CoursePage;
     'payment-settings': PaymentSetting;
     'invoice-settings': InvoiceSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'home-page': HomePageSelect<false> | HomePageSelect<true>;
     'course-page': CoursePageSelect<false> | CoursePageSelect<true>;
     'payment-settings': PaymentSettingsSelect<false> | PaymentSettingsSelect<true>;
     'invoice-settings': InvoiceSettingsSelect<false> | InvoiceSettingsSelect<true>;
@@ -1568,6 +1570,39 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Блоки главной под первым экраном. Направления обучения — это «Темы курсов» (порядок, обложка, активность — там).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home-page".
+ */
+export interface HomePage {
+  id: number;
+  corporateTitle?: string | null;
+  /**
+   * Одно-два предложения. Пусто — текст по умолчанию.
+   */
+  corporateText?: string | null;
+  /**
+   * Коротко, по строке. Пусто — четыре пункта по умолчанию.
+   */
+  corporatePoints?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * В этом порядке, лучше 4 или 8. Пусто — первые четыре тренера с фото.
+   */
+  trainers?: (number | Trainer)[] | null;
+  /**
+   * В этом порядке, лучше 3 или 6. Пусто — три последних отзыва.
+   */
+  reviews?: (number | Review)[] | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Блоки, одинаковые на всех страницах курсов. Свои «Для кого», «Чему научитесь» и вопросы — в карточке курса, вкладка «Для страницы курса».
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1726,6 +1761,25 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         title?: T;
         description?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home-page_select".
+ */
+export interface HomePageSelect<T extends boolean = true> {
+  corporateTitle?: T;
+  corporateText?: T;
+  corporatePoints?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  trainers?: T;
+  reviews?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -54,7 +54,8 @@ export type LaunchItem = {
   seatsMax: number | null
   state: SaleState
   courseId: number | null
-  course: { slug: string; title: string } | null
+  /** shortTitle — для списков и карточек (без «Онлайн курс «…»»), title — полное. */
+  course: { slug: string; title: string; shortTitle: string } | null
 }
 
 export type CourseCard = {
@@ -150,7 +151,11 @@ function toLaunch(doc: Launch, today: string): LaunchItem | null {
     courseId: course?.id ?? (typeof doc.course === 'number' ? doc.course : null),
     course:
       course?.slug && course.status === 'published'
-        ? { slug: course.slug, title: course.title }
+        ? {
+            slug: course.slug,
+            title: course.title,
+            shortTitle: shortCourseTitle(course.title, course.shortTitle),
+          }
         : null,
   }
 }

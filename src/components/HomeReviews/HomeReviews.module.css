@@ -1,0 +1,76 @@
+/* Отзывы на главной: телефон — одна колонка, от 960 px — три. Длинный текст — до 6 строк,
+   целиком он на странице курса (ссылка внизу карточки). */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.mark {
+  color: var(--color-brand);
+}
+
+.text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text);
+  line-height: var(--leading-normal);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+.author {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.name {
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.role {
+  color: var(--color-text-muted);
+}
+
+.course {
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.course:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    gap: var(--grid-gap);
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

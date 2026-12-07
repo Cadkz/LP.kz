@@ -2,7 +2,11 @@ import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
 import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
+import { HomeCorporate } from '@/components/HomeCorporate/HomeCorporate'
+import { HomeDirections } from '@/components/HomeDirections/HomeDirections'
 import { HomeHero } from '@/components/HomeHero/HomeHero'
+import { HomeReviews } from '@/components/HomeReviews/HomeReviews'
+import { HomeTrainers } from '@/components/HomeTrainers/HomeTrainers'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { LaunchList } from '@/components/LaunchList/LaunchList'
 import { NewsGrid } from '@/components/NewsGrid/NewsGrid'
@@ -10,6 +14,7 @@ import { Section } from '@/components/Section/Section'
 import { popularCourses } from '@/domain/homeCourses.mjs'
 import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
+import { getDirections, getHomeBlocks } from '@/lib/homePage'
 import { getNews } from '@/lib/news'
 import { getSearchHints } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
@@ -54,17 +59,22 @@ async function organizationJsonLd() {
 }
 
 /**
- * Главная: первый экран, ближайшие запуски (на которые можно записаться), популярные курсы
- * (сначала с галочкой «Популярный курс», затем остальные; без курсов из «Ближайших запусков»), новости.
+ * Главная: первый экран, ближайшие запуски (на которые можно записаться), направления обучения
+ * (темы курсов), популярные курсы (сначала с галочкой «Популярный курс», затем остальные; без
+ * курсов из «Ближайших запусков»), обучение сотрудников, тренеры, отзывы, новости. Блоки
+ * «Обучение сотрудников», тренеры и отзывы — админка «Главная страница».
  */
 export default async function HomePage() {
-  const [news, launches, catalog, organization, hints] = await Promise.all([
+  const [news, launches, catalog, organization, hints, blocks, contacts] = await Promise.all([
     getNews(3),
     getLaunches({ course: { exists: true } }),
     getCatalog(),
     organizationJsonLd(),
     getSearchHints(),
+    getHomeBlocks(),
+    getContacts(),
   ])
+  const directions = await getDirections(catalog)
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
   const popular = popularCourses(
     catalog.courses,
@@ -89,6 +99,11 @@ export default async function HomePage() {
           <LaunchList launches={upcoming} />
         </Section>
       )}
+      {directions.length > 0 && (
+        <Section title="Направления обучения">
+          <HomeDirections directions={directions} />
+        </Section>
+      )}
       {popular.length > 0 && (
         <Section
           title="Популярные курсы"
@@ -103,6 +118,24 @@ export default async function HomePage() {
               <CourseCard key={course.id} course={course} />
             ))}
           </CardGrid>
+        </Section>
+      )}
+      <HomeCorporate {...blocks.corporate} phone={contacts.callPhone} />
+      {blocks.trainers.length > 0 && (
+        <Section
+          title="Тренеры"
+          action={
+            <ButtonLink href="/trainers" variant="text">
+              Все тренеры
+            </ButtonLink>
+          }
+        >
+          <HomeTrainers trainers={blocks.trainers} />
+        </Section>
+      )}
+      {blocks.reviews.length > 0 && (
+        <Section title="Отзывы слушателей">
+          <HomeReviews reviews={blocks.reviews} />
         </Section>
       )}
       {news.length > 0 && (

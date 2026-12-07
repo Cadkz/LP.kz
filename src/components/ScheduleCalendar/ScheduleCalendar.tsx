@@ -76,7 +76,7 @@ export function ScheduleCalendar({ month, launches, today, hasPrev, hasNext }: P
                         href={launch.course ? `/courses/${launch.course.slug}` : '/courses'}
                         className={`${styles.start} ${launch.state === 'reserve' ? styles.reserve : ''}`}
                       >
-                        {launch.course?.title ?? 'Курс'}
+                        {launch.course?.shortTitle ?? 'Курс'}
                       </Link>
                     </li>
                   ))}

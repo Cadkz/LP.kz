@@ -18,6 +18,7 @@ import { reviews } from './cms/collections/reviews'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
 import { coursePage } from './cms/globals/coursePage'
+import { homePage } from './cms/globals/homePage'
 import { invoiceSettings } from './cms/globals/invoiceSettings'
 import { paymentSettings } from './cms/globals/paymentSettings'
 import { siteSettings } from './cms/globals/siteSettings'
@@ -141,6 +142,7 @@ export default buildConfig({
   ],
   globals: [
     { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },
+    { ...homePage, admin: { ...homePage.admin, group: 'Контент', hideAPIURL: true } },
     { ...coursePage, admin: { ...coursePage.admin, group: 'Обучение', hideAPIURL: true } },
     {
       ...paymentSettings,
