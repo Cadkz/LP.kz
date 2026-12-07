@@ -1,10 +1,16 @@
-/* Кнопка-значок шапки — как тема и WhatsApp рядом. */
+/* Поле в строке шапки — от 640 px, забирает всё свободное место. */
+.inline {
+  display: none;
+}
+
+/* Кнопка-значок шапки (телефон) — как тема и WhatsApp рядом. */
 .toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--touch-target);
   height: var(--touch-target);
+  margin-left: auto;
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
@@ -101,8 +107,16 @@
   }
 }
 
-@media (min-width: 960px) {
-  .panel {
-    padding: var(--space-6) 0 var(--space-8);
+@media (min-width: 640px) {
+  .inline {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    max-width: var(--header-search-max);
+  }
+
+  .toggle,
+  .root {
+    display: none;
   }
 }

@@ -11,9 +11,9 @@ import { SearchHints } from '../SearchHints/SearchHints'
 import styles from './SiteSearch.module.css'
 
 /**
- * Поиск из шапки: значок-лупа на всех страницах и ширинах; панель с полем и подсказками
- * опускается сверху поверх страницы (как поиск cad.kz, но без поля в самой шапке — в шапке
- * Лайн-Практик нет свободного места). Escape, крестик или клик по затемнению — закрыть.
+ * Поиск в шапке (как на cad.kz, решение 08.12.2026). От 640 px — широкое поле прямо в первой
+ * строке: подсказки и «Часто ищут» выпадают под ним. На телефоне — лупа: панель с полем
+ * опускается сверху поверх страницы; Escape, крестик или клик по затемнению — закрыть.
  * Панель выносится в body: у закреплённой шапки backdrop-filter, внутри неё fixed не работает.
  */
 export function SiteSearch({ hints }: { hints: SearchHint[] }) {
@@ -43,6 +43,9 @@ export function SiteSearch({ hints }: { hints: SearchHint[] }) {
 
   return (
     <>
+      <div className={styles.inline}>
+        <SearchBox variant="inline" hints={hints} />
+      </div>
       <button
         type="button"
         className={styles.toggle}

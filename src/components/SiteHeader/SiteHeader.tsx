@@ -8,33 +8,28 @@ import { HeaderShell } from '../HeaderShell/HeaderShell'
 import { WhatsappIcon } from '../icons/icons'
 import { Logo } from '../Logo/Logo'
 import { MobileMenu } from '../MobileMenu/MobileMenu'
-import { NavLinks } from '../NavLinks/NavLinks'
 import { SiteSearch } from '../SiteSearch/SiteSearch'
+import { SubNav } from '../SubNav/SubNav'
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
-import { TopBar } from '../TopBar/TopBar'
 import styles from './SiteHeader.module.css'
 
 /**
- * Общая шапка сайта, ширина — рамка --container. От 960 px: тёмная полоса с контактами
- * и закреплённая строка — логотип, разделы, поиск, тема, WhatsApp, корзина, «Записаться на курс»
- * (от 1200 px; на 960–1199 кнопка не помещается).
- * Уже 960 px: меню, логотип, поиск, тема, WhatsApp, корзина, кнопка (от 640 px); разделы и контакты —
- * в меню.
+ * Общая шапка сайта в две строки, как на cad.kz (решение 08.12.2026), ширина — рамка --container.
+ * 1) Закреплённая: логотип, широкое поле поиска (от 640 px; на телефоне — лупа), тема, WhatsApp,
+ *    корзина, «Записаться на курс» (от 960 px).
+ * 2) От 960 px, уезжает со страницей: разделы сайта, адрес и телефоны (SubNav).
+ * Уже 960 px разделы и контакты — в меню.
  */
 export async function SiteHeader() {
   const [contacts, hints] = await Promise.all([getContacts(), getSearchHints()])
   return (
     <>
-      <TopBar contacts={contacts} />
       <HeaderShell>
         <Container className={styles.bar}>
           <MobileMenu contacts={<ContactList contacts={contacts} />} />
           <Logo />
-          <div className={styles.nav}>
-            <NavLinks />
-          </div>
+          <SiteSearch hints={hints} />
           <div className={styles.actions}>
-            <SiteSearch hints={hints} />
             <ThemeToggle />
             {contacts.whatsappHref && (
               <a
@@ -56,6 +51,7 @@ export async function SiteHeader() {
           </div>
         </Container>
       </HeaderShell>
+      <SubNav contacts={contacts} />
     </>
   )
 }

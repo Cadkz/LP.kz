@@ -5,6 +5,12 @@ import type { getCatalog } from './catalog'
 import { cms } from './payload'
 import { type TrainerCardData, trainerCard, trainerPhoto } from './trainers'
 
+/** Первый экран по умолчанию — пока в админке «Главная страница» пусто (черновик 08.12.2026). */
+const HERO = {
+  title: 'Учим работать в профессиональных программах',
+  lead: 'Проектирование и BIM, расчёт конструкций, генпланы и изыскания, 3D-сканирование, сметы и 1С — очно в Астане или онлайн в Zoom, с практикующими тренерами и сертификатом после курса.',
+}
+
 /** Тексты по умолчанию для «Обучения сотрудников» — пока в админке «Главная страница» пусто. */
 const CORPORATE = {
   title: 'Обучение сотрудников',
@@ -18,7 +24,7 @@ const CORPORATE = {
 }
 
 /** Сколько тренеров и отзывов, если в админке не выбраны. */
-const TRAINERS_DEFAULT = 4
+const TRAINERS_DEFAULT = 10
 const REVIEWS_DEFAULT = 3
 
 export type Direction = {
@@ -82,7 +88,7 @@ const isTrainer = (value: number | Trainer): value is Trainer =>
 const isReview = (value: number | Review): value is Review =>
   typeof value === 'object' && value.status === 'published'
 
-/** Тренеры главной: выбранные в админке; пусто — первые с фото (по алфавиту). */
+/** Тренеры главной (лента): выбранные в админке; пусто — до 10 с фото (по алфавиту). */
 async function homeTrainers(chosen: (number | Trainer)[]): Promise<TrainerCardData[]> {
   const picked = chosen.filter(isTrainer)
   if (picked.length) return picked.map(trainerCard)
@@ -113,7 +119,7 @@ async function homeReviews(chosen: (number | Review)[]): Promise<HomeReview[]> {
   return docs.map(toReview)
 }
 
-/** Блоки главной из админки «Главная страница»: обучение сотрудников, тренеры, отзывы. */
+/** Блоки главной из админки «Главная страница»: первый экран, обучение сотрудников, тренеры, отзывы. */
 export async function getHomeBlocks() {
   const payload = await cms()
   const doc = await payload.findGlobal({ slug: 'home-page', depth: 2 })
@@ -123,6 +129,10 @@ export async function getHomeBlocks() {
     homeReviews(doc.reviews ?? []),
   ])
   return {
+    hero: {
+      title: nonEmpty(doc.heroTitle) ?? HERO.title,
+      lead: nonEmpty(doc.heroLead) ?? HERO.lead,
+    },
     corporate: {
       title: nonEmpty(doc.corporateTitle) ?? CORPORATE.title,
       text: nonEmpty(doc.corporateText) ?? CORPORATE.text,

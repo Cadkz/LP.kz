@@ -12,6 +12,9 @@ import { SearchHints } from '../SearchHints/SearchHints'
 import styles from './HomeHero.module.css'
 
 type Props = {
+  /** Заголовок и текст — админка «Главная страница» (пусто — по умолчанию, src/lib/homePage.ts). */
+  title: string
+  lead: string
   hints: SearchHint[]
   /** Ближайший запуск — карточка поверх картинки. Нет — картинка без карточки. */
   next: LaunchItem | null
@@ -29,7 +32,7 @@ const LINKS = [
  * с конструкциями и инженерными сетями в разрезе — и карточка ближайшего старта поверх неё.
  * Всегда светлый (решение 08.12.2026); в тёмной теме сайта светлые токены сами становятся тёмными.
  */
-export function HomeHero({ hints, next }: Props) {
+export function HomeHero({ title, lead, hints, next }: Props) {
   return (
     <section className={styles.hero}>
       <Container className={styles.inner}>
@@ -44,11 +47,8 @@ export function HomeHero({ hints, next }: Props) {
             />
             <p className={styles.overline}>Учебный центр с 2006 года</p>
           </div>
-          <h1 className={styles.title}>Курсы для проектировщиков — очно в Астане и онлайн</h1>
-          <p className={styles.lead}>
-            AutoCAD, Revit, ЛИРА, SCAD, 1С и другие программы с практикующими тренерами — без отрыва
-            от работы.
-          </p>
+          <h1 className={styles.title}>{title}</h1>
+          <p className={styles.lead}>{lead}</p>
           <div className={styles.search}>
             <SearchBox variant="hero" />
             <SearchHints hints={hints} />

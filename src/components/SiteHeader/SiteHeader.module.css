@@ -1,19 +1,16 @@
+/* Первая строка: меню и логотип слева, поиск забирает всё свободное место, действия справа. */
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-height: var(--header-height);
-}
-
-.nav {
-  display: none;
 }
 
 .actions {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
+  gap: var(--space-1);
 }
 
 .whatsapp {
@@ -32,11 +29,17 @@
 
 .cta {
   display: none;
+  margin-left: var(--space-2);
 }
 
 @media (min-width: 640px) {
-  .cta {
-    display: inline-flex;
+  .bar {
+    gap: var(--space-4);
+  }
+
+  /* На телефоне вправо прижимает лупа поиска (SiteSearch), от 640 px — сами действия. */
+  .actions {
+    margin-left: auto;
   }
 }
 
@@ -45,18 +48,6 @@
     gap: var(--space-6);
   }
 
-  .nav {
-    display: block;
-  }
-
-  /* 960–1199: разделы, тема, WhatsApp и корзина занимают всю строку — кнопка не помещается
-     (в разделах есть «Курсы», рядом корзина). */
-  .cta {
-    display: none;
-  }
-}
-
-@media (min-width: 1200px) {
   .cta {
     display: inline-flex;
   }

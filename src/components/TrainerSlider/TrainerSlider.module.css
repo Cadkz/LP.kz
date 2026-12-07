@@ -1,0 +1,92 @@
+/* Лента: телефон — две карточки и край третьей (видно, что можно листать), 640 px — три,
+   960 px — четыре, 1200 px — пять. Полоса прокрутки скрыта, листают пальцем или стрелками. */
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.track {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track > li {
+  flex: none;
+  width: calc((100% - var(--space-3) * 2) / 2.3);
+  scroll-snap-align: start;
+}
+
+.arrows {
+  display: none;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease);
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .track {
+    gap: var(--grid-gap);
+  }
+
+  .track > li {
+    width: calc((100% - var(--grid-gap) * 2) / 3);
+  }
+
+  .arrows {
+    display: flex;
+  }
+}
+
+@media (min-width: 960px) {
+  .track > li {
+    width: calc((100% - var(--grid-gap) * 3) / 4);
+  }
+}
+
+@media (min-width: 1200px) {
+  .track > li {
+    width: calc((100% - var(--grid-gap) * 4) / 5);
+  }
+}

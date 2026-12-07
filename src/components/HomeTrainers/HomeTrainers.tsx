@@ -1,14 +1,14 @@
 import type { TrainerCardData } from '@/lib/trainers'
 import { TrainerCard } from '../TrainerCard/TrainerCard'
-import styles from './HomeTrainers.module.css'
+import { TrainerSlider } from '../TrainerSlider/TrainerSlider'
 
-/** Тренеры на главной: до 8 карточек, по 2 в ряд на телефоне и по 4 от 960 px. Выбор — в админке. */
+/** Тренеры на главной лентой со стрелками (до 12, выбор — в админке «Главная страница»). */
 export function HomeTrainers({ trainers }: { trainers: TrainerCardData[] }) {
   return (
-    <ul className={styles.grid}>
+    <TrainerSlider>
       {trainers.map((trainer) => (
-        <TrainerCard key={trainer.slug} trainer={trainer} />
+        <TrainerCard key={trainer.slug} trainer={trainer} compact />
       ))}
-    </ul>
+    </TrainerSlider>
   )
 }

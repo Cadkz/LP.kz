@@ -12,7 +12,9 @@ import {
   useState,
 } from 'react'
 import { SEARCH_MAX } from '@/domain/courseSearch.mjs'
+import type { SearchHint } from '@/lib/searchHints'
 import { useSiteSuggest } from '@/lib/useSiteSuggest'
+import { SearchHints } from '../SearchHints/SearchHints'
 import {
   type SearchGroup,
   type SearchOption,
@@ -21,8 +23,13 @@ import {
 import styles from './SearchBox.module.css'
 
 type Props = {
-  /** layer — поле в панели поиска из шапки; hero — крупное поле на первом экране главной. */
-  variant: 'layer' | 'hero'
+  /**
+   * inline — поле в первой строке шапки (от 640 px), без кнопки «Найти»: Enter;
+   * layer — поле в панели поиска на телефоне; hero — крупное поле на первом экране главной.
+   */
+  variant: 'inline' | 'layer' | 'hero'
+  /** «Часто ищут» в выпадающей панели, пока поле в фокусе и пустое (поле в шапке). */
+  hints?: SearchHint[]
   /** Что уже ищем (страница /search): поле открывается с этим текстом. */
   initial?: string
   autoFocus?: boolean
@@ -39,7 +46,7 @@ const searchHref = (query: string) => `/search?q=${encodeURIComponent(query.trim
  * Enter открывает её или страницу всех результатов, Escape закрывает подсказки. Без скриптов —
  * обычная форма на /search.
  */
-export function SearchBox({ variant, initial = '', autoFocus, onNavigate, onClose }: Props) {
+export function SearchBox({ variant, hints, initial = '', autoFocus, onNavigate, onClose }: Props) {
   const router = useRouter()
   const listId = useId()
   const root = useRef<HTMLFormElement>(null)
@@ -112,6 +119,8 @@ export function SearchBox({ variant, initial = '', autoFocus, onNavigate, onClos
     !open || state.status === 'idle' || (state.status === 'loading' && !state.result)
       ? null
       : state.status
+  // Пустое поле в фокусе — «Часто ищут» (только где передали hints).
+  const showHints = open && !value.trim() && Boolean(hints?.length)
   const shown = panel !== null
   const activeId = options[active]?.id ?? null
 
@@ -120,7 +129,7 @@ export function SearchBox({ variant, initial = '', autoFocus, onNavigate, onClos
       ref={root}
       action="/search"
       method="get"
-      className={variant === 'hero' ? `${styles.form} ${styles.hero}` : styles.form}
+      className={`${styles.form} ${styles[variant]}`}
       onSubmit={onSubmit}
     >
       <div className={styles.field}>
@@ -130,7 +139,9 @@ export function SearchBox({ variant, initial = '', autoFocus, onNavigate, onClos
           name="q"
           value={value}
           maxLength={SEARCH_MAX}
-          placeholder="Курс или программа"
+          placeholder={
+            variant === 'inline' ? 'Найти курс, программу или тренера' : 'Курс или программа'
+          }
           aria-label="Поиск курсов, тренеров и новостей"
           role="combobox"
           aria-expanded={shown}
@@ -159,10 +170,17 @@ export function SearchBox({ variant, initial = '', autoFocus, onNavigate, onClos
             <X size={20} strokeWidth={1.75} aria-hidden="true" />
           </button>
         )}
-        <button type="submit" className={styles.submit}>
-          Найти
-        </button>
+        {variant !== 'inline' && (
+          <button type="submit" className={styles.submit}>
+            Найти
+          </button>
+        )}
       </div>
+      {showHints && hints && (
+        <div className={`${styles.dropdown} ${styles.hintsPanel}`}>
+          <SearchHints hints={hints} onPick={() => setOpen(false)} />
+        </div>
+      )}
       {panel && (
         <div className={styles.dropdown}>
           <SearchSuggestions

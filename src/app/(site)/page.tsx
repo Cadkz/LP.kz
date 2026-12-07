@@ -84,6 +84,7 @@ export default async function HomePage() {
     <main>
       <JsonLd data={organization} />
       <HomeHero
+        {...blocks.hero}
         hints={hints}
         next={upcoming.find((launch) => launch.state === 'sale') ?? upcoming[0] ?? null}
       />

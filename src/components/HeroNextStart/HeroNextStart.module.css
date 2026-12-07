@@ -1,13 +1,13 @@
-/* Белая карточка поверх тёмной картинки: в обеих темах читается одинаково. */
+/* Белая карточка под картинкой первого экрана, на всю её ширину. */
 .card {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  width: min(100%, var(--hero-card-width));
   padding: var(--space-4);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
   color: var(--color-text);
   text-decoration: none;
   transition: transform var(--duration-base) var(--ease);

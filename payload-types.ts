@@ -571,6 +571,10 @@ export interface Trainer {
   photoUrl?: string | null;
   position?: string | null;
   /**
+   * Одна строка под именем, например «Стаж в проектировании 15 лет». Что ведёт, сайт допишет сам по курсам.
+   */
+  experience?: string | null;
+  /**
    * Коротко: сертификаты и статус — видно в карточке тренера.
    */
   qualification?: string | null;
@@ -1281,6 +1285,7 @@ export interface TrainersSelect<T extends boolean = true> {
   photo?: T;
   photoUrl?: T;
   position?: T;
+  experience?: T;
   qualification?: T;
   resume?: T;
   courses?: T;
@@ -1577,6 +1582,11 @@ export interface SiteSetting {
  */
 export interface HomePage {
   id: number;
+  heroTitle?: string | null;
+  /**
+   * Одно-два предложения. Пусто — текст по умолчанию.
+   */
+  heroLead?: string | null;
   corporateTitle?: string | null;
   /**
    * Одно-два предложения. Пусто — текст по умолчанию.
@@ -1592,7 +1602,7 @@ export interface HomePage {
       }[]
     | null;
   /**
-   * В этом порядке, лучше 4 или 8. Пусто — первые четыре тренера с фото.
+   * Лентой со стрелками, в этом порядке. Пусто — до 10 тренеров с фото.
    */
   trainers?: (number | Trainer)[] | null;
   /**
@@ -1770,6 +1780,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  * via the `definition` "home-page_select".
  */
 export interface HomePageSelect<T extends boolean = true> {
+  heroTitle?: T;
+  heroLead?: T;
   corporateTitle?: T;
   corporateText?: T;
   corporatePoints?:

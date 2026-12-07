@@ -1,4 +1,5 @@
 import type { Course, Trainer } from '../../payload-types'
+import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { cms } from './payload'
 import { toPicture } from './pictures'
 
@@ -15,7 +16,19 @@ export type TrainerCardData = {
   slug: string
   title: string
   position: string | null
+  /** «Опыт — коротко для карточки» из админки. */
+  experience: string | null
+  /** Что ведёт: короткие названия опубликованных курсов тренера (до трёх). */
+  teaches: string | null
   photo: Photo | null
+}
+
+/** Короткие названия курсов тренера для карточки (нужна глубина, где курсы — объекты). */
+function teaches(trainer: Trainer) {
+  const titles = (trainer.courses ?? [])
+    .filter((c): c is Course => typeof c === 'object' && c.status === 'published')
+    .map((c) => shortCourseTitle(c.title, c.shortTitle))
+  return titles.length ? titles.slice(0, 3).join(' · ') : null
 }
 
 export function trainerCard(trainer: Trainer): TrainerCardData {
@@ -23,6 +36,8 @@ export function trainerCard(trainer: Trainer): TrainerCardData {
     slug: trainer.slug ?? String(trainer.id),
     title: trainer.title,
     position: trainer.position ?? null,
+    experience: trainer.experience?.trim() || null,
+    teaches: teaches(trainer),
     photo: trainerPhoto(trainer),
   }
 }

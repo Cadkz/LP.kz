@@ -1,0 +1,69 @@
+/* Вторая строка шапки: только от 960 px (на телефоне разделы и контакты — в меню). */
+.subnav {
+  display: none;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  min-height: var(--subnav-height);
+}
+
+/* Разделы в строке начинаются ровно по левому краю логотипа. */
+.row > nav {
+  margin-left: calc(var(--space-2) * -1);
+}
+
+.contacts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.address,
+.phone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.address {
+  display: none;
+}
+
+.phone {
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.phone:hover {
+  color: var(--color-link);
+}
+
+.address svg,
+.phone svg {
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 960px) {
+  .subnav {
+    display: block;
+  }
+}
+
+@media (min-width: 1200px) {
+  .row > nav {
+    margin-left: calc(var(--space-3) * -1);
+  }
+
+  .address {
+    display: inline-flex;
+  }
+}

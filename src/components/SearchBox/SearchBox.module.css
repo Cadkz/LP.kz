@@ -72,14 +72,16 @@
 .submit {
   flex: none;
   height: calc(var(--control-height-lg) - var(--space-2) - 2px);
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-5);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-accent);
   color: var(--color-text-inverse);
   font-family: var(--font-body);
   font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
+  transition: background var(--duration-fast) var(--ease);
 }
 
 .submit:hover {
@@ -98,6 +100,48 @@
   top: calc(100% + var(--space-2));
   right: 0;
   left: 0;
+  animation: drop var(--duration-base) var(--ease);
+}
+
+/* «Часто ищут» под пустым полем шапки — той же панелью, что и подсказки. */
+.hintsPanel {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-1) * -1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown {
+    animation: none;
+  }
+}
+
+/* Поле в шапке: обычной высоты, мягкий фон вместо рамки, рамка — в фокусе. */
+.inline .field {
+  height: var(--control-height);
+  padding-right: var(--space-1);
+  border-color: transparent;
+  background: var(--color-sand-soft);
+  transition:
+    background var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+
+.inline .field:hover {
+  border-color: var(--color-border-strong);
+}
+
+.inline .field:focus-within {
+  background: var(--color-surface);
 }
 
 /* На первом экране поле заметнее: крупнее текст и тень, чтобы читалось как главное действие. */

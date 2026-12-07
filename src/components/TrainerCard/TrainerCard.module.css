@@ -48,3 +48,32 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+.teaches {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.teachesLabel {
+  color: var(--color-text-muted);
+}
+
+/* Лента на главной: фото квадратом — ниже, чем 3 : 4 в списке тренеров. */
+.compact .photo {
+  aspect-ratio: 1;
+}
+
+.compact .text {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.compact .name {
+  font-size: var(--text-body);
+}

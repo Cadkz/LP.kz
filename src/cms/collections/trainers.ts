@@ -52,6 +52,15 @@ export const trainers: CollectionConfig = {
     },
     translated(textField('position', 'Должность (например, «Инструктор курсов»)')),
     translated({
+      name: 'experience',
+      label: 'Опыт — коротко для карточки',
+      type: 'text',
+      admin: {
+        description:
+          'Одна строка под именем, например «Стаж в проектировании 15 лет». Что ведёт, сайт допишет сам по курсам.',
+      },
+    }),
+    translated({
       name: 'qualification',
       label: 'Квалификация',
       type: 'textarea',
