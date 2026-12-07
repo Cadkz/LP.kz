@@ -6,6 +6,7 @@ import { HomeCorporate } from '@/components/HomeCorporate/HomeCorporate'
 import { HomeDirections } from '@/components/HomeDirections/HomeDirections'
 import { HomeHero } from '@/components/HomeHero/HomeHero'
 import { HomeReviews } from '@/components/HomeReviews/HomeReviews'
+import { HomeStats } from '@/components/HomeStats/HomeStats'
 import { HomeTrainers } from '@/components/HomeTrainers/HomeTrainers'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { LaunchList } from '@/components/LaunchList/LaunchList'
@@ -16,7 +17,6 @@ import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getDirections, getHomeBlocks } from '@/lib/homePage'
 import { getNews } from '@/lib/news'
-import { getSearchHints } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
 
 const HOME_TITLE = 'Лайн-Практик — курсы AutoCAD, Revit, ЛИРА, SCAD в Астане'
@@ -59,18 +59,17 @@ async function organizationJsonLd() {
 }
 
 /**
- * Главная: первый экран, ближайшие запуски (на которые можно записаться), направления обучения
- * (темы курсов), популярные курсы (сначала с галочкой «Популярный курс», затем остальные; без
- * курсов из «Ближайших запусков»), обучение сотрудников, тренеры, отзывы, новости. Блоки
+ * Главная (порядок — арт-дирекшн 08.12.2026): первый экран, цифры центра, направления обучения
+ * (темы курсов), ближайшие запуски (на которые можно записаться), популярные курсы (сначала с галочкой «Популярный курс», затем остальные; без
+ * курсов из «Ближайших запусков»), тренеры, обучение сотрудников, отзывы, новости. Блоки
  * «Обучение сотрудников», тренеры и отзывы — админка «Главная страница».
  */
 export default async function HomePage() {
-  const [news, launches, catalog, organization, hints, blocks, contacts] = await Promise.all([
+  const [news, launches, catalog, organization, blocks, contacts] = await Promise.all([
     getNews(3),
     getLaunches({ course: { exists: true } }),
     getCatalog(),
     organizationJsonLd(),
-    getSearchHints(),
     getHomeBlocks(),
     getContacts(),
   ])
@@ -85,11 +84,17 @@ export default async function HomePage() {
       <JsonLd data={organization} />
       <HomeHero
         {...blocks.hero}
-        hints={hints}
         next={upcoming.find((launch) => launch.state === 'sale') ?? upcoming[0] ?? null}
       />
+      <HomeStats stats={blocks.stats} />
+      {directions.length > 0 && (
+        <Section index="01 / Обучение" title="Выберите направление">
+          <HomeDirections directions={directions} />
+        </Section>
+      )}
       {upcoming.length > 0 && (
         <Section
+          index="02 / Расписание"
           title="Ближайшие запуски"
           action={
             <ButtonLink href="/schedule" variant="text">
@@ -100,13 +105,9 @@ export default async function HomePage() {
           <LaunchList launches={upcoming} />
         </Section>
       )}
-      {directions.length > 0 && (
-        <Section title="Направления обучения">
-          <HomeDirections directions={directions} />
-        </Section>
-      )}
       {popular.length > 0 && (
         <Section
+          index="03 / Каталог"
           title="Популярные курсы"
           action={
             <ButtonLink href="/courses" variant="text">
@@ -121,10 +122,10 @@ export default async function HomePage() {
           </CardGrid>
         </Section>
       )}
-      <HomeCorporate {...blocks.corporate} phone={contacts.callPhone} />
       {blocks.trainers.length > 0 && (
         <Section
-          title="Тренеры"
+          index="04 / Эксперты"
+          title="Учитесь у практиков"
           action={
             <ButtonLink href="/trainers" variant="text">
               Все тренеры
@@ -134,14 +135,16 @@ export default async function HomePage() {
           <HomeTrainers trainers={blocks.trainers} />
         </Section>
       )}
+      <HomeCorporate {...blocks.corporate} phone={contacts.callPhone} />
       {blocks.reviews.length > 0 && (
-        <Section title="Отзывы слушателей">
+        <Section index="05 / Отзывы" title="Что говорят выпускники">
           <HomeReviews reviews={blocks.reviews} />
         </Section>
       )}
       {news.length > 0 && (
         <Section
-          title="Новости"
+          index="06 / Новости"
+          title="Новости центра"
           action={
             <ButtonLink href="/news" variant="text">
               Все новости

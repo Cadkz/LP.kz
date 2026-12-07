@@ -1,5 +1,4 @@
-/* Карточка курса (дизайн-аудит 07.12.2026): вся — ссылка, скругление 12 px, тень только при
-   наведении. Строки карточек в сетке одной высоты (height: 100%), мета прижата к низу. */
+/* Продуктовая карточка курса (арт-дирекшн 08.12.2026): вся — ссылка, тонкая граница вместо тени. Строки карточек в сетке одной высоты (height: 100%), мета прижата к низу. */
 .item {
   min-width: 0;
 }
@@ -10,18 +9,17 @@
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: inherit;
   text-decoration: none;
   transition:
-    box-shadow var(--duration-base) var(--ease),
-    border-color var(--duration-base) var(--ease);
+    border-color var(--duration-card) var(--ease),
+    transform var(--duration-card) var(--ease);
 }
 
 .card:hover {
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--color-accent);
 }
 
 .card:focus-visible {
@@ -32,45 +30,22 @@
 /* Обложка направления: фон картинки = --color-ink, поэтому обрезка краёв не видна. */
 .cover {
   position: relative;
-  aspect-ratio: var(--ratio-cover);
+  aspect-ratio: var(--ratio-course-card);
+  overflow: hidden;
   background: var(--color-ink);
 }
 
 .cover img {
   object-fit: cover;
+  transition: transform var(--duration-card) var(--ease);
 }
 
-/* Метка программы — текстом, без логотипов вендоров; статус набора — справа. */
-.program,
 .state {
   position: absolute;
   top: var(--space-3);
-  z-index: var(--z-raised);
-}
-
-.program {
-  left: var(--space-3);
-  max-width: calc(100% - var(--space-6));
-  overflow: hidden;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-heading);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-tight);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.state {
   right: var(--space-3);
+  z-index: var(--z-raised);
   display: flex;
-}
-
-/* Статус рядом с меткой программы — метка уступает место (до половины ширины). */
-.program:has(~ .state) {
-  max-width: 50%;
 }
 
 .body {
@@ -81,30 +56,27 @@
   padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
-/* Метка уровня над названием: рамкой, а не заливкой. */
-.level {
-  align-self: flex-start;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+/* «REVIT · С НУЛЯ» — программа и уровень служебной строкой КАПСОМ. */
+.overline {
+  margin: 0;
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--text-h4);
+  font-size: var(--text-h3);
   line-height: var(--leading-snug);
-  transition: color var(--duration-base) var(--ease);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
-}
-
-.card:hover .title {
-  color: var(--color-link);
 }
 
 .summary {
@@ -119,12 +91,63 @@
   line-clamp: 2;
 }
 
-/* Одна строка: дата · часы · формат. */
-.meta {
-  margin: 0;
+/* Нижняя зона — на одном месте у всех карточек ряда: часы · формат, старт, стрелка. */
+.foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-top: auto;
-  padding-top: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.start {
+  color: var(--color-heading);
+  font-weight: var(--weight-bold);
+}
+
+.arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-box);
+  height: var(--icon-box);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-heading);
+  transition:
+    background-color var(--duration-card) var(--ease),
+    border-color var(--duration-card) var(--ease),
+    color var(--duration-card) var(--ease),
+    transform var(--duration-card) var(--ease);
+}
+
+.card:hover .arrow {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:hover {
+    transform: translateY(var(--lift-hover));
+  }
+
+  .card:hover .cover img {
+    transform: scale(var(--scale-hover));
+  }
+
+  .card:hover .arrow {
+    transform: translate(var(--shift-arrow), calc(-1 * var(--shift-arrow)));
+  }
 }

@@ -1587,6 +1587,16 @@ export interface HomePage {
    * Одно-два предложения. Пусто — текст по умолчанию.
    */
   heroLead?: string | null;
+  /**
+   * Тёмная полоса крупных цифр под первым экраном, лучше 4. Пусто — «20 лет» (считается от 2006 года), «6 000+ выпускников», «100+ курсов», число тренеров на сайте.
+   */
+  stats?:
+    | {
+        value: string;
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
   corporateTitle?: string | null;
   /**
    * Одно-два предложения. Пусто — текст по умолчанию.
@@ -1782,6 +1792,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
 export interface HomePageSelect<T extends boolean = true> {
   heroTitle?: T;
   heroLead?: T;
+  stats?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
   corporateTitle?: T;
   corporateText?: T;
   corporatePoints?:

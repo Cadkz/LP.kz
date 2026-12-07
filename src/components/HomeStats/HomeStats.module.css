@@ -1,0 +1,94 @@
+/* Тёмная полоса цифр: --color-ink в обеих темах, сетка 1 px, тонкие разделители между цифрами. */
+.section {
+  margin-top: var(--section-gap);
+}
+
+.band {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-ink);
+  background-image:
+    linear-gradient(var(--color-grid-line-dark) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line-dark) 1px, transparent 1px);
+  background-size: var(--grid-step) var(--grid-step);
+  color: var(--color-text-inverse);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  color: var(--color-text-on-dark);
+  font-family: var(--font-body);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+
+.title::before {
+  width: var(--accent-line);
+  height: 2px;
+  background: var(--color-brand);
+  content: "";
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.value {
+  font-family: var(--font-heading);
+  font-size: var(--text-stat);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--color-text-on-dark);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+@media (min-width: 640px) {
+  .band {
+    padding: var(--space-12) var(--space-10);
+  }
+
+  .label {
+    font-size: var(--text-body);
+  }
+}
+
+@media (min-width: 960px) {
+  .band {
+    padding: var(--space-12);
+  }
+
+  .list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Тонкая вертикальная линия между цифрами. */
+  .item + .item {
+    padding-left: var(--grid-gap);
+    border-left: 1px solid var(--color-on-dark-line);
+  }
+}

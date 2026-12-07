@@ -1,104 +1,126 @@
-/* Первый экран главной (дизайн-аудит 07.12.2026): светлый тёплый фон, картинка на тёмной
-   плашке (решение 08.12.2026; тёмным он становится только в тёмной теме сайта).
-   Телефон: текст, поиск, компактная картинка 16 : 9 с карточкой старта, ссылки и факты. Без overflow: hidden — подсказки поиска выпадают за край баннера. От 960 px: текст — 7 колонок, картинка — 5, факты — строкой внизу. */
+/* Первый экран главной (арт-дирекшн 08.12.2026). Без баннера-плашки: композиция прямо на фоне
+   страницы, под ней — инженерная сетка 1 px (гаснет к краям). Телефон: надзаголовок, заголовок,
+   текст, кнопки, затем компактная картинка 16 : 9 и карточка старта. От 960 px: текст — 7 колонок,
+   картинка — 5. В тёмной теме сайта линии сетки и фон сами становятся тёмными (токены). */
 .hero {
+  position: relative;
   padding-top: var(--page-top);
+  padding-bottom: var(--space-4);
+}
+
+/* Инженерная сетка: тонкие линии с шагом --grid-step, к краям и вниз растворяются. */
+.hero::before {
+  position: absolute;
+  z-index: var(--z-below);
+  inset: 0;
+  background-image:
+    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
+  background-size: var(--grid-step) var(--grid-step);
+  background-position: center top;
+  content: "";
+  mask-image: radial-gradient(ellipse at 70% 40%, var(--color-mask) 30%, transparent 75%);
 }
 
 .inner {
   position: relative;
   display: grid;
-  gap: var(--space-8);
-  padding: var(--space-8) var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-sand-soft);
-  color: var(--color-text);
+  gap: var(--space-10);
 }
 
 .text {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
 }
 
-/* Знак Autodesk и строка «с 2006 года» — одной строкой над заголовком. */
-.badge {
+/* «УЧЕБНЫЙ ЦЕНТР · С 2006 ГОДА» с красной чертой — отсылка к росчерку логотипа. */
+.overline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+
+.overline::before {
+  width: var(--accent-line);
+  height: 2px;
+  background: var(--color-brand);
+  content: "";
+}
+
+.title {
+  font-size: var(--text-hero);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
+  overflow-wrap: break-word;
+}
+
+.lead {
+  max-width: 34em;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-lead);
+  line-height: var(--leading-normal);
+}
+
+.actions {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.corporate {
+  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-1) var(--space-2);
+  min-height: var(--touch-target);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.corporate span,
+.corporate svg {
+  flex: none;
+}
+
+.corporate span {
+  color: var(--color-link);
+  font-weight: var(--weight-bold);
+}
+
+.corporate:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.corporate svg {
+  color: var(--color-link);
 }
 
 .partner {
   width: auto;
-  height: var(--logo-footer-height);
+  height: var(--logo-height);
+  margin-top: var(--space-2);
   /* Белый знак на светлом фоне — тёмным (в тёмной теме фон сам становится тёмным). */
   filter: brightness(0);
+  opacity: 0.7;
 }
 
 :global(html[data-site-theme="dark"]) .partner {
   filter: none;
 }
 
-.overline {
-  color: var(--color-text-muted);
-  font-size: var(--text-overline);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-overline);
-  text-transform: uppercase;
-}
-
-.title {
-  max-width: var(--measure);
-  font-size: var(--text-hero);
-  /* Длинные слова («профессиональных») на телефоне не вылезают за баннер — перенос по слогам. */
-  hyphens: auto;
-  overflow-wrap: break-word;
-}
-
-.lead {
-  max-width: var(--measure);
-  margin: 0;
-  font-size: var(--text-lead);
-  line-height: var(--leading-normal);
-}
-
-.search {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: 100%;
-  margin-top: var(--space-2);
-}
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--touch-target);
-  color: var(--color-link);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-}
-
-.link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Картинка и карточка старта: на телефоне карточка под картинкой с заходом на неё. */
+/* Картинка и карточка старта. */
 .visual {
   position: relative;
   display: flex;
@@ -111,7 +133,7 @@
   position: relative;
   aspect-ratio: var(--ratio-hero-mobile);
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-ink);
 }
 
@@ -119,17 +141,75 @@
   object-fit: cover;
 }
 
-/* Карточка старта — под картинкой, картинку не закрывает (замечание владельца 08.12.2026). */
+/* Отметки CAD / BIM / 3D / 01 по углам — с угловой засечкой, как на чертеже. */
+.mark {
+  position: absolute;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-on-dark);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  opacity: 0.75;
+}
+
+.mark::before {
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 0 solid var(--color-brand);
+  content: "";
+}
+
+.mark:nth-of-type(1) {
+  top: var(--space-4);
+  left: var(--space-4);
+}
+
+.mark:nth-of-type(1)::before {
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.mark:nth-of-type(2) {
+  top: var(--space-4);
+  right: var(--space-4);
+  flex-direction: row-reverse;
+}
+
+.mark:nth-of-type(2)::before {
+  border-top-width: 2px;
+  border-right-width: 2px;
+}
+
+.mark:nth-of-type(3) {
+  bottom: var(--space-4);
+  left: var(--space-4);
+}
+
+.mark:nth-of-type(3)::before {
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.mark:nth-of-type(4) {
+  right: var(--space-4);
+  bottom: var(--space-4);
+  flex-direction: row-reverse;
+}
+
+.mark:nth-of-type(4)::before {
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+
 .card {
   position: relative;
 }
 
-.facts {
-  min-width: 0;
-}
-
-/* Появление при загрузке: картинка чуть «приближается», карточка поднимается. Текст и поиск
-   не анимируются — их человек видит сразу (и они — самое крупное на экране для скорости). */
+/* Появление при загрузке: картинка чуть «приближается», карточка поднимается. Текст не
+   анимируется — его человек видит сразу (и заголовок — самое крупное на экране). */
 @media (prefers-reduced-motion: no-preference) {
   .picture img {
     animation: settle var(--duration-reveal) var(--ease-reveal) both;
@@ -154,28 +234,25 @@
 }
 
 @media (min-width: 640px) {
-  .inner {
-    padding: var(--space-12) var(--space-10);
-  }
-
-  .overline {
-    padding-left: var(--space-4);
-    border-left: 1px solid var(--color-border-strong);
+  .hero {
+    padding-top: var(--space-12);
   }
 }
 
 @media (min-width: 960px) {
+  .hero {
+    padding-top: var(--space-16);
+  }
+
   .inner {
     grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
     align-items: center;
     column-gap: var(--grid-gap);
-    row-gap: var(--space-8);
-    padding: var(--space-12);
   }
 
-  /* Текст — 7 колонок: крупному заголовку (до 46 px) нужно место, иначе четыре строки. */
   .text {
     grid-column: span 7;
+    gap: var(--space-6);
   }
 
   .visual {
@@ -184,9 +261,5 @@
 
   .picture {
     aspect-ratio: var(--ratio-hero);
-  }
-
-  .facts {
-    grid-column: 1 / -1;
   }
 }

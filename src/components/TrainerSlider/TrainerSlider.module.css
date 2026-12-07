@@ -84,9 +84,3 @@
     width: calc((100% - var(--grid-gap) * 3) / 4);
   }
 }
-
-@media (min-width: 1200px) {
-  .track > li {
-    width: calc((100% - var(--grid-gap) * 4) / 5);
-  }
-}

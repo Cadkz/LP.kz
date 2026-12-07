@@ -5,10 +5,43 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-2) var(--space-6);
   margin-bottom: var(--title-gap);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* «01 / ОБУЧЕНИЕ» — служебный индекс раздела с красной чертой. */
+.index {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-overline);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+
+.index::before {
+  width: var(--accent-line);
+  height: 2px;
+  background: var(--color-brand);
+  content: "";
+}
+
+.title {
+  font-size: var(--text-h2);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
 }
 
 /* Заголовок поднимается из-под маски (как на cad.kz): строка обрезается краем заголовка с

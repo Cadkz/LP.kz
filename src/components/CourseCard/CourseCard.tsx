@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { type CourseCard as Card, type Format, LEVEL_LABELS } from '@/lib/catalog'
@@ -17,17 +18,24 @@ function hoursText(duration: string | null) {
   return duration?.replace(/(академических|ак\.?)\s*час(?:ов|а)?\.?/i, 'ак. ч') ?? null
 }
 
+const START = new Intl.DateTimeFormat('ru', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'Asia/Almaty',
+})
+
 /**
- * Карточка курса в каталоге и на главной (дизайн-аудит 07.12.2026): вся карточка — ссылка.
- * На обложке — метка программы (текстом, без логотипов) и статус набора; ниже уровень, короткое
- * название, описание до двух строк и одна строка мета: дата · часы · формат. Цены нет (решение 07.12).
+ * Продуктовая карточка курса (арт-дирекшн 08.12.2026): вся карточка — ссылка. На обложке —
+ * статус набора; ниже надзаголовок «REVIT · С НУЛЯ», короткое название (до трёх строк),
+ * результат курса (до двух строк) и нижняя зона на одном месте у всех карточек: часы · формат,
+ * ближайший старт и стрелка. Цены нет (решение 07.12). Наведение — красная граница, обложка
+ * чуть крупнее, стрелка на красном фоне.
  */
 export function CourseCard({ course }: { course: Card }) {
-  const meta = [
-    course.next ? `Старт ${course.next.period}` : 'Даты по заявке',
-    hoursText(course.duration),
-    formatText(course.formats),
-  ].filter(Boolean)
+  const overline = [course.program, course.level ? LEVEL_LABELS[course.level] : null].filter(
+    Boolean,
+  )
+  const meta = [hoursText(course.duration), formatText(course.formats)].filter(Boolean)
   return (
     <li className={styles.item} data-reveal="">
       <Link href={`/courses/${course.slug}`} className={styles.card}>
@@ -39,7 +47,6 @@ export function CourseCard({ course }: { course: Card }) {
             quality={90}
             sizes="(min-width: 1200px) 384px, (min-width: 960px) 31vw, (min-width: 640px) 46vw, 92vw"
           />
-          {course.program && <span className={styles.program}>{course.program}</span>}
           {course.next && (
             <span className={styles.state}>
               <StateBadge state={course.next.state} />
@@ -47,12 +54,24 @@ export function CourseCard({ course }: { course: Card }) {
           )}
         </div>
         <div className={styles.body}>
-          {course.level && <span className={styles.level}>{LEVEL_LABELS[course.level]}</span>}
+          {overline.length > 0 && <p className={styles.overline}>{overline.join(' · ')}</p>}
           <h3 className={styles.title} title={course.title}>
             {course.shortTitle}
           </h3>
           {course.summary && <p className={styles.summary}>{course.summary}</p>}
-          <p className={styles.meta}>{meta.join(' · ')}</p>
+          <div className={styles.foot}>
+            <div className={styles.facts}>
+              {meta.length > 0 && <span>{meta.join(' · ')}</span>}
+              <span className={styles.start}>
+                {course.next
+                  ? `Ближайший старт: ${START.format(new Date(course.next.start))}`
+                  : 'Даты по заявке'}
+              </span>
+            </div>
+            <span className={styles.arrow} aria-hidden="true">
+              <ArrowUpRight size={20} strokeWidth={1.75} />
+            </span>
+          </div>
         </div>
       </Link>
     </li>

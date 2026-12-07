@@ -2,67 +2,53 @@ import { ArrowRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { LaunchItem } from '@/lib/catalog'
-import type { SearchHint } from '@/lib/searchHints'
 import autodesk from '../../../public/images/brand/autodesk-training-center-white.png'
+import { ButtonLink } from '../Button/Button'
 import { Container } from '../Container/Container'
-import { HeroFacts } from '../HeroFacts/HeroFacts'
 import { HeroNextStart } from '../HeroNextStart/HeroNextStart'
-import { SearchBox } from '../SearchBox/SearchBox'
-import { SearchHints } from '../SearchHints/SearchHints'
 import styles from './HomeHero.module.css'
 
 type Props = {
   /** Заголовок и текст — админка «Главная страница» (пусто — по умолчанию, src/lib/homePage.ts). */
   title: string
   lead: string
-  hints: SearchHint[]
-  /** Ближайший запуск — карточка поверх картинки. Нет — картинка без карточки. */
+  /** Ближайший запуск — карточка под картинкой. Нет — картинка без карточки. */
   next: LaunchItem | null
 }
 
-const LINKS = [
-  { href: '/courses', label: 'Каталог курсов' },
-  { href: '/schedule', label: 'Расписание' },
-  { href: '/request?kind=corporate', label: 'Обучение сотрудников' },
-] as const
+/** Технические подписи по краям картинки — как отметки на чертеже. */
+const MARKS = ['CAD', 'BIM', '3D', '01'] as const
 
 /**
- * Первый экран главной (дизайн-аудит 07.12.2026): знак Autodesk, заголовок, крупный поиск
- * с быстрыми ссылками на программы, факты доверия; справа одна крупная картинка — здание
- * с конструкциями и инженерными сетями в разрезе — и карточка ближайшего старта поверх неё.
- * Всегда светлый (решение 08.12.2026); в тёмной теме сайта светлые токены сами становятся тёмными.
+ * Первый экран главной (арт-дирекшн 08.12.2026): композиция 7 / 5 колонок на инженерной
+ * сетке. Слева — надзаголовок с красной чертой, крупный короткий заголовок, текст и две
+ * кнопки, ниже знак Autodesk; справа — одна крупная изометрия на тёмной плашке с отметками
+ * CAD / BIM / 3D / 01 по углам и карточка ближайшего старта. Поиск — в шапке.
  */
-export function HomeHero({ title, lead, hints, next }: Props) {
+export function HomeHero({ title, lead, next }: Props) {
   return (
     <section className={styles.hero}>
       <Container className={styles.inner}>
         <div className={styles.text}>
-          <div className={styles.badge}>
-            <Image
-              src={autodesk}
-              alt="Autodesk Authorized Training Center"
-              className={styles.partner}
-              sizes="140px"
-              priority
-            />
-            <p className={styles.overline}>Учебный центр с 2006 года</p>
-          </div>
+          <p className={styles.overline}>Учебный центр · с 2006 года</p>
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.lead}>{lead}</p>
-          <div className={styles.search}>
-            <SearchBox variant="hero" />
-            <SearchHints hints={hints} />
+          <div className={styles.actions}>
+            <ButtonLink href="/courses">Выбрать курс</ButtonLink>
+            <ButtonLink href="/schedule" variant="outline">
+              Расписание
+            </ButtonLink>
           </div>
-          <ul className={styles.links}>
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className={styles.link}>
-                  {link.label}
-                  <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Link href="/request?kind=corporate" className={styles.corporate}>
+            Нужно обучить команду? <span>Обучение сотрудников</span>
+            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+          <Image
+            src={autodesk}
+            alt="Autodesk Authorized Training Center"
+            className={styles.partner}
+            sizes="140px"
+          />
         </div>
         <div className={styles.visual}>
           <div className={styles.picture}>
@@ -72,17 +58,19 @@ export function HomeHero({ title, lead, hints, next }: Props) {
               fill
               priority
               quality={90}
-              sizes="(min-width: 1200px) 456px, (min-width: 960px) 38vw, 92vw"
+              sizes="(min-width: 1200px) 488px, (min-width: 960px) 40vw, 92vw"
             />
+            {MARKS.map((mark) => (
+              <span key={mark} className={styles.mark} aria-hidden="true">
+                {mark}
+              </span>
+            ))}
           </div>
           {next && (
             <div className={styles.card}>
               <HeroNextStart launch={next} />
             </div>
           )}
-        </div>
-        <div className={styles.facts}>
-          <HeroFacts />
         </div>
       </Container>
     </section>

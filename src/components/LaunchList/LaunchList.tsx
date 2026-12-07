@@ -11,12 +11,25 @@ type Props = {
   showCourse?: boolean
 }
 
-/** Запуски списком: даты и статус, курс, расписание и тренер, кнопка «В корзину» / «В резерв». Цены в списках нет (решение 07.12) — она на странице курса и в корзине. */
+const DAY = new Intl.DateTimeFormat('ru', { day: 'numeric', timeZone: 'Asia/Almaty' })
+const MONTH = new Intl.DateTimeFormat('ru', { month: 'short', timeZone: 'Asia/Almaty' })
+
+/**
+ * Запуски календарной лентой (арт-дирекшн 08.12.2026): строки с тонкими линиями вместо карточек;
+ * слева крупное число дня старта и месяц, затем период и статус, курс, расписание и тренер,
+ * кнопка «В корзину» / «В резерв». Цены в списках нет (решение 07.12) — она на странице курса и в корзине.
+ */
 export function LaunchList({ launches, showCourse = true }: Props) {
   return (
     <ul className={styles.list}>
       {launches.map((launch) => (
         <li key={launch.id} className={styles.item} data-reveal="">
+          <time className={styles.date} dateTime={launch.start.slice(0, 10)}>
+            <span className={styles.day}>{DAY.format(new Date(launch.start))}</span>
+            <span className={styles.month}>
+              {MONTH.format(new Date(launch.start)).replace('.', '')}
+            </span>
+          </time>
           <div className={styles.when}>
             <span className={styles.period}>{launch.period}</span>
             <StateBadge state={launch.state} />

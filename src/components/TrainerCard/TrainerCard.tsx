@@ -1,19 +1,30 @@
-import { UserRound } from 'lucide-react'
+import { ArrowUpRight, UserRound } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { TrainerCardData } from '@/lib/trainers'
 import styles from './TrainerCard.module.css'
 
+/** Имя для карточки: «Габидулин Вилен Ринатович» → «Вилен Габидулин» (в админке — «Фамилия Имя Отчество»). */
+function cardName(title: string) {
+  const words = title.trim().split(/\s+/)
+  return words.length >= 2 ? `${words[1]} ${words[0]}` : title
+}
+
 /**
- * Карточка тренера: фото (или значок), имя, опыт (или должность), что ведёт. Ведёт на резюме.
- * compact — в ленте на главной: фото квадратом, карточка уже.
+ * Карточка тренера (арт-дирекшн 08.12.2026: преподаватели — главные герои): портрет 4 : 5 в
+ * единой тёплой ч/б обработке (при наведении — в цвете), «Эксперт / 01», имя, факт из поля
+ * «Опыт — коротко для карточки» (пусто — должность), что ведёт, стрелка к полному резюме.
+ * compact — лента на главной: подписи мельче.
  */
 export function TrainerCard({
   trainer,
   compact = false,
+  index,
 }: {
   trainer: TrainerCardData
   compact?: boolean
+  /** Номер в ленте главной: «Эксперт / 01». */
+  index?: number
 }) {
   const note = trainer.experience ?? trainer.position
   return (
@@ -21,6 +32,7 @@ export function TrainerCard({
       <Link
         href={`/trainers/${trainer.slug}`}
         className={compact ? `${styles.card} ${styles.compact}` : styles.card}
+        title={trainer.title}
       >
         <div className={styles.photo}>
           {trainer.photo ? (
@@ -30,7 +42,7 @@ export function TrainerCard({
               fill
               sizes={
                 compact
-                  ? '(min-width: 1200px) 224px, (min-width: 640px) 30vw, 45vw'
+                  ? '(min-width: 1200px) 282px, (min-width: 960px) 30vw, 45vw'
                   : '(min-width: 960px) 384px, (min-width: 640px) 50vw, 100vw'
               }
             />
@@ -39,14 +51,16 @@ export function TrainerCard({
           )}
         </div>
         <div className={styles.text}>
-          <h3 className={styles.name}>{trainer.title}</h3>
-          {note && <p className={styles.position}>{note}</p>}
-          {trainer.teaches && (
-            <p className={styles.teaches}>
-              <span className={styles.teachesLabel}>Ведёт: </span>
-              {trainer.teaches}
-            </p>
+          {index !== undefined && (
+            <p className={styles.index}>Эксперт / {String(index).padStart(2, '0')}</p>
           )}
+          <h3 className={styles.name}>{cardName(trainer.title)}</h3>
+          {note && <p className={styles.position}>{note}</p>}
+          {trainer.teaches && <p className={styles.teaches}>{trainer.teaches}</p>}
+          <span className={styles.more}>
+            Полное резюме
+            <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          </span>
         </div>
       </Link>
     </li>

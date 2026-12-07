@@ -30,6 +30,27 @@ export const homePage: GlobalConfig = {
       ],
     },
     {
+      name: 'stats',
+      label: 'Цифры центра',
+      type: 'array',
+      labels: { singular: 'Цифра', plural: 'Цифры' },
+      maxRows: 4,
+      admin: {
+        description:
+          'Тёмная полоса крупных цифр под первым экраном, лучше 4. Пусто — «20 лет» (считается от 2006 года), ' +
+          '«6 000+ выпускников», «100+ курсов», число тренеров на сайте.',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            textField('value', 'Число (например, «6 000+»)', true),
+            translated(textField('label', 'Подпись (например, «выпускников»)', true)),
+          ],
+        },
+      ],
+    },
+    {
       type: 'collapsible',
       label: 'Обучение сотрудников',
       fields: [

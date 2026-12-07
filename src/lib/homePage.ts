@@ -1,14 +1,15 @@
 import type { Course, Review, Trainer } from '../../payload-types'
 import { coverSrc, isCover, pickCover } from '../domain/courseCover.mjs'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
+import { defaultStats } from '../domain/homeStats.mjs'
 import type { getCatalog } from './catalog'
 import { cms } from './payload'
 import { type TrainerCardData, trainerCard, trainerPhoto } from './trainers'
 
 /** Первый экран по умолчанию — пока в админке «Главная страница» пусто (черновик 08.12.2026). */
 const HERO = {
-  title: 'Учим работать в профессиональных программах',
-  lead: 'Проектирование и BIM, расчёт конструкций, генпланы и изыскания, 3D-сканирование, сметы и 1С — очно в Астане или онлайн в Zoom, с практикующими тренерами и сертификатом после курса.',
+  title: 'Знания, которые работают.',
+  lead: 'Практические курсы по проектированию, расчётам, 3D-технологиям, сметному делу и 1С. Очно в Астане и онлайн с тренером.',
 }
 
 /** Тексты по умолчанию для «Обучения сотрудников» — пока в админке «Главная страница» пусто. */
@@ -32,6 +33,8 @@ export type Direction = {
   title: string
   count: number
   image: string
+  /** Программы темы (по числу курсов, до трёх): «Revit · AutoCAD · nanoCAD». */
+  programs: string[]
 }
 
 export type HomeReview = {
@@ -63,8 +66,22 @@ export async function getDirections(catalog: Awaited<ReturnType<typeof getCatalo
     const image = isCover(topic.cover)
       ? coverSrc(pickCover({ cover: topic.cover, title: topic.title }))
       : (courses[0]?.image ?? coverSrc(pickCover({ title: topic.title })))
+    const tally = new Map<string, number>()
+    for (const course of courses) {
+      if (course.program) tally.set(course.program, (tally.get(course.program) ?? 0) + 1)
+    }
+    const programs = [...tally.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name]) => name)
     return [
-      { slug: topic.slug ?? String(topic.id), title: topic.title, count: courses.length, image },
+      {
+        slug: topic.slug ?? String(topic.id),
+        title: topic.title,
+        count: courses.length,
+        image,
+        programs,
+      },
     ]
   })
 }
@@ -104,6 +121,27 @@ async function homeTrainers(chosen: (number | Trainer)[]): Promise<TrainerCardDa
   return (withPhoto.length ? withPhoto : docs).slice(0, TRAINERS_DEFAULT).map(trainerCard)
 }
 
+export type HomeStat = { value: string; label: string }
+
+/** Цифры центра: из админки; пусто — по умолчанию (src/domain/homeStats.mjs), тренеры — с сайта. */
+async function homeStats(rows: { value: string; label: string }[]): Promise<HomeStat[]> {
+  const filled = rows.flatMap((row) => {
+    const value = nonEmpty(row.value)
+    const label = nonEmpty(row.label)
+    return value && label ? [{ value, label }] : []
+  })
+  if (filled.length) return filled
+  const payload = await cms()
+  const { totalDocs } = await payload.count({
+    collection: 'trainers',
+    where: { status: { equals: 'published' } },
+  })
+  const year = Number(
+    new Intl.DateTimeFormat('ru', { timeZone: 'Asia/Almaty', year: 'numeric' }).format(new Date()),
+  )
+  return defaultStats(year, totalDocs)
+}
+
 /** Отзывы главной: выбранные в админке; пусто — последние (по «Порядку»). */
 async function homeReviews(chosen: (number | Review)[]): Promise<HomeReview[]> {
   const picked = chosen.filter(isReview)
@@ -124,9 +162,10 @@ export async function getHomeBlocks() {
   const payload = await cms()
   const doc = await payload.findGlobal({ slug: 'home-page', depth: 2 })
   const points = (doc.corporatePoints ?? []).flatMap((point) => nonEmpty(point.text) ?? [])
-  const [trainers, reviews] = await Promise.all([
+  const [trainers, reviews, stats] = await Promise.all([
     homeTrainers(doc.trainers ?? []),
     homeReviews(doc.reviews ?? []),
+    homeStats(doc.stats ?? []),
   ])
   return {
     hero: {
@@ -140,5 +179,6 @@ export async function getHomeBlocks() {
     },
     trainers,
     reviews,
+    stats,
   }
 }
