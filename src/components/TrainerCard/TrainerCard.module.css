@@ -120,17 +120,90 @@
   }
 }
 
-/* Лента на главной: отступы и подписи компактнее. */
+/* Лента на главной: отступы и подписи компактнее. На телефоне — две карточки в экране:
+   квадратное фото, имя и опыт; номер, «Ведёт: …» и «Полное резюме» — от 640 px (мобильный
+   аудит 08.12.2026; вся карточка и так ссылка на резюме). */
 .compact .text {
-  padding: var(--space-4);
+  gap: var(--space-1);
+  padding: var(--space-3);
+}
+
+.compact .photo {
+  aspect-ratio: var(--ratio-portrait-compact);
 }
 
 .compact .name {
   font-size: var(--text-h4);
 }
 
+.compact .index,
+.compact .teaches,
+.compact .more {
+  display: none;
+}
+
 @media (min-width: 640px) {
+  .compact .text {
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+
+  .compact .photo {
+    aspect-ratio: var(--ratio-portrait);
+  }
+
   .compact .name {
+    font-size: var(--text-h3);
+  }
+
+  .compact .index {
+    display: block;
+  }
+
+  .compact .teaches {
+    display: -webkit-box;
+  }
+
+  .compact .more {
+    display: inline-flex;
+  }
+}
+
+/* Страница курса, телефон: строкой — портрет слева (--course-thumb + 32 px = 112 px), текст справа
+   (мобильный аудит 08.12.2026: портрет во всю ширину занимал целый экран). */
+.row {
+  flex-direction: row;
+}
+
+.row .photo {
+  flex: none;
+  width: calc(var(--course-thumb) + var(--space-8));
+}
+
+.row .text {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+
+.row .name {
+  font-size: var(--text-h4);
+}
+
+@media (min-width: 640px) {
+  .row {
+    flex-direction: column;
+  }
+
+  .row .photo {
+    width: auto;
+  }
+
+  .row .text {
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5) var(--space-5);
+  }
+
+  .row .name {
     font-size: var(--text-h3);
   }
 }

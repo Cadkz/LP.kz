@@ -26,55 +26,68 @@ function Heading({ module }: { module: Module }) {
  * анимация — где браузер умеет, иначе открывается сразу). Первый модуль открыт. Модуль без
  * содержимого — строка без раскрытия. Все модули пустые (каждая тема — свой заголовок) —
  * компактный нумерованный список в две колонки, редкое содержимое пункта — мелко под ним.
+ * Видны первые 5 модулей, остальные — кнопкой «Показать все модули» (мобильный аудит 08.12.2026).
  */
+/** Сколько модулей видно сразу; остальные — под «Показать все модули» (мобильный аудит 08.12.2026). */
+const FIRST = 5
+
 export function CourseProgram({ program }: { program: Program }) {
   const firstOpen = program.modules.findIndex((module) => module.body)
+  const flatItem = (module: Module) => (
+    <li key={`${module.number}-${module.title}`} className={styles.flatItem}>
+      <Heading module={module} />
+      {module.body && (
+        <div className={styles.flatBody}>
+          <BodyText markup={module.body} />
+        </div>
+      )}
+    </li>
+  )
+  const item = (module: Module, index: number) => (
+    <li key={`${module.number}-${module.title}`}>
+      {module.body ? (
+        <details className={styles.module} open={index === firstOpen}>
+          <summary className={styles.summary}>
+            <Heading module={module} />
+            {module.topics > 0 && (
+              <span className={styles.topics}>{topicsLabel(module.topics)}</span>
+            )}
+            <ChevronDown size={20} strokeWidth={1.75} aria-hidden className={styles.chevron} />
+          </summary>
+          <div className={styles.body}>
+            <BodyText markup={module.body} />
+          </div>
+        </details>
+      ) : (
+        <div className={`${styles.module} ${styles.summary} ${styles.static}`}>
+          <Heading module={module} />
+        </div>
+      )}
+    </li>
+  )
+  // Хвост прячем, только если он не из одного модуля (кнопка «ещё 1» длиннее самого модуля).
+  const cut = program.modules.length > FIRST + 1 ? FIRST : program.modules.length
+  const head = program.modules.slice(0, cut)
+  const tail = program.modules.slice(cut)
+  const list = (modules: Module[], offset: number) =>
+    program.flat ? (
+      <ol className={styles.flat}>{modules.map(flatItem)}</ol>
+    ) : (
+      <ol className={styles.list}>{modules.map((module, i) => item(module, i + offset))}</ol>
+    )
   return (
     <CourseSection id="program" title={program.title}>
       {program.lead && <BodyText markup={program.lead} />}
-      {program.flat ? (
-        <ol className={styles.flat}>
-          {program.modules.map((module) => (
-            <li key={`${module.number}-${module.title}`} className={styles.flatItem}>
-              <Heading module={module} />
-              {module.body && (
-                <div className={styles.flatBody}>
-                  <BodyText markup={module.body} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <ol className={styles.list}>
-          {program.modules.map((module, index) => (
-            <li key={`${module.number}-${module.title}`}>
-              {module.body ? (
-                <details className={styles.module} open={index === firstOpen}>
-                  <summary className={styles.summary}>
-                    <Heading module={module} />
-                    {module.topics > 0 && (
-                      <span className={styles.topics}>{topicsLabel(module.topics)}</span>
-                    )}
-                    <ChevronDown
-                      size={20}
-                      strokeWidth={1.75}
-                      aria-hidden
-                      className={styles.chevron}
-                    />
-                  </summary>
-                  <div className={styles.body}>
-                    <BodyText markup={module.body} />
-                  </div>
-                </details>
-              ) : (
-                <div className={`${styles.module} ${styles.summary} ${styles.static}`}>
-                  <Heading module={module} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
+      {list(head, 0)}
+      {tail.length > 0 && (
+        <details className={styles.rest}>
+          <summary className={styles.restSummary}>
+            <span className={styles.restOpen}>Показать все модули · ещё {tail.length}</span>
+            <span className={styles.restClose}>Свернуть программу</span>
+            <ChevronDown size={20} strokeWidth={1.75} aria-hidden className={styles.chevron} />
+          </summary>
+          {list(tail, cut)}
+        </details>
       )}
     </CourseSection>
   )

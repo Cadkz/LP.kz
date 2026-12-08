@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { cache } from 'react'
 import { ButtonLink } from '@/components/Button/Button'
-import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { CatalogFilter } from '@/components/CatalogFilter/CatalogFilter'
+import { CatalogList } from '@/components/CatalogList/CatalogList'
 import { CatalogTopics } from '@/components/CatalogTopics/CatalogTopics'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { EmptyState } from '@/components/EmptyState/EmptyState'
@@ -67,7 +67,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   })
 }
 
-/** Каталог курсов с фильтром по теме, программе и формату. */
+/** Каталог курсов с фильтром по теме, программе и формату; на телефоне — строки, первые 12 курсов. */
 export default async function CoursesPage({ searchParams }: Props) {
   const filter = readFilter(await searchParams)
   const catalog = await loadCatalog()
@@ -77,7 +77,7 @@ export default async function CoursesPage({ searchParams }: Props) {
       <PageIntro
         overline={`Каталог · ${catalog.courses.length} ${plural(catalog.courses.length, 'курс', 'курса', 'курсов')}`}
         title={landing(catalog, filter)?.title ?? 'Каталог курсов'}
-        lead="Очно в Астане и онлайн в Zoom с тренером. Нет удобных дат — оставьте заявку, а для компании от 5 человек соберём отдельную группу."
+        lead="Очно в Астане и онлайн в Zoom с тренером. Нет удобных дат — оставьте заявку."
       />
       <CatalogTopics topics={catalog.topics} value={filter} />
       <CatalogFilter
@@ -87,11 +87,11 @@ export default async function CoursesPage({ searchParams }: Props) {
         count={courses.length}
       />
       {courses.length ? (
-        <CardGrid>
+        <CatalogList total={courses.length}>
           {courses.map((course) => (
-            <CourseCard key={course.id} course={course} />
+            <CourseCard key={course.id} course={course} variant="row" />
           ))}
-        </CardGrid>
+        </CatalogList>
       ) : (
         <EmptyState
           text="Таких курсов не нашлось — попробуйте другое слово, тему или формат. Нужного курса нет в каталоге — спросите нас: соберём группу или подскажем замену."

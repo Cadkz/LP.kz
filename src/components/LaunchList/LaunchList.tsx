@@ -9,6 +9,8 @@ type Props = {
   launches: LaunchItem[]
   /** На странице курса название курса в строке не нужно. */
   showCourse?: boolean
+  /** Сколько строк показать на телефоне (до 640 px), остальные — от 640 px. Пусто — все. */
+  mobileLimit?: number
 }
 
 const DAY = new Intl.DateTimeFormat('ru', { day: 'numeric', timeZone: 'Asia/Almaty' })
@@ -17,13 +19,22 @@ const MONTH = new Intl.DateTimeFormat('ru', { month: 'short', timeZone: 'Asia/Al
 /**
  * Запуски календарной лентой (арт-дирекшн 08.12.2026): строки с тонкими линиями вместо карточек;
  * слева крупное число дня старта и месяц, затем период и статус, курс, расписание и тренер,
- * кнопка «В корзину» / «В резерв». Цены в списках нет (решение 07.12) — она на странице курса и в корзине.
+ * кнопка «В корзину» / «В резерв». В узком списке (телефон) число занятий и тренер скрыты — они
+ * на странице курса (мобильный аудит 08.12.2026). Цены в списках нет (решение 07.12) — она на странице курса и в корзине.
  */
-export function LaunchList({ launches, showCourse = true }: Props) {
+export function LaunchList({ launches, showCourse = true, mobileLimit }: Props) {
   return (
     <ul className={styles.list}>
-      {launches.map((launch) => (
-        <li key={launch.id} className={styles.item} data-reveal="">
+      {launches.map((launch, i) => (
+        <li
+          key={launch.id}
+          className={
+            mobileLimit !== undefined && i >= mobileLimit
+              ? `${styles.item} ${styles.desktopOnly}`
+              : styles.item
+          }
+          data-reveal=""
+        >
           <time className={styles.date} dateTime={launch.start.slice(0, 10)}>
             <span className={styles.day}>{DAY.format(new Date(launch.start))}</span>
             <span className={styles.month}>
@@ -47,16 +58,16 @@ export function LaunchList({ launches, showCourse = true }: Props) {
             <ul className={styles.details}>
               <li>{FORMAT_LABELS[launch.format]}</li>
               {launch.time && <li>{timeText(launch.time)}</li>}
-              {launch.days && <li>занятий: {launch.days}</li>}
+              {launch.days && <li className={styles.wide}>занятий: {launch.days}</li>}
               {launch.trainer ? (
-                <li>
+                <li className={styles.wide}>
                   Тренер:{' '}
                   <Link href={`/trainers/${launch.trainer.slug}`} className={styles.trainer}>
                     {launch.trainer.title}
                   </Link>
                 </li>
               ) : (
-                launch.teacherName && <li>Тренер: {launch.teacherName}</li>
+                launch.teacherName && <li className={styles.wide}>Тренер: {launch.teacherName}</li>
               )}
             </ul>
           </div>

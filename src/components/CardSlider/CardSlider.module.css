@@ -1,0 +1,157 @@
+/* Лента карточек. trainers: телефон — две карточки целиком, 640 px — три, 960 px — четыре.
+   courses: телефон — карточки --card-strip, следующая видна краем; от 640 px — обычная сетка
+   2 / 3 колонки. Полоса прокрутки скрыта; под лентой — полоса положения, «Листайте · 1–2 из 6»
+   и стрелки (мобильный аудит 08.12.2026). */
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.track {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.trainers .track > li {
+  width: calc((100% - var(--space-3)) / 2);
+}
+
+.courses .track > li {
+  width: var(--card-strip);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Полоса положения: бегунок шириной в видимую часть ленты. */
+.bar {
+  position: relative;
+  height: var(--slider-progress);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((100% - var(--thumb-size, 1) * 100%) * var(--thumb-shift, 0));
+  width: calc(var(--thumb-size, 1) * 100%);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  transition: left var(--duration-fast) var(--ease);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.count {
+  color: var(--color-heading);
+  font-weight: var(--weight-bold);
+}
+
+.arrows {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    opacity var(--duration-fast) var(--ease);
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .trainers .track {
+    gap: var(--grid-gap);
+  }
+
+  .trainers .track > li {
+    width: calc((100% - var(--grid-gap) * 2) / 3);
+  }
+
+  /* Курсы от 640 px — сетка без прокрутки. */
+  .courses .track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--grid-gap);
+    overflow: visible;
+  }
+
+  .courses .track > li {
+    width: auto;
+  }
+
+  .courses .controls {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .trainers .track > li {
+    width: calc((100% - var(--grid-gap) * 3) / 4);
+  }
+
+  .courses .track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

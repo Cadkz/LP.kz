@@ -12,16 +12,19 @@ export function Section({
   title,
   index,
   action,
+  tone,
   children,
 }: {
   title: string
   /** Индекс над заголовком КАПСОМ с красной чертой, например «01 / Обучение». */
   index?: string
   action?: ReactNode
+  /** sand — секция на бежевой полосе во всю ширину экрана (смена ритма, мобильный аудит 08.12.2026). */
+  tone?: 'sand'
   children: ReactNode
 }) {
   return (
-    <section className={styles.section}>
+    <section className={tone ? `${styles.section} ${styles[tone]}` : styles.section}>
       <Container>
         <div className={styles.head} data-reveal="">
           <div className={styles.titles}>

@@ -1,0 +1,45 @@
+/* «Другие даты обучения»: строка-кнопка на всю ширину, по нажатию — остальные запуски. */
+.more {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-lg);
+  color: var(--color-link);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--space-6);
+  height: var(--space-6);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-sand-soft);
+  color: var(--color-heading);
+  font-size: var(--text-xs);
+}
+
+.chevron {
+  margin-left: auto;
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.more[open] .chevron {
+  transform: rotate(180deg);
+}

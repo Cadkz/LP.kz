@@ -31,13 +31,27 @@ const START = new Intl.DateTimeFormat('ru', {
  * ближайший старт и стрелка. Цены нет (решение 07.12). Наведение — красная граница, обложка
  * чуть крупнее, стрелка на красном фоне.
  */
-export function CourseCard({ course }: { course: Card }) {
+export function CourseCard({
+  course,
+  variant = 'grid',
+}: {
+  course: Card
+  /**
+   * На телефоне (до 640 px): grid — обычная карточка; row — строка каталога (миниатюра 80 × 80,
+   * название, часы, старт, без описания); strip — карточка ленты (низкая обложка, без описания).
+   * От 640 px все одинаковые.
+   */
+  variant?: 'grid' | 'row' | 'strip'
+}) {
   const overline = [course.program, course.level ? LEVEL_LABELS[course.level] : null].filter(
     Boolean,
   )
   const meta = [hoursText(course.duration), formatText(course.formats)].filter(Boolean)
   return (
-    <li className={styles.item} data-reveal="">
+    <li
+      className={variant === 'grid' ? styles.item : `${styles.item} ${styles[variant]}`}
+      data-reveal=""
+    >
       <Link href={`/courses/${course.slug}`} className={styles.card}>
         <div className={styles.cover}>
           <Image
@@ -45,7 +59,9 @@ export function CourseCard({ course }: { course: Card }) {
             alt=""
             fill
             quality={90}
-            sizes="(min-width: 1200px) 384px, (min-width: 960px) 31vw, (min-width: 640px) 46vw, 92vw"
+            sizes={`(min-width: 1200px) 384px, (min-width: 960px) 31vw, (min-width: 640px) 46vw, ${
+              variant === 'row' ? '80px' : variant === 'strip' ? '280px' : '92vw'
+            }`}
           />
           {course.next && (
             <span className={styles.state}>

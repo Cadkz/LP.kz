@@ -1,7 +1,9 @@
+/* Телефон — компактный нумерованный список с линиями (мобильный аудит 08.12.2026), от 640 px —
+   карточки в две колонки. */
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -11,12 +13,14 @@
 .item {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
   counter-increment: step;
+}
+
+.item:first-child {
+  border-top: 1px solid var(--color-border);
 }
 
 .title {
@@ -37,5 +41,15 @@
 @media (min-width: 640px) {
   .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .item,
+  .item:first-child {
+    gap: var(--space-2);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
   }
 }

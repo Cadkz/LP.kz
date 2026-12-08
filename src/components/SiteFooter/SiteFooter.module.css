@@ -1,23 +1,19 @@
 .footer {
   margin-top: var(--section-gap);
   /* Снизу на телефоне — место под круглую кнопку WhatsApp, чтобы она не закрывала строку с годом. */
-  padding: var(--space-12) 0 calc(var(--fab-size) + var(--space-8));
+  padding: var(--space-8) 0 calc(var(--fab-size) + var(--space-8));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-ink);
   color: var(--color-text-on-dark);
   font-size: var(--text-sm);
 }
 
-/* Телефон: логотип и контакты во всю ширину, ссылки — в две колонки. */
+/* Телефон (мобильный аудит 08.12.2026 — подвал короче): логотип без текста о центре, ссылки
+   разделов строками в несколько штук, контакты во всю ширину. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8) var(--grid-gap);
-}
-
-.brand,
-.contacts {
-  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6) var(--grid-gap);
 }
 
 .brand {
@@ -27,14 +23,20 @@
 }
 
 .text {
+  display: none;
   max-width: var(--measure);
   line-height: var(--leading-normal);
 }
 
 .column {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: flex-start;
+  column-gap: var(--space-5);
+}
+
+.column .title {
+  flex-basis: 100%;
 }
 
 .title {
@@ -60,7 +62,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  margin-top: var(--space-10);
+  margin-top: var(--space-8);
   padding-top: var(--space-6);
   border-top: 1px solid var(--color-on-dark-line);
 }
@@ -84,12 +86,34 @@
 
 /* Планшет: логотип во всю ширину, под ним две колонки ссылок и контакты. */
 @media (min-width: 640px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .footer {
+    padding-top: var(--space-12);
   }
 
-  .contacts {
-    grid-column: auto;
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-8) var(--grid-gap);
+  }
+
+  .brand {
+    grid-column: 1 / -1;
+  }
+
+  .text {
+    display: block;
+  }
+
+  .column {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .column .title {
+    flex-basis: auto;
+  }
+
+  .bottom {
+    margin-top: var(--space-10);
   }
 
   .bottom {

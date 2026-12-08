@@ -151,3 +151,106 @@
     transform: translate(var(--shift-arrow), calc(-1 * var(--shift-arrow)));
   }
 }
+
+/* Телефон, лента (главная, похожие курсы): обложка ниже, без описания — карточка 280 px,
+   следующая видна краем (мобильный аудит 08.12.2026). */
+.strip .cover {
+  aspect-ratio: var(--ratio-cover);
+}
+
+.strip .summary {
+  display: none;
+}
+
+.strip .body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* Телефон, строка каталога: миниатюра 80 × 80 слева, справа программа, название, часы и старт;
+   без описания, статуса на обложке и стрелки — 3–5 курсов в экране. */
+.row .card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.row .cover {
+  flex: none;
+  width: var(--course-thumb);
+  height: var(--course-thumb);
+  aspect-ratio: auto;
+  border-radius: var(--radius-md);
+}
+
+.row .state,
+.row .summary,
+.row .arrow {
+  display: none;
+}
+
+.row .body {
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0;
+}
+
+.row .title {
+  font-size: var(--text-h4);
+}
+
+.row .foot {
+  padding-top: var(--space-1);
+  border-top: 0;
+}
+
+@media (min-width: 640px) {
+  .strip .cover {
+    aspect-ratio: var(--ratio-course-card);
+  }
+
+  .strip .summary {
+    display: -webkit-box;
+  }
+
+  .strip .body,
+  .row .body {
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5) var(--space-5);
+  }
+
+  .row .card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+
+  .row .cover {
+    width: auto;
+    height: auto;
+    aspect-ratio: var(--ratio-course-card);
+    border-radius: 0;
+  }
+
+  .row .state {
+    display: flex;
+  }
+
+  .row .summary {
+    display: -webkit-box;
+  }
+
+  .row .arrow {
+    display: grid;
+  }
+
+  .row .title {
+    font-size: var(--text-h3);
+  }
+
+  .row .foot {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+  }
+}

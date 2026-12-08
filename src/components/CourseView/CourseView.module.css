@@ -2,16 +2,16 @@
   display: grid;
   grid-template-areas:
     "hero"
-    "cover"
     "aside"
     "main";
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
 }
 
-/* Обложка направления: широкая полоса, фон картинки = --color-ink. */
+/* Обложка направления: широкая полоса, фон картинки = --color-ink. На телефоне её нет. */
 .cover {
   position: relative;
+  display: none;
   grid-area: cover;
   overflow: hidden;
   aspect-ratio: var(--ratio-cover);
@@ -36,9 +36,23 @@
   min-width: 0;
 }
 
-/* На телефоне условия и кнопка — сразу под обложкой, до запусков и описания. */
+/* На телефоне условия и кнопка — сразу под первым экраном, до запусков и описания. */
 .aside {
   grid-area: aside;
+}
+
+@media (min-width: 640px) {
+  .layout {
+    grid-template-areas:
+      "hero"
+      "cover"
+      "aside"
+      "main";
+  }
+
+  .cover {
+    display: block;
+  }
 }
 
 @media (min-width: 960px) {

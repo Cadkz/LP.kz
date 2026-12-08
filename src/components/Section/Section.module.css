@@ -2,6 +2,12 @@
   margin-top: var(--section-gap);
 }
 
+/* Бежевая полоса во всю ширину экрана: секция отделяется фоном, а не карточкой. */
+.sand {
+  padding: var(--space-10) 0;
+  background: var(--color-sand-soft);
+}
+
 .head {
   display: flex;
   flex-wrap: wrap;

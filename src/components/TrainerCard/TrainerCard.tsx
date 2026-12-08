@@ -13,10 +13,13 @@ import styles from './TrainerCard.module.css'
 export function TrainerCard({
   trainer,
   compact = false,
+  row = false,
   index,
 }: {
   trainer: TrainerCardData
   compact?: boolean
+  /** Страница курса: на телефоне карточка строкой — портрет слева, текст справа. */
+  row?: boolean
   /** Номер в ленте главной: «Эксперт / 01». */
   index?: number
 }) {
@@ -25,7 +28,9 @@ export function TrainerCard({
     <li data-reveal="">
       <Link
         href={`/trainers/${trainer.slug}`}
-        className={compact ? `${styles.card} ${styles.compact}` : styles.card}
+        className={[styles.card, compact && styles.compact, row && styles.row]
+          .filter(Boolean)
+          .join(' ')}
         title={trainer.title}
       >
         <div className={styles.photo}>
@@ -37,7 +42,9 @@ export function TrainerCard({
               sizes={
                 compact
                   ? '(min-width: 1200px) 282px, (min-width: 960px) 30vw, 45vw'
-                  : '(min-width: 960px) 384px, (min-width: 640px) 50vw, 100vw'
+                  : row
+                    ? '(min-width: 960px) 384px, (min-width: 640px) 50vw, 112px'
+                    : '(min-width: 960px) 384px, (min-width: 640px) 50vw, 100vw'
               }
             />
           ) : (

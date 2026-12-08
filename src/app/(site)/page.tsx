@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
-import { CardGrid } from '@/components/CardGrid/CardGrid'
+import { CardSlider } from '@/components/CardSlider/CardSlider'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { HomeCorporate } from '@/components/HomeCorporate/HomeCorporate'
 import { HomeDirections } from '@/components/HomeDirections/HomeDirections'
@@ -59,6 +59,9 @@ async function organizationJsonLd() {
 }
 
 /**
+ * На телефоне (мобильный аудит 08.12.2026): первый экран без картинки, 3 запуска вместо 5,
+ * популярные курсы лентой, тренеры на бежевой полосе по две карточки, одна новость.
+ *
  * Главная (порядок — арт-дирекшн 08.12.2026): первый экран, цифры центра, направления обучения
  * (темы курсов), ближайшие запуски (на которые можно записаться), популярные курсы (сначала с галочкой «Популярный курс», затем остальные; без
  * курсов из «Ближайших запусков»), тренеры, обучение сотрудников, отзывы, новости. Блоки
@@ -102,7 +105,7 @@ export default async function HomePage() {
             </ButtonLink>
           }
         >
-          <LaunchList launches={upcoming} />
+          <LaunchList launches={upcoming} mobileLimit={3} />
         </Section>
       )}
       {popular.length > 0 && (
@@ -115,17 +118,18 @@ export default async function HomePage() {
             </ButtonLink>
           }
         >
-          <CardGrid>
+          <CardSlider variant="courses">
             {popular.map((course) => (
-              <CourseCard key={course.id} course={course} />
+              <CourseCard key={course.id} course={course} variant="strip" />
             ))}
-          </CardGrid>
+          </CardSlider>
         </Section>
       )}
       {blocks.trainers.length > 0 && (
         <Section
           index="04 / Эксперты"
           title="Учитесь у практиков"
+          tone="sand"
           action={
             <ButtonLink href="/trainers" variant="text">
               Все тренеры
@@ -151,7 +155,7 @@ export default async function HomePage() {
             </ButtonLink>
           }
         >
-          <NewsGrid items={news} />
+          <NewsGrid items={news} single />
         </Section>
       )}
     </main>

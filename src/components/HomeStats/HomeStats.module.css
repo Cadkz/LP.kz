@@ -1,4 +1,4 @@
-/* Тёмная полоса цифр: --color-ink в обеих темах, сетка 1 px, тонкие разделители между цифрами.
+/* Тёмная полоса цифр (на телефоне — плотная сетка 2 × 2, мобильный аудит 08.12.2026): --color-ink в обеих темах, сетка 1 px, тонкие разделители между цифрами.
    Отступ сверху небольшой (замечание владельца 08.12.2026): полоса — часть первого экрана, а не
    отдельная секция после него. */
 .section {
@@ -8,7 +8,7 @@
 .band {
   position: relative;
   overflow: hidden;
-  padding: var(--space-8) var(--space-6);
+  padding: var(--space-6) var(--space-5);
   border-radius: var(--radius-lg);
   background-color: var(--color-ink);
   background-image:
@@ -22,7 +22,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-4);
   color: var(--color-text-on-dark);
   font-family: var(--font-body);
   font-size: var(--text-overline);
@@ -41,7 +41,7 @@
 .list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8) var(--space-6);
+  gap: var(--space-5) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -72,6 +72,14 @@
 @media (min-width: 640px) {
   .band {
     padding: var(--space-12) var(--space-10);
+  }
+
+  .title {
+    margin-bottom: var(--space-6);
+  }
+
+  .list {
+    gap: var(--space-8) var(--space-6);
   }
 
   .label {

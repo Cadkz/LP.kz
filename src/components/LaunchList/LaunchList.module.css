@@ -14,7 +14,7 @@
   display: grid;
   grid-template-columns: var(--launch-date) minmax(0, 1fr);
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-5) 0;
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--color-border);
   transition: background-color var(--duration-card) var(--ease);
 }
@@ -93,6 +93,11 @@
   list-style: none;
 }
 
+/* Число занятий и тренер — только в широком списке. */
+.wide {
+  display: none;
+}
+
 .trainer {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -109,7 +114,22 @@
   display: none;
 }
 
+/* Строки сверх mobileLimit — только от 640 px. */
+.desktopOnly {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .desktopOnly {
+    display: grid;
+  }
+}
+
 @container (min-width: 720px) {
+  .wide {
+    display: list-item;
+  }
+
   .item {
     grid-template-columns: var(--launch-date) var(--launch-when) minmax(0, 1fr) auto;
     align-items: center;

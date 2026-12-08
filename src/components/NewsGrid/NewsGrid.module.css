@@ -4,9 +4,17 @@
   gap: var(--grid-gap);
 }
 
+.single > :nth-child(n + 2) {
+  display: none;
+}
+
 @media (min-width: 640px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .single > :nth-child(n + 2) {
+    display: flex;
   }
 }
 

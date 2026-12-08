@@ -1,0 +1,33 @@
+/* Сетка как у CardGrid: 1 колонка на телефоне, 2 от 640 px, 3 от 960 px. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Первые 12 (число — FIRST в CatalogList.tsx). */
+.grid[data-limited] > :nth-child(n + 13) {
+  display: none;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--grid-gap);
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

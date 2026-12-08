@@ -1,26 +1,23 @@
 /* Направления: плитки «картинка сверху — текст снизу», картинка у всех прямоугольная (3 : 2, у двух крупных 2 : 1)
    (замечание владельца 08.12.2026: квадратная крупная плитка растягивала картинку и выглядела
-   нечётко). Телефон — 2 колонки (первая плитка — на всю ширину), от 960 px — 12 колонок: первые
+   нечётко). Телефон — список строк: картинка слева (--direction-picture), название и число курсов,
+   без программ и стрелки (мобильный аудит 08.12.2026: короче, длинные названия тем не рвутся по
+   слогам); 640–960 px — 2 колонки, первая плитка на всю ширину; от 960 px — 12 колонок: первые
    две по 6, дальше по 4. В ряду плитки одной высоты, картинки одного размера: длинный заголовок
    растягивает только текстовую часть. Наведение — красная граница, картинка крупнее, стрелка. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.cell:first-child,
-.cell:last-child:nth-child(even) {
-  grid-column: 1 / -1;
-}
-
 .tile {
   position: relative;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--color-border);
@@ -46,7 +43,7 @@
 .picture {
   position: relative;
   flex: none;
-  aspect-ratio: var(--ratio-direction);
+  width: var(--direction-picture);
   overflow: hidden;
   background: var(--color-ink);
 }
@@ -58,11 +55,12 @@
 
 .text {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   flex-direction: column;
+  justify-content: center;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
 
 /* Длинные слова («Машиностроение») в узкой плитке телефона переносятся по слогам. */
@@ -94,7 +92,7 @@
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
-  display: grid;
+  display: none;
   place-items: center;
   width: var(--icon-box);
   height: var(--icon-box);
@@ -128,7 +126,31 @@
 
 @media (min-width: 640px) {
   .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
+  }
+
+  .tile {
+    flex-direction: column;
+  }
+
+  .text {
+    flex: 1 0 auto;
+    justify-content: flex-start;
+  }
+
+  .cell:first-child,
+  .cell:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+
+  .picture {
+    width: auto;
+    aspect-ratio: var(--ratio-direction);
+  }
+
+  .arrow {
+    display: grid;
   }
 
   .text {
@@ -151,6 +173,7 @@
   }
 
   .cell,
+  .cell:last-child:nth-child(odd),
   .cell:last-child:nth-child(even) {
     grid-column: span 4;
   }
