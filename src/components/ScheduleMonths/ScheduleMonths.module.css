@@ -1,0 +1,63 @@
+/* Строка месяцев: на телефоне листается вбок (без полосы прокрутки), от 640 px — с переносом. */
+.months {
+  margin-bottom: var(--space-6);
+}
+
+.list {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.chip:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-hover);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.active,
+.active:hover {
+  border-color: var(--color-heading);
+  background: var(--color-heading);
+  color: var(--color-surface);
+}
+
+.count {
+  color: inherit;
+  font-weight: var(--weight-regular);
+}
+
+@media (min-width: 640px) {
+  .list {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}

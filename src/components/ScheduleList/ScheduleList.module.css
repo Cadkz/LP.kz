@@ -9,3 +9,18 @@
   flex-direction: column;
   gap: var(--title-gap);
 }
+
+/* Телефон без выбранного месяца: остальные месяцы — от 640 px, на телефоне — кнопкой. */
+.desktopOnly {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .desktopOnly {
+    display: flex;
+  }
+
+  .more {
+    display: none;
+  }
+}

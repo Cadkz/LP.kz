@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
-import { CardGrid } from '@/components/CardGrid/CardGrid'
 import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { TrainerCard } from '@/components/TrainerCard/TrainerCard'
+import { TrainerList } from '@/components/TrainerList/TrainerList'
 import { pageMetadata } from '@/lib/seo'
 import { getTrainers } from '@/lib/trainers'
 
@@ -14,7 +14,10 @@ export const metadata: Metadata = pageMetadata({
   path: '/trainers',
 })
 
-/** Тренеры учебного центра: фото, имя, должность; по клику — резюме. */
+/**
+ * Тренеры учебного центра: поиск, фото, имя, опыт; по клику — резюме. На телефоне — две
+ * колонки компактных карточек, первые 12 и «Показать ещё» (мобильный аудит 08.12.2026).
+ */
 export default async function TrainersPage() {
   const trainers = await getTrainers()
   return (
@@ -24,11 +27,15 @@ export default async function TrainersPage() {
         lead="Практикующие инженеры и сертифицированные инструкторы Autodesk, ЛИРА, SCAD и 1С."
       />
       {trainers.length ? (
-        <CardGrid>
+        <TrainerList
+          names={trainers.map((t) =>
+            [t.title, t.position, t.experience, t.teaches].filter(Boolean).join(' '),
+          )}
+        >
           {trainers.map((trainer) => (
-            <TrainerCard key={trainer.slug} trainer={trainer} />
+            <TrainerCard key={trainer.slug} trainer={trainer} compact />
           ))}
-        </CardGrid>
+        </TrainerList>
       ) : (
         <EmptyState
           text="Список тренеров скоро появится."

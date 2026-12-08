@@ -1,0 +1,41 @@
+// @ts-check
+// Расписание списком (мобильный аудит 08.12.2026): только группы, на которые можно записаться
+// (уже идущие не показываем), строка месяцев для выбора и какой месяц показывать.
+// Проверяет tests/scheduleMonths.test.mjs.
+
+/**
+ * @template {{ start: string, state: string }} T
+ * @param {T[]} launches запуски по дате старта
+ * @param {unknown} param ?month= из адреса: ГГГГ-ММ, 'all' или пусто
+ * @returns {{
+ *   months: { key: string, count: number }[],
+ *   shown: Map<string, T[]>,
+ *   selected: string | null,
+ *   phoneFirstOnly: boolean,
+ *   rest: number,
+ * }}
+ */
+export function scheduleMonths(launches, param) {
+  /** @type {Map<string, T[]>} */
+  const all = new Map()
+  for (const launch of launches) {
+    if (launch.state === 'running') continue
+    const key = launch.start.slice(0, 7)
+    all.set(key, [...(all.get(key) ?? []), launch])
+  }
+  const months = [...all.entries()].map(([key, list]) => ({ key, count: list.length }))
+  const selected = typeof param === 'string' && all.has(param) ? param : null
+  if (selected) {
+    return {
+      months,
+      shown: new Map([[selected, all.get(selected) ?? []]]),
+      selected,
+      phoneFirstOnly: false,
+      rest: 0,
+    }
+  }
+  // Без выбора: на компьютере все месяцы, на телефоне — ближайший и кнопка «Все месяцы».
+  const phoneFirstOnly = param !== 'all' && months.length > 1
+  const rest = phoneFirstOnly ? months.slice(1).reduce((sum, m) => sum + m.count, 0) : 0
+  return { months, shown: all, selected: null, phoneFirstOnly, rest }
+}

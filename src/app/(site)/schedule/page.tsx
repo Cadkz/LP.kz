@@ -5,9 +5,11 @@ import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { ScheduleCalendar } from '@/components/ScheduleCalendar/ScheduleCalendar'
 import { ScheduleList } from '@/components/ScheduleList/ScheduleList'
+import { ScheduleMonths } from '@/components/ScheduleMonths/ScheduleMonths'
 import { ViewTabs } from '@/components/ViewTabs/ViewTabs'
 import { parseMonth } from '@/domain/calendar.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
+import { scheduleMonths } from '@/domain/scheduleMonths.mjs'
 import { getLaunches, type LaunchItem } from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
 
@@ -30,7 +32,11 @@ function byMonth(launches: LaunchItem[]) {
   return months
 }
 
-/** Расписание: списком по месяцам или календарём (своим кодом). */
+/**
+ * Расписание: списком по месяцам или календарём (своим кодом). Списком — только группы, на
+ * которые можно записаться, с выбором месяца; на телефоне без выбора — ближайший месяц
+ * (мобильный аудит 08.12.2026). Календарь показывает и уже идущие группы.
+ */
 export default async function SchedulePage({ searchParams }: Props) {
   const params = await searchParams
   const view = params.view === 'calendar' ? 'calendar' : 'list'
@@ -40,6 +46,7 @@ export default async function SchedulePage({ searchParams }: Props) {
   const first = today.slice(0, 7)
   const last = [...months.keys()].at(-1) ?? first
   const month = parseMonth(params.month) ?? first
+  const list = scheduleMonths(launches, params.month)
   return (
     <PageShell>
       <PageIntro
@@ -55,8 +62,11 @@ export default async function SchedulePage({ searchParams }: Props) {
           hasPrev={month > first}
           hasNext={month < last}
         />
-      ) : launches.length ? (
-        <ScheduleList months={months} />
+      ) : list.months.length ? (
+        <>
+          <ScheduleMonths months={list.months} selected={list.selected} />
+          <ScheduleList months={list.shown} phoneFirstOnly={list.phoneFirstOnly} rest={list.rest} />
+        </>
       ) : (
         <EmptyState
           text="Ближайших дат пока нет. Позвоните или напишите — подберём курс и даты."
