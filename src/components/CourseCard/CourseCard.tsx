@@ -45,7 +45,7 @@ export function CourseCard({ course }: { course: Card }) {
             alt=""
             fill
             quality={90}
-            sizes="(min-width: 1200px) 436px, (min-width: 960px) 31vw, (min-width: 640px) 46vw, 92vw"
+            sizes="(min-width: 1200px) 384px, (min-width: 960px) 31vw, (min-width: 640px) 46vw, 92vw"
           />
           {course.next && (
             <span className={styles.state}>

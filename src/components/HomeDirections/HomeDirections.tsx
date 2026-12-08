@@ -22,7 +22,7 @@ export function HomeDirections({ directions }: { directions: Direction[] }) {
                 src={direction.image}
                 alt=""
                 fill
-                sizes={i < 2 ? '(min-width: 960px) 668px, 92vw' : '(min-width: 960px) 436px, 46vw'}
+                sizes={i < 2 ? '(min-width: 960px) 588px, 92vw' : '(min-width: 960px) 384px, 46vw'}
               />
             </div>
             <div className={styles.text}>

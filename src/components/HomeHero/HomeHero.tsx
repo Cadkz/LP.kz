@@ -58,7 +58,7 @@ export function HomeHero({ title, lead, next }: Props) {
               fill
               priority
               quality={90}
-              sizes="(min-width: 1200px) 528px, (min-width: 960px) 40vw, 92vw"
+              sizes="(min-width: 1200px) 488px, (min-width: 960px) 40vw, 92vw"
             />
             {MARKS.map((mark) => (
               <span key={mark} className={styles.mark} aria-hidden="true">
