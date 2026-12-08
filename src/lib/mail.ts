@@ -71,14 +71,14 @@ export async function sendMail(
     return { ok: true, accepted: info.accepted.length }
   } catch (error) {
     console.error('Почта: письмо не отправлено', error)
-    return { ok: false, error: mailError(error) }
+    return { ok: false, error: mailError(error, found) }
   } finally {
     transport.close()
   }
 }
 
 /** Причина ошибки почты простыми словами. */
-function mailError(error: unknown) {
+function mailError(error: unknown, found: MailSettings) {
   const code =
     error && typeof error === 'object' && 'code' in error ? String(error.code) : 'неизвестно'
   const command =
@@ -86,11 +86,29 @@ function mailError(error: unknown) {
       ? Number(error.responseCode)
       : null
   if (code === 'EAUTH' || command === 535)
-    return 'Почтовый сервер не принял логин или пароль. Проверьте: SMTP_USER — полный адрес ящика; SMTP_PASSWORD — пароль приложения, созданный в этом же ящике; в настройках почты Яндекса включён доступ почтовым программам с паролями приложений.'
+    return `Почтовый сервер не принял логин или пароль. ${loginFacts(error, found)}`
   if (code === 'ETIMEDOUT' || code === 'ECONNECTION' || code === 'ESOCKET')
     return 'Не удалось связаться с почтовым сервером. Проверьте SMTP_HOST и SMTP_PORT.'
   if (code === 'EENVELOPE' || command === 550 || command === 553)
     return 'Почтовый сервер отказался отправить письмо. Проверьте MAIL_FROM: адрес отправителя должен совпадать с ящиком SMTP_USER.'
   if (command === 552) return 'Почтовый сервер отклонил письмо из-за размера вложения.'
   return `Письмо не отправлено (код ошибки: ${code}${command ? `, ответ сервера ${command}` : ''}).`
+}
+
+/**
+ * Подсказка к ошибке входа: под каким адресом входили, длина пароля (сам пароль не показываем;
+ * пароль приложения Яндекса — 16 латинских букв) и дословный ответ сервера — по нему видно,
+ * неверный пароль или ящику запрещён вход почтовым программам.
+ */
+function loginFacts(error: unknown, found: MailSettings) {
+  const response =
+    error && typeof error === 'object' && 'response' in error
+      ? String(error.response).replace(/\s+/g, ' ').slice(0, 200)
+      : 'нет'
+  const plain = /^[a-z]{16}$/.test(found.pass)
+  return [
+    `Вход как: ${found.user}, сервер ${found.host}:${found.port}.`,
+    `Пароль: ${found.pass.length} символов${plain ? ', похож на пароль приложения' : ' — пароль приложения Яндекса состоит из 16 строчных латинских букв, этот не похож'}.`,
+    `Ответ сервера: ${response}.`,
+  ].join(' ')
 }
