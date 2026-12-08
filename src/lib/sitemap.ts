@@ -40,7 +40,15 @@ async function pagesSection(): Promise<Entry[]> {
   })
   const pages = docs.flatMap((page) =>
     page.slug
-      ? [entry(page.slug === 'about' ? '/about' : `/about/${page.slug}`, 0.4, page.updatedAt)]
+      ? [
+          entry(
+            page.slug === 'about' || page.slug === 'certification'
+              ? `/${page.slug}`
+              : `/about/${page.slug}`,
+            0.4,
+            page.updatedAt,
+          ),
+        ]
       : [],
   )
   return [

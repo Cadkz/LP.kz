@@ -76,3 +76,12 @@
   color: var(--color-error);
   font-size: var(--text-sm);
 }
+
+/* «+31 000 ₸ бонусами» у способов оплаты без рассрочки (решение 08.12). */
+.bonus {
+  margin-left: var(--space-2);
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}

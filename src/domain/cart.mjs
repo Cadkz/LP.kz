@@ -110,7 +110,8 @@ export function normalizeCart(input) {
 
 /**
  * Настройки рассрочки Kaspi по умолчанию (владелец, 07.12): от 150 000 ₸ за слушателя,
- * 12 месяцев, наценка 15,5 %, без наценки — Revit и Civil 3D. Меняются в админке.
+ * 12 месяцев, наценка 15,5 %, без наценки — Revit и Civil 3D. Меняются в админке. С 08.12 наценка
+ * входит в цену курса для всех (coursePrice), без рассрочки — бонусами.
  */
 export const INSTALLMENT_DEFAULTS = Object.freeze({
   enabled: true,
@@ -149,46 +150,75 @@ export function installmentRule(price, names, settings, monthsOverride = null, o
 }
 
 /**
- * Сумма и платёж в месяц по рассрочке: наценка в десятых долях процента целыми числами,
- * вверх до тенге. paid — уже оплачено бронью: в рассрочку идёт остаток.
- * @param {number} price
+ * Цена курса (владелец, 08.12): наценка рассрочки входит в цену для всех — одна цена при любом
+ * способе оплаты (правила Kaspi Pay не разрешают разные цены). Кто платит без рассрочки, получает
+ * разницу бонусами на следующие курсы: «от» на странице курса — цена без наценки. Наценка — в
+ * десятых долях процента целыми числами, вверх до тенге. Нет рассрочки или наценки — бонусов нет.
+ * @param {number} base цена за слушателя из расписания (без наценки)
+ * @param {InstallmentRule | null} rule
+ * @returns {{ price: number, base: number, bonus: number }}
+ */
+export function coursePrice(base, rule) {
+  if (!rule || !rule.markup) return { price: base, base, bonus: 0 }
+  const tenths = Math.round(rule.markup * 10)
+  const price = Math.ceil((base * (1000 + tenths)) / 1000)
+  return { price, base, bonus: price - base }
+}
+
+/**
+ * Сумма и платёж в месяц по рассрочке: наценка уже в цене (coursePrice), поэтому в рассрочку идёт
+ * цена × места; paid — уже оплачено бронью: в рассрочку идёт остаток. В месяц — вверх до тенге.
+ * @param {number} price цена за слушателя (с наценкой)
  * @param {number} seats
  * @param {InstallmentRule} rule
  * @param {number} [paid]
  */
 export function installmentPlan(price, seats, rule, paid = 0) {
-  const base = price * seats - paid
-  const tenths = Math.round(rule.markup * 10)
-  const total = Math.ceil((base * (1000 + tenths)) / 1000)
-  return {
-    months: rule.months,
-    total,
-    monthly: Math.ceil(total / rule.months),
-    markup: rule.markup,
-  }
+  const total = price * seats - paid
+  return { months: rule.months, total, monthly: Math.ceil(total / rule.months) }
 }
 
 /**
- * Бронь места (владелец, 07.12): курс от 150 000 ₸ за слушателя — 20 000 ₸ за место, дешевле —
- * 10 000 ₸. Остаток — до начала курса. Меняется в админке.
+ * Бонусы по строке: только если по ней платят не в рассрочку (при рассрочке Kaspi — у курсов, где
+ * она есть, бонусов нет). Бонус за место × места.
+ * @param {{ path: CartPath, bonus: number, installment: InstallmentRule | null }} line
+ * @param {number} seats
+ * @param {string} method способ оплаты заказа
+ */
+export function lineBonus(line, seats, method) {
+  if (!isPaidPath(line.path) || !line.bonus) return 0
+  if (method === 'kaspi-credit' && line.installment) return 0
+  return line.bonus * seats
+}
+
+/**
+ * Бронь места (владелец, 08.12): 20 000 ₸ за место у всех курсов. Остаток — до начала курса.
+ * Поля «дорогие / остальные» в админке остались на случай, если суммы снова разойдутся.
  */
 export const BOOKING_DEFAULTS = Object.freeze({
   enabled: true,
   threshold: 150_000,
   high: 20_000,
-  low: 10_000,
-  /** Бесплатная отмена брони — не позже стольких дней до старта (предложение, ждёт владельца). */
+  low: 20_000,
+  /** Бронь возвращаем, если клиент отменил не позже стольких дней до старта (владелец, 08.12). */
   cancelDays: 5,
 })
 
 /** @typedef {{ enabled?: boolean, threshold: number, high: number, low: number, cancelDays: number }} BookingSettings */
 
 /**
- * Условия брони одной строкой — рядом с выбором и у цены курса.
+ * Условия брони (владелец, 08.12) — при выборе брони в корзине. Коротко у цены курса —
+ * bookingShort.
  * @param {number} cancelDays
  */
 export const bookingTerms = (cancelDays) =>
-  `Бронь входит в стоимость курса — потом доплачиваете только остаток. Передумали — вернём бронь полностью, если отмените не позже чем за ${cancelDays} ${dayWord(cancelDays)} до старта; позже — перенесём её на другую дату или курс.`
+  `Бронь входит в стоимость курса — потом доплачиваете только остаток до старта. Передумали — вернём бронь, если отмените не позже чем за ${cancelDays} ${dayWord(cancelDays)} до старта; позже — перенесём на ближайший такой же курс. Если курс отменим мы или группа не наберётся — вернём всё или перенесём, как вам удобнее.`
+
+/**
+ * @param {number} cancelDays
+ */
+export const bookingShort = (cancelDays) =>
+  `Вернём, если отмените за ${cancelDays} ${dayWord(cancelDays)} до старта`
 
 /** @param {number} n */
 function dayWord(n) {

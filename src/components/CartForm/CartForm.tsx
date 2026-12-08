@@ -108,6 +108,7 @@ export function CartForm({
           value={cart.method}
           onChange={cart.setMethod}
           payNow={sums.payNow}
+          bonus={cart.bonusMax}
           cardOnline={cardOnline}
           invoiceReady={invoiceReady}
           error={errors.payment}
@@ -155,6 +156,7 @@ export function CartForm({
           waiting={sums.waiting}
           method={cart.method}
           monthly={cart.monthly}
+          bonus={cart.bonus}
           cardOnline={cardOnline}
           busy={busy}
           error={errors.form ?? null}

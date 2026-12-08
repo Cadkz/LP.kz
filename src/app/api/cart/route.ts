@@ -78,6 +78,7 @@ export async function POST(request: Request) {
       number: result.number,
       payNow: result.payNow,
       total: result.total,
+      bonus: result.bonus,
       payment: result.payment,
       email: result.email,
       crm,

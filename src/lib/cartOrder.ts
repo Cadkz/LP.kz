@@ -6,7 +6,7 @@ import {
   killTransaction,
   type Payload,
 } from 'payload'
-import { cartSums, installmentPlan, isPaidPath, linePayment } from '@/domain/cart.mjs'
+import { cartSums, installmentPlan, isPaidPath, lineBonus, linePayment } from '@/domain/cart.mjs'
 import {
   type CartMethod,
   type CartOrderRequest,
@@ -44,6 +44,8 @@ export type CartOrderResult =
       idempotencyKey: string
       payNow: number
       total: number
+      /** Бонусы клиенту после полной оплаты (без рассрочки); 0 — нет. */
+      bonus: number
       payment: CartMethod
       email: string
       invoice: string | null
@@ -65,6 +67,8 @@ type PricedLine = {
   due: number
   rest: number
   installment: CrmDealLine['installment']
+  /** Бонусы по строке (без рассрочки); 0 — нет. */
+  bonus: number
   listeners: CrmDealLine['listeners']
 }
 
@@ -94,10 +98,13 @@ function priceLines(
       due: money.due,
       rest: money.rest,
       installment: plan ? { months: plan.months, monthly: plan.monthly, total: plan.total } : null,
+      bonus: lineBonus(line, item.seats, request.payment),
       listeners: item.listeners.map(({ name, phone, email }) => ({ name, phone, email })),
     }
   })
 }
+
+const totalBonus = (priced: PricedLine[]) => priced.reduce((sum, item) => sum + item.bonus, 0)
 
 const launchLabel = (line: CartLine) =>
   line.period ? [line.period, line.format].filter(Boolean).join(', ') : 'дата не назначена'
@@ -133,11 +140,17 @@ function toCrmDeal(
         due: item.due,
         rest: item.rest,
         installment: item.installment,
+        bonus: item.bonus,
         listeners: item.listeners,
       }
     }),
     totalKzt: String(sums.total),
-    totals: { payNow: sums.payNow, afterConfirm: sums.afterConfirm, rest: sums.rest },
+    totals: {
+      payNow: sums.payNow,
+      afterConfirm: sums.afterConfirm,
+      rest: sums.rest,
+      bonus: totalBonus(priced),
+    },
     payment: { method: request.payment, label: PAYMENT_LABELS[request.payment] },
     cardOnline: cardOnline(),
     buyer: {
@@ -200,10 +213,12 @@ async function persist(
             rest: item.rest,
             installmentMonths: item.installment?.months,
             installmentMonthly: item.installment?.monthly,
+            bonus: item.bonus || undefined,
             listeners: item.listeners,
           }
         }),
         payNow: sums.payNow,
+        bonus: totalBonus(priced) || undefined,
         afterConfirm: sums.afterConfirm,
         rest: sums.rest,
         total: sums.total,
@@ -325,6 +340,7 @@ export async function submitCart(
       idempotencyKey: request.idempotencyKey,
       payNow: existing.payNow ?? 0,
       total: existing.total,
+      bonus: existing.bonus ?? 0,
       payment: request.payment,
       email: existing.buyer.email,
       invoice: access === 'off' ? null : (existing.invoiceToken ?? null),
@@ -365,6 +381,7 @@ export async function submitCart(
     idempotencyKey: request.idempotencyKey,
     payNow: sums.payNow,
     total: sums.total,
+    bonus: totalBonus(priced),
     payment: request.payment,
     email: request.buyer.email,
     invoice: saved.invoice,

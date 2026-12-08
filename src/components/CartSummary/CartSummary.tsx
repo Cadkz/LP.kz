@@ -14,6 +14,8 @@ type Props = {
   method: CartMethod
   /** Платёж в месяц по всей рассрочке, если выбрана. */
   monthly: number | null
+  /** Бонусы на следующие курсы (оплата без рассрочки, решение 08.12). */
+  bonus: number
   /** Оплата картой на сайте подключена (этап 5). */
   cardOnline: boolean
   busy: boolean
@@ -58,6 +60,7 @@ export function CartSummary({
   waiting,
   method,
   monthly,
+  bonus,
   cardOnline,
   busy,
   error,
@@ -108,7 +111,18 @@ export function CartSummary({
             <dd>от {formatKzt(monthly)}/мес</dd>
           </div>
         )}
+        {bonus > 0 && (
+          <div className={`${styles.row} ${styles.bonus}`}>
+            <dt>Вернём бонусами</dt>
+            <dd>+{formatKzt(bonus)}</dd>
+          </div>
+        )}
       </dl>
+      {bonus > 0 && (
+        <p className={styles.bonusNote}>
+          Начислим после полной оплаты. 1 бонус = 1 ₸ — ими можно оплатить следующие курсы.
+        </p>
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

@@ -7,9 +7,11 @@ import {
   cartKey,
   cartPath,
   cartSums,
+  coursePrice,
   INSTALLMENT_DEFAULTS,
   installmentPlan,
   installmentRule,
+  lineBonus,
   linePayment,
   normalizeCart,
 } from '../src/domain/cart.mjs'
@@ -33,24 +35,51 @@ test('рассрочка: порог, наценка, Revit и Civil 3D без �
   assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s, 1), { months: 12, markup: 0 })
 })
 
-test('платёж по рассрочке — вверх до тенге', () => {
-  assert.deepEqual(installmentPlan(240_000, 1, { months: 12, markup: 0 }), {
-    months: 12,
-    total: 240_000,
-    monthly: 20_000,
-    markup: 0,
+test('цена курса: наценка рассрочки в цене, без рассрочки — бонусы на разницу', () => {
+  assert.deepEqual(coursePrice(200_000, { months: 12, markup: 15.5 }), {
+    price: 231_000,
+    base: 200_000,
+    bonus: 31_000,
   })
-  const plan = installmentPlan(210_000, 2, { months: 12, markup: 15.5 })
-  assert.equal(plan.total, 485_100)
-  assert.equal(plan.monthly, 40_425)
-  assert.equal(installmentPlan(150_001, 1, { months: 12, markup: 15.5 }).total, 173_252)
+  assert.deepEqual(coursePrice(150_001, { months: 12, markup: 15.5 }), {
+    price: 173_252,
+    base: 150_001,
+    bonus: 23_251,
+  })
+  // Revit, Civil 3D (без наценки) и курсы без рассрочки — одна цена, бонусов нет.
+  assert.deepEqual(coursePrice(229_680, { months: 12, markup: 0 }), {
+    price: 229_680,
+    base: 229_680,
+    bonus: 0,
+  })
+  assert.deepEqual(coursePrice(90_000, null), { price: 90_000, base: 90_000, bonus: 0 })
+})
+
+test('платёж по рассрочке — цена уже с наценкой, вверх до тенге', () => {
+  const rule = { months: 12, markup: 15.5 }
+  assert.deepEqual(installmentPlan(231_000, 1, rule), {
+    months: 12,
+    total: 231_000,
+    monthly: 19_250,
+  })
+  assert.equal(installmentPlan(242_550, 2, rule).monthly, 40_425)
   // Остаток после брони 20 000 ₸ за место.
   assert.deepEqual(installmentPlan(240_000, 2, { months: 12, markup: 0 }, 40_000), {
     months: 12,
     total: 440_000,
     monthly: 36_667,
-    markup: 0,
   })
+})
+
+test('бонусы: без рассрочки — да, рассрочкой Kaspi — нет, резерв — нет', () => {
+  const rule = { months: 12, markup: 15.5 }
+  const line = /** @type {const} */ ({ path: 'pay', bonus: 31_000, installment: rule })
+  assert.equal(lineBonus(line, 2, 'card'), 62_000)
+  assert.equal(lineBonus(line, 1, 'kaspi'), 31_000)
+  assert.equal(lineBonus(line, 1, 'invoice'), 31_000)
+  assert.equal(lineBonus(line, 1, 'kaspi-credit'), 0)
+  assert.equal(lineBonus({ ...line, path: 'reserve' }, 1, 'none'), 0)
+  assert.equal(lineBonus({ ...line, bonus: 0 }, 1, 'card'), 0)
 })
 
 test('итоги корзины по путям', () => {
@@ -69,13 +98,13 @@ test('итоги корзины по путям', () => {
   })
 })
 
-test('бронь: 20 000 ₸ за место от 150 000 ₸, дешевле — 10 000 ₸', () => {
+test('бронь: 20 000 ₸ за место у всех курсов', () => {
   assert.equal(bookingFee(150_000), 20_000)
-  assert.equal(bookingFee(149_999), 10_000)
-  assert.equal(bookingFee(10_000), null)
+  assert.equal(bookingFee(98_600), 20_000)
+  assert.equal(bookingFee(20_000), null)
   assert.equal(bookingFee(null), null)
   assert.deepEqual(linePayment(240_000, 2, 'booking'), { due: 40_000, rest: 440_000 })
-  assert.deepEqual(linePayment(98_600, 1, 'booking'), { due: 10_000, rest: 88_600 })
+  assert.deepEqual(linePayment(98_600, 1, 'booking'), { due: 20_000, rest: 78_600 })
   assert.deepEqual(linePayment(98_600, 1, 'full'), { due: 98_600, rest: 0 })
   const sums = cartSums([
     { path: 'pay', price: 240_000, seats: 2, mode: 'booking' },
@@ -103,6 +132,8 @@ test('бронь и рассрочка выключаются в настрой�
   assert.match(bookingTerms(5), /за 5 дней до старта/)
   assert.match(bookingTerms(1), /за 1 день до старта/)
   assert.match(bookingTerms(3), /за 3 дня до старта/)
+  assert.match(bookingTerms(5), /ближайший такой же курс/)
+  assert.match(bookingTerms(5), /вернём всё или перенесём/)
 })
 
 test('итоги в браузере — по брони за место с сервера, без настроек', () => {

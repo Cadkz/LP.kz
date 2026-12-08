@@ -41,7 +41,9 @@ export function courseMetadata(data: CourseData): Metadata {
  * Разметка курса для поисковиков (schema.org Course): название, описание, учебный центр, запуски
  * с датами, форматом и тренером, цена. Google может показать курс с датами и ценой в выдаче.
  */
-export function courseJsonLd({ card, doc, launches, trainers }: CourseData) {
+export function courseJsonLd({ card, doc, launches, trainers, offer }: CourseData) {
+  // Цена на странице — с наценкой рассрочки (решение 08.12); поисковикам — та же, что видит человек.
+  const listPrice = (price: number) => (offer && price === offer.base ? offer.price : price)
   const url = `${siteUrl()}/courses/${card.slug}`
   const provider = { '@type': 'EducationalOrganization', name: SITE_NAME, url: siteUrl() }
   const instances = launches
@@ -57,7 +59,14 @@ export function courseJsonLd({ card, doc, launches, trainers }: CourseData) {
         : {}),
       ...(launch.trainer ? { instructor: { '@type': 'Person', name: launch.trainer.title } } : {}),
       ...(launch.price
-        ? { offers: { '@type': 'Offer', price: launch.price, priceCurrency: 'KZT', url } }
+        ? {
+            offers: {
+              '@type': 'Offer',
+              price: listPrice(launch.price),
+              priceCurrency: 'KZT',
+              url,
+            },
+          }
         : {}),
     }))
   const fallbackInstance =
@@ -83,7 +92,7 @@ export function courseJsonLd({ card, doc, launches, trainers }: CourseData) {
           offers: {
             '@type': 'Offer',
             category: 'Paid',
-            price: card.price,
+            price: listPrice(card.price),
             priceCurrency: 'KZT',
             url,
           },

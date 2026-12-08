@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import { type CourseCard, type CourseOffer, FORMAT_LABELS } from '@/lib/catalog'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
+import { CoursePrice } from '../CoursePrice/CoursePrice'
 import { WhatsappIcon } from '../icons/icons'
-import { PricePeek } from '../PricePeek/PricePeek'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseConditions.module.css'
 
 type Props = {
   card: CourseCard
-  /** Цена, рассрочка и бронь для «Показать цену» (запись открыта и цена есть). */
+  /** Цена, рассрочка, бонусы и бронь (запись открыта и цена есть). */
   offer: CourseOffer | null
   /** Ссылка wa.me с готовым текстом про этот курс; нет номера — null. */
   whatsapp: string | null
@@ -24,8 +24,8 @@ const NOTES = {
 
 /**
  * «Условия обучения» на странице курса: формат, длительность, старт и кнопка. Цены в списках нет
- * (решение 07.12): запись открыта — «Показать цену» (с рассрочкой и бронью) и «В корзину»; резерв
- * и курс без дат кладутся в корзину без оплаты.
+ * (решение 07.12); запись открыта — цена сразу (решение 08.12: цена, в месяц, «от» с бонусами,
+ * бронь) и «В корзину»; резерв и курс без дат кладутся в корзину без оплаты.
  */
 export function CourseConditions({ card, offer, whatsapp }: Props) {
   return (
@@ -58,7 +58,7 @@ export function CourseConditions({ card, offer, whatsapp }: Props) {
         )}
       </dl>
       {offer ? (
-        <PricePeek course={card.slug} offer={offer} />
+        <CoursePrice course={card.slug} offer={offer} />
       ) : (
         <CourseCartAction card={card} block />
       )}

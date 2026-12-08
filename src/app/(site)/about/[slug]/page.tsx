@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Остальные текстовые страницы: /about/oferta, /about/requisites и т. п. (код страницы). */
 export default async function InfoPageRoute({ params }: Props) {
   const { slug } = await params
-  // «О центре» живёт по адресу /about, второй адрес той же страницы не нужен.
-  if (slug === 'about') notFound()
+  // «О центре» живёт по адресу /about, «Сертификация» — /certification: второй адрес не нужен.
+  if (slug === 'about' || slug === 'certification') notFound()
   const page = await getPage(slug)
   if (!page) notFound()
   return <InfoPage page={page} />

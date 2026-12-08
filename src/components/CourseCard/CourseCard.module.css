@@ -72,7 +72,7 @@
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--text-h3);
+  font-size: var(--text-card-title);
   line-height: var(--leading-snug);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -246,7 +246,7 @@
   }
 
   .row .title {
-    font-size: var(--text-h3);
+    font-size: var(--text-card-title);
   }
 
   .row .foot {

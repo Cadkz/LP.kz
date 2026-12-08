@@ -38,6 +38,12 @@
   display: none;
 }
 
+/* С пунктом «Сертификация» (08.12) до 1200 px помещается один телефон — мобильный (последний,
+   на него звонят чаще и есть WhatsApp), адрес не помещается и на 1200: он в подвале и «Контактах». */
+.phone:not(:last-child) {
+  display: none;
+}
+
 .phone {
   color: var(--color-heading);
   font-weight: var(--weight-semibold);
@@ -63,7 +69,7 @@
     margin-left: calc(var(--space-3) * -1);
   }
 
-  .address {
+  .phone:not(:last-child) {
     display: inline-flex;
   }
 }

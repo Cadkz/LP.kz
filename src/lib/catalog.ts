@@ -1,6 +1,6 @@
 import type { Where } from 'payload'
 import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
-import { bookingFee, installmentPlan, installmentRule } from '../domain/cart.mjs'
+import { bookingFee, coursePrice, installmentPlan, installmentRule } from '../domain/cart.mjs'
 import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
 import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
@@ -396,7 +396,12 @@ export function courseNames(doc: Course) {
 export type CourseOffer = {
   /** Запуск, который ляжет в корзину. */
   launchId: number
+  /** Цена за слушателя — с наценкой рассрочки, одна для всех способов оплаты (08.12). */
   price: number
+  /** Цена без наценки — «от … с учётом бонусов»; равна price, если бонусов нет. */
+  base: number
+  /** Бонусы за место при оплате без рассрочки (price − base). */
+  bonus: number
   /** Рассрочка Kaspi за одного слушателя (без брони), если есть. */
   monthly: number | null
   months: number | null
@@ -406,8 +411,8 @@ export type CourseOffer = {
 }
 
 /**
- * Что открывает «Показать цену» на странице курса: цена ближайшего запуска с открытой записью,
- * рассрочка и бронь по настройкам. Нет записи или цены — null (у резерва и заявки цены нет).
+ * Цена на странице курса: ближайший запуск с открытой записью — цена с наценкой рассрочки,
+ * платёж в месяц, «от» с учётом бонусов и бронь по настройкам. Нет записи или цены — null (у резерва и заявки цены нет).
  */
 export function courseOffer(
   doc: Course,
@@ -415,19 +420,22 @@ export function courseOffer(
   settings: PaymentSettings,
 ): CourseOffer | null {
   const launch = card.next?.state === 'sale' ? card.next : null
-  const price = launch?.price ?? null
-  if (!launch || !price) return null
+  const base = launch?.price ?? null
+  if (!launch || !base) return null
   const rule = installmentRule(
-    price,
+    base,
     courseNames(doc),
     settings.installment,
     doc.installment?.months ?? null,
     Boolean(doc.installment?.off),
   )
+  const { price, bonus } = coursePrice(base, rule)
   const plan = rule ? installmentPlan(price, 1, rule) : null
   return {
     launchId: launch.id,
     price,
+    base,
+    bonus,
     monthly: plan?.monthly ?? null,
     months: plan?.months ?? null,
     booking: bookingFee(price, settings.booking),

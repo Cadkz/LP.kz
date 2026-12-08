@@ -80,6 +80,7 @@ const items: Field = {
         { name: 'rest', label: 'Остаток до старта, ₸', type: 'number' },
         { name: 'installmentMonthly', label: 'Рассрочка: в месяц, ₸', type: 'number' },
         { name: 'installmentMonths', label: 'Рассрочка, мес.', type: 'number' },
+        { name: 'bonus', label: 'Бонусы клиенту, ₸', type: 'number' },
       ],
     },
     { name: 'launchSnapshot', label: 'Запуск для счёта', type: 'json', admin: { hidden: true } },
@@ -176,6 +177,15 @@ export const orders: CollectionConfig = {
         { name: 'afterConfirm', label: 'После подтверждения, ₸', type: 'number' },
         { name: 'rest', label: 'Остаток по броням до старта, ₸', type: 'number' },
         { name: 'total', label: 'Всего по заказу, ₸', type: 'number', required: true },
+        {
+          name: 'bonus',
+          label: 'Бонусы клиенту, ₸',
+          type: 'number',
+          admin: {
+            description:
+              'Оплата без рассрочки (решение 08.12): начислить после полной оплаты. Пока нет личного кабинета — учитывает менеджер.',
+          },
+        },
       ],
     },
     {

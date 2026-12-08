@@ -39,6 +39,8 @@ export type CrmDealLine = {
   rest: number
   /** Рассрочка Kaspi по строке, если выбрана. */
   installment: { months: number; monthly: number; total: number } | null
+  /** Бонусы на следующие курсы (оплата без рассрочки, 08.12); в старых снимках поля нет. */
+  bonus?: number
   listeners: { name: string; phone: string; email: string }[]
 }
 
@@ -56,7 +58,7 @@ export type CrmDeal = {
   /** Сумма сделки (полная стоимость оплачиваемых курсов) в тенге строкой. */
   totalKzt: string
   /** К оплате сразу, после подтверждения, остаток по броням до старта. */
-  totals: { payNow: number; afterConfirm: number; rest: number }
+  totals: { payNow: number; afterConfirm: number; rest: number; bonus?: number }
   payment: {
     method: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice' | 'none'
     label: string

@@ -16,6 +16,8 @@ type Props = {
   value: CartMethod
   onChange: (method: CartMethod) => void
   payNow: number
+  /** Бонусы при оплате не в рассрочку (решение 08.12); 0 — бонусов у курсов нет. */
+  bonus: number
   /** Оплата картой на сайте подключена (этап 5); нет — ссылку пришлёт менеджер. */
   cardOnline: boolean
   /** Счёт PDF выдаётся сразу (реквизиты подтверждены или тестовая копия). */
@@ -41,7 +43,7 @@ function planText(line: CartLine, count: number, mode: PayMode) {
   if (!line.installment)
     return `${line.title} — ${head}без рассрочки${fee ? '' : ', оплата целиком'}`
   const plan = installmentPlan(line.price, count, line.installment, paid)
-  const tail = fee ? '' : plan.markup > 0 ? `, всего ${formatKzt(plan.total)}` : ', без переплаты'
+  const tail = fee ? '' : `, всего ${formatKzt(plan.total)}`
   return `${line.title} — ${head}${plan.months} мес. по ${formatKzt(plan.monthly)}${tail}`
 }
 
@@ -76,7 +78,7 @@ function hint(method: CartMethod, payNow: number, cardOnline: boolean, invoiceRe
     case 'kaspi':
       return 'Выставим счёт на ваш номер в Kaspi.kz — оплатите в приложении. Место закрепим после оплаты.'
     case 'kaspi-credit':
-      return 'Выставим счёт на рассрочку на ваш номер в Kaspi.kz — оформите в приложении.'
+      return 'Выставим счёт на рассрочку на ваш номер в Kaspi.kz — оформите в приложении. В месяц — цена курса, делённая на срок. Бонусов за рассрочку нет.'
     default:
       return payNow > 0 && invoiceReady
         ? 'Счёт PDF на курсы «Можно оплатить сейчас» — сразу после оформления и на почту, на остальные — после подтверждения.'
@@ -93,6 +95,7 @@ export function CartPayment({
   value,
   onChange,
   payNow,
+  bonus,
   cardOnline,
   invoiceReady,
   error,
@@ -114,7 +117,12 @@ export function CartPayment({
               className={styles.radio}
             />
             <span className={styles.text}>
-              <span className={styles.label}>{LABELS[method]}</span>
+              <span className={styles.label}>
+                {LABELS[method]}
+                {bonus > 0 && method !== 'kaspi-credit' && method !== 'none' && (
+                  <span className={styles.bonus}>+{formatKzt(bonus)} бонусами</span>
+                )}
+              </span>
               <span className={styles.hint}>{hint(method, payNow, cardOnline, invoiceReady)}</span>
               {method === 'kaspi-credit' && value === method && (
                 <Installments lines={lines} seats={seats} modes={modes} />

@@ -9,6 +9,8 @@ export type CartDoneResult = {
   number: string
   payNow: number
   total: number
+  /** Бонусы после полной оплаты (без рассрочки, решение 08.12). */
+  bonus?: number
   payment: CartMethod
   email: string
   crm: 'sent' | 'queued' | 'demo'
@@ -50,6 +52,12 @@ export function CartDone({ result }: { result: CartDoneResult }) {
             .
           </p>
         )}
+        {result.bonus ? (
+          <p>
+            После полной оплаты вернём {formatKzt(result.bonus)} бонусами — ими можно оплатить
+            следующие курсы.
+          </p>
+        ) : null}
         <p>{crmText(result)}</p>
         <p>
           {result.payment === 'invoice' && !result.invoice

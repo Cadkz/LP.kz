@@ -4,3 +4,8 @@
   gap: var(--title-gap);
   scroll-margin-top: calc(var(--header-height) + var(--space-6));
 }
+
+/* Меньше названия курса (h1 36 px): иначе блок «Ближайший запуск» крупнее самого курса. */
+.title {
+  font-size: var(--text-course-h2);
+}

@@ -7,6 +7,7 @@ import {
   cartSums,
   installmentPlan,
   isPaidPath,
+  lineBonus,
   type PayMode,
 } from '@/domain/cart.mjs'
 import { type CartMethod, cartMethods } from '@/domain/cartOrder.mjs'
@@ -62,6 +63,13 @@ export function useCart(lines: CartLine[]) {
         }, 0) || null
       : null
 
+  // Бонусы (решение 08.12): за оплату без рассрочки — наценка рассрочки на следующие курсы.
+  const bonusFor = (method: CartMethod) =>
+    paidLines.reduce((sum, line) => sum + lineBonus(line, seats[line.key] ?? 1, method), 0)
+  const bonus = bonusFor(chosen)
+  /** Сколько бонусов будет при оплате не в рассрочку — подсказка у способов оплаты. */
+  const bonusMax = bonusFor('card')
+
   return {
     lines,
     seats,
@@ -73,6 +81,8 @@ export function useCart(lines: CartLine[]) {
     paidLines,
     sums,
     monthly,
+    bonus,
+    bonusMax,
     setMethod,
     setSeats: (key: string, value: number) => store.update(key, { seats: value }),
     setMode: (key: string, value: PayMode) => store.update(key, { mode: value }),

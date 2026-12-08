@@ -183,6 +183,7 @@ export interface Order {
         rest?: number | null;
         installmentMonthly?: number | null;
         installmentMonths?: number | null;
+        bonus?: number | null;
         launchSnapshot?:
           | {
               [k: string]: unknown;
@@ -207,6 +208,10 @@ export interface Order {
   afterConfirm?: number | null;
   rest?: number | null;
   total: number;
+  /**
+   * Оплата без рассрочки (решение 08.12): начислить после полной оплаты. Пока нет личного кабинета — учитывает менеджер.
+   */
+  bonus?: number | null;
   payment: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice' | 'none';
   installmentMonths?: number | null;
   installmentMonthly?: number | null;
@@ -1067,6 +1072,7 @@ export interface OrdersSelect<T extends boolean = true> {
         rest?: T;
         installmentMonthly?: T;
         installmentMonths?: T;
+        bonus?: T;
         launchSnapshot?: T;
         listeners?:
           | T
@@ -1082,6 +1088,7 @@ export interface OrdersSelect<T extends boolean = true> {
   afterConfirm?: T;
   rest?: T;
   total?: T;
+  bonus?: T;
   payment?: T;
   installmentMonths?: T;
   installmentMonthly?: T;
@@ -1670,7 +1677,7 @@ export interface CoursePage {
   createdAt?: string | null;
 }
 /**
- * Действует на все курсы сразу: корзина, страница курса («Показать цену»), сделка в Битрикс24. Цены курсов здесь не меняются — они из таблицы «Расписание курсов».
+ * Действует на все курсы сразу: корзина, страница курса (цена, в месяц, бонусы, бронь), сделка в Битрикс24. Цены курсов здесь не меняются — они из таблицы «Расписание курсов».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payment-settings".
@@ -1678,7 +1685,7 @@ export interface CoursePage {
 export interface PaymentSetting {
   id: number;
   /**
-   * Платёж в месяц сайт считает сам: (цена + наценка) / срок, вверх до тенге. Внимание: правила Kaspi Pay запрещают разные цены за один товар в зависимости от способа оплаты — наценку уточните у менеджера Kaspi до запуска (вопрос 16).
+   * Наценка входит в цену курса для всех способов оплаты (решение 08.12): на сайте цена = цена из расписания + наценка, платёж в месяц = цена / срок. Кто платит без рассрочки, получает наценку бонусами на следующие курсы («от … с учётом бонусов» на странице курса).
    */
   installment: {
     enabled?: boolean | null;
@@ -1695,7 +1702,7 @@ export interface PaymentSetting {
      */
     markup: number;
     /**
-     * Если слово есть в названии курса или его программы (без учёта регистра) — рассрочка без наценки.
+     * Если слово есть в названии курса или его программы (без учёта регистра) — рассрочка без наценки и без бонусов: цена как в расписании.
      */
     noMarkup?:
       | {

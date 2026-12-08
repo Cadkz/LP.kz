@@ -5,6 +5,7 @@ import {
   type CartPath,
   cartKey,
   cartPath,
+  coursePrice,
   type InstallmentRule,
   installmentRule,
   isPaidPath,
@@ -34,8 +35,10 @@ export type CartLine = {
   period: string | null
   format: string | null
   time: string | null
-  /** Цена за слушателя; у заявки без даты — null (уточнит менеджер). */
+  /** Цена за слушателя (с наценкой рассрочки, решение 08.12); у заявки без даты — null. */
   price: number | null
+  /** Бонусы за место, если платят без рассрочки (наценка рассрочки); 0 — бонусов нет. */
+  bonus: number
   seatsMax: number
   path: CartPath
   installment: InstallmentRule | null
@@ -100,18 +103,19 @@ export function cartLine(
   const state =
     launch && (launch.state === 'sale' || launch.state === 'reserve') ? launch.state : null
   const path = cartPath({ state, payNow: card.payNow })
-  const price = launch ? (launch.price ?? doc.price ?? null) : null
+  const base = launch ? (launch.price ?? doc.price ?? null) : null
   const paid = isPaidPath(path)
-  const rule =
-    paid && price
-      ? installmentRule(
-          price,
-          courseNames(doc),
-          settings.installment,
-          doc.installment?.months ?? null,
-          Boolean(doc.installment?.off),
-        )
-      : null
+  const rule = base
+    ? installmentRule(
+        base,
+        courseNames(doc),
+        settings.installment,
+        doc.installment?.months ?? null,
+        Boolean(doc.installment?.off),
+      )
+    : null
+  const priced = base ? coursePrice(base, rule) : null
+  const price = priced?.price ?? null
   return {
     key: cartKey({ course: card.slug, launch: launch?.id ?? null }),
     slug: card.slug,
@@ -122,9 +126,10 @@ export function cartLine(
     format: launch ? FORMAT_LABELS[launch.format] : null,
     time: launch?.time ?? null,
     price,
+    bonus: priced?.bonus ?? 0,
     seatsMax: Math.min(launch?.seatsMax ?? ORDER_SEATS_MAX, ORDER_SEATS_MAX),
     path,
-    installment: rule,
+    installment: paid ? rule : null,
     bookingFee: paid ? bookingFee(price, settings.booking) : null,
   }
 }

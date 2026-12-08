@@ -37,7 +37,8 @@ async function findByLegacy(payload: Payload, collection: CollectionSlug, record
 }
 
 /** Адрес текстовой страницы: «О центре» — /about, остальные — /about/<код>. */
-const pagePath = (slug: string) => (slug === 'about' ? '/about' : `/about/${slug}`)
+const pagePath = (slug: string) =>
+  slug === 'about' || slug === 'certification' ? `/${slug}` : `/about/${slug}`
 
 /** Фильтр каталога по теме и программе старого адреса (?th= и ?pr=). */
 async function catalogFilter(payload: Payload, records: string[], topicKeys: string[]) {

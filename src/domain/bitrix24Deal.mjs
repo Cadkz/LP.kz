@@ -102,6 +102,8 @@ function lineBlock(line, index, count) {
     rows.push(
       `Рассрочка Kaspi${line.mode === 'booking' ? ' на остаток' : ''}: ${line.installment.months} мес. по ${kzt(line.installment.monthly)}, всего ${kzt(line.installment.total)}`,
     )
+  if (line.bonus)
+    rows.push(`Бонусы клиенту после полной оплаты: ${kzt(line.bonus)} (без рассрочки)`)
   if (line.listeners.length)
     rows.push(
       'Слушатели (для сертификатов):',
@@ -195,6 +197,10 @@ export function dealComment(deal) {
       totals.rest && `остаток по броням до старта ${kzt(totals.rest)}`,
     ].filter(Boolean)
     if (parts.length) summary.push(`К оплате: ${parts.join('; ')}. Всего: ${kzt(deal.totalKzt)}`)
+    if (totals.bonus)
+      summary.push(
+        `Начислить бонусы после полной оплаты: ${kzt(totals.bonus)} (1 бонус = 1 ₸, на следующие курсы)`,
+      )
   }
   /** @type {string[][]} */
   const blocks = [summary, ...lines.map((line, index) => lineBlock(line, index, lines.length))]
