@@ -118,6 +118,12 @@ export async function Bitrix24View(props: AdminViewServerProps) {
                 />
                 <AdminAction
                   url="/api/admin/bitrix24"
+                  action="testMail"
+                  label="Отправить тестовое письмо"
+                  busyLabel="Отправляю письмо…"
+                />
+                <AdminAction
+                  url="/api/admin/bitrix24"
                   action="retry"
                   label="Дослать отложенные"
                   busyLabel="Досылаю…"

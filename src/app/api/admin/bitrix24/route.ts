@@ -6,6 +6,7 @@ import {
   retryDue,
   runOpenings,
   sendTestLead,
+  sendTestMail,
 } from '@/lib/bitrix24Run'
 import { sendTestDeal } from '@/lib/bitrix24TestDeal'
 
@@ -19,7 +20,7 @@ function send(result: Bitrix24Reply) {
 }
 
 /**
- * Страница «Битрикс24 и заявки» в админке: проверка связи, тестовый лид и сделка, поля лида,
+ * Страница «Битрикс24 и заявки» в админке: проверка связи, тестовый лид и сделка, тестовое письмо, поля лида,
  * повтор очереди (только администратор); проверка открытия записи — и редактор (Антон).
  */
 export async function POST(request: Request) {
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
         return send(await sendTestLead())
       case 'testDeal':
         return send(await sendTestDeal())
+      case 'testMail':
+        if (!user.email) return reply({ error: 'У вашей учётной записи нет почты.' }, 400)
+        return send(await sendTestMail(user.email))
       case 'fields':
         return send(await readLeadFields())
       case 'retry':

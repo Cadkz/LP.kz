@@ -19,7 +19,7 @@ export function sameOrigin(request: Request) {
 }
 
 type Role = 'admin' | 'editor'
-type AdminUser = { id: number | string; role?: string | null }
+type AdminUser = { id: number | string; role?: string | null; email?: string | null }
 
 /**
  * Проверка запроса служебной страницы админки (как на cad.kz): JSON, со своей страницы, от

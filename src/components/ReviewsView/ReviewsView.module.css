@@ -1,0 +1,11 @@
+/* Заголовок списка отзывов — как у «Документов центра». */
+.title {
+  margin: 0 0 var(--title-gap);
+  font-size: var(--text-h2);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.course {
+  margin: var(--space-6) 0 0;
+}

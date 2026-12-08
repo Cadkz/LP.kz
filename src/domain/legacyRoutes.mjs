@@ -115,8 +115,7 @@ const RULES = [
   [/^\/index\.php$/, '/'],
   [/^\/courses\/[^/]+\.php$/, '/courses'],
   [/^\/training\/teachers(\/.*)?$/, '/trainers'],
-  // Отзывов на новом сайте пока нет — ведём на «О центре».
-  [/^\/training\/reviews(\/.*)?$/, '/about'],
+  [/^\/training\/reviews(\/.*)?$/, '/reviews'],
   [/^\/training(\/.*)?$/, '/courses'],
   [/^\/about\/news(\/.*)?$/, '/news'],
   [/^\/about\/essentials\.php$/, '/about/requisites'],

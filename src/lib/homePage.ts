@@ -86,7 +86,7 @@ export async function getDirections(catalog: Awaited<ReturnType<typeof getCatalo
   })
 }
 
-function toReview(doc: Review): HomeReview {
+export function toReview(doc: Review): HomeReview {
   const course = doc.course && typeof doc.course === 'object' ? (doc.course as Course) : null
   return {
     id: doc.id,

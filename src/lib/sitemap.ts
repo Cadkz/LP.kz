@@ -56,6 +56,7 @@ async function pagesSection(): Promise<Entry[]> {
     entry('/courses', 0.9),
     entry('/schedule', 0.9),
     entry('/trainers', 0.6),
+    entry('/reviews', 0.5),
     entry('/news', 0.5),
     entry('/contacts', 0.5),
     ...pages,

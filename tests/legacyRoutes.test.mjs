@@ -37,7 +37,7 @@ test('адреса из карты старого сайта — все стар
     ['https://l-p.kz/courses/detail.php?ID=480', '/courses'],
     ['https://l-p.kz/training/teachers/detail.php?ID=295', '/trainers'],
     ['https://l-p.kz/MMKZ_EDUCATION/index.php?ID=23', '/courses'],
-    ['https://l-p.kz/training/reviews/317/', '/about'],
+    ['https://l-p.kz/training/reviews/317/', '/reviews'],
     ['https://l-p.kz/oferta.php', '/about/oferta'],
     ['https://l-p.kz/courses/order.php?CID=480', '/courses'],
     ['https://l-p.kz/training/teachers/', '/trainers'],

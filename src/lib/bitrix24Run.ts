@@ -4,7 +4,7 @@ import type { CrmLead } from '@/domain/integrations'
 import { checkOpenings, openingText } from './courseOpening'
 import { bitrix24Client, crmGateway } from './crm/gateway'
 import { deliverDue } from './crm/outbox'
-import { mailConfigured, mailSummary } from './mail'
+import { mailConfigured, mailSummary, sendMail } from './mail'
 
 /** Права вебхука: без crm лиды не создать; user — чтобы видеть, от чьего имени он работает. */
 const NEEDED_SCOPES = ['crm', 'user'] as const
@@ -189,4 +189,36 @@ export async function runOpenings(payload: Payload): Promise<Bitrix24Reply> {
     bitrix24Client() ? '' : 'Битрикс24 не подключён: дела менеджерам не ставятся.',
   ].filter(Boolean)
   return { ok: true, message: openingText(report), details: notes.length ? notes : undefined }
+}
+
+/**
+ * «Отправить тестовое письмо»: письмо с почты сайта на ящик администратора, который нажал
+ * кнопку. Проверка после ввода пароля приложения в Vercel — дошло ли и не попало ли в спам.
+ */
+export async function sendTestMail(to: string): Promise<Bitrix24Reply> {
+  const summary = mailSummary()
+  if (!summary)
+    return {
+      ok: false,
+      status: 409,
+      error:
+        'Почта сайта не настроена: на Vercel нет SMTP_HOST, SMTP_USER или SMTP_PASSWORD. После ввода — Redeploy.',
+    }
+  const sent = await sendMail({
+    to: [to],
+    subject: 'Проверка почты сайта l-p.kz',
+    text: [
+      'Это тестовое письмо с сайта учебного центра «Лайн-Практик».',
+      '',
+      'Если вы его читаете — почта сайта работает: письма покупателям о заказе, счета организациям',
+      'и письма резерва «открылась запись» будут уходить.',
+      '',
+      `Отправитель: ${summary.from}, сервер ${summary.host}:${summary.port}.`,
+    ].join('\n'),
+  })
+  if (!sent.ok) return { ok: false, status: 502, error: sent.error }
+  return {
+    ok: true,
+    message: `Письмо отправлено на ${to}. Проверьте ящик и папку «Спам».`,
+  }
 }

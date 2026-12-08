@@ -141,7 +141,15 @@ export default async function HomePage() {
       )}
       <HomeCorporate {...blocks.corporate} phone={contacts.callPhone} />
       {blocks.reviews.length > 0 && (
-        <Section index="05 / Отзывы" title="Что говорят выпускники">
+        <Section
+          index="05 / Отзывы"
+          title="Что говорят выпускники"
+          action={
+            <ButtonLink href="/reviews" variant="text">
+              Все отзывы
+            </ButtonLink>
+          }
+        >
           <HomeReviews reviews={blocks.reviews} />
         </Section>
       )}

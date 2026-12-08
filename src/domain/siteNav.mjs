@@ -28,6 +28,7 @@ export const FOOTER_COLUMNS = [
     title: 'Учебный центр',
     links: [
       { title: 'О центре', href: '/about' },
+      { title: 'Отзывы', href: '/reviews' },
       { title: 'Новости', href: '/news' },
       { title: 'Договор-оферта', href: '/about/oferta' },
       { title: 'Реквизиты', href: '/about/requisites' },
