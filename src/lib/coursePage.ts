@@ -6,6 +6,14 @@ import { getContacts } from './contacts'
 import { cms } from './payload'
 import { type Picture, toPicture } from './pictures'
 
+/** Образец сертификата слушателя (размытые данные) — `public/images/certificates`. */
+const CERTIFICATE_SAMPLE: Picture = {
+  url: '/images/certificates/lp-certificate-sample.webp',
+  alt: 'Образец сертификата учебного центра «Лайн-Практик» о прохождении курса',
+  width: 1144,
+  height: 810,
+}
+
 /**
  * Блоки страницы курса вокруг условий и запусков (пачка 1, 04.12.2026): отзывы курса, «Для
  * кого», «Чему научитесь», общие «Как проходит обучение», сертификат, вопросы и ответы, ссылка
@@ -47,13 +55,13 @@ export const getCommonBlocks = cache(async () => {
     const text = nonEmpty(row.text)
     return title && text ? [{ title, text }] : []
   })
-  const certificateImage: Picture | null = toPicture(doc.certificateImage, 'Образец сертификата')
+  // Своя картинка из админки, иначе — образец сертификата из файлов сайта (тот же, что на /reviews):
+  // загружать его в «Медиа» не нужно (решение 08.12.2026).
+  const certificateImage: Picture =
+    toPicture(doc.certificateImage, 'Образец сертификата') ?? CERTIFICATE_SAMPLE
   return {
     howItWorks: shown ? howItWorks : [],
-    certificate:
-      shown && (nonEmpty(doc.certificateText) || certificateImage)
-        ? { text: nonEmpty(doc.certificateText), image: certificateImage }
-        : null,
+    certificate: shown ? { text: nonEmpty(doc.certificateText), image: certificateImage } : null,
     faq: shown ? toFaq(doc.faq) : [],
     whatsappText: doc.whatsappText ?? null,
   }

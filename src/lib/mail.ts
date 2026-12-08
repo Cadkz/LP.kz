@@ -12,7 +12,9 @@ type MailSettings = { host: string; port: number; user: string; pass: string; fr
 function settings(): MailSettings | null {
   const host = process.env.SMTP_HOST?.trim()
   const user = process.env.SMTP_USER?.trim()
-  const pass = process.env.SMTP_PASSWORD
+  // Пароль приложения — без пробелов: при копировании в Vercel легко прихватить пробел или перенос
+  // строки, и сервер отвечает «неверный логин или пароль».
+  const pass = process.env.SMTP_PASSWORD?.replace(/\s+/g, '')
   if (!host || !user || !pass) return null
   const port = Number(process.env.SMTP_PORT?.trim() || 465)
   const from = process.env.MAIL_FROM?.trim() || `Лайн-Практик <${user}>`
@@ -84,7 +86,7 @@ function mailError(error: unknown) {
       ? Number(error.responseCode)
       : null
   if (code === 'EAUTH' || command === 535)
-    return 'Почтовый сервер не принял логин или пароль. Проверьте SMTP_USER и SMTP_PASSWORD (нужен пароль приложения).'
+    return 'Почтовый сервер не принял логин или пароль. Проверьте: SMTP_USER — полный адрес ящика; SMTP_PASSWORD — пароль приложения, созданный в этом же ящике; в настройках почты Яндекса включён доступ почтовым программам с паролями приложений.'
   if (code === 'ETIMEDOUT' || code === 'ECONNECTION' || code === 'ESOCKET')
     return 'Не удалось связаться с почтовым сервером. Проверьте SMTP_HOST и SMTP_PORT.'
   if (code === 'EENVELOPE' || command === 550 || command === 553)
