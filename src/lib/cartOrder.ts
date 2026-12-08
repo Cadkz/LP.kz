@@ -6,7 +6,14 @@ import {
   killTransaction,
   type Payload,
 } from 'payload'
-import { cartSums, installmentPlan, isPaidPath, lineBonus, linePayment } from '@/domain/cart.mjs'
+import {
+  cartSums,
+  forBuyer,
+  installmentPlan,
+  isPaidPath,
+  lineBonus,
+  linePayment,
+} from '@/domain/cart.mjs'
 import {
   type CartMethod,
   type CartOrderRequest,
@@ -359,8 +366,10 @@ export async function submitCart(
   })
   if (recent.totalDocs >= HOURLY_PHONE_LIMIT) return { status: 'rate_limited' }
 
+  // Организации — цена без наценки вместо бонусов (решение 08.12, день 5).
+  const lines = quote.lines.map((line) => forBuyer(line, request.buyer.type))
   const sums = cartSums(
-    quote.lines.map((line, index) => ({
+    lines.map((line, index) => ({
       path: line.path,
       price: line.price,
       seats: request.items[index]?.seats ?? 1,
@@ -371,7 +380,7 @@ export async function submitCart(
   if (sums.payNow !== request.expected.payNow || sums.total !== request.expected.total)
     return { status: 'price_changed', payNow: sums.payNow, total: sums.total }
 
-  const priced = priceLines(quote.lines, request, quote.courses, settings.booking)
+  const priced = priceLines(lines, request, quote.courses, settings.booking)
   const saved = await persist(payload, request, priced, sums, hash, print)
   for (const id of courses) await countCourseEvent(payload, id, 'order')
   return {

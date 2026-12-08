@@ -111,14 +111,15 @@ export function normalizeCart(input) {
 /**
  * Настройки рассрочки Kaspi по умолчанию (владелец, 07.12): от 150 000 ₸ за слушателя,
  * 12 месяцев, наценка 15,5 %, без наценки — Revit и Civil 3D. Меняются в админке. С 08.12 наценка
- * входит в цену курса для всех (coursePrice), без рассрочки — бонусами.
+ * входит в цену курса для всех (coursePrice), без рассрочки — бонусами. С 08.12 (день, 5) — на всех
+ * курсах: порога 150 000 ₸ и исключений Revit / Civil 3D больше нет.
  */
 export const INSTALLMENT_DEFAULTS = Object.freeze({
   enabled: true,
-  minPrice: 150_000,
+  minPrice: 0,
   months: 12,
   markup: 15.5,
-  noMarkup: Object.freeze(['revit', 'civil 3d']),
+  noMarkup: Object.freeze([]),
 })
 
 /**
@@ -176,6 +177,19 @@ export function coursePrice(base, rule) {
 export function installmentPlan(price, seats, rule, paid = 0) {
   const total = price * seats - paid
   return { months: rule.months, total, monthly: Math.ceil(total / rule.months) }
+}
+
+/**
+ * Организация (решение владельца 08.12, день 5): рассрочки и бонусов у юрлиц нет — вместо бонусов
+ * скидка на ту же сумму, платит цену без наценки. discount — скидка за место (для показа).
+ * @template {{ price: number | null, bonus: number }} L
+ * @param {L} line
+ * @param {'person' | 'company'} buyerType
+ * @returns {L & { discount: number }}
+ */
+export function forBuyer(line, buyerType) {
+  if (buyerType !== 'company' || !line.bonus || line.price === null) return { ...line, discount: 0 }
+  return { ...line, price: line.price - line.bonus, bonus: 0, discount: line.bonus }
 }
 
 /**

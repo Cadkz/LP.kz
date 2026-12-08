@@ -16,6 +16,8 @@ type Props = {
   monthly: number | null
   /** Бонусы на следующие курсы (оплата без рассрочки, решение 08.12). */
   bonus: number
+  /** Скидка организации вместо бонусов (уже вычтена из сумм). */
+  discount: number
   /** Оплата картой на сайте подключена (этап 5). */
   cardOnline: boolean
   busy: boolean
@@ -61,6 +63,7 @@ export function CartSummary({
   method,
   monthly,
   bonus,
+  discount,
   cardOnline,
   busy,
   error,
@@ -111,6 +114,12 @@ export function CartSummary({
             <dd>от {formatKzt(monthly)}/мес</dd>
           </div>
         )}
+        {discount > 0 && (
+          <div className={`${styles.row} ${styles.bonus}`}>
+            <dt>Скидка организации</dt>
+            <dd>−{formatKzt(discount)}</dd>
+          </div>
+        )}
         {bonus > 0 && (
           <div className={`${styles.row} ${styles.bonus}`}>
             <dt>Вернём бонусами</dt>
@@ -118,6 +127,11 @@ export function CartSummary({
           </div>
         )}
       </dl>
+      {discount > 0 && (
+        <p className={styles.bonusNote}>
+          Бонусы организациям начислить не можем — поэтому сразу скидка на эту сумму, уже в цене.
+        </p>
+      )}
       {bonus > 0 && (
         <p className={styles.bonusNote}>
           Начислим после полной оплаты. 1 бонус = 1 ₸ — ими можно оплатить следующие курсы.

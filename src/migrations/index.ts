@@ -19,6 +19,7 @@ import * as migration_20261207_225000_trainer_facts from './20261207_225000_trai
 import * as migration_20261208_000000_topic_order from './20261208_000000_topic_order'
 import * as migration_20261208_120000_price_bonus from './20261208_120000_price_bonus'
 import * as migration_20261208_130000_certification_page from './20261208_130000_certification_page'
+import * as migration_20261208_150000_markup_all from './20261208_150000_markup_all'
 
 export const migrations = [
   {
@@ -125,5 +126,10 @@ export const migrations = [
     up: migration_20261208_130000_certification_page.up,
     down: migration_20261208_130000_certification_page.down,
     name: '20261208_130000_certification_page',
+  },
+  {
+    up: migration_20261208_150000_markup_all.up,
+    down: migration_20261208_150000_markup_all.down,
+    name: '20261208_150000_markup_all',
   },
 ]

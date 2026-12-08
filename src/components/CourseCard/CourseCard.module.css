@@ -84,7 +84,7 @@
   overflow: hidden;
   margin: 0;
   color: var(--color-text);
-  font-size: var(--text-sm);
+  font-size: var(--text-card-summary);
   line-height: var(--leading-normal);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

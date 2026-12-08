@@ -8,6 +8,7 @@ import {
   cartPath,
   cartSums,
   coursePrice,
+  forBuyer,
   INSTALLMENT_DEFAULTS,
   installmentPlan,
   installmentRule,
@@ -24,15 +25,29 @@ test('путь курса в корзине', () => {
   assert.equal(cartPath({ state: 'running', payNow: false }), 'request')
 })
 
-test('рассрочка: порог, наценка, Revit и Civil 3D без наценки, срок акции', () => {
+test('рассрочка и наценка — на всех курсах; порог и исключения остались настройкой', () => {
   const s = INSTALLMENT_DEFAULTS
-  assert.equal(installmentRule(149_999, ['AutoCAD'], s), null)
+  assert.deepEqual(installmentRule(90_000, ['AutoCAD'], s), { months: 12, markup: 15.5 })
+  assert.deepEqual(installmentRule(240_000, ['Autodesk Revit'], s), { months: 12, markup: 15.5 })
+  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s, 6), { months: 6, markup: 15.5 })
+  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s, 1), { months: 12, markup: 15.5 })
   assert.equal(installmentRule(null, ['AutoCAD'], s), null)
-  assert.deepEqual(installmentRule(150_000, ['ЛИРА-САПР'], s), { months: 12, markup: 15.5 })
-  assert.deepEqual(installmentRule(240_000, ['Autodesk Revit'], s), { months: 12, markup: 0 })
-  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s), { months: 12, markup: 0 })
-  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s, 6), { months: 6, markup: 0 })
-  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], s, 1), { months: 12, markup: 0 })
+  assert.equal(installmentRule(240_000, ['AutoCAD'], s, null, true), null)
+  // Если в админке снова поставят порог или исключения — работают.
+  const old = { ...s, minPrice: 150_000, noMarkup: ['revit', 'civil 3d'] }
+  assert.equal(installmentRule(149_999, ['AutoCAD'], old), null)
+  assert.deepEqual(installmentRule(280_000, ['Civil 3D'], old), { months: 12, markup: 0 })
+})
+
+test('организация: вместо бонусов скидка — цена без наценки', () => {
+  const line = { price: 231_000, bonus: 31_000 }
+  assert.deepEqual(forBuyer(line, 'company'), { price: 200_000, bonus: 0, discount: 31_000 })
+  assert.deepEqual(forBuyer(line, 'person'), { ...line, discount: 0 })
+  assert.deepEqual(forBuyer({ price: null, bonus: 0 }, 'company'), {
+    price: null,
+    bonus: 0,
+    discount: 0,
+  })
 })
 
 test('цена курса: наценка рассрочки в цене, без рассрочки — бонусы на разницу', () => {
@@ -46,7 +61,7 @@ test('цена курса: наценка рассрочки в цене, без
     base: 150_001,
     bonus: 23_251,
   })
-  // Revit, Civil 3D (без наценки) и курсы без рассрочки — одна цена, бонусов нет.
+  // Наценка 0 или рассрочка выключена у курса — одна цена, бонусов нет.
   assert.deepEqual(coursePrice(229_680, { months: 12, markup: 0 }), {
     price: 229_680,
     base: 229_680,

@@ -5,6 +5,7 @@ import {
   type CartEntry,
   cartKey,
   cartSums,
+  forBuyer,
   installmentPlan,
   isPaidPath,
   lineBonus,
@@ -20,7 +21,7 @@ import type { CartLine } from './cart'
  * браузера (переживают перезагрузку), слушатели, покупатель и способ оплаты — только на странице.
  * Суммы — показ; заказ считает и сверяет сервер.
  */
-export function useCart(lines: CartLine[]) {
+export function useCart(source: CartLine[]) {
   const store = useCartStore()
   const [listeners, setListeners] = useState<Record<string, Listener[]>>({})
   const [buyerType, setBuyerType] = useState<'person' | 'company'>('person')
@@ -29,6 +30,8 @@ export function useCart(lines: CartLine[]) {
     null,
   )
 
+  // Организации — цена без наценки вместо бонусов (forBuyer); сервер считает так же.
+  const lines = source.map((line) => forBuyer(line, buyerType))
   const byKey = new Map(store.entries.map((entry) => [cartKey(entry), entry]))
   const seats = Object.fromEntries(lines.map((line) => [line.key, byKey.get(line.key)?.seats ?? 1]))
   const modes: Record<string, PayMode> = Object.fromEntries(
@@ -83,6 +86,10 @@ export function useCart(lines: CartLine[]) {
     monthly,
     bonus,
     bonusMax,
+    discount: lines.reduce(
+      (sum, line) => sum + (isPaidPath(line.path) ? line.discount * (seats[line.key] ?? 1) : 0),
+      0,
+    ),
     setMethod,
     setSeats: (key: string, value: number) => store.update(key, { seats: value }),
     setMode: (key: string, value: PayMode) => store.update(key, { mode: value }),

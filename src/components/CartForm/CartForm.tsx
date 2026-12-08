@@ -157,6 +157,7 @@ export function CartForm({
           method={cart.method}
           monthly={cart.monthly}
           bonus={cart.bonus}
+          discount={cart.discount}
           cardOnline={cardOnline}
           busy={busy}
           error={errors.form ?? null}
