@@ -1,6 +1,5 @@
 'use client'
 
-import { Coins } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { bookingShort } from '@/domain/cart.mjs'
 import type { CourseOffer } from '@/lib/catalog'
@@ -12,11 +11,10 @@ import styles from './CoursePrice.module.css'
 type Props = { course: string; offer: CourseOffer }
 
 /**
- * Цена на странице курса (решение владельца 08.12, по образцу приложений с бонусами): сразу, без
- * кнопки «Показать цену». Крупно — цена (в неё входит наценка рассрочки), под ней серым — платёж
- * в месяц, ниже — «от … с учётом бонусов» для оплаты без рассрочки и одна строка про бронь.
- * Подробности (условия брони, способы оплаты) — в корзине. Счётчик «Увидели цену» — когда блок
- * цены показался на экране (раз за сеанс на курс).
+ * Цена в карточке покупки курса (макет `Line-Practice_price-card_UX.docx`, 08.12): крупная цена
+ * отдельной строкой (наценка рассрочки в ней), под ней платёж в месяц, плашка — сколько вернём
+ * бонусами (выгода, а не вторая цена «от …»), красная «Забронировать место» (кладёт в корзину с
+ * бронью) и две строки про бронь. Счётчик «Увидели цену» — когда цена показалась на экране.
  */
 export function CoursePrice({ course, offer }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -37,33 +35,37 @@ export function CoursePrice({ course, offer }: Props) {
 
   return (
     <div ref={box} className={styles.box}>
-      <div className={styles.head}>
-        <span className={styles.label}>Стоимость за слушателя</span>
+      <div className={styles.cost}>
+        <span className={styles.label}>Стоимость обучения за 1 человека</span>
         <span className={styles.price}>{formatKzt(offer.price)}</span>
+        {offer.monthly && offer.months && (
+          <span className={styles.monthly}>
+            <strong>{formatKzt(offer.monthly)}/мес.</strong> Kaspi · {offer.months} месяцев
+          </span>
+        )}
       </div>
-      {offer.monthly && offer.months && (
-        <p className={styles.monthly}>
-          или {formatKzt(offer.monthly)} в месяц — рассрочка Kaspi на {offer.months} мес.
-        </p>
-      )}
       {offer.bonus > 0 && (
-        <div className={styles.bonus}>
-          <Coins size={20} strokeWidth={1.75} aria-hidden className={styles.coin} />
-          <p className={styles.bonusText}>
-            <span className={styles.from}>от {formatKzt(offer.base)} с учётом бонусов</span>
-            <span className={styles.bonusNote}>
-              Без рассрочки — вернём {formatKzt(offer.bonus)} бонусами на следующие курсы
-            </span>
-          </p>
-        </div>
-      )}
-      {offer.booking && (
-        <p className={styles.booking}>
-          Бронь места — {formatKzt(offer.booking)}, остаток до старта.{' '}
-          <span className={styles.muted}>{bookingShort(offer.cancelDays)}.</span>
+        <p className={styles.bonus}>
+          <strong className={styles.bonusSum}>{formatKzt(offer.bonus)} вернём бонусами</strong>
+          <span className={styles.bonusNote}>При оплате без рассрочки, на следующие курсы</span>
         </p>
       )}
-      <AddToCart course={course} launch={offer.launchId} block />
+      <div className={styles.buy}>
+        <AddToCart
+          course={course}
+          launch={offer.launchId}
+          label={offer.booking ? 'Забронировать место' : 'В корзину'}
+          mode={offer.booking ? 'booking' : 'full'}
+          size="lg"
+          block
+        />
+        {offer.booking && (
+          <p className={styles.booking}>
+            <strong>{formatKzt(offer.booking)} сейчас, остаток — до старта</strong>
+            <span className={styles.muted}>{bookingShort(offer.cancelDays)}</span>
+          </p>
+        )}
+      </div>
     </div>
   )
 }

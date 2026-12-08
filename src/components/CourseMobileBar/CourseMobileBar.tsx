@@ -1,19 +1,33 @@
-import type { CourseCard } from '@/lib/catalog'
+import type { CourseCard, CourseOffer } from '@/lib/catalog'
+import { formatKzt } from '@/lib/format'
+import { AddToCart } from '../AddToCart/AddToCart'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { WhatsappIcon } from '../icons/icons'
 import styles from './CourseMobileBar.module.css'
 
 /**
- * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): ближайший старт,
- * кнопка курса («В корзину», «В резерв», «Заявка») и WhatsApp с готовым текстом (мобильный аудит
- * 08.12.2026; круглой кнопки WhatsApp на странице курса нет). Цены нет — она в «Условиях
- * обучения» (цена видна сразу) и в корзине. Липкая внутри страницы курса — до подвала.
+ * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): запись открыта —
+ * цена и «Забронировать» (макет 08.12), иначе ближайший старт и кнопка («В резерв», «Заявка»);
+ * WhatsApp с готовым текстом (мобильный аудит 08.12.2026). Липкая внутри страницы курса — до подвала.
  */
-export function CourseMobileBar({ card, whatsapp }: { card: CourseCard; whatsapp: string | null }) {
+export function CourseMobileBar({
+  card,
+  offer,
+  whatsapp,
+}: {
+  card: CourseCard
+  offer: CourseOffer | null
+  whatsapp: string | null
+}) {
   return (
     <div className={styles.bar}>
       <div className={styles.when}>
-        {card.next ? (
+        {offer ? (
+          <>
+            <span className={styles.label}>Стоимость курса</span>
+            <span className={styles.price}>{formatKzt(offer.price)}</span>
+          </>
+        ) : card.next ? (
           <>
             <span className={styles.label}>
               {card.action === 'reserve' ? 'Старт · резерв без оплаты' : 'Ближайший старт'}
@@ -36,7 +50,17 @@ export function CourseMobileBar({ card, whatsapp }: { card: CourseCard; whatsapp
             <WhatsappIcon />
           </a>
         )}
-        <CourseCartAction card={card} size="sm" />
+        {offer ? (
+          <AddToCart
+            course={card.slug}
+            launch={offer.launchId}
+            label={offer.booking ? 'Забронировать' : 'В корзину'}
+            mode={offer.booking ? 'booking' : 'full'}
+            size="sm"
+          />
+        ) : (
+          <CourseCartAction card={card} size="sm" />
+        )}
       </div>
     </div>
   )

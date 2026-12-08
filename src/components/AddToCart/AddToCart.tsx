@@ -15,8 +15,10 @@ type Props = {
   launch: number | null
   label?: string
   variant?: 'primary' | 'outline'
-  size?: 'md' | 'sm'
+  size?: 'md' | 'sm' | 'lg'
   block?: boolean
+  /** Как платить в корзине сразу: «Забронировать место» кладёт с бронью (остаток — до старта). */
+  mode?: 'full' | 'booking'
 }
 
 /**
@@ -30,6 +32,7 @@ export function AddToCart({
   variant = 'primary',
   size,
   block,
+  mode = 'full',
 }: Props) {
   const { entries, ready, add } = useCartStore()
   const [full, setFull] = useState(false)
@@ -39,7 +42,7 @@ export function AddToCart({
     return (
       <Link
         href="/cart"
-        className={`${styles.added} ${size === 'sm' ? styles.sm : ''} ${block ? styles.block : ''}`}
+        className={`${styles.added} ${size ? styles[size] : ''} ${block ? styles.block : ''}`}
       >
         <Check size={20} strokeWidth={1.75} aria-hidden />
         {size === 'sm' ? 'В корзине' : 'В корзине — перейти'}
@@ -52,14 +55,16 @@ export function AddToCart({
         size={size}
         block={block}
         onClick={() => {
-          if (!add({ course, launch, seats: 1, mode: 'full' })) {
+          if (!add({ course, launch, seats: 1, mode })) {
             setFull(true)
             return
           }
           trackCourse(course, 'add')
         }}
       >
-        <ShoppingCart size={size === 'sm' ? 16 : 20} strokeWidth={1.75} aria-hidden />
+        {size !== 'lg' && (
+          <ShoppingCart size={size === 'sm' ? 16 : 20} strokeWidth={1.75} aria-hidden />
+        )}
         {label}
       </Button>
       {full && (

@@ -88,7 +88,7 @@ function letter(order: Order) {
     order.rest ? `Остаток по броням — до старта: ${formatKzt(order.rest)}` : '',
     order.total ? `Всего по заказу: ${formatKzt(order.total)}` : '',
     order.bonus
-      ? `Бонусы: ${formatKzt(order.bonus)} — начислим после полной оплаты, ими можно оплатить следующие курсы`
+      ? `Бонусы: ${formatKzt(order.bonus)} — начислим после полной оплаты, действуют 12 месяцев, ими можно оплатить следующие курсы и целиком`
       : '',
   ].filter(Boolean)
   const lines = [

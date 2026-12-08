@@ -27,6 +27,14 @@
   line-height: var(--leading-snug);
 }
 
+.price {
+  color: var(--color-heading);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
 .actions {
   display: flex;
   flex: none;

@@ -3,6 +3,7 @@ import { type CartMethod, cartMethods } from '@/domain/cartOrder.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
 import { OrderSection } from '../OrderSection/OrderSection'
+import { PayIcon, PayMarks } from '../PayMarks/PayMarks'
 import styles from './CartPayment.module.css'
 
 export type { CartMethod }
@@ -116,6 +117,7 @@ export function CartPayment({
               onChange={() => onChange(method)}
               className={styles.radio}
             />
+            <PayIcon method={method} />
             <span className={styles.text}>
               <span className={styles.label}>
                 {LABELS[method]}
@@ -123,6 +125,10 @@ export function CartPayment({
                   <span className={styles.bonus}>+{formatKzt(bonus)} бонусами</span>
                 )}
               </span>
+              <PayMarks
+                method={method}
+                months={lines.find((line) => line.installment)?.installment?.months}
+              />
               <span className={styles.hint}>{hint(method, payNow, cardOnline, invoiceReady)}</span>
               {method === 'kaspi-credit' && value === method && (
                 <Installments lines={lines} seats={seats} modes={modes} />

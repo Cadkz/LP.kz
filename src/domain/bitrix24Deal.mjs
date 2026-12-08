@@ -199,7 +199,7 @@ export function dealComment(deal) {
     if (parts.length) summary.push(`К оплате: ${parts.join('; ')}. Всего: ${kzt(deal.totalKzt)}`)
     if (totals.bonus)
       summary.push(
-        `Начислить бонусы после полной оплаты: ${kzt(totals.bonus)} (1 бонус = 1 ₸, на следующие курсы)`,
+        `Начислить бонусы после полной оплаты: ${kzt(totals.bonus)} (1 бонус = 1 ₸, 12 месяцев, можно оплатить курс целиком)`,
       )
   }
   /** @type {string[][]} */

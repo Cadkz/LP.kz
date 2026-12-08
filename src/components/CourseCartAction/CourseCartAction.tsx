@@ -4,11 +4,11 @@ import { AddToCart } from '../AddToCart/AddToCart'
 const LABELS: Record<CourseActionKind, { md: string; sm: string }> = {
   sale: { md: 'В корзину', sm: 'В корзину' },
   reserve: { md: 'Записаться в резерв', sm: 'В резерв' },
-  corporate: { md: 'Оставить заявку', sm: 'Заявка' },
+  corporate: { md: 'Узнать ближайшие даты', sm: 'Заявка' },
 }
 
 type Props = {
-  size?: 'md' | 'sm'
+  size?: 'md' | 'sm' | 'lg'
   block?: boolean
 } & (
   | { card: CourseCard; course?: never; action?: never; launch?: never }
@@ -33,7 +33,7 @@ export function CourseCartAction(props: Props) {
       course={course}
       launch={launch}
       label={LABELS[action][props.size === 'sm' ? 'sm' : 'md']}
-      variant={action === 'sale' ? 'primary' : 'outline'}
+      variant={action === 'sale' || props.size === 'lg' ? 'primary' : 'outline'}
       size={props.size}
       block={props.block}
     />

@@ -232,7 +232,7 @@ export const bookingTerms = (cancelDays) =>
  * @param {number} cancelDays
  */
 export const bookingShort = (cancelDays) =>
-  `Вернём, если отмените за ${cancelDays} ${dayWord(cancelDays)} до старта`
+  `Вернём бронь при отмене за ${cancelDays} ${dayWord(cancelDays)} до старта`
 
 /** @param {number} n */
 function dayWord(n) {

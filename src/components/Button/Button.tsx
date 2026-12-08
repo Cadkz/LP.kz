@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import styles from './Button.module.css'
 
 type Variant = 'primary' | 'outline' | 'light' | 'ghostDark' | 'text'
-type Size = 'md' | 'sm'
+type Size = 'md' | 'sm' | 'lg'
 type Common = { variant?: Variant; size?: Size; block?: boolean; children: ReactNode }
 
 function classes(

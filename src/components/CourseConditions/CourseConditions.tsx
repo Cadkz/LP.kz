@@ -1,3 +1,4 @@
+import { Clock, MapPin, Video } from 'lucide-react'
 import Link from 'next/link'
 import { type CourseCard, type CourseOffer, FORMAT_LABELS } from '@/lib/catalog'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
@@ -23,56 +24,64 @@ const NOTES = {
 } as const
 
 /**
- * «Условия обучения» на странице курса: формат, длительность, старт и кнопка. Цены в списках нет
- * (решение 07.12); запись открыта — цена сразу (решение 08.12: цена, в месяц, «от» с бонусами,
- * бронь) и «В корзину»; резерв и курс без дат кладутся в корзину без оплаты.
+ * Карточка покупки на странице курса (макет `Line-Practice_price-card_UX.docx`, 08.12): без
+ * заголовка, три точки внимания — дата старта, цена, кнопка. Сверху старт и статус, формат и
+ * длительность одной строкой с иконками; ниже цена (запись открыта) или кнопка резерва / заявки;
+ * внизу — WhatsApp (нет номера — «Задать вопрос о курсе»).
  */
 export function CourseConditions({ card, offer, whatsapp }: Props) {
   return (
-    <aside className={styles.box} aria-labelledby="conditions">
-      <h2 id="conditions" className={styles.title}>
-        Условия обучения
-      </h2>
-      <dl className={styles.list}>
-        {card.formats.length > 0 && (
-          <div className={styles.row}>
-            <dt className={styles.label}>Формат</dt>
-            <dd className={styles.value}>
-              {card.formats.map((format) => FORMAT_LABELS[format]).join(', ')}
-            </dd>
-          </div>
+    <aside className={styles.box} aria-label="Старт и стоимость курса">
+      <div className={styles.start}>
+        <span className={styles.label}>
+          {card.action === 'reserve' ? 'Старт · запись в резерв' : 'Ближайший старт'}
+        </span>
+        <div className={styles.when}>
+          <span className={styles.date}>{card.next ? card.next.period : 'Даты по заявке'}</span>
+          {card.next && <StateBadge state={card.next.state} />}
+        </div>
+        {(card.formats.length > 0 || card.duration) && (
+          <ul className={styles.facts}>
+            {card.formats.map((format) => (
+              <li key={format} className={styles.fact}>
+                {format === 'online' ? (
+                  <Video size={16} strokeWidth={1.75} aria-hidden />
+                ) : (
+                  <MapPin size={16} strokeWidth={1.75} aria-hidden />
+                )}
+                {FORMAT_LABELS[format]}
+              </li>
+            ))}
+            {card.duration && (
+              <li className={styles.fact}>
+                <Clock size={16} strokeWidth={1.75} aria-hidden />
+                {card.duration}
+              </li>
+            )}
+          </ul>
         )}
-        {card.duration && (
-          <div className={styles.row}>
-            <dt className={styles.label}>Длительность</dt>
-            <dd className={styles.value}>{card.duration}</dd>
-          </div>
+      </div>
+      <div className={styles.main}>
+        {offer ? (
+          <CoursePrice course={card.slug} offer={offer} />
+        ) : (
+          <>
+            <CourseCartAction card={card} block size="lg" />
+            {NOTES[card.action] && <p className={styles.note}>{NOTES[card.action]}</p>}
+          </>
         )}
-        {card.next && (
-          <div className={styles.row}>
-            <dt className={styles.label}>Ближайший старт</dt>
-            <dd className={styles.value}>
-              {card.next.period} <StateBadge state={card.next.state} />
-            </dd>
-          </div>
-        )}
-      </dl>
-      {offer ? (
-        <CoursePrice course={card.slug} offer={offer} />
-      ) : (
-        <CourseCartAction card={card} block />
-      )}
-      {NOTES[card.action] && <p className={styles.note}>{NOTES[card.action]}</p>}
+      </div>
       <div className={styles.asks}>
-        {whatsapp && (
+        {whatsapp ? (
           <a href={whatsapp} target="_blank" rel="noopener" className={styles.whatsapp}>
             <WhatsappIcon size={20} aria-hidden />
             Спросить в WhatsApp
           </a>
+        ) : (
+          <Link href={`/request?kind=question&course=${card.slug}`} className={styles.ask}>
+            Задать вопрос о курсе
+          </Link>
         )}
-        <Link href={`/request?kind=question&course=${card.slug}`} className={styles.ask}>
-          Задать вопрос о курсе
-        </Link>
       </div>
     </aside>
   )

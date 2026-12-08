@@ -82,7 +82,7 @@ export function CourseView({
         </div>
       </div>
       <CourseSimilar courses={similar} />
-      <CourseMobileBar card={card} whatsapp={blocks.whatsapp} />
+      <CourseMobileBar card={card} offer={offer} whatsapp={blocks.whatsapp} />
       <CourseTracker course={card.slug} />
     </PageShell>
   )

@@ -35,6 +35,13 @@
   font-size: var(--text-sm);
 }
 
+.lg {
+  height: var(--control-height-buy);
+  padding: 0 var(--space-6);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+}
+
 .block {
   width: 100%;
 }

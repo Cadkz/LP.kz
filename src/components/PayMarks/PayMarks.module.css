@@ -1,0 +1,28 @@
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-box);
+  height: var(--icon-box);
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-heading);
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Название платёжной системы плашкой — до официальных логотипов. */
+.mark {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-heading);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-relaxed);
+  white-space: nowrap;
+}

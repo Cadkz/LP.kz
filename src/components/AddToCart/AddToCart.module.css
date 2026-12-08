@@ -35,6 +35,18 @@
   font-size: var(--text-sm);
 }
 
+/* Карточка покупки (макет 08.12): высокая, светло-зелёная заливка. */
+.added.lg {
+  height: var(--control-height-buy);
+  border-color: transparent;
+  background: var(--color-success-soft);
+  font-weight: var(--weight-bold);
+}
+
+.added.lg:hover {
+  border-color: var(--color-success);
+}
+
 .full {
   color: var(--color-error);
   font-size: var(--text-sm);
