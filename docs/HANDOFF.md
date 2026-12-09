@@ -1,3 +1,11 @@
+## 09.12.2026 — хранилище картинок: Blob заблокирован, берём Neon
+
+- Пробовал создать Vercel Blob `lp-kz-blob` (Франкфурт, public) для lp-kz — Vercel отказал: аккаунт на 30 дней заблокирован для Blob после превышения лимита 03.12 (DECISIONS 09.12). Хранилищ в команде cad сейчас нет, переменные на Vercel не менялись.
+- Решение — Object storage Neon по `docs/STORAGE.md` (код готов, `MEDIA_STORAGE=s3`).
+- **Нужно от владельца:** шаги 1–3 из `docs/STORAGE.md` (bucket `media` в Neon Line-Practic → lp-kz-demo → main, ключи → 6 переменных на Vercel, Redeploy), затем написать в чат.
+
+Следующий шаг: после переменных — проверить загрузку картинки в админке, запустить «Перенести со старого сайта» (шаг «Картинки в «Медиа»»), проверить фото тренеров и обложки новостей на сайте. Модель — Opus 5.5 medium.
+
 ## 08.12.2026 (день, 8) — страница «Отзывы», документы центра, тестовое письмо
 
 - **Отзывы** https://lp-kz.vercel.app/reviews — «Документы центра» (`CenterDocuments`: авторизация Autodesk ATC и образец сертификата ЛП, сканы в `public/images/certificates/`), затем отзывы (`ReviewsView`, `ReviewCourses`, `ReviewList`; данные `src/lib/reviews.ts`, порядок курсов `src/domain/reviewCourses.mjs` + тест). Старые адреса `/training/reviews/…` → `/reviews`. Ссылки: подвал, «Все отзывы» на главной, sitemap.
