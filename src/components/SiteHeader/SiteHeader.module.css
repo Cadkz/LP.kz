@@ -51,4 +51,9 @@
   .cta {
     display: inline-flex;
   }
+
+  /* Кнопка ниже обычной маленькой (36 px): в строке шапки она выглядела тяжёлой. */
+  .cta > a {
+    height: var(--header-cta-height);
+  }
 }

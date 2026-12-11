@@ -32,12 +32,7 @@
   --color-on-dark-soft: rgba(255, 255, 255, 0.1); /* кнопка-значок на тёмном */
   --color-on-dark-hover: rgba(255, 255, 255, 0.2);
   --color-hover: rgba(71, 60, 60, 0.06); /* подсветка строки и кнопки при наведении */
-  --color-header-glass: rgba(
-    248,
-    245,
-    240,
-    0.97
-  ); /* закреплённая шапка при прокрутке (11.12: было 0,92 — тёмные блоки под шапкой делали её мутной) */
+  --color-header-glass: rgba(248, 245, 240, 0.92); /* закреплённая шапка при прокрутке */
   --color-overlay: rgba(40, 32, 32, 0.55); /* затемнение под выдвижной панелью */
   --color-focus: var(--color-accent);
   --color-success: #2e7d4f;
@@ -147,6 +142,7 @@
   --sidebar: 280px;
   --gutter: var(--space-5); /* боковой отступ рамки (от 640 px — 32 px) */
   --header-height: 64px;
+  --header-cta-height: 32px; /* «Записаться на курс» в шапке (11.12.2026 владелец: 36 px — высоковато) */
   --subnav-height: 48px; /* вторая строка шапки: разделы и телефоны (от 960 px) */
   --header-search-max: 560px; /* поле поиска в шапке не шире: остальное — воздух до значков */
 
@@ -290,7 +286,7 @@
   --color-border: rgba(255, 255, 255, 0.1);
   --color-border-strong: rgba(255, 255, 255, 0.22);
   --color-hover: rgba(255, 255, 255, 0.06);
-  --color-header-glass: rgba(27, 23, 23, 0.97);
+  --color-header-glass: rgba(27, 23, 23, 0.92);
   --color-overlay: rgba(0, 0, 0, 0.6);
   --color-focus: #f27a72;
   --color-grid-line: rgba(255, 255, 255, 0.05);
