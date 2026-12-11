@@ -13,6 +13,7 @@ import { integrations } from './cms/collections/integrations'
 import { launches } from './cms/collections/launches'
 import { media } from './cms/collections/media'
 import { orders } from './cms/collections/orders'
+import { payments } from './cms/collections/payments'
 import { redirects } from './cms/collections/redirects'
 import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
 import { reviews } from './cms/collections/reviews'
@@ -129,6 +130,7 @@ export default buildConfig({
   },
   collections: [
     inGroup('Заказы и заявки', orders),
+    inGroup('Заказы и заявки', payments),
     inGroup('Заказы и заявки', courseRequests),
     inGroup('Заказы и заявки', courseSubscriptions),
     inGroup('Обучение', courses),

@@ -22,6 +22,12 @@ import {
   toBitrix24Deal,
   toBitrix24DealRows,
 } from './bitrix24Deal.mjs'
+import {
+  paymentComment,
+  paymentMark,
+  toBitrix24PaidStage,
+  toBitrix24PaymentTodo,
+} from './bitrix24Payment.mjs'
 import { AmbiguousDeliveryError } from './outbox.mjs'
 
 const TIMEOUT_MS = 10_000
@@ -67,6 +73,7 @@ function cleanDescription(text) {
  *   test?: boolean,
  *   responsibleId?: string,
  *   dealCategoryId?: string,
+ *   paidStageId?: string,
  *   timeoutMs?: number,
  * }} options
  */
@@ -176,11 +183,54 @@ export function createBitrix24Client(options) {
   }
 
   /**
+   * Оплата картой по заказу: запись в ленте сделки, дело менеджеру, стадия «оплачено» (если
+   * задана). Сделку ищем по ключу заказа; её ещё нет (заказ в очереди) — ошибка, очередь
+   * повторит. Перед записью и делом смотрим, нет ли их уже (повтор после обрыва не задвоит).
+   * @param {import('./integrations').CrmPayment} payment
+   */
+  async function deliverPayment(payment) {
+    const deal = await find(payment.dealKey, 'deal')
+    if (!deal)
+      throw new Bitrix24Error('crm.deal.list', 'NO_DEAL', 'сделки заказа ещё нет в Битрикс24')
+    const id = deal.externalId
+    const mark = paymentMark(payment)
+    const comments = await call('crm.timeline.comment.list', {
+      filter: { ENTITY_ID: id, ENTITY_TYPE: 'deal' },
+      select: ['ID', 'COMMENT'],
+    })
+    const written =
+      Array.isArray(comments) && comments.some((row) => String(row?.COMMENT ?? '').includes(mark))
+    if (!written)
+      await call('crm.timeline.comment.add', {
+        fields: { ENTITY_ID: id, ENTITY_TYPE: 'deal', COMMENT: paymentComment(payment) },
+      })
+    const activities = await call('crm.activity.list', {
+      filter: { OWNER_TYPE_ID: OWNER_TYPE.deal, OWNER_ID: Number(id) },
+      select: ['ID', 'SUBJECT'],
+    })
+    const hasTodo =
+      Array.isArray(activities) &&
+      activities.some((row) => String(row?.SUBJECT ?? '').includes(`(${payment.invoiceId})`))
+    if (!hasTodo) {
+      const todo = toBitrix24PaymentTodo(payment, {
+        dealId: id,
+        now: new Date(),
+        responsibleId: options.responsibleId,
+      })
+      await call(todo.method, todo.params)
+    }
+    const stage = toBitrix24PaidStage(payment, id, options.paidStageId)
+    if (stage) await call(stage.method, stage.params)
+    return { status: /** @type {const} */ ('sent'), externalId: id }
+  }
+
+  /**
    * Заявка — лид, заказ — сделка. У лида сначала ищем лид по ключу: если прошлая попытка создала
    * его, но ответ не дошёл, второй не создаётся. Строки задаются целиком, повтор их не удваивает.
    */
   async function deliver(item) {
     if (item.entity === 'deal') return deliverDeal(item)
+    if (item.entity === 'payment') return deliverPayment(item)
     const lead = item
     const existing = await find(lead.idempotencyKey)
     let id = existing?.externalId

@@ -31,7 +31,8 @@ export async function attemptDelivery(delivery, gateway, now) {
   const attempts = delivery.attempts + 1
   try {
     // После неясного итога сначала спрашиваем CRM, не создан ли уже лид (сделка) с нашим ключом.
-    if (delivery.ambiguous && gateway.find) {
+    // У отметки об оплате своего объекта в CRM нет: её доставка сама проверяет, не записана ли уже.
+    if (delivery.ambiguous && gateway.find && delivery.snapshot.entity !== 'payment') {
       const entity = delivery.snapshot.entity === 'deal' ? 'deal' : 'lead'
       const found = await gateway.find(delivery.snapshot.idempotencyKey, entity)
       if (found)

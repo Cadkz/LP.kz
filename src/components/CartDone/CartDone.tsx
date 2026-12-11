@@ -1,7 +1,9 @@
 import { CircleCheck, FileText } from 'lucide-react'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
 import { formatKzt } from '@/lib/format'
+import { parsePayPath } from '@/lib/halykPay'
 import { ButtonLink } from '../Button/Button'
+import { HalykPayButton } from '../HalykPayButton/HalykPayButton'
 import styles from './CartDone.module.css'
 
 /** Ответ сервера на оформленный заказ. */
@@ -17,6 +19,8 @@ export type CartDoneResult = {
   mode: 'demo' | 'live'
   mailed: boolean | null
   invoice: string | null
+  /** Ссылка на оплату картой на сайте (/pay/…); нет — оплата не здесь. */
+  pay?: string | null
 }
 
 /** Передан ли заказ менеджеру — только правда (как у заявок). */
@@ -38,6 +42,7 @@ const NEXT: Record<CartMethod, string> = {
 
 /** Итог оформления: номер, суммы, что дальше, счёт PDF для организации. */
 export function CartDone({ result }: { result: CartDoneResult }) {
+  const pay = result.pay ? parsePayPath(result.pay) : null
   return (
     <div className={styles.done} role="status">
       <CircleCheck size={24} strokeWidth={1.75} className={styles.icon} aria-hidden />
@@ -60,11 +65,19 @@ export function CartDone({ result }: { result: CartDoneResult }) {
         ) : null}
         <p>{crmText(result)}</p>
         <p>
+          {result.pay
+            ? 'Сейчас откроется страница Halyk Bank для оплаты картой. Если не открылась — нажмите кнопку ниже. '
+            : ''}
           {result.payment === 'invoice' && !result.invoice
             ? 'Счёт на оплату пришлёт менеджер на почту. '
             : ''}
-          {NEXT[result.payment]}
+          {result.pay ? '' : NEXT[result.payment]}
         </p>
+        {pay && (
+          <div className={styles.action}>
+            <HalykPayButton number={pay.number} payKey={pay.key} amount={result.payNow} />
+          </div>
+        )}
         {result.mailed && <p>Письмо с заказом отправили на {result.email}.</p>}
         {result.invoice && (
           <div className={styles.action}>

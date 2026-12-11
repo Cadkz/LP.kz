@@ -92,11 +92,39 @@ export type CrmDeal = {
   invoiceUrl: string | null
 }
 
-/** Что лежит в очереди передачи: лид (заявка) или сделка (заказ). */
-export type CrmItem = CrmLead | CrmDeal
+/**
+ * Оплата картой подтверждена банком (этап 5) — отметка в сделке заказа: запись в ленте, дело
+ * менеджеру и, если задана переменная BITRIX24_DEAL_PAID_STAGE, стадия «оплачено». Сделка ищется
+ * по ключу заказа (`dealKey`): если её ещё нет в Битрикс24, очередь повторит позже.
+ */
+export type CrmPayment = {
+  entity: 'payment'
+  /** Ключ записи очереди: ключ заказа + номер платежа. */
+  idempotencyKey: string
+  /** Ключ заказа — по нему в Битрикс24 находится сделка (ORIGIN_ID). */
+  dealKey: string
+  orderNumber: string
+  /** paid — оплачено; mismatch — банк сообщил об оплате, но сумма не совпала (проверить). */
+  state: 'paid' | 'mismatch'
+  amount: number
+  invoiceId: string
+  cardMask: string | null
+  reference: string | null
+  at: string
+  /** Тестовый контур банка: денег за оплатой нет. */
+  test: boolean
+  note: string | null
+}
+
+/** Что лежит в очереди передачи: лид (заявка), сделка (заказ) или оплата по заказу. */
+export type CrmItem = CrmLead | CrmDeal | CrmPayment
 
 export function isCrmDeal(item: CrmItem): item is CrmDeal {
   return 'entity' in item && item.entity === 'deal'
+}
+
+export function isCrmPayment(item: CrmItem): item is CrmPayment {
+  return 'entity' in item && item.entity === 'payment'
 }
 
 export interface CrmGateway {

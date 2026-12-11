@@ -1,0 +1,121 @@
+import { CircleAlert, CircleCheck, Clock, Phone, ShieldCheck } from 'lucide-react'
+import { formatKzt } from '@/lib/format'
+import type { Order, Payment } from '../../../payload-types'
+import { ButtonLink } from '../Button/Button'
+import { HalykPayButton } from '../HalykPayButton/HalykPayButton'
+import { PageIntro } from '../PageIntro/PageIntro'
+import { PageShell } from '../PageShell/PageShell'
+import styles from './PayView.module.css'
+
+type Props = {
+  order: Order
+  payKey: string
+  /** Вернулся со страницы банка: ok — «успешно», fail — «не прошла» (по словам браузера). */
+  back: 'ok' | 'fail' | null
+  lastState: Payment['state'] | null
+  payable: boolean
+  test: boolean
+  phone: { label: string; href: string } | null
+}
+
+/** Курсы, за которые платят сейчас. */
+const payCourses = (order: Order) =>
+  (order.items ?? []).filter((item) => item.path === 'pay' && (item.due ?? 0) > 0)
+
+/** Что сказать о платеже — только то, что подтвердил банк. */
+function status(order: Order, back: Props['back'], lastState: Props['lastState']) {
+  if (order.paymentState === 'paid') return 'paid'
+  if (order.paymentState === 'mismatch') return 'mismatch'
+  if (back === 'ok' && lastState === 'new') return 'waiting'
+  if (back === 'fail' || lastState === 'failed') return 'failed'
+  return 'unpaid'
+}
+
+/** Страница оплаты заказа: что оплачивается, состояние платежа, кнопка на страницу Halyk Bank. */
+export function PayView({ order, payKey, back, lastState, payable, test, phone }: Props) {
+  const state = status(order, back, lastState)
+  const amount = order.payNow ?? 0
+  const courses = payCourses(order)
+  return (
+    <PageShell>
+      <PageIntro
+        title={`Оплата заказа ${order.number}`}
+        lead={courses.length ? courses.map((item) => item.courseTitle).join(' · ') : null}
+      />
+      <div className={styles.view}>
+        {state === 'paid' && (
+          <div className={`${styles.note} ${styles.ok}`} role="status">
+            <CircleCheck size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <div>
+              <p className={styles.head}>
+                Оплата получена: {formatKzt(order.paidAmount ?? amount)}
+              </p>
+              <p>
+                Банк подтвердил платёж. Менеджер свяжется с вами и подтвердит места в группе
+                {order.rest ? `; остаток по броням — ${formatKzt(order.rest)} до старта` : ''}.
+              </p>
+            </div>
+          </div>
+        )}
+        {state === 'mismatch' && (
+          <div className={styles.note} role="status">
+            <Clock size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <p>Проверяем платёж вместе с банком. Менеджер свяжется с вами в рабочее время.</p>
+          </div>
+        )}
+        {state === 'waiting' && (
+          <div className={styles.note} role="status">
+            <Clock size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <div>
+              <p className={styles.head}>Ждём подтверждение от банка</p>
+              <p>Обычно это занимает до минуты. Обновите страницу — статус поменяется сам.</p>
+              <div className={styles.action}>
+                <ButtonLink href={`?key=${encodeURIComponent(payKey)}&back=ok`} variant="outline">
+                  Обновить
+                </ButtonLink>
+              </div>
+            </div>
+          </div>
+        )}
+        {state === 'failed' && (
+          <div className={`${styles.note} ${styles.bad}`} role="alert">
+            <CircleAlert size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <p>Оплата не прошла, деньги не списаны. Попробуйте ещё раз — можно другой картой.</p>
+          </div>
+        )}
+        {state !== 'paid' && state !== 'mismatch' && (
+          <section className={styles.card}>
+            <p className={styles.label}>К оплате сейчас</p>
+            <p className={styles.amount}>{formatKzt(amount)}</p>
+            {payable ? (
+              <HalykPayButton
+                number={order.number}
+                payKey={payKey}
+                amount={amount}
+                label={state === 'failed' ? `Оплатить ещё раз ${formatKzt(amount)}` : undefined}
+              />
+            ) : (
+              <p>Оплата картой на сайте сейчас недоступна — менеджер пришлёт ссылку на оплату.</p>
+            )}
+            <p className={styles.small}>
+              <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
+              Карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.
+            </p>
+            {test && (
+              <p className={styles.test}>
+                Тестовый режим банка: деньги не списываются. Тестовая карта 4405 6397 0401 5096,
+                срок 01/27, CVC 321.
+              </p>
+            )}
+          </section>
+        )}
+        {phone && (
+          <p className={styles.small}>
+            <Phone size={16} strokeWidth={1.75} aria-hidden />
+            Вопросы по оплате: <a href={phone.href}>{phone.label}</a>
+          </p>
+        )}
+      </div>
+    </PageShell>
+  )
+}

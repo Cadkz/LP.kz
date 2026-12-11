@@ -21,6 +21,7 @@ import * as migration_20261208_120000_price_bonus from './20261208_120000_price_
 import * as migration_20261208_130000_certification_page from './20261208_130000_certification_page'
 import * as migration_20261208_150000_markup_all from './20261208_150000_markup_all'
 import * as migration_20261211_122817_laini_assistant from './20261211_122817_laini_assistant'
+import * as migration_20261211_134947_halyk_payments from './20261211_134947_halyk_payments'
 
 export const migrations = [
   {
@@ -137,5 +138,10 @@ export const migrations = [
     up: migration_20261211_122817_laini_assistant.up,
     down: migration_20261211_122817_laini_assistant.down,
     name: '20261211_122817_laini_assistant',
+  },
+  {
+    up: migration_20261211_134947_halyk_payments.up,
+    down: migration_20261211_134947_halyk_payments.down,
+    name: '20261211_134947_halyk_payments',
   },
 ]

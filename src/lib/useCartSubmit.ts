@@ -5,6 +5,7 @@ import { isPaidPath } from '@/domain/cart.mjs'
 import { validateCartFields } from '@/domain/cartOrder.mjs'
 import type { CartDoneResult } from '../components/CartDone/CartDone'
 import { EMPTY_LISTENER } from '../components/CartListeners/CartListeners'
+import { parsePayPath, startHalykPay } from './halykPay'
 import type { CartState } from './useCart'
 
 /** Форма → заказ: строки корзины со слушателями, покупатель из полей, способ оплаты. */
@@ -79,8 +80,12 @@ export function useCartSubmit(onChanged: () => void) {
         }),
       })
       const reply = await response.json().catch(() => ({}))
-      if (response.ok) setResult(reply)
-      else if (reply.status === 'price_changed' || reply.status === 'changed') {
+      if (response.ok) {
+        setResult(reply)
+        // Оплата картой на сайте: сразу на страницу Halyk Bank. Не вышло — в итоге есть кнопка.
+        const pay = typeof reply.pay === 'string' ? parsePayPath(reply.pay) : null
+        if (pay) await startHalykPay(pay.number, pay.key)
+      } else if (reply.status === 'price_changed' || reply.status === 'changed') {
         onChanged()
         setErrors({
           form:

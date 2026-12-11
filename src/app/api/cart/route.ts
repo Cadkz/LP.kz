@@ -84,6 +84,7 @@ export async function POST(request: Request) {
       crm,
       mailed,
       invoice: result.invoice ? invoicePath(result.number, result.invoice) : null,
+      pay: result.pay,
     },
     result.repeated ? 200 : 201,
   )

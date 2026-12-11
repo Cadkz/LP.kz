@@ -30,8 +30,17 @@ import {
 import { type CartCourse, type CartLine, lineInfo, quoteCart } from './cart'
 import { siteMode } from './courseRequest'
 import { countCourseEvent } from './courseStats'
+import { payPath } from './halyk'
 import { invoiceAccess, invoiceUrl, loadRequisites } from './invoice'
 import { cardOnline, loadPaymentSettings } from './paymentSettings'
+
+/** Ссылка на оплату картой: способ «картой», есть что платить сейчас, оплата на сайте включена. */
+const payLink = (
+  payment: CartMethod,
+  payNow: number,
+  number: string,
+  key: string | null | undefined,
+) => (payment === 'card' && payNow > 0 && key && cardOnline() ? payPath(number, key) : null)
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -56,6 +65,8 @@ export type CartOrderResult =
       payment: CartMethod
       email: string
       invoice: string | null
+      /** Ссылка на оплату картой на сайте (страница заказа → Halyk); null — платить не здесь. */
+      pay: string | null
       courses: number[]
     }
 
@@ -225,6 +236,9 @@ async function persist(
           }
         }),
         payNow: sums.payNow,
+        // Оплата картой на сайте — «Не оплачен», пока банк не подтвердит.
+        paymentState:
+          request.payment === 'card' && sums.payNow > 0 && cardOnline() ? 'new' : undefined,
         bonus: totalBonus(priced) || undefined,
         afterConfirm: sums.afterConfirm,
         rest: sums.rest,
@@ -293,7 +307,7 @@ async function persist(
       })
     }
     if (owner) await commitTransaction(req)
-    return { order: created, invoice: access === 'off' ? null : token }
+    return { order: created, invoice: access === 'off' ? null : token, key: token }
   } catch (error) {
     if (owner) await killTransaction(req)
     throw error
@@ -351,6 +365,10 @@ export async function submitCart(
       payment: request.payment,
       email: existing.buyer.email,
       invoice: access === 'off' ? null : (existing.invoiceToken ?? null),
+      pay:
+        existing.paymentState === 'paid'
+          ? null
+          : payLink(request.payment, existing.payNow ?? 0, existing.number, existing.invoiceToken),
       courses,
     }
   }
@@ -394,6 +412,7 @@ export async function submitCart(
     payment: request.payment,
     email: request.buyer.email,
     invoice: saved.invoice,
+    pay: payLink(request.payment, sums.payNow, saved.order.number, saved.key),
     courses,
   }
 }

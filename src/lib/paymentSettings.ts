@@ -5,6 +5,7 @@ import {
   INSTALLMENT_DEFAULTS,
   type InstallmentSettings,
 } from '@/domain/cart.mjs'
+import { epayConfig } from '@/domain/halykEpay.mjs'
 
 export type PaymentSettings = {
   installment: InstallmentSettings & { enabled: boolean }
@@ -44,7 +45,8 @@ export async function loadPaymentSettings(payload: Payload): Promise<PaymentSett
 }
 
 /**
- * Оплата картой на сайте (Halyk ePay, этап 5). Пока не подключена: кнопка не ведёт на страницу
- * банка, менеджер присылает ссылку сам — и тексты корзины говорят именно так.
+ * Оплата картой на сайте (Halyk ePay, этап 5): включена — после оформления заказа покупатель сразу
+ * идёт на страницу банка; выключена (нет ключей) — менеджер присылает ссылку сам, и тексты корзины
+ * говорят именно так. Настройки — переменные HALYK_EPAY_* (src/domain/halykEpay.mjs).
  */
-export const cardOnline = () => false
+export const cardOnline = () => epayConfig(process.env) !== null

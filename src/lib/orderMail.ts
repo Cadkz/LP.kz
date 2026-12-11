@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import type { Order } from '../../payload-types'
 import { formatKzt } from './format'
+import { payUrl } from './halyk'
 import {
   invoiceAccess,
   invoiceFileName,
@@ -102,7 +103,9 @@ function letter(order: Order) {
     ...money,
     `Оплата: ${PAYMENT_LABELS[order.payment]}`,
     '',
-    NEXT[order.payment],
+    order.payment === 'card' && order.paymentState === 'new' && order.invoiceToken
+      ? `Оплатить картой (страница Halyk Bank) можно по ссылке: ${payUrl(order.number, order.invoiceToken)}\nЕсли уже оплатили — ссылка покажет, что оплата получена. После оплаты менеджер подтвердит места.`
+      : NEXT[order.payment],
     '',
     'Если в данных ошибка — просто ответьте на это письмо.',
     '',

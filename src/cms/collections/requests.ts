@@ -113,6 +113,7 @@ export const crmDeliveries: CollectionConfig = {
     { name: 'idempotencyKey', label: 'Ключ повтора', type: 'text', unique: true, required: true },
     relation('request', 'Заявка', 'course-requests'),
     relation('order', 'Заказ', 'orders'),
+    relation('payment', 'Оплата картой', 'payments'),
     {
       name: 'state',
       label: 'Состояние',

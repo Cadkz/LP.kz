@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 import { isAdmin, isEditor } from '../access'
 import { textField } from '../fields'
+import { PAYMENT_STATES } from './payments'
 
 const nobody = () => false
 const readOnly = { readOnly: true } as const
@@ -143,7 +144,15 @@ export const orders: CollectionConfig = {
   labels: { singular: 'Заказ', plural: 'Заказы' },
   admin: {
     useAsTitle: 'number',
-    defaultColumns: ['number', 'createdAt', 'total', 'payNow', 'payment', 'buyer.name'],
+    defaultColumns: [
+      'number',
+      'createdAt',
+      'total',
+      'payNow',
+      'payment',
+      'paymentState',
+      'buyer.name',
+    ],
     description:
       'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа и счёт на оплату. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
   },
@@ -168,6 +177,31 @@ export const orders: CollectionConfig = {
         { label: 'Рабочий сайт', value: 'live' },
       ],
       admin: { position: 'sidebar' },
+    },
+    {
+      name: 'paymentState',
+      label: 'Оплата картой',
+      type: 'select',
+      options: PAYMENT_STATES.map((option) =>
+        option.value === 'new' ? { ...option, label: 'Не оплачен' } : option,
+      ),
+      admin: {
+        position: 'sidebar',
+        description:
+          'Ставит сайт после подтверждения банка (Halyk ePay). Попытки оплаты — «Оплаты картой».',
+      },
+    },
+    {
+      name: 'paidAmount',
+      label: 'Оплачено картой, ₸',
+      type: 'number',
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'paidAt',
+      label: 'Когда оплачено',
+      type: 'date',
+      admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
     },
     items,
     {

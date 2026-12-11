@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     orders: Order;
+    payments: Payment;
     'course-requests': CourseRequest;
     'course-subscriptions': CourseSubscription;
     courses: Course;
@@ -94,6 +95,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
     'course-requests': CourseRequestsSelect<false> | CourseRequestsSelect<true>;
     'course-subscriptions': CourseSubscriptionsSelect<false> | CourseSubscriptionsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
@@ -173,6 +175,12 @@ export interface Order {
   id: number;
   number: string;
   mode: 'demo' | 'live';
+  /**
+   * Ставит сайт после подтверждения банка (Halyk ePay). Попытки оплаты — «Оплаты картой».
+   */
+  paymentState?: ('new' | 'paid' | 'failed' | 'mismatch' | 'refunded') | null;
+  paidAmount?: number | null;
+  paidAt?: string | null;
   items?:
     | {
         path: 'pay' | 'confirm' | 'reserve' | 'request';
@@ -636,6 +644,41 @@ export interface Media {
   focalY?: number | null;
 }
 /**
+ * Попытки оплаты картой (Halyk ePay). «Оплачено» ставит только подтверждение банка. Тестовые оплаты — с пометкой «Тестовый контур банка», денег за ними нет.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  invoiceId: string;
+  orderNumber: string;
+  order?: (number | null) | Order;
+  amount: number;
+  state: 'new' | 'paid' | 'failed' | 'mismatch' | 'refunded';
+  env: 'test' | 'live';
+  bankStatus?: string | null;
+  cardMask?: string | null;
+  reference?: string | null;
+  approvalCode?: string | null;
+  reason?: string | null;
+  paidAt?: string | null;
+  checkedAt?: string | null;
+  secretHash: string;
+  transactionId?: string | null;
+  notices?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -925,6 +968,7 @@ export interface CrmDelivery {
   idempotencyKey: string;
   request?: (number | null) | CourseRequest;
   order?: (number | null) | Order;
+  payment?: (number | null) | Payment;
   state: 'pending' | 'processing' | 'not-sent-demo' | 'sent' | 'failed' | 'dead';
   attempts?: number | null;
   nextAttemptAt?: string | null;
@@ -987,6 +1031,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
       } | null)
     | ({
         relationTo: 'course-requests';
@@ -1109,6 +1157,9 @@ export interface PayloadMigration {
 export interface OrdersSelect<T extends boolean = true> {
   number?: T;
   mode?: T;
+  paymentState?: T;
+  paidAmount?: T;
+  paidAt?: T;
   items?:
     | T
     | {
@@ -1185,6 +1236,30 @@ export interface OrdersSelect<T extends boolean = true> {
   launchSnapshot?: T;
   invoiceToken?: T;
   clientHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  invoiceId?: T;
+  orderNumber?: T;
+  order?: T;
+  amount?: T;
+  state?: T;
+  env?: T;
+  bankStatus?: T;
+  cardMask?: T;
+  reference?: T;
+  approvalCode?: T;
+  reason?: T;
+  paidAt?: T;
+  checkedAt?: T;
+  secretHash?: T;
+  transactionId?: T;
+  notices?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1551,6 +1626,7 @@ export interface CrmDeliveriesSelect<T extends boolean = true> {
   idempotencyKey?: T;
   request?: T;
   order?: T;
+  payment?: T;
   state?: T;
   attempts?: T;
   nextAttemptAt?: T;
