@@ -23,10 +23,12 @@ export function HomeDirections({ directions }: { directions: Direction[] }) {
                 alt=""
                 fill
                 quality={90}
+                // Картинки направлений — полоса 5 : 2, а плитка выше (2 : 1 и 3 : 2): края
+                // обрезаются, и картинку нужно брать шире плитки — в 1,25 и 1,67 раза, иначе мыло.
                 sizes={
                   i < 2
-                    ? '(min-width: 1200px) 620px, (min-width: 640px) 50vw, 96px'
-                    : '(min-width: 1200px) 410px, (min-width: 960px) 34vw, (min-width: 640px) 50vw, 96px'
+                    ? '(min-width: 1200px) 780px, (min-width: 640px) 63vw, 200px'
+                    : '(min-width: 1200px) 680px, (min-width: 960px) 57vw, (min-width: 640px) 84vw, 200px'
                 }
               />
             </div>

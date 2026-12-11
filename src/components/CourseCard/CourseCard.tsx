@@ -59,8 +59,10 @@ export function CourseCard({
             alt=""
             fill
             quality={90}
-            sizes={`(min-width: 1200px) 410px, (min-width: 960px) 34vw, (min-width: 640px) 46vw, ${
-              variant === 'row' ? '80px' : variant === 'strip' ? '280px' : '92vw'
+            // Картинка курса — полоса 5 : 2, обложка карточки 2 : 1: края обрезаются, поэтому
+            // картинку берём в 1,25 раза шире карточки (11.12.2026: иначе браузер растягивал мелкую).
+            sizes={`(min-width: 1200px) 520px, (min-width: 960px) 43vw, (min-width: 640px) 58vw, ${
+              variant === 'row' ? '200px' : variant === 'strip' ? '350px' : '115vw'
             }`}
           />
           {course.next && (
