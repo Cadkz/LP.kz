@@ -2,8 +2,10 @@
 // можно было проверить без портала. Адрес вебхука — секрет: в ошибки и журнал он не попадает.
 
 import {
+  DIALOG_MARK,
   describeLeadFields,
   describeSources,
+  dialogText,
   findLeadQuery,
   OPENED_MARK,
   OWNER_TYPE,
@@ -182,6 +184,7 @@ export function createBitrix24Client(options) {
     const lead = item
     const existing = await find(lead.idempotencyKey)
     let id = existing?.externalId
+    const repeat = Boolean(id)
     if (!id) {
       const { method, params } = toBitrix24Lead(lead, {
         test: options.test,
@@ -193,7 +196,34 @@ export function createBitrix24Client(options) {
     }
     const rows = toBitrix24Rows(lead)
     if (rows.length) await call('crm.lead.productrows.set', { id, rows })
+    await addDialog(id, lead, repeat)
     return { status: /** @type {const} */ ('sent'), externalId: id }
+  }
+
+  /**
+   * Переписка с Лайни — записью в ленте лида (как у Кадди на cad.kz). При повторе (лид уже был)
+   * сначала смотрим, нет ли уже такой записи, чтобы переписка не задвоилась.
+   * @param {string} id
+   * @param {import('./integrations').CrmLead} lead
+   * @param {boolean} repeat
+   */
+  async function addDialog(id, lead, repeat) {
+    const text = dialogText(lead)
+    if (!text) return
+    if (repeat) {
+      const list = await call('crm.timeline.comment.list', {
+        filter: { ENTITY_ID: id, ENTITY_TYPE: 'lead' },
+        select: ['ID', 'COMMENT'],
+      })
+      if (
+        Array.isArray(list) &&
+        list.some((row) => String(row?.COMMENT ?? '').includes(DIALOG_MARK))
+      )
+        return
+    }
+    await call('crm.timeline.comment.add', {
+      fields: { ENTITY_ID: id, ENTITY_TYPE: 'lead', COMMENT: text },
+    })
   }
 
   /**

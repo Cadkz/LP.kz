@@ -1,0 +1,185 @@
+/* Обёртка: одно появление (прозрачность и подъём на 8 px). Место под картинку занято сразу —
+   ширину задают атрибуты width/height, страница не прыгает. */
+.mascot {
+  display: inline-block;
+  flex-shrink: 0;
+  transform-origin: 50% 100%;
+  animation: appear var(--duration-laini-hop) var(--ease-spring) backwards;
+}
+
+/* Слой фигуры и глаз. При наведении фигура стоит на месте (решение владельца 13.10:
+   только моргает, без сдвигов и наклонов). */
+.pose {
+  position: relative;
+  display: block;
+}
+
+.figure,
+.half,
+.blink {
+  display: block;
+  width: auto;
+  height: var(--mascot-height);
+}
+
+.half,
+.blink {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Моргание в три кадра: полуприкрытые глаза, закрытые, снова полуприкрытые. */
+.half {
+  animation: blinkHalf var(--period-blink) linear var(--delay-blink) infinite;
+}
+
+.blink {
+  animation: blink var(--period-blink) linear var(--delay-blink) infinite;
+}
+
+@media (hover: hover) {
+  /* Вторая анимация добавляется к первой и запускается заново при каждом наведении;
+     первая (повторяющаяся) при этом не перезапускается — у неё то же имя и те же параметры. */
+  .hover:hover .half {
+    animation:
+      blinkHalf var(--period-blink) linear var(--delay-blink) infinite,
+      blinkHalfAgain var(--duration-blink) linear;
+  }
+
+  .hover:hover .blink {
+    animation:
+      blink var(--period-blink) linear var(--delay-blink) infinite,
+      blinkAgain var(--duration-blink) linear;
+  }
+}
+
+.head {
+  --mascot-height: var(--mascot-head);
+}
+
+.icon {
+  --mascot-height: var(--icon-box);
+}
+
+.avatar {
+  --mascot-height: var(--mascot-avatar);
+}
+
+.launcher {
+  --mascot-height: var(--mascot-launcher-sm);
+}
+
+.xs {
+  --mascot-height: var(--mascot-xs);
+}
+
+.sm {
+  --mascot-height: var(--mascot-sm);
+}
+
+.md {
+  --mascot-height: var(--mascot-md);
+}
+
+.lg {
+  --mascot-height: var(--mascot-md);
+}
+
+/* От 960 px Лайни помещается в поле справа от рамки (аудит 21.10.2026, М12): высота — ширина
+   поля минус отступ от края, не меньше --mascot-launcher-min и не больше --mascot-launcher.
+   1366 px (частый ноутбук) — 64 px, от ~1440 px — 96 px; без лишних брейкпоинтов. */
+@media (min-width: 960px) {
+  .launcher {
+    --mascot-height: clamp(
+      var(--mascot-launcher-min),
+      calc((100vw - var(--container)) / 2 - var(--space-6)),
+      var(--mascot-launcher)
+    );
+  }
+
+  .lg {
+    --mascot-height: var(--mascot-lg);
+  }
+}
+
+/* Появление прыжком: снизу, вытянувшись, с лёгким приседанием на месте. */
+@keyframes appear {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--space-4)) scale(0.9, 1.08);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(calc(var(--laini-hop) / 4)) scale(1.03, 0.97);
+  }
+  75% {
+    transform: scale(0.99, 1.01);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Повторяющееся моргание, как у Кадди: два моргания за круг --period-blink (11 с) — в начале и
+   на 40 %, промежутки 4,4 и 6,6 с выглядят случайными. Одно моргание ≈ 180 мс (1,6 % круга):
+   полуприкрыты → закрыты → полуприкрыты. Двигаются только слои глаз, фигура стоит на месте.
+   Закрытые лежат поверх полуприкрытых, поэтому полуприкрытые держатся всё моргание.
+   При reduced-motion анимация сжимается до одного кадра и кончается открытыми глазами. */
+@keyframes blinkHalf {
+  0%,
+  1.6%,
+  40%,
+  41.6%,
+  100% {
+    opacity: 0;
+  }
+  0.2%,
+  1.4%,
+  40.2%,
+  41.4% {
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  0%,
+  0.5%,
+  1.1%,
+  40%,
+  40.5%,
+  41.1%,
+  100% {
+    opacity: 0;
+  }
+  0.6%,
+  1%,
+  40.6%,
+  41% {
+    opacity: 1;
+  }
+}
+
+@keyframes blinkHalfAgain {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+}
+
+@keyframes blinkAgain {
+  0%,
+  30%,
+  70%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+}

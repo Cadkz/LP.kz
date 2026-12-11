@@ -1,11 +1,14 @@
 import { OrderInvoiceLink as OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e } from '../../../components/OrderInvoiceLink/OrderInvoiceLink'
 import { BodyEditor as BodyEditor_86c0a066958e23b9e3a1c929a5761694 } from '../../../components/BodyEditor/BodyEditor'
+import { ConversationView as ConversationView_2beb873ccd0835cf02a09c4f8591ed28 } from '../../../components/ConversationView/ConversationView'
+import { ConversationStateCell as ConversationStateCell_ca18e566d73284a204cf83bdb5545466 } from '../../../components/ConversationState/ConversationState'
 import { AdminNavLinks as AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9 } from '../../../components/AdminNavLinks/AdminNavLinks'
 import { ScheduleView as ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1 } from '../../../components/ScheduleView/ScheduleView'
 import { Bitrix24View as Bitrix24View_d620f679068953f3cd8065dee816312d } from '../../../components/Bitrix24View/Bitrix24View'
 import { ImportView as ImportView_fe2546789f98804490c5ed2e8c43259d } from '../../../components/ImportView/ImportView'
 import { CourseInterestView as CourseInterestView_b6a9530e8dad23f80b52a8626d01944f } from '../../../components/CourseInterestView/CourseInterestView'
 import { OldAddressesView as OldAddressesView_4248f8d1f1069fa2a058cf591efacd18 } from '../../../components/OldAddressesView/OldAddressesView'
+import { AssistantCheckView as AssistantCheckView_ec6e0189c41c4a69611fb303565b66ab } from '../../../components/AssistantCheckView/AssistantCheckView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
@@ -14,12 +17,15 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 export const importMap = {
   "/components/OrderInvoiceLink/OrderInvoiceLink#OrderInvoiceLink": OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e,
   "/components/BodyEditor/BodyEditor#BodyEditor": BodyEditor_86c0a066958e23b9e3a1c929a5761694,
+  "/components/ConversationView/ConversationView#ConversationView": ConversationView_2beb873ccd0835cf02a09c4f8591ed28,
+  "/components/ConversationState/ConversationState#ConversationStateCell": ConversationStateCell_ca18e566d73284a204cf83bdb5545466,
   "/components/AdminNavLinks/AdminNavLinks#AdminNavLinks": AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9,
   "/components/ScheduleView/ScheduleView#ScheduleView": ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1,
   "/components/Bitrix24View/Bitrix24View#Bitrix24View": Bitrix24View_d620f679068953f3cd8065dee816312d,
   "/components/ImportView/ImportView#ImportView": ImportView_fe2546789f98804490c5ed2e8c43259d,
   "/components/CourseInterestView/CourseInterestView#CourseInterestView": CourseInterestView_b6a9530e8dad23f80b52a8626d01944f,
   "/components/OldAddressesView/OldAddressesView#OldAddressesView": OldAddressesView_4248f8d1f1069fa2a058cf591efacd18,
+  "/components/AssistantCheckView/AssistantCheckView#AssistantCheckView": AssistantCheckView_ec6e0189c41c4a69611fb303565b66ab,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24

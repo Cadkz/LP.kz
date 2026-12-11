@@ -24,9 +24,15 @@ const TITLE_LIMIT = 200
  * @param {import('./integrations').CrmLead} lead
  */
 export function leadTitle(lead) {
-  const what = lead.course
-    ? `${lead.kindLabel} с сайта l-p.kz: ${lead.course}`
-    : `${lead.kindLabel} с сайта l-p.kz`
+  // Из чата с Лайни курса в заявке нет — что нужно, говорит собранное Лайни.
+  const asked =
+    lead.chat?.summary.find((d) => d.title === 'Курс')?.value ??
+    lead.chat?.summary.find((d) => d.title === 'Что нужно')?.value
+  const what = lead.chat
+    ? `Чат с Лайни на сайте l-p.kz${asked ? `: ${asked}` : ''}`
+    : lead.course
+      ? `${lead.kindLabel} с сайта l-p.kz: ${lead.course}`
+      : `${lead.kindLabel} с сайта l-p.kz`
   const tail = ` (${lead.orderNumber})`
   const room = TITLE_LIMIT - tail.length
   return `${what.length > room ? `${what.slice(0, room - 1)}…` : what}${tail}`
@@ -56,6 +62,11 @@ const NEXT_STEP = {
  */
 export function leadComment(lead) {
   const blocks = []
+  if (lead.chat?.summary.length)
+    blocks.push([
+      'Что нужно клиенту (собрала Лайни в чате):',
+      ...lead.chat.summary.map((d) => `— ${d.title}: ${d.value}`),
+    ])
   const about = [
     lead.course && `Курс: ${lead.course}`,
     launchLine(lead),
@@ -68,7 +79,7 @@ export function leadComment(lead) {
   if (about.length) blocks.push(about)
   if (lead.comment)
     blocks.push([
-      lead.kind === 'question' ? 'Вопрос клиента:' : 'Комментарий клиента:',
+      lead.kind === 'question' && !lead.chat ? 'Вопрос клиента:' : 'Комментарий клиента:',
       lead.comment,
     ])
   const footer = []
@@ -77,12 +88,32 @@ export function leadComment(lead) {
     .join(', ')
   if (where) footer.push(`Откуда: ${where}`)
   footer.push(
-    lead.kind === 'reserve' && !lead.subscribed
-      ? 'Клиент в резерве. Письмо об открытии записи не подписано — сообщите сами.'
-      : NEXT_STEP[lead.kind],
+    lead.chat
+      ? 'Клиент ждёт звонка. Переписка с Лайни — в ленте лида справа.'
+      : lead.kind === 'reserve' && !lead.subscribed
+        ? 'Клиент в резерве. Письмо об открытии записи не подписано — сообщите сами.'
+        : NEXT_STEP[lead.kind],
   )
   blocks.push(footer)
   return blocks.map((block) => block.join('\n')).join('\n\n')
+}
+
+/** Метка записи с перепиской в ленте лида: по ней повтор понимает, что запись уже есть. */
+export const DIALOG_MARK = 'Переписка с Лайни на сайте'
+
+/**
+ * Переписка для записи в ленте лида (crm.timeline.comment.add), с жирными «Клиент» и «Лайни»
+ * (BB-коды ленты Битрикс24). Пусто, если переписки нет. Как у Кадди на cad.kz.
+ * @param {import('./integrations').CrmLead} lead
+ */
+export function dialogText(lead) {
+  const messages = lead.chat?.messages ?? []
+  if (!messages.length) return ''
+  const lines = messages.map((message) => {
+    const who = message.role === 'user' ? 'Клиент' : 'Лайни (ИИ)'
+    return `[b]${who}:[/b] ${message.content.replaceAll('[', '(').replaceAll(']', ')')}`
+  })
+  return [`[b]${DIALOG_MARK}[/b]`, '', ...lines].join('\n')
 }
 
 /**

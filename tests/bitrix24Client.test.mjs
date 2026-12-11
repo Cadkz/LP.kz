@@ -158,3 +158,41 @@ test('дело «открылась запись»: ставится в лиде
   assert.equal(portal.todos.length, 1)
   assert.match(portal.todos[0].SUBJECT, /^Открылась запись на курс/)
 })
+
+test('заявка из чата с Лайни: название по собранному, выжимка, переписка в ленту лида один раз', async () => {
+  const { leadTitle, leadComment, dialogText } = await import('../src/domain/bitrix24.mjs')
+  const lead = {
+    idempotencyKey: 'k-chat',
+    orderNumber: 'LP-20261211-AAAAA',
+    kind: 'question',
+    kindLabel: 'Вопрос из чата с Лайни',
+    course: null,
+    launch: null,
+    seats: null,
+    contact: { name: 'Айгерим', phone: '+77011234567' },
+    company: null,
+    comment: null,
+    subscribed: false,
+    consent: { accepted: true, at: '2026-12-11T10:00:00Z', version: 'v' },
+    source: { button: 'Чат с Лайни: передать менеджеру', page: '/' },
+    totalKzt: '0',
+    chat: {
+      summary: [
+        { title: 'Курс', value: 'Revit с нуля' },
+        { title: 'Сколько человек', value: '8' },
+      ],
+      messages: [
+        { role: 'user', content: 'Нужно обучить 8 человек [Revit]' },
+        { role: 'assistant', content: 'Соберём группу.' },
+      ],
+    },
+  }
+  assert.equal(leadTitle(lead), 'Чат с Лайни на сайте l-p.kz: Revit с нуля (LP-20261211-AAAAA)')
+  assert.match(
+    leadComment(lead),
+    /собрала Лайни в чате\):\n— Курс: Revit с нуля\n— Сколько человек: 8/,
+  )
+  assert.match(leadComment(lead), /Переписка с Лайни — в ленте лида справа/)
+  assert.match(dialogText(lead), /\[b\]Клиент:\[\/b\] Нужно обучить 8 человек \(Revit\)/)
+  assert.equal(dialogText({ ...lead, chat: undefined }), '')
+})

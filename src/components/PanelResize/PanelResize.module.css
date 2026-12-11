@@ -1,0 +1,210 @@
+/* Невидимые полосы по верхнему и левому краю окна Лайни и угол между ними: потянуть мышью —
+   изменить размер. На телефоне и планшете окно на весь экран — полос нет. */
+.top,
+.left,
+.corner {
+  display: none;
+}
+
+@media (min-width: 640px) and (hover: hover) {
+  .top,
+  .left,
+  .corner {
+    display: block;
+    position: absolute;
+    z-index: var(--z-dropdown);
+    touch-action: none;
+  }
+
+  .top {
+    top: 0;
+    right: var(--space-6);
+    left: var(--space-6);
+    height: var(--space-3);
+    cursor: ns-resize;
+  }
+
+  .left {
+    top: var(--space-6);
+    bottom: var(--space-6);
+    left: 0;
+    width: var(--space-3);
+    cursor: ew-resize;
+  }
+
+  .corner {
+    top: 0;
+    left: 0;
+    width: var(--space-6);
+    height: var(--space-6);
+    cursor: nwse-resize;
+  }
+}
+
+/* Подсказка, что окно растягивается (решение владельца 03.11.2026, вечер): одна метка на рамке
+   у каждой грани — короткая черта посередине верхнего и левого края, дуга по скруглению в углу.
+   Серые. Пока размер ни разу не меняли, раз в --duration-resize-hint по ним пробегает синий
+   с фирменным переливом, как поворотник современных машин: снизу вверх по левой черте, через
+   угол, слева направо по верхней; держится и гаснет. Наведение и перетаскивание — синие. */
+@media (min-width: 640px) and (hover: hover) {
+  .mark {
+    position: absolute;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--color-text-muted);
+  }
+
+  /* Синяя заливка поверх серой: растёт от начала черты к концу (только transform и opacity). */
+  .mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease);
+  }
+
+  .top .mark {
+    top: 0;
+    left: 50%;
+    width: var(--space-6);
+    height: 2px;
+    transform: translateX(-50%);
+  }
+
+  .top .mark::after {
+    background: linear-gradient(90deg, var(--color-ink), var(--color-accent), var(--color-brand));
+    transform-origin: left center;
+  }
+
+  .left .mark {
+    top: 50%;
+    left: 0;
+    width: 2px;
+    height: var(--space-6);
+    transform: translateY(-50%);
+  }
+
+  .left .mark::after {
+    background: linear-gradient(0deg, var(--color-ink), var(--color-accent), var(--color-brand));
+    transform-origin: center bottom;
+  }
+
+  .arc {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--space-5);
+    height: var(--space-5);
+    overflow: visible;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .arcBase {
+    stroke: var(--color-text-muted);
+  }
+
+  .arcFill {
+    stroke: var(--color-accent);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease);
+  }
+
+  .top:hover .mark::after,
+  .left:hover .mark::after,
+  [data-resizing] .mark::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  .corner:hover .arcFill,
+  [data-resizing] .arcFill {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .left[data-hint] .mark::after {
+    animation: signalLeft var(--duration-resize-hint) var(--ease) var(--duration-laini-open)
+      infinite;
+  }
+
+  .corner[data-hint] .arcFill {
+    animation: signalCorner var(--duration-resize-hint) linear var(--duration-laini-open) infinite;
+  }
+
+  .top[data-hint] .mark::after {
+    animation: signalTop var(--duration-resize-hint) var(--ease) var(--duration-laini-open) infinite;
+  }
+}
+
+/* Один круг: левая черта 0–5 %, угол 5–9 %, верхняя 9–14 %, держится до 26 %, гаснет к 34 %,
+   дальше пауза. Все три на одном круге — бегут одной змейкой. */
+@keyframes signalLeft {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+
+  5%,
+  26% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+
+  34%,
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes signalCorner {
+  0%,
+  5% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  9%,
+  26% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  34%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes signalTop {
+  0%,
+  9% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+
+  14%,
+  26% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  34%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top[data-hint] .mark::after,
+  .left[data-hint] .mark::after,
+  .corner[data-hint] .arcFill {
+    animation: none;
+  }
+}

@@ -1,0 +1,198 @@
+/* Лайни в углу экрана, от 640 px (на телефоне Лайни — голова в шапке и ничего на странице
+   не закрывает). Под выпадающими меню шапки и выдвижными панелями (--z-header ниже
+   --z-dropdown и --z-drawer): меню и поиск её закрывают, а не наоборот. */
+.launcher {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .launcher {
+    position: fixed;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    z-index: var(--z-header);
+    display: flex;
+    align-items: flex-end;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      opacity var(--duration-base) var(--ease),
+      transform var(--duration-base) var(--ease),
+      visibility 0s linear;
+  }
+
+  /* Полоса с ценой внизу страницы курса и корзины (CourseMobileBar, CartMobileBar —
+     data-bottom-bar, до 960 px): Лайни садится над ней, а не на цену и кнопку. */
+  :global(body:has([data-bottom-bar])) .launcher {
+    bottom: calc(var(--control-height) + var(--space-6) + var(--space-6));
+  }
+}
+
+/* От 960 px полосы нет — Лайни на обычном месте. */
+@media (min-width: 960px) {
+  :global(body:has([data-bottom-bar])) .launcher {
+    bottom: var(--space-6);
+  }
+}
+
+/* Окно чата открыто — Лайни приседает, подпрыгивает и растворяется в окне, которое вырастает
+   на её месте. */
+.launcher[data-open="true"] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--duration-base) var(--ease) var(--duration-base),
+    visibility 0s linear var(--duration-laini-hop);
+}
+
+.launcher[data-open="true"] .fox {
+  animation: jump var(--duration-laini-hop) var(--ease) both;
+}
+
+/* Окно закрыли — Лайни падает на место и пружинит. */
+.launcher[data-landing="true"] .fox {
+  animation: land var(--duration-laini-hop) var(--ease-spring) both;
+}
+
+/* Фигура: место занято спокойной Лайни; «машет лапой» и «недовольная» кладутся поверх.
+   Курсор всегда попадает на основную позу (верхние слои его пропускают) — от наведения
+   Лайни моргает (Mascot с hover). */
+.fox {
+  position: relative;
+  display: block;
+  filter: drop-shadow(var(--shadow-sm));
+  transform-origin: 50% 100%;
+  transition: transform var(--duration-base) var(--ease);
+}
+
+.rest,
+.wave,
+.grumpy {
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+/* Другие позы стоят у правого края, на месте спокойной Лайни. Без анимации появления Mascot:
+   она ведёт прозрачность от 0 до 1 и на полсекунды показывала их поверх основной позы при
+   загрузке страницы (как на cad.kz, 03.11.2026). */
+.fox .wave,
+.fox .grumpy {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+}
+
+/* Реплика слева от Лайни, на уровне морды. */
+.bubble {
+  position: absolute;
+  right: calc(100% + var(--space-1));
+  bottom: 50%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+/* Реакция без движения (как у Кадди): наведение мышью и фокус с клавиатуры — Лайни сидит
+   на месте, моргает и проявляется реплика «Спросить Лайни». Раз за визит машет лапой и
+   спрашивает «Помочь выбрать курс?». */
+.launcher[data-hint="true"] .bubble,
+.launcher:focus-visible .bubble,
+.launcher[data-grumpy="true"] .bubble {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .launcher:hover .bubble {
+    opacity: 1;
+  }
+}
+
+/* Подсказка — Лайни машет лапой. */
+.launcher[data-hint="true"] .fox .wave {
+  opacity: 1;
+}
+
+/* Недовольная важнее наведения и подсказки. */
+.launcher[data-grumpy="true"] .fox .grumpy {
+  opacity: 1;
+}
+
+.launcher[data-hint="true"] .rest,
+.launcher[data-grumpy="true"] .rest {
+  opacity: 0;
+}
+
+/* Нажатие: пружинит, приседая к земле. */
+.launcher:active .fox {
+  transform: scale(0.94, 0.9);
+  transition-duration: var(--duration-fast);
+}
+
+/* Фокус — рамка вокруг Лайни, а не вокруг невидимой реплики. */
+.launcher:focus-visible {
+  outline-offset: var(--space-1);
+}
+
+/* Присел, прыгнул вверх, вытянулся в прыжке и растворился. */
+@keyframes jump {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: scale(1.08, 0.86);
+  }
+  55% {
+    transform: translateY(var(--laini-hop)) scale(0.94, 1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--laini-hop)) scale(0.6);
+  }
+}
+
+/* Упал сверху, сплющился от удара и выпрямился. */
+@keyframes land {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--laini-hop)) scale(0.9, 1.1);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1, 0.88);
+  }
+  70% {
+    transform: translateY(calc(var(--laini-hop) / 4)) scale(0.97, 1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher,
+  .launcher[data-open="true"],
+  .fox,
+  .bubble {
+    transition: none;
+  }
+
+  .launcher[data-open="true"],
+  .launcher:active .fox {
+    transform: none;
+  }
+}

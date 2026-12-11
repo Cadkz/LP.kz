@@ -1,0 +1,16 @@
+/* Живёт в админке Payload: переменные самой админки. */
+.open,
+.handed {
+  display: inline-block;
+  padding: 0 calc(var(--base) / 3);
+  border-radius: var(--style-radius-s);
+  white-space: nowrap;
+}
+
+.open {
+  background: var(--theme-elevation-100);
+}
+
+.handed {
+  background: var(--theme-success-100);
+}

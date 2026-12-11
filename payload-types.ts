@@ -80,6 +80,8 @@ export interface Config {
     pages: Page;
     media: Media;
     redirects: Redirect;
+    conversations: Conversation;
+    'assistant-knowledge': AssistantKnowledge;
     users: User;
     integrations: Integration;
     'crm-deliveries': CrmDelivery;
@@ -104,6 +106,8 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    conversations: ConversationsSelect<false> | ConversationsSelect<true>;
+    'assistant-knowledge': AssistantKnowledgeSelect<false> | AssistantKnowledgeSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     'crm-deliveries': CrmDeliveriesSelect<false> | CrmDeliveriesSelect<true>;
@@ -821,6 +825,46 @@ export interface Redirect {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations".
+ */
+export interface Conversation {
+  id: number;
+  topic?: string | null;
+  questions?: number | null;
+  idempotencyKey: string;
+  snapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  state: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Факты для Лайни: о центре, обучении, оплате, сертификатах. Даты групп и цены отсюда Лайни не называет — они только из расписания и страниц курсов. Описания курсов Лайни читает сама.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "assistant-knowledge".
+ */
+export interface AssistantKnowledge {
+  id: number;
+  text: string;
+  /**
+   * Revit, Оплата, Сертификат… «Все» — общее правило для каждого ответа.
+   */
+  product?: string | null;
+  active?: boolean | null;
+  position?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Новому человеку администратор создаёт учётную запись с временным паролем; пароль человек потом меняет сам в своей карточке.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -991,6 +1035,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'conversations';
+        value: number | Conversation;
+      } | null)
+    | ({
+        relationTo: 'assistant-knowledge';
+        value: number | AssistantKnowledge;
       } | null)
     | ({
         relationTo: 'users';
@@ -1428,6 +1480,31 @@ export interface MediaSelect<T extends boolean = true> {
 export interface RedirectsSelect<T extends boolean = true> {
   from?: T;
   to?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "conversations_select".
+ */
+export interface ConversationsSelect<T extends boolean = true> {
+  topic?: T;
+  questions?: T;
+  idempotencyKey?: T;
+  snapshot?: T;
+  state?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "assistant-knowledge_select".
+ */
+export interface AssistantKnowledgeSelect<T extends boolean = true> {
+  text?: T;
+  product?: T;
+  active?: T;
+  position?: T;
   updatedAt?: T;
   createdAt?: T;
 }

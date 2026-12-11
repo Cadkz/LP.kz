@@ -6,6 +6,7 @@ import {
   killTransaction,
   type Payload,
 } from 'payload'
+import { handoffDetails } from '@/domain/assistant.mjs'
 import {
   CONSENT_TEXT,
   CONSENT_VERSION,
@@ -16,6 +17,11 @@ import {
 import { astanaToday, periodText } from '@/domain/courseSchedule.mjs'
 import { dateToDay, saleState } from '@/domain/launchSync.mjs'
 import type { Course, Launch } from '../../payload-types'
+import {
+  findConversation,
+  type StoredConversation,
+  saveConversation,
+} from './assistant/conversation'
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -31,6 +37,35 @@ export const BUTTON_LABELS: Record<CourseRequest['kind'], string> = {
 }
 
 const FORMAT_TEXT = { online: 'онлайн в Zoom', offline: 'очно в учебном центре' } as const
+
+/** Заявка из чата с Лайни — так её видит менеджер в поле «Кнопка» и в лиде. */
+const CHAT_BUTTON = 'Чат с Лайни: передать менеджеру'
+
+/**
+ * Разговор с Лайни передан менеджеру: в журнале «Диалоги Лайни» видно, с какой заявкой, а Лайни
+ * знает, что вопрос уже у менеджера. Не вышло — не страшно, заявка уже сохранена.
+ */
+async function markHandedOff(
+  payload: Payload,
+  key: string,
+  conversation: StoredConversation,
+  number: string,
+) {
+  try {
+    await saveConversation(
+      payload,
+      key,
+      conversation,
+      { ...conversation.snapshot, requestNumber: number },
+      'handed-off',
+    )
+  } catch (error) {
+    console.error(
+      'Не удалось отметить разговор переданным',
+      error instanceof Error ? error.name : '',
+    )
+  }
+}
 
 /** Тестовая копия или рабочий сайт — пометка у заявки в админке. */
 export const siteMode = () => (process.env.APP_MODE === 'demo' ? 'demo' : 'live')
@@ -143,9 +178,22 @@ export async function saveCourseRequest(
     })
     subscribe = waiting.totalDocs === 0
   }
+  // Из чата с Лайни: что она собрала для менеджера и переписка — с сервера, не из браузера.
+  const conversation = request.conversationId
+    ? await findConversation(payload, request.conversationId)
+    : null
+  const details = conversation?.snapshot.handoff
+    ? handoffDetails(conversation.snapshot.handoff)
+    : []
+  const chat = conversation
+    ? {
+        summary: details,
+        messages: conversation.snapshot.messages.map(({ role, content }) => ({ role, content })),
+      }
+    : undefined
   const now = new Date()
   const number = makeRequestNumber(now, randomInt)
-  const button = BUTTON_LABELS[request.kind]
+  const button = chat ? CHAT_BUTTON : BUTTON_LABELS[request.kind]
   const lead = toCrmLead({
     number,
     request,
@@ -154,7 +202,17 @@ export async function saveCourseRequest(
     consentAt: now.toISOString(),
     button,
     subscribed: request.kind === 'reserve' && Boolean(request.email),
+    chat,
   })
+  // В админке у заявки одно поле комментария: собранное Лайни — строками после слов клиента.
+  const comment = [
+    request.comment,
+    details.length
+      ? `Собрала Лайни в чате:\n${details.map((d) => `${d.title}: ${d.value}`).join('\n')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 
   const req = await createLocalReq({}, payload)
   const owner = await initTransaction(req)
@@ -176,7 +234,7 @@ export async function saveCourseRequest(
         contactPhone: request.phone,
         contactEmail: request.email || undefined,
         company: request.company || undefined,
-        comment: request.comment || undefined,
+        comment: comment || undefined,
         button,
         page: request.page ?? undefined,
         consent: {
@@ -219,6 +277,8 @@ export async function saveCourseRequest(
         ...options,
       })
     if (owner) await commitTransaction(req)
+    if (conversation && request.conversationId)
+      await markHandedOff(payload, request.conversationId, conversation, number)
     return {
       number,
       repeated: false,

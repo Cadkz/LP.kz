@@ -24,6 +24,14 @@
   outline-offset: 2px;
 }
 
+/* От 640 px в углу экрана сидит Лайни (ИИ-консультант) — круг WhatsApp ей уступает: WhatsApp
+   есть в шапке и в окне чата. На телефоне Лайни — голова в шапке, круг остаётся. */
+@media (min-width: 640px) {
+  :global(html[data-assistant="on"]) .fab {
+    display: none;
+  }
+}
+
 @media (min-width: 960px) {
   .fab {
     display: none;

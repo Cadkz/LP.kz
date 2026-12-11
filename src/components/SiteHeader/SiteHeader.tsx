@@ -1,5 +1,6 @@
 import { getContacts } from '@/lib/contacts'
 import { getSearchHints } from '@/lib/searchHints'
+import { AssistantSlot } from '../AssistantSlot/AssistantSlot'
 import { ButtonLink } from '../Button/Button'
 import { CartButton } from '../CartButton/CartButton'
 import { ContactList } from '../ContactList/ContactList'
@@ -15,8 +16,8 @@ import styles from './SiteHeader.module.css'
 
 /**
  * Общая шапка сайта в две строки, как на cad.kz (решение 08.12.2026), ширина — рамка --container.
- * 1) Закреплённая: логотип, широкое поле поиска (от 640 px; на телефоне — лупа), тема, WhatsApp,
- *    корзина, «Записаться на курс» (от 960 px).
+ * 1) Закреплённая: логотип, широкое поле поиска (от 640 px; на телефоне — лупа), голова Лайни
+ *    (ИИ-консультант, только на телефоне), тема, WhatsApp, корзина, «Записаться на курс» (от 960 px).
  * 2) От 960 px, уезжает со страницей: разделы сайта, адрес и телефоны (SubNav).
  * Уже 960 px разделы и контакты — в меню.
  */
@@ -30,6 +31,7 @@ export async function SiteHeader() {
           <Logo />
           <SiteSearch hints={hints} />
           <div className={styles.actions}>
+            <AssistantSlot whatsappHref={contacts.whatsappHref} />
             <ThemeToggle />
             {contacts.whatsappHref && (
               <a

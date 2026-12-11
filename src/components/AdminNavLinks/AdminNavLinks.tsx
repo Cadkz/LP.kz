@@ -4,6 +4,7 @@ const LINKS = [
   { href: '/admin/bitrix24', label: 'Битрикс24 и заявки' },
   { href: '/admin/schedule', label: 'Расписание курсов' },
   { href: '/admin/course-interest', label: 'Интерес к курсам' },
+  { href: '/admin/assistant-check', label: 'Проверка Лайни' },
   { href: '/admin/import', label: 'Перенос со старого сайта' },
   { href: '/admin/old-addresses', label: 'Старые адреса' },
 ]

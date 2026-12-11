@@ -20,7 +20,7 @@ export function CourseMobileBar({
   whatsapp: string | null
 }) {
   return (
-    <div className={styles.bar}>
+    <div className={styles.bar} data-bottom-bar>
       <div className={styles.when}>
         {offer ? (
           <>

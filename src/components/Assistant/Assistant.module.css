@@ -1,0 +1,32 @@
+/* Голова Лайни в шапке — вход в чат на телефоне (до 640 px). От 640 px вход — Лайни в углу
+   экрана (AssistantLauncher), голова в шапке не нужна. Размер — как у остальных кнопок шапки. */
+.head {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.head:hover,
+.head[aria-expanded="true"] {
+  background: var(--color-hover);
+}
+
+.head:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .head {
+    display: none;
+  }
+}

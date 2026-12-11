@@ -1,0 +1,74 @@
+/* Блок живёт в админке Payload: переменные самой админки, токены сайта там не подключены. */
+.root {
+  margin-bottom: calc(var(--base) * 1.5);
+  padding: var(--base);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-50);
+}
+
+.title {
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--base);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.client,
+.laini {
+  display: grid;
+  gap: calc(var(--base) / 4);
+  max-width: 75%;
+}
+
+.client {
+  justify-self: end;
+  justify-items: end;
+}
+
+.laini {
+  justify-self: start;
+}
+
+.who {
+  color: var(--theme-elevation-500);
+}
+
+.bubble {
+  margin: 0;
+  padding: calc(var(--base) / 2) calc(var(--base) * 0.75);
+  border-radius: var(--style-radius-m);
+  white-space: pre-wrap;
+}
+
+.client .bubble {
+  background: var(--theme-elevation-150);
+}
+
+.laini .bubble {
+  border: 1px solid var(--theme-elevation-150);
+  background: var(--theme-elevation-0);
+}
+
+.meta {
+  margin: 0;
+  color: var(--theme-elevation-600);
+}
+
+.empty {
+  color: var(--theme-elevation-500);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--base);
+}

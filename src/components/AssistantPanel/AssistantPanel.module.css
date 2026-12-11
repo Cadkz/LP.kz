@@ -1,0 +1,189 @@
+/* Телефон: окно на всю видимую часть экрана поверх страницы и шапки. Верх и высота — из
+   visualViewport (AssistantPanel): с открытой клавиатурой поле ввода стоит прямо над ней.
+   Раскрывается кругом от головы Лайни в шапке (справа вверху) и сворачивается туда же. */
+.panel {
+  --laini-origin: calc(100% - var(--space-8)) var(--space-6);
+
+  position: fixed;
+  top: var(--viewport-top, 0);
+  right: 0;
+  left: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  height: var(--viewport-height, 100dvh);
+  background: var(--color-surface);
+  animation: open var(--duration-laini-open) var(--ease-reveal) backwards;
+}
+
+/* Телефон: за окном — матовое стекло ровно на видимую часть экрана (те же --viewport-*, что
+   у окна, но не ниже полного экрана). Всё, что iOS показывает вокруг чата, — полоса над клавиатурой, края при раскрытии, —
+   размыто и осветлено, а не кусками страницы. Намного больше экрана нельзя: размытие пропадает. */
+.backdrop {
+  position: fixed;
+  top: var(--viewport-top, 0);
+  right: 0;
+  left: 0;
+  z-index: var(--z-drawer);
+  height: max(var(--viewport-height, 100lvh), 100lvh);
+  background: var(--color-laini-backdrop);
+  -webkit-backdrop-filter: var(--blur-laini-backdrop);
+  backdrop-filter: var(--blur-laini-backdrop);
+  animation: fadeIn var(--duration-base) var(--ease) backwards;
+}
+
+.backdrop[data-closing="true"] {
+  opacity: 0;
+  transition: opacity var(--duration-laini-close) var(--ease);
+}
+
+.panel[data-closing="true"] {
+  animation: close var(--duration-laini-close) var(--ease-back-in) forwards;
+}
+
+.panel:focus {
+  outline: none;
+}
+
+/* От 640 px: окно в правом нижнем углу экрана, на месте Лайни (AssistantLauncher), не выше
+   экрана под закреплённой шапкой. Страница остаётся доступной: можно листать каталог,
+   не закрывая разговор. Окно вырастает из Лайни кругом с лёгким перелётом и сворачивается
+   обратно в угол. */
+@media (min-width: 640px) {
+  .panel {
+    --laini-origin: calc(100% - var(--space-10)) calc(100% - var(--space-10));
+
+    top: auto;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    left: auto;
+    z-index: var(--z-dropdown);
+    /* --panel-width/--panel-height — размер, растянутый мышью (PanelResize). */
+    width: var(--panel-width, var(--assistant-width));
+    height: min(
+      var(--panel-height, var(--assistant-height)),
+      calc(100dvh - var(--header-height) - var(--space-2) - var(--space-6))
+    );
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    transform-origin: 100% 100%;
+    animation-name: grow;
+    animation-timing-function: var(--ease-spring);
+    /* Сначала Лайни приседает перед прыжком, потом из него вырастает окно. */
+    animation-delay: var(--duration-fast);
+  }
+
+  .backdrop {
+    display: none;
+  }
+
+  .panel[data-closing="true"] {
+    animation-name: shrink;
+    animation-timing-function: var(--ease-back-in);
+    animation-delay: 0ms;
+  }
+}
+
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tools {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: transparent;
+  color: var(--color-heading);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.icon:hover {
+  background: var(--color-hover);
+}
+
+.note {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-sand-soft);
+  color: var(--color-heading);
+  font-size: var(--text-sm);
+}
+
+/* Телефон: круг от головы Лайни в шапке. */
+@keyframes open {
+  from {
+    clip-path: circle(0 at var(--laini-origin));
+  }
+  to {
+    clip-path: circle(150% at var(--laini-origin));
+  }
+}
+
+@keyframes close {
+  from {
+    clip-path: circle(150% at var(--laini-origin));
+  }
+  to {
+    clip-path: circle(0 at var(--laini-origin));
+  }
+}
+
+/* От 640 px: круг из Лайни в углу, окно чуть меньше и «доезжает» с перелётом. */
+@keyframes grow {
+  from {
+    clip-path: circle(var(--space-6) at var(--laini-origin));
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    clip-path: circle(150% at var(--laini-origin));
+    transform: none;
+  }
+}
+
+@keyframes shrink {
+  from {
+    clip-path: circle(150% at var(--laini-origin));
+    transform: none;
+  }
+  to {
+    clip-path: circle(var(--space-6) at var(--laini-origin));
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Пока тянут край: текст в окне не выделяется. */
+.panel[data-resizing="true"] {
+  user-select: none;
+}

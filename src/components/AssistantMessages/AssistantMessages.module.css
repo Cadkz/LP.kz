@@ -1,0 +1,195 @@
+.feed {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Приветствие (08.12.2026, владелец): текст на всю ширину ленты, над Лайни, — в 2–3 строки.
+   Ниже Лайни с ноутбуком слева, смотрит вправо на столбик кнопок. */
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.introRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Кнопки приветствия — столбиком по высоте Лайни. */
+.introRow > .actions {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* Окно открылось: приветствие и кнопки проступают по очереди, пока окно ещё раскрывается —
+   той же скоростью и шагом, что блоки при прокрутке (--duration-reveal, --delay-reveal-step).
+   Лайни с ноутбуком появляется своим прыжком (Mascot). */
+.intro > .bot,
+.introRow > .actions > * {
+  animation: rise var(--duration-reveal) var(--ease-reveal) backwards;
+}
+
+.intro > .bot {
+  animation-delay: calc(var(--delay-reveal-step) * 3);
+}
+
+.introRow > .actions > :nth-child(1) {
+  animation-delay: calc(var(--delay-reveal-step) * 4);
+}
+
+.introRow > .actions > :nth-child(2) {
+  animation-delay: calc(var(--delay-reveal-step) * 5);
+}
+
+.introRow > .actions > :nth-child(3) {
+  animation-delay: calc(var(--delay-reveal-step) * 6);
+}
+
+.introRow > .actions > :nth-child(4) {
+  animation-delay: calc(var(--delay-reveal-step) * 7);
+}
+
+.botRow,
+.userRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  animation: appear var(--duration-base) var(--ease);
+}
+
+.botRow {
+  align-items: flex-start;
+}
+
+.userRow {
+  align-items: flex-end;
+}
+
+.bot,
+.user {
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.bot {
+  border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.user {
+  max-width: 85%;
+  border-radius: var(--radius-lg) var(--radius-sm) var(--radius-lg) var(--radius-lg);
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-heading);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+
+.card:hover {
+  border-color: var(--color-border-strong);
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cardTitle {
+  font-weight: var(--weight-semibold);
+}
+
+.cardMeta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Ожидание ответа: Лайни думает слева, рядом подпись с бегущими точками. */
+.thinking {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.dots::after {
+  display: inline-block;
+  width: 3ch;
+  content: "…";
+  text-align: left;
+  animation: pulse var(--duration-pulse) var(--ease) infinite;
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--color-error);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+}

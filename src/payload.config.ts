@@ -5,6 +5,7 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type CollectionConfig } from 'payload'
+import { assistantKnowledge, conversations } from './cms/collections/assistant'
 import { pages, publications } from './cms/collections/content'
 import { courseStats } from './cms/collections/courseStats'
 import { courses, courseTopics, software } from './cms/collections/courses'
@@ -79,7 +80,7 @@ export default buildConfig({
       importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts'),
     },
     // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24, перенос со старого
-    // сайта, интерес к курсам и проверка старых адресов.
+    // сайта, интерес к курсам, проверка старых адресов и проверка ответов Лайни.
     components: {
       afterNavLinks: ['/components/AdminNavLinks/AdminNavLinks#AdminNavLinks'],
       views: {
@@ -108,6 +109,11 @@ export default buildConfig({
           path: '/old-addresses',
           meta: { title: 'Старые адреса' },
         },
+        assistantCheck: {
+          Component: '/components/AssistantCheckView/AssistantCheckView#AssistantCheckView',
+          path: '/assistant-check',
+          meta: { title: 'Проверка Лайни' },
+        },
       },
     },
   },
@@ -135,6 +141,8 @@ export default buildConfig({
     inGroup('Контент', pages),
     inGroup('Контент', media),
     inGroup('Контент', redirects),
+    inGroup('ИИ-консультант Лайни', conversations),
+    inGroup('ИИ-консультант Лайни', assistantKnowledge),
     inGroup('Настройки', users),
     integrations,
     crmDeliveries,

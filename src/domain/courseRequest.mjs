@@ -99,7 +99,8 @@ function checkFields(input, kind, errors) {
     typeof input.comment === 'string' ? input.comment.replace(/\r\n?/g, '\n').trim() : ''
   if (comment.length > COMMENT_MAX || hasControl(comment))
     errors.comment = `Не длиннее ${COMMENT_MAX} символов`
-  else if (kind === 'question' && comment.length < QUESTION_MIN)
+  // Из чата с Лайни вопрос — сама переписка: комментарий необязателен.
+  else if (kind === 'question' && comment.length < QUESTION_MIN && !input.conversationId)
     errors.comment = 'Напишите вопрос хотя бы парой слов'
   if (input.consent !== true)
     errors.consent = 'Без согласия на обработку данных заявку отправить нельзя'
@@ -143,6 +144,7 @@ export function validateFields(raw) {
  * @property {number | null} seats  Мест или человек в группе; у вопроса — null.
  * @property {string} comment
  * @property {string | null} page  Страница, откуда пришёл человек (адрес сайта).
+ * @property {string | null} conversationId  Заявка из чата с Лайни: ключ разговора (UUID).
  */
 
 /**
@@ -170,6 +172,11 @@ export function validateRequest(raw) {
   if (launchValue !== null && launch === null) errors.form = 'Некорректный запуск курса'
   const page =
     typeof input.page === 'string' && /^\/[^\s<>"]{0,200}$/.test(input.page) ? input.page : null
+  // Из чата с Лайни: переписку и собранное сервер берёт из своей базы по ключу разговора.
+  const conversationId =
+    typeof input.conversationId === 'string' && UUID.test(input.conversationId)
+      ? input.conversationId.toLowerCase()
+      : null
   const fields = checkFields(input, kind, errors)
   if (Object.keys(errors).length || !kind) return { ok: false, errors }
   return {
@@ -181,6 +188,7 @@ export function validateRequest(raw) {
       // Запуск выбирают только при записи и резерве; у корпоративной группы и вопроса — без дат.
       launch: kind === 'signup' || kind === 'reserve' ? launch : null,
       page,
+      conversationId,
       ...fields,
     },
   }
@@ -207,16 +215,28 @@ export function makeRequestNumber(now, randomIndex) {
 /**
  * Данные для CRM (src/domain/integrations.ts, CrmLead). Сумма лида — цена запуска × места,
  * только если цена известна (у корпоративной группы и вопроса суммы нет).
+ * chat — заявка из чата с Лайни: собранное ею и переписка (src/lib/courseRequest.ts).
  * @param {{ number: string, request: CourseRequest, courseTitle: string | null,
- *   launch: LaunchInfo | null, consentAt: string, button: string, subscribed: boolean }} input
+ *   launch: LaunchInfo | null, consentAt: string, button: string, subscribed: boolean,
+ *   chat?: { summary: { title: string, value: string }[],
+ *     messages: { role: 'user' | 'assistant', content: string }[] } }} input
  */
-export function toCrmLead({ number, request, courseTitle, launch, consentAt, button, subscribed }) {
+export function toCrmLead({
+  number,
+  request,
+  courseTitle,
+  launch,
+  consentAt,
+  button,
+  subscribed,
+  chat,
+}) {
   const price = request.kind !== 'corporate' && launch?.price ? launch.price : 0
   return {
     idempotencyKey: request.idempotencyKey,
     orderNumber: number,
     kind: request.kind,
-    kindLabel: KIND_LABELS[request.kind],
+    kindLabel: chat ? 'Вопрос из чата с Лайни' : KIND_LABELS[request.kind],
     course: courseTitle,
     launch: launch
       ? { code: launch.code, period: launch.period, format: launch.format, price: launch.price }
@@ -233,5 +253,6 @@ export function toCrmLead({ number, request, courseTitle, launch, consentAt, but
     consent: { accepted: true, at: consentAt, version: CONSENT_VERSION },
     source: { button, page: request.page },
     totalKzt: price && request.seats ? String(price * request.seats) : '0',
+    ...(chat ? { chat } : {}),
   }
 }
