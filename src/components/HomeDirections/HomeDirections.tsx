@@ -22,10 +22,11 @@ export function HomeDirections({ directions }: { directions: Direction[] }) {
                 src={direction.image}
                 alt=""
                 fill
+                quality={90}
                 sizes={
                   i < 2
-                    ? '(min-width: 960px) 588px, (min-width: 640px) 92vw, 96px'
-                    : '(min-width: 960px) 384px, (min-width: 640px) 46vw, 96px'
+                    ? '(min-width: 1200px) 620px, (min-width: 640px) 50vw, 96px'
+                    : '(min-width: 1200px) 410px, (min-width: 960px) 34vw, (min-width: 640px) 50vw, 96px'
                 }
               />
             </div>

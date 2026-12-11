@@ -41,7 +41,7 @@ export function TrainerCard({
               fill
               sizes={
                 compact
-                  ? '(min-width: 1200px) 282px, (min-width: 960px) 30vw, 45vw'
+                  ? '(min-width: 1200px) 300px, (min-width: 960px) 30vw, 50vw'
                   : row
                     ? '(min-width: 960px) 384px, (min-width: 640px) 50vw, 112px'
                     : '(min-width: 960px) 384px, (min-width: 640px) 50vw, 100vw'

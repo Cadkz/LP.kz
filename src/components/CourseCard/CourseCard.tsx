@@ -59,7 +59,7 @@ export function CourseCard({
             alt=""
             fill
             quality={90}
-            sizes={`(min-width: 1200px) 384px, (min-width: 960px) 31vw, (min-width: 640px) 46vw, ${
+            sizes={`(min-width: 1200px) 410px, (min-width: 960px) 34vw, (min-width: 640px) 46vw, ${
               variant === 'row' ? '80px' : variant === 'strip' ? '280px' : '92vw'
             }`}
           />
