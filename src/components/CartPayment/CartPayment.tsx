@@ -2,6 +2,7 @@ import { installmentPlan, type PayMode } from '@/domain/cart.mjs'
 import { type CartMethod, cartMethods } from '@/domain/cartOrder.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
+import { CartPayMode } from '../CartPayMode/CartPayMode'
 import { OrderSection } from '../OrderSection/OrderSection'
 import { PayIcon, PayMarks } from '../PayMarks/PayMarks'
 import styles from './CartPayment.module.css'
@@ -12,13 +13,15 @@ type Props = {
   /** Курсы, за которые платят (сразу или после подтверждения). */
   lines: CartLine[]
   seats: Record<string, number>
-  modes: Record<string, PayMode>
   buyerType: 'person' | 'company'
   value: CartMethod
   onChange: (method: CartMethod) => void
   payNow: number
-  /** Бонусы при оплате не в рассрочку (решение 08.12); 0 — бонусов у курсов нет. */
-  bonus: number
+  /** Вся сумма или бронь — один выбор на заказ (14.12); canBook — можно ли бронь сейчас. */
+  payMode: PayMode
+  canBook: boolean
+  cancelDays: number
+  onPayMode: (mode: PayMode) => void
   /** Оплата картой на сайте подключена (этап 5); нет — ссылку пришлёт менеджер. */
   cardOnline: boolean
   /** Счёт PDF выдаётся сразу (реквизиты подтверждены или тестовая копия). */
@@ -35,68 +38,58 @@ const LABELS: Record<CartMethod, string> = {
   none: 'Без оплаты',
 }
 
-/** Строка рассрочки по курсу: бронь сразу + остаток, или вся сумма, или почему рассрочки нет. */
-function planText(line: CartLine, count: number, mode: PayMode) {
+/** Строка рассрочки по курсу: срок и платёж в месяц, или что рассрочки у курса нет. */
+function planText(line: CartLine, count: number) {
   if (!line.price) return null
-  const fee = mode === 'booking' ? line.bookingFee : null
-  const paid = fee ? fee * count : 0
-  const head = fee ? `бронь ${formatKzt(paid)} сразу, остаток ` : ''
-  if (!line.installment)
-    return `${line.title} — ${head}без рассрочки${fee ? '' : ', оплата целиком'}`
-  const plan = installmentPlan(line.price, count, line.installment, paid)
-  const tail = fee ? '' : `, всего ${formatKzt(plan.total)}`
-  return `${line.title} — ${head}${plan.months} мес. по ${formatKzt(plan.monthly)}${tail}`
+  if (!line.installment) return `${line.title} — без рассрочки, оплата целиком`
+  const plan = installmentPlan(line.price, count, line.installment)
+  return `${line.title} — ${plan.months} мес. по ${formatKzt(plan.monthly)}, всего ${formatKzt(plan.total)}`
 }
 
 /** Рассрочка по курсам: у кого есть — срок и платёж, у кого нет — почему. */
-function Installments({
-  lines,
-  seats,
-  modes,
-}: {
-  lines: CartLine[]
-  seats: Record<string, number>
-  modes: Record<string, PayMode>
-}) {
+function Installments({ lines, seats }: { lines: CartLine[]; seats: Record<string, number> }) {
   return (
     <ul className={styles.plans}>
       {lines.map((line) => {
-        const text = planText(line, seats[line.key] ?? 1, modes[line.key] ?? 'full')
+        const text = planText(line, seats[line.key] ?? 1)
         return text ? <li key={line.key}>{text}</li> : null
       })}
     </ul>
   )
 }
 
-function hint(method: CartMethod, payNow: number, cardOnline: boolean, invoiceReady: boolean) {
+function hint(method: CartMethod, cardOnline: boolean, invoiceReady: boolean, now: boolean) {
   switch (method) {
     case 'card':
-      if (!cardOnline)
-        return 'Картой любого банка (Visa, Mastercard) на защищённой странице Halyk Bank. Ссылку на оплату пришлёт менеджер — обычно в течение рабочего дня.'
-      return payNow > 0
-        ? `Картой любого банка (Visa, Mastercard) на защищённой странице Halyk Bank. Сейчас — ${formatKzt(payNow)} за курсы «Можно оплатить сейчас», за остальные пришлём ссылку после подтверждения.`
-        : 'Картой любого банка (Visa, Mastercard) на защищённой странице Halyk Bank. Ссылку на оплату пришлём после подтверждения мест.'
+      return cardOnline && now
+        ? 'Visa или Mastercard любого банка — на защищённой странице Halyk Bank.'
+        : 'Visa или Mastercard любого банка — на защищённой странице Halyk Bank. Ссылку на оплату пришлёт менеджер.'
     case 'kaspi':
       return 'Выставим счёт на ваш номер в Kaspi.kz — оплатите в приложении. Место закрепим после оплаты.'
     case 'kaspi-credit':
-      return 'Выставим счёт на рассрочку на ваш номер в Kaspi.kz — оформите в приложении. В месяц — цена курса, делённая на срок. Бонусов за рассрочку нет.'
+      return 'Выставим счёт на рассрочку на ваш номер в Kaspi.kz — оформите в приложении. Бонусов за рассрочку нет.'
     default:
-      return payNow > 0 && invoiceReady
-        ? 'Счёт PDF на курсы «Можно оплатить сейчас» — сразу после оформления и на почту, на остальные — после подтверждения.'
+      return now && invoiceReady
+        ? 'Счёт PDF — сразу после оформления и на почту. Место закрепим после оплаты.'
         : 'Счёт пришлём на почту после подтверждения мест.'
   }
 }
 
-/** Способ оплаты: одна на весь заказ. Резерв и заявки сюда не входят — за них не платят. */
+/**
+ * Как оплатить: способ (один на весь заказ), под ним — всю сумму или только бронь. Резерв и
+ * заявки сюда не входят — за них не платят.
+ */
 export function CartPayment({
   lines,
   seats,
-  modes,
   buyerType,
   value,
   onChange,
   payNow,
-  bonus,
+  payMode,
+  canBook,
+  cancelDays,
+  onPayMode,
   cardOnline,
   invoiceReady,
   error,
@@ -104,6 +97,12 @@ export function CartPayment({
 }: Props) {
   if (lines.length === 0) return null
   const methods = cartMethods(buyerType, lines)
+  const count = (line: CartLine) => seats[line.key] ?? 1
+  const full = lines.reduce((sum, line) => sum + (line.price ?? 0) * count(line), 0)
+  const booking = lines.reduce(
+    (sum, line) => sum + (line.bookingFee ?? line.price ?? 0) * count(line),
+    0,
+  )
   return (
     <OrderSection title="Как оплатить" step={step}>
       <div className={styles.list} role="radiogroup" aria-label="Способ оплаты">
@@ -119,24 +118,30 @@ export function CartPayment({
             />
             <PayIcon method={method} />
             <span className={styles.text}>
-              <span className={styles.label}>
-                {LABELS[method]}
-                {bonus > 0 && method !== 'kaspi-credit' && method !== 'none' && (
-                  <span className={styles.bonus}>+{formatKzt(bonus)} бонусами</span>
-                )}
-              </span>
+              <span className={styles.label}>{LABELS[method]}</span>
               <PayMarks
                 method={method}
                 months={lines.find((line) => line.installment)?.installment?.months}
               />
-              <span className={styles.hint}>{hint(method, payNow, cardOnline, invoiceReady)}</span>
+              <span className={styles.hint}>
+                {hint(method, cardOnline, invoiceReady, payNow > 0)}
+              </span>
               {method === 'kaspi-credit' && value === method && (
-                <Installments lines={lines} seats={seats} modes={modes} />
+                <Installments lines={lines} seats={seats} />
               )}
             </span>
           </label>
         ))}
       </div>
+      {canBook && booking < full && (
+        <CartPayMode
+          value={payMode}
+          full={full}
+          booking={booking}
+          cancelDays={cancelDays}
+          onChange={onPayMode}
+        />
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

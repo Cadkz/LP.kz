@@ -4,7 +4,7 @@
 // (подсказки сразу) и на сервере. Что за курс, его путь, цену, бронь и рассрочку сервер берёт
 // из базы (src/lib/cart.ts) и передаёт сюда как `lines` — от браузера только ID и выбор человека.
 
-import { CART_MAX_LINES, cartKey, isPaidPath, readCartEntry } from './cart.mjs'
+import { bookingAllowed, CART_MAX_LINES, cartKey, isPaidPath, readCartEntry } from './cart.mjs'
 import {
   asObject,
   checkBuyer,
@@ -88,6 +88,11 @@ export function readCartHead(raw) {
 function checkFields(input, lines, errors) {
   const buyer = checkBuyer(asObject(input.buyer), errors)
   const rawItems = Array.isArray(input.items) ? input.items : []
+  const allowed = cartMethods(buyer.type, lines)
+  const payment = allowed.find((method) => method === input.payment)
+  if (!payment) errors.payment = 'Выберите способ оплаты'
+  // Бронь — только у частных лиц и не в рассрочку (14.12); иначе строка считается целиком.
+  const booking = bookingAllowed(buyer.type, payment ?? '')
   /** @type {CartOrderItem[]} */
   const items = lines.map((line, index) => {
     const item = asObject(rawItems[index])
@@ -97,7 +102,7 @@ function checkFields(input, lines, errors) {
     const seatsOk = Number.isInteger(seats) && seats >= 1 && seats <= max
     if (!seatsOk) errors[`${key}.seats`] = `Количество мест — от 1 до ${max}`
     const paid = isPaidPath(line.path)
-    const mode = paid && line.bookingFee && item.mode === 'booking' ? 'booking' : 'full'
+    const mode = paid && booking && line.bookingFee && item.mode === 'booking' ? 'booking' : 'full'
     if (!paid || !seatsOk) return { seats, mode, listeners: [] }
     const list = Array.isArray(item.listeners) ? item.listeners : []
     if (list.length !== seats) {
@@ -109,9 +114,6 @@ function checkFields(input, lines, errors) {
     )
     return { seats, mode, listeners }
   })
-  const allowed = cartMethods(buyer.type, lines)
-  const payment = allowed.find((method) => method === input.payment)
-  if (!payment) errors.payment = 'Выберите способ оплаты'
   const comment = checkComment(input.comment, errors)
   if (input.consent !== true)
     errors.consent = 'Без согласия с офертой и обработкой данных заказ оформить нельзя'

@@ -1,8 +1,9 @@
 'use client'
 
-import { type FormEvent, useEffect } from 'react'
+import { type FormEvent, useEffect, useRef } from 'react'
 import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
 import type { CartLine } from '@/lib/cart'
+import { focusFirstError } from '@/lib/formFocus'
 import { useCart } from '@/lib/useCart'
 import { useCartSubmit } from '@/lib/useCartSubmit'
 import type { CartDoneResult } from '../CartDone/CartDone'
@@ -34,8 +35,9 @@ type Props = {
 
 /**
  * Корзина шагами с номерами (владелец 07.12: понятно и без ошибок для неопытных покупателей):
- * 1 — курсы и места, 2 — ваши данные, 3 — кто будет учиться, 4 — как оплатить; справа — итог,
- * что будет дальше, почему платить безопасно. Суммы здесь — показ, считает и сверяет сервер.
+ * 1 — курсы и места, 2 — ваши данные, 3 — кто будет учиться, 4 — как оплатить (способ и «вся
+ * сумма или бронь»); справа (на телефоне — внизу) итог, согласие с офертой у кнопки, что будет
+ * дальше, почему платить безопасно. Суммы здесь — показ, считает и сверяет сервер.
  */
 export function CartForm({
   lines,
@@ -51,10 +53,16 @@ export function CartForm({
   const { sums, paidLines } = cart
   const paid = paidLines.length > 0
   const steps = { listeners: paid ? 3 : 0, payment: paid ? 4 : 0 }
+  const form = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
     if (result) onDone(result)
   }, [result, onDone])
+
+  // После «Оформить заказ» с ошибками — к первому полю с ошибкой (на телефоне его не видно).
+  useEffect(() => {
+    if (form.current && Object.keys(errors).length) focusFirstError(form.current)
+  }, [errors])
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -62,18 +70,16 @@ export function CartForm({
   }
 
   return (
-    <form className={styles.layout} onSubmit={onSubmit} noValidate>
+    <form ref={form} className={styles.layout} onSubmit={onSubmit} noValidate>
       <div className={styles.main}>
         <CartItems
           step={1}
           lines={cart.lines}
           seats={cart.seats}
           modes={cart.modes}
-          cancelDays={cancelDays}
           errors={errors}
           removed={cart.removed?.title ?? null}
           onSeats={cart.setSeats}
-          onMode={cart.setMode}
           onRemove={cart.remove}
           onUndo={cart.undo}
         />
@@ -103,12 +109,14 @@ export function CartForm({
           step={steps.payment}
           lines={paidLines}
           seats={cart.seats}
-          modes={cart.modes}
           buyerType={cart.buyerType}
           value={cart.method}
           onChange={cart.setMethod}
           payNow={sums.payNow}
-          bonus={cart.bonusMax}
+          payMode={cart.payMode}
+          canBook={cart.canBook}
+          cancelDays={cancelDays}
+          onPayMode={cart.setPayMode}
           cardOnline={cardOnline}
           invoiceReady={invoiceReady}
           error={errors.payment}
@@ -123,28 +131,15 @@ export function CartForm({
             aria-invalid={Boolean(errors.comment)}
           />
         </RequestField>
-        <label className={styles.consent}>
-          <input
-            type="checkbox"
-            name="consent"
-            className={styles.check}
-            aria-invalid={Boolean(errors.consent)}
-          />
-          <span>
-            {ORDER_CONSENT_TEXT}{' '}
-            <a href="/about/oferta" target="_blank" rel="noreferrer">
-              Договор-оферта
-            </a>
-          </span>
-        </label>
-        {errors.consent && (
-          <p className={styles.error} role="alert">
-            {errors.consent}
-          </p>
-        )}
         <CartMobileBar
-          label={sums.payNow > 0 ? 'Оплатить сейчас' : paid ? 'Всего по заказу' : 'Без оплаты'}
-          sum={sums.payNow > 0 ? sums.payNow : paid ? sums.total : null}
+          label={
+            sums.payNow > 0
+              ? 'Сейчас к оплате'
+              : sums.afterConfirm > 0
+                ? 'После звонка менеджера'
+                : 'Платить сейчас не нужно'
+          }
+          sum={sums.payNow > 0 ? sums.payNow : sums.afterConfirm > 0 ? sums.afterConfirm : null}
         />
       </div>
       <div className={styles.aside}>
@@ -164,6 +159,29 @@ export function CartForm({
           seller={contact.seller}
           phone={contact.phone}
           whatsappHref={contact.whatsappHref}
+          consent={
+            <div className={styles.consentBox}>
+              <label className={styles.consent}>
+                <input
+                  type="checkbox"
+                  name="consent"
+                  className={styles.check}
+                  aria-invalid={Boolean(errors.consent)}
+                />
+                <span>
+                  {ORDER_CONSENT_TEXT}{' '}
+                  <a href="/about/oferta" target="_blank" rel="noreferrer">
+                    Договор-оферта
+                  </a>
+                </span>
+              </label>
+              {errors.consent && (
+                <p className={styles.error} role="alert">
+                  {errors.consent}
+                </p>
+              )}
+            </div>
+          }
         />
       </div>
     </form>

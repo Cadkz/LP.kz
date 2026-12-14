@@ -40,7 +40,7 @@ export function CourseView({
   blocks: CourseBlocks
   similar: CourseCard[]
 }) {
-  const { doc, card, launches, trainers, topics, software, offer } = data
+  const { doc, card, launches, trainers, topics, software, offer, reservePrice } = data
   return (
     <PageShell>
       <div className={styles.layout}>
@@ -78,7 +78,12 @@ export function CourseView({
           <BackLink href="/courses">Все курсы</BackLink>
         </div>
         <div className={styles.aside}>
-          <CourseConditions card={card} offer={offer} whatsapp={blocks.whatsapp} />
+          <CourseConditions
+            card={card}
+            offer={offer}
+            reservePrice={reservePrice}
+            whatsapp={blocks.whatsapp}
+          />
         </div>
       </div>
       <CourseSimilar courses={similar} />

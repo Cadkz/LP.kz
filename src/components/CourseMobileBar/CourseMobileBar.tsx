@@ -7,7 +7,7 @@ import styles from './CourseMobileBar.module.css'
 
 /**
  * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): запись открыта —
- * цена и «Забронировать» (макет 08.12), иначе ближайший старт и кнопка («В резерв», «Заявка»);
+ * цена и «Записаться» (14.12), иначе ближайший старт и кнопка («В резерв», «Заявка»);
  * WhatsApp с готовым текстом (мобильный аудит 08.12.2026). Липкая внутри страницы курса — до подвала.
  */
 export function CourseMobileBar({
@@ -54,7 +54,7 @@ export function CourseMobileBar({
           <AddToCart
             course={card.slug}
             launch={offer.launchId}
-            label={offer.booking ? 'Забронировать' : 'В корзину'}
+            label="Записаться"
             mode={offer.booking ? 'booking' : 'full'}
             size="sm"
           />

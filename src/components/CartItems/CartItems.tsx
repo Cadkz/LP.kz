@@ -8,12 +8,10 @@ type Props = {
   lines: CartLine[]
   seats: Record<string, number>
   modes: Record<string, PayMode>
-  cancelDays: number
   errors: Record<string, string>
   /** Название только что убранного курса — для строки «Вернуть». */
   removed: string | null
   onSeats: (key: string, value: number) => void
-  onMode: (key: string, value: PayMode) => void
   onRemove: (key: string) => void
   onUndo: () => void
   step: number
@@ -24,11 +22,9 @@ export function CartItems({
   lines,
   seats,
   modes,
-  cancelDays,
   errors,
   removed,
   onSeats,
-  onMode,
   onRemove,
   onUndo,
   step,
@@ -42,10 +38,8 @@ export function CartItems({
             line={line}
             seats={seats[line.key] ?? 1}
             mode={modes[line.key] ?? 'full'}
-            cancelDays={cancelDays}
             error={errors[`items.${index}.seats`]}
             onSeats={(value) => onSeats(line.key, value)}
-            onMode={(value) => onMode(line.key, value)}
             onRemove={() => onRemove(line.key)}
           />
         ))}

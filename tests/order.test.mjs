@@ -111,10 +111,24 @@ test('заказ физлица: «я сам(а)» берёт данные по�
     email: 'sergey@mail.kz',
   })
   assert.equal(value.items[0].listeners[1].phone, '+77020001122')
-  assert.equal(value.items[0].mode, 'booking')
+  // Рассрочка Kaspi сама делит сумму — бронь к ней не добавляется (14.12), строка целиком.
+  assert.equal(value.items[0].mode, 'full')
+  assert.equal(value.entries[0].mode, 'full')
   assert.deepEqual(value.items[1], { seats: 3, mode: 'full', listeners: [] })
   assert.deepEqual(value.expected, { payNow: 20000, total: 240000 })
   assert.equal(value.entries[0].course, 'revit-bazovyy')
+})
+
+test('бронь — только у частного лица и не в рассрочку (14.12)', () => {
+  const card = validateCartOrder({ ...person, payment: 'card' }, LINES)
+  assert.ok(card.ok && card.value.items[0].mode === 'booking')
+  const kaspi = validateCartOrder({ ...person, payment: 'kaspi' }, LINES)
+  assert.ok(kaspi.ok && kaspi.value.items[0].mode === 'booking')
+  const firm = validateCartOrder(
+    { ...company, items: [{ ...company.items[0], mode: 'booking' }, company.items[1]] },
+    LINES,
+  )
+  assert.ok(firm.ok && firm.value.items[0].mode === 'full')
 })
 
 test('слушателей столько же, сколько мест; у каждого ФИО, телефон и почта', () => {

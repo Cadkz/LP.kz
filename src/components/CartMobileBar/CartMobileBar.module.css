@@ -32,6 +32,9 @@
 
 .go {
   display: inline-flex;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
   flex-shrink: 0;
   align-items: center;
   min-height: var(--control-height);

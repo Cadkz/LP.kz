@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
 import { formatKzt } from '@/lib/format'
 import { Button } from '../Button/Button'
@@ -26,6 +27,8 @@ type Props = {
   seller: string
   phone: { label: string; href: string } | null
   whatsappHref: string | null
+  /** Галочка согласия с офертой — прямо над кнопкой (аудит 14.12). */
+  consent: ReactNode
 }
 
 /** Что произойдёт после нажатия — одной фразой, чтобы не было страшно нажимать. */
@@ -53,65 +56,62 @@ function buttonText(method: CartMethod, payNow: number, paid: boolean, cardOnlin
   return 'Оформить заказ'
 }
 
-/** Итог корзины: сколько платить сейчас, сколько после подтверждения, что без оплаты; кнопка. */
-export function CartSummary({
-  count,
-  payNow,
-  afterConfirm,
-  rest,
-  waiting,
-  method,
-  monthly,
-  bonus,
-  discount,
-  cardOnline,
-  busy,
-  error,
-  seller,
-  phone,
-  whatsappHref,
-}: Props) {
+/** Главная строка итога: сколько платить сейчас (или в месяц по рассрочке, или после звонка). */
+function headline(props: Props) {
+  const { payNow, afterConfirm, rest, method, monthly } = props
+  if (method === 'kaspi-credit' && monthly)
+    return { label: 'Рассрочка Kaspi', value: `от ${formatKzt(monthly)}/мес` }
+  if (payNow > 0) return { label: 'Сейчас к оплате', value: formatKzt(payNow) }
+  if (afterConfirm > 0) return { label: 'После звонка менеджера', value: formatKzt(afterConfirm) }
+  return rest > 0 ? null : { label: 'Сейчас к оплате', value: 'ничего' }
+}
+
+/**
+ * Итог корзины (аудит 14.12 — короче): главная строка «Сейчас к оплате», под ней остаток до
+ * старта, курсы без оплаты и бонусы; галочка согласия и кнопка; что будет дальше и кому позвонить.
+ */
+export function CartSummary(props: Props) {
+  const { count, payNow, afterConfirm, rest, waiting, method, monthly, bonus, discount } = props
+  const { cardOnline, busy, error, seller, phone, whatsappHref, consent } = props
   const paid = payNow + afterConfirm > 0
+  const main = headline(props)
+  const credit = method === 'kaspi-credit' && monthly
   return (
     <aside className={styles.box} aria-labelledby="cart-total">
       <h2 id="cart-total" className={styles.title}>
         Итого: {count} {courseWord(count)}
       </h2>
       <dl className={styles.list}>
-        {payNow > 0 && (
-          <div className={styles.row}>
-            <dt>Оплатить сейчас</dt>
-            <dd className={styles.strong}>{formatKzt(payNow)}</dd>
+        {main && (
+          <div className={`${styles.row} ${styles.total}`}>
+            <dt>{main.label}</dt>
+            <dd>{main.value}</dd>
           </div>
         )}
-        {afterConfirm > 0 && (
+        {credit && (
           <div className={styles.row}>
-            <dt>После подтверждения менеджера</dt>
+            <dt>Сумма в рассрочку</dt>
+            <dd>{formatKzt(payNow + afterConfirm + rest)}</dd>
+          </div>
+        )}
+        {!credit && payNow > 0 && afterConfirm > 0 && (
+          <div className={styles.row}>
+            <dt>После звонка менеджера</dt>
             <dd>{formatKzt(afterConfirm)}</dd>
           </div>
         )}
-        {rest > 0 && (
+        {!credit && rest > 0 && (
           <div className={styles.row}>
-            <dt>Остаток по броням — до старта</dt>
+            <dt>Остаток до старта</dt>
             <dd>{formatKzt(rest)}</dd>
           </div>
         )}
         {waiting > 0 && (
           <div className={styles.row}>
-            <dt>Резерв и заявки</dt>
-            <dd>без оплаты</dd>
-          </div>
-        )}
-        {paid && (
-          <div className={`${styles.row} ${styles.total}`}>
-            <dt>Всего по заказу</dt>
-            <dd>{formatKzt(payNow + afterConfirm + rest)}</dd>
-          </div>
-        )}
-        {monthly && (
-          <div className={styles.row}>
-            <dt>В рассрочку Kaspi</dt>
-            <dd>от {formatKzt(monthly)}/мес</dd>
+            <dt>Без оплаты</dt>
+            <dd>
+              {waiting} {courseWord(waiting)}
+            </dd>
           </div>
         )}
         {discount > 0 && (
@@ -128,16 +128,15 @@ export function CartSummary({
         )}
       </dl>
       {discount > 0 && (
-        <p className={styles.bonusNote}>
-          Бонусы организациям начислить не можем — поэтому сразу скидка на эту сумму, уже в цене.
-        </p>
+        <p className={styles.bonusNote}>Скидка организациям уже в цене — вместо бонусов.</p>
       )}
       {bonus > 0 && (
         <p className={styles.bonusNote}>
-          Начислим после полной оплаты. 1 бонус = 1 ₸, действуют 12 месяцев — можно оплатить
-          следующий курс и целиком.
+          Начислим после полной оплаты: 1 бонус = 1 ₸, действуют 12 месяцев, ими можно оплатить
+          следующий курс.
         </p>
       )}
+      {consent}
       {error && (
         <p className={styles.error} role="alert">
           {error}

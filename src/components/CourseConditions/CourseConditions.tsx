@@ -1,6 +1,7 @@
 import { Clock, MapPin, Video } from 'lucide-react'
 import Link from 'next/link'
 import { type CourseCard, type CourseOffer, FORMAT_LABELS } from '@/lib/catalog'
+import { formatKzt } from '@/lib/format'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { CoursePrice } from '../CoursePrice/CoursePrice'
 import { WhatsappIcon } from '../icons/icons'
@@ -11,6 +12,8 @@ type Props = {
   card: CourseCard
   /** Цена, рассрочка, бонусы и бронь (запись открыта и цена есть). */
   offer: CourseOffer | null
+  /** Цена курса в резерве — платить, когда откроется запись (14.12); иначе null. */
+  reservePrice: number | null
   /** Ссылка wa.me с готовым текстом про этот курс; нет номера — null. */
   whatsapp: string | null
 }
@@ -18,7 +21,7 @@ type Props = {
 const NOTES = {
   sale: null,
   reserve:
-    'До старта больше трёх месяцев: запишитесь в резерв, платить сейчас не нужно — пришлём письмо, когда откроется запись, и менеджер свяжется с вами.',
+    'Запись откроется позже. Запишитесь в резерв без оплаты — напишем, когда откроется, и менеджер позвонит.',
   corporate:
     'Ближайших дат нет. Оставьте заявку без оплаты — можно и на одного человека: менеджер сообщит, когда наберётся группа. Для компании от 5 человек соберём отдельную группу в удобные даты.',
 } as const
@@ -29,7 +32,7 @@ const NOTES = {
  * длительность одной строкой с иконками; ниже цена (запись открыта) или кнопка резерва / заявки;
  * внизу — WhatsApp (нет номера — «Задать вопрос о курсе»).
  */
-export function CourseConditions({ card, offer, whatsapp }: Props) {
+export function CourseConditions({ card, offer, reservePrice, whatsapp }: Props) {
   return (
     <aside className={styles.box} aria-label="Старт и стоимость курса">
       <div className={styles.start}>
@@ -66,6 +69,12 @@ export function CourseConditions({ card, offer, whatsapp }: Props) {
           <CoursePrice course={card.slug} offer={offer} />
         ) : (
           <>
+            {reservePrice && (
+              <p className={styles.cost}>
+                <span className={styles.costLabel}>Стоимость обучения за 1 человека</span>
+                <span className={styles.costSum}>{formatKzt(reservePrice)}</span>
+              </p>
+            )}
             <CourseCartAction card={card} block size="lg" />
             {NOTES[card.action] && <p className={styles.note}>{NOTES[card.action]}</p>}
           </>

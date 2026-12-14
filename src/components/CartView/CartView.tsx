@@ -77,7 +77,7 @@ export function CartView({ contact, invoiceReady }: Props) {
   if (store.ready && !store.entries.length)
     return (
       <EmptyState
-        text="Корзина пуста. Выберите курс в каталоге и нажмите «В корзину» на странице курса."
+        text="Корзина пуста. Выберите курс в каталоге и нажмите «Записаться на курс» на странице курса."
         actions={
           <>
             <ButtonLink href="/courses">Перейти в каталог</ButtonLink>

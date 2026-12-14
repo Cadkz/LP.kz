@@ -384,6 +384,7 @@ export async function getCourse(slug: string) {
     topics: (doc.topics ?? []).flatMap((t) => (typeof t === 'object' ? [t] : [])),
     software: (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s] : [])),
     offer: courseOffer(doc, card, settings),
+    reservePrice: reservePrice(doc, card, settings),
   }
 }
 
@@ -410,6 +411,26 @@ export type CourseOffer = {
   cancelDays: number
 }
 
+/** Правило рассрочки курса по его цене из расписания — как в корзине. */
+function courseRule(doc: Course, base: number, settings: PaymentSettings) {
+  return installmentRule(
+    base,
+    courseNames(doc),
+    settings.installment,
+    doc.installment?.months ?? null,
+    Boolean(doc.installment?.off),
+  )
+}
+
+/**
+ * Цена курса в резерве (аудит 14.12): та же, что покажет корзина, — чтобы человек видел её ещё на
+ * странице курса. Платить её — когда откроется запись. Не резерв или нет цены — null.
+ */
+export function reservePrice(doc: Course, card: CourseCard, settings: PaymentSettings) {
+  const base = card.next?.state === 'reserve' ? card.next.price : null
+  return base ? coursePrice(base, courseRule(doc, base, settings)).price : null
+}
+
 /**
  * Цена на странице курса: ближайший запуск с открытой записью — цена с наценкой рассрочки,
  * платёж в месяц, «от» с учётом бонусов и бронь по настройкам. Нет записи или цены — null (у резерва и заявки цены нет).
@@ -422,13 +443,7 @@ export function courseOffer(
   const launch = card.next?.state === 'sale' ? card.next : null
   const base = launch?.price ?? null
   if (!launch || !base) return null
-  const rule = installmentRule(
-    base,
-    courseNames(doc),
-    settings.installment,
-    doc.installment?.months ?? null,
-    Boolean(doc.installment?.off),
-  )
+  const rule = courseRule(doc, base, settings)
   const { price, bonus } = coursePrice(base, rule)
   const plan = rule ? installmentPlan(price, 1, rule) : null
   return {

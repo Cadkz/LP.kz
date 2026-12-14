@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import {
+  bookingAllowed,
   type CartEntry,
   cartKey,
   cartSums,
@@ -34,16 +35,23 @@ export function useCart(source: CartLine[]) {
   const lines = source.map((line) => forBuyer(line, buyerType))
   const byKey = new Map(store.entries.map((entry) => [cartKey(entry), entry]))
   const seats = Object.fromEntries(lines.map((line) => [line.key, byKey.get(line.key)?.seats ?? 1]))
-  const modes: Record<string, PayMode> = Object.fromEntries(
-    lines.map((line) => [
-      line.key,
-      line.bookingFee && byKey.get(line.key)?.mode === 'booking' ? 'booking' : 'full',
-    ]),
-  )
   const paidLines = lines.filter((line) => isPaidPath(line.path))
-  const firstPaid = paidLines[0]?.key
+  const methods = cartMethods(buyerType, lines)
+  const chosen = methods.includes(method) ? method : (methods[0] ?? 'none')
+  // «Вся сумма или бронь» — один выбор на заказ (аудит 14.12): бронь, если хоть один курс в
+  // корзине положили с бронью; у организаций и в рассрочку брони нет (bookingAllowed).
+  const canBook =
+    bookingAllowed(buyerType, chosen) && paidLines.some((line) => line.bookingFee && line.price)
+  const payMode: PayMode =
+    canBook && paidLines.some((line) => line.bookingFee && byKey.get(line.key)?.mode === 'booking')
+      ? 'booking'
+      : 'full'
+  const modes: Record<string, PayMode> = Object.fromEntries(
+    lines.map((line) => [line.key, line.bookingFee && payMode === 'booking' ? 'booking' : 'full']),
+  )
+  // Чаще всего человек учится сам — «Я сам(а)» у первого слушателя каждого курса (14.12).
   const listenersOf = (key: string): Listener[] =>
-    listeners[key] ?? [{ ...EMPTY_LISTENER, self: key === firstPaid }]
+    listeners[key] ?? [{ ...EMPTY_LISTENER, self: true }]
 
   const sums = cartSums(
     lines.map((line) => ({
@@ -54,8 +62,6 @@ export function useCart(source: CartLine[]) {
       fee: line.bookingFee,
     })),
   )
-  const methods = cartMethods(buyerType, lines)
-  const chosen = methods.includes(method) ? method : (methods[0] ?? 'none')
   const monthly =
     chosen === 'kaspi-credit'
       ? paidLines.reduce((sum, line) => {
@@ -70,13 +76,13 @@ export function useCart(source: CartLine[]) {
   const bonusFor = (method: CartMethod) =>
     paidLines.reduce((sum, line) => sum + lineBonus(line, seats[line.key] ?? 1, method), 0)
   const bonus = bonusFor(chosen)
-  /** Сколько бонусов будет при оплате не в рассрочку — подсказка у способов оплаты. */
-  const bonusMax = bonusFor('card')
 
   return {
     lines,
     seats,
     modes,
+    payMode,
+    canBook,
     listenersOf,
     buyerType,
     method: chosen,
@@ -85,14 +91,15 @@ export function useCart(source: CartLine[]) {
     sums,
     monthly,
     bonus,
-    bonusMax,
     discount: lines.reduce(
       (sum, line) => sum + (isPaidPath(line.path) ? line.discount * (seats[line.key] ?? 1) : 0),
       0,
     ),
     setMethod,
     setSeats: (key: string, value: number) => store.update(key, { seats: value }),
-    setMode: (key: string, value: PayMode) => store.update(key, { mode: value }),
+    setPayMode: (value: PayMode) => {
+      for (const line of paidLines) if (line.bookingFee) store.update(line.key, { mode: value })
+    },
     setListener: (key: string, index: number, patch: Partial<Listener>) =>
       setListeners((prev) => {
         const list = [...(prev[key] ?? listenersOf(key))]

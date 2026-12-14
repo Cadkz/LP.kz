@@ -61,8 +61,8 @@ export function useCartSubmit(onChanged: () => void) {
     const data = collect(form, cart)
     const checked = validateCartFields(data, cart.lines)
     if (!checked.ok) {
+      // К первому полю с ошибкой ведёт корзина (CartForm), когда поля уже отмечены красным.
       setErrors({ ...checked.errors, form: 'Проверьте поля, отмеченные красным.' })
-      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
       return
     }
     key.current ??= crypto.randomUUID()

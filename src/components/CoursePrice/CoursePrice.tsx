@@ -13,8 +13,8 @@ type Props = { course: string; offer: CourseOffer }
 /**
  * Цена в карточке покупки курса (макет `Line-Practice_price-card_UX.docx`, 08.12): крупная цена
  * отдельной строкой (наценка рассрочки в ней), под ней платёж в месяц, плашка — сколько вернём
- * бонусами (выгода, а не вторая цена «от …»), красная «Забронировать место» (кладёт в корзину с
- * бронью) и две строки про бронь. Счётчик «Увидели цену» — когда цена показалась на экране.
+ * бонусами (выгода, а не вторая цена «от …»), красная «Записаться на курс» (кладёт в корзину с
+ * бронью и открывает корзину, 14.12) и две строки про бронь: её можно внести вместо всей суммы. Счётчик «Увидели цену» — когда цена показалась на экране.
  */
 export function CoursePrice({ course, offer }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -54,14 +54,14 @@ export function CoursePrice({ course, offer }: Props) {
         <AddToCart
           course={course}
           launch={offer.launchId}
-          label={offer.booking ? 'Забронировать место' : 'В корзину'}
+          label="Записаться на курс"
           mode={offer.booking ? 'booking' : 'full'}
           size="lg"
           block
         />
         {offer.booking && (
           <p className={styles.booking}>
-            <strong>{formatKzt(offer.booking)} сейчас, остаток — до старта</strong>
+            <strong>Можно внести только бронь {formatKzt(offer.booking)}</strong>
             <span className={styles.muted}>{bookingShort(offer.cancelDays)}</span>
           </p>
         )}

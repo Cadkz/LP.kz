@@ -18,6 +18,7 @@ export function OrderInput({ name, label, hint, error, ...rest }: Props) {
         name={name}
         className={field.input}
         aria-invalid={Boolean(error)}
+        aria-required
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         {...rest}
       />

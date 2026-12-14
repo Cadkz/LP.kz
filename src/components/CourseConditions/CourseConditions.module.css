@@ -98,3 +98,23 @@
 .ask:hover {
   color: var(--color-link-hover);
 }
+
+/* Цена курса в резерве (14.12): видна заранее, но мельче цены открытой записи — платить позже. */
+.cost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.costLabel {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.costSum {
+  color: var(--color-heading);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}

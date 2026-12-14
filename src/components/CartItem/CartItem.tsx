@@ -5,18 +5,14 @@ import { CART_PATH_TEXT, type PayMode, splitDue } from '@/domain/cart.mjs'
 import { timeText } from '@/domain/courseSchedule.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
-import { CartPayMode } from '../CartPayMode/CartPayMode'
 import styles from './CartItem.module.css'
 
 type Props = {
   line: CartLine
   seats: number
   mode: PayMode
-  /** Срок бесплатной отмены брони, дней (настройки). */
-  cancelDays: number
   error?: string
   onSeats: (seats: number) => void
-  onMode: (mode: PayMode) => void
   onRemove: () => void
 }
 
@@ -63,19 +59,11 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
 }
 
 /**
- * Курс в корзине: обложка, даты и формат, путь (оплата сразу / после подтверждения / резерв /
- * заявка) с пояснением, что будет дальше, места и сумма. У резерва и заявки места — сколько человек.
+ * Курс в корзине: обложка, даты и формат, метка «Оплата на сайте» или «Без оплаты» с пояснением,
+ * что будет дальше, места и сумма. «Вся сумма или бронь» выбирается один раз в шаге оплаты
+ * (аудит 14.12). У резерва и заявки места — сколько человек.
  */
-export function CartItem({
-  line,
-  seats,
-  mode,
-  cancelDays,
-  error,
-  onSeats,
-  onMode,
-  onRemove,
-}: Props) {
+export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props) {
   const text = CART_PATH_TEXT[line.path]
   const paid = line.path === 'pay' || line.path === 'confirm'
   const meta = [
@@ -103,16 +91,6 @@ export function CartItem({
         </h3>
         <p className={styles.meta}>{meta.join(' · ')}</p>
         <p className={styles.note}>{text.note}</p>
-        {fee && line.price && (
-          <CartPayMode
-            name={`mode-${line.key}`}
-            value={mode}
-            full={line.price * seats}
-            booking={fee * seats}
-            cancelDays={cancelDays}
-            onChange={onMode}
-          />
-        )}
         <div className={styles.foot}>
           <div className={styles.seats}>
             <button

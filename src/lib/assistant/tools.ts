@@ -154,7 +154,7 @@ function groupBrief(launch: LaunchItem, price: ReturnType<typeof groupPrice>) {
     seats: launch.seatsMax,
     enrollment:
       launch.state === 'sale'
-        ? 'запись открыта — «Забронировать место» на странице курса'
+        ? 'запись открыта — «Записаться на курс» на странице курса'
         : 'старт позже чем через 3 месяца — пока только резерв, письмо придёт, когда откроется запись',
     ...(price ? { price } : { price: null }),
   }

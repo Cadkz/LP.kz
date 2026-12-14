@@ -2,6 +2,7 @@
 
 import { Check, ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { CART_MAX_LINES, cartKey } from '@/domain/cart.mjs'
 import { trackCourse } from '@/lib/courseEvent'
@@ -17,12 +18,13 @@ type Props = {
   variant?: 'primary' | 'outline'
   size?: 'md' | 'sm' | 'lg'
   block?: boolean
-  /** Как платить в корзине сразу: «Забронировать место» кладёт с бронью (остаток — до старта). */
+  /** С чем положить в корзину: «Записаться на курс» кладёт с бронью — в корзине можно выбрать всю сумму. */
   mode?: 'full' | 'booking'
 }
 
 /**
- * «В корзину»: кладёт курс (запуск, одно место) в корзину браузера и считает нажатие. Уже в корзине —
+ * «Записаться»: кладёт курс (запуск, одно место) в корзину браузера, считает нажатие и сразу
+ * открывает корзину (аудит 14.12: обычно берут один курс, искать корзину не нужно). Уже в корзине —
  * вместо кнопки ссылка «В корзине — перейти», чтобы не положить дважды и сразу видеть, куда идти.
  */
 export function AddToCart({
@@ -35,6 +37,7 @@ export function AddToCart({
   mode = 'full',
 }: Props) {
   const { entries, ready, add } = useCartStore()
+  const router = useRouter()
   const [full, setFull] = useState(false)
   const key = cartKey({ course, launch })
   const inCart = ready && entries.some((entry) => cartKey(entry) === key)
@@ -60,6 +63,7 @@ export function AddToCart({
             return
           }
           trackCourse(course, 'add')
+          router.push('/cart')
         }}
       >
         {size !== 'lg' && (
