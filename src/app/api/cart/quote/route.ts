@@ -20,13 +20,17 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Слишком много запросов. Подождите минуту.' }, { status: 429 })
   const text = await request.text()
   if (text.length > 8000) return Response.json({ error: 'Слишком большой запрос' }, { status: 413 })
-  let body: { items?: unknown }
+  let body: { items?: unknown; promo?: unknown }
   try {
     body = JSON.parse(text)
   } catch {
     return Response.json({ error: 'Некорректный запрос' }, { status: 400 })
   }
   const payload = await getPayload({ config })
-  const { courses: _courses, ...quote } = await quoteCart(payload, normalizeCart(body.items))
+  const {
+    courses: _courses,
+    promoId: _promoId,
+    ...quote
+  } = await quoteCart(payload, normalizeCart(body.items), body.promo)
   return Response.json(quote, { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -1,16 +1,20 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef } from 'react'
+import { emailOptional } from '@/domain/cartOrder.mjs'
 import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
 import type { CartLine } from '@/lib/cart'
 import { focusFirstError } from '@/lib/formFocus'
+import type { PromoState } from '@/lib/sales/promo'
 import { useCart } from '@/lib/useCart'
+import { draftToken, useCartDraft } from '@/lib/useCartDraft'
 import { useCartSubmit } from '@/lib/useCartSubmit'
 import type { CartDoneResult } from '../CartDone/CartDone'
 import { CartItems } from '../CartItems/CartItems'
 import { CartListeners } from '../CartListeners/CartListeners'
 import { CartMobileBar } from '../CartMobileBar/CartMobileBar'
 import { CartPayment } from '../CartPayment/CartPayment'
+import { CartPromo } from '../CartPromo/CartPromo'
 import { CartSummary } from '../CartSummary/CartSummary'
 import { OrderBuyer } from '../OrderBuyer/OrderBuyer'
 import { requestFieldStyles as field, RequestField } from '../RequestField/RequestField'
@@ -31,6 +35,12 @@ type Props = {
   /** Сервер сказал, что цены или даты изменились: пересчитать корзину. */
   onRefresh: () => void
   onDone: (result: CartDoneResult) => void
+  /** Промокод: введённый код, ответ сервера, применить другой (пусто — убрать). */
+  promo: string
+  promoState: PromoState | null
+  onPromo: (code: string) => void
+  /** Контакты из восстановленной корзины (ссылка «продолжить оформление»). */
+  initialBuyer?: { name: string; phone: string; email: string } | null
 }
 
 /**
@@ -47,6 +57,10 @@ export function CartForm({
   contact,
   onRefresh,
   onDone,
+  promo,
+  promoState,
+  onPromo,
+  initialBuyer,
 }: Props) {
   const cart = useCart(lines)
   const { submit, errors, busy, result } = useCartSubmit(onRefresh)
@@ -54,6 +68,7 @@ export function CartForm({
   const paid = paidLines.length > 0
   const steps = { listeners: paid ? 3 : 0, payment: paid ? 4 : 0 }
   const form = useRef<HTMLFormElement>(null)
+  useCartDraft(form, cart, promo)
 
   useEffect(() => {
     if (result) onDone(result)
@@ -66,7 +81,7 @@ export function CartForm({
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    void submit(event.currentTarget, cart)
+    void submit(event.currentTarget, cart, { promo, draft: draftToken() })
   }
 
   return (
@@ -89,6 +104,8 @@ export function CartForm({
           type={cart.buyerType}
           onType={cart.setBuyer}
           errors={errors}
+          emailOptional={emailOptional(cart.lines)}
+          initial={initialBuyer ?? null}
         />
         <CartListeners
           step={steps.listeners}
@@ -159,6 +176,11 @@ export function CartForm({
           seller={contact.seller}
           phone={contact.phone}
           whatsappHref={contact.whatsappHref}
+          promo={
+            cart.paidLines.length > 0 ? (
+              <CartPromo state={promoState} discount={cart.promoDiscount} onApply={onPromo} />
+            ) : null
+          }
           consent={
             <div className={styles.consentBox}>
               <label className={styles.consent}>

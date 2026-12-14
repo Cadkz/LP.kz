@@ -74,11 +74,13 @@ export const fullNameOk = (value) =>
  * @param {unknown} value
  * @param {string} key
  * @param {Record<string, string>} errors
+ * @param {boolean} [optional] пусто — можно (корзина только с заявками без дат, 14.12)
  */
-export function checkEmail(value, key, errors) {
+export function checkEmail(value, key, errors, optional = false) {
   const email = text(value).toLowerCase()
-  if (!email) errors[key] = 'Укажите почту'
-  else if (email.length > 254 || !EMAIL.test(email))
+  if (!email) {
+    if (!optional) errors[key] = 'Укажите почту'
+  } else if (email.length > 254 || !EMAIL.test(email))
     errors[key] = 'Проверьте почту, например name@company.kz'
   return email
 }
@@ -99,7 +101,7 @@ export function checkPhone(value, key, errors) {
  * @property {BuyerType} type
  * @property {string} name  ФИО физлица или контактное лицо организации.
  * @property {string} phone +77011234567
- * @property {string} email
+ * @property {string} email   Пустая строка — не указана (можно только без оплаты).
  * @property {string} company  Название организации; у физлица — пустая строка.
  * @property {string} bin      БИН организации; у физлица — пустая строка.
  * @property {string} address  Юридический адрес организации; у физлица — пустая строка.
@@ -108,9 +110,10 @@ export function checkPhone(value, key, errors) {
 /**
  * @param {Record<string, unknown>} input
  * @param {Record<string, string>} errors
+ * @param {{ emailOptional?: boolean }} [options]
  * @returns {Buyer}
  */
-export function checkBuyer(input, errors) {
+export function checkBuyer(input, errors, options = {}) {
   const type = input.type === 'company' ? 'company' : 'person'
   const name = text(input.name)
   if (type === 'person' && !fullNameOk(name))
@@ -118,7 +121,7 @@ export function checkBuyer(input, errors) {
   if (type === 'company' && (name.length < 2 || name.length > 150 || hasControl(name)))
     errors['buyer.name'] = 'Укажите контактное лицо: от 2 до 150 символов'
   const phone = checkPhone(input.phone, 'buyer.phone', errors)
-  const email = checkEmail(input.email, 'buyer.email', errors)
+  const email = checkEmail(input.email, 'buyer.email', errors, options.emailOptional)
   if (type === 'person') return { type, name, phone, email, company: '', bin: '', address: '' }
   const company = text(input.company)
   if (company.length < 2 || company.length > 200 || hasControl(company))

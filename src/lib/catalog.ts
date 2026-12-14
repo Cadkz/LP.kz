@@ -6,6 +6,7 @@ import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
 import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
 import { matchesSearch } from '../domain/courseSearch.mjs'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
+import { launchPrice, seatsLeft } from '../domain/launchOffer.mjs'
 import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
 import { cms } from './payload'
@@ -32,7 +33,8 @@ export const LEVEL_LABELS: Record<Level, string> = {
   working: 'Продвинутый',
 }
 
-export type SaleState = 'sale' | 'reserve' | 'running'
+/** full — запись открыта, но мест нет (менеджер вписал 0 свободных мест у запуска). */
+export type SaleState = 'sale' | 'reserve' | 'running' | 'full'
 export type CourseActionKind = 'sale' | 'reserve' | 'corporate'
 
 export type TrainerLink = { slug: string; title: string }
@@ -49,7 +51,14 @@ export type LaunchItem = {
   format: Format
   trainer: TrainerLink | null
   teacherName: string | null
+  /** Цена на сегодня (ранняя, если действует). */
   price: number | null
+  /** Обычная цена, если сейчас действует ранняя; иначе null. */
+  regularPrice: number | null
+  /** До какого дня (ГГГГ-ММ-ДД) действует ранняя цена. */
+  earlyUntil: string | null
+  /** Свободных мест (вписал менеджер); null — не вписано. */
+  seatsLeft: number | null
   /** Мест в группе (из таблицы «Макс. мест»), если известно. */
   seatsMax: number | null
   state: SaleState
@@ -129,8 +138,11 @@ function trainerLink(value: Launch['trainer']): TrainerLink | null {
 }
 
 function toLaunch(doc: Launch, today: string): LaunchItem | null {
-  const state = saleState(doc, today)
-  if (state === 'hidden') return null
+  const found = saleState(doc, today)
+  if (found === 'hidden') return null
+  const left = seatsLeft(doc.seatsFree)
+  const state: SaleState = found === 'sale' && left === 0 ? 'full' : found
+  const offer = launchPrice(doc, dateToDay(doc.earlyUntil), today)
   const course = rel<Course>(doc.course)
   const start = dateToDay(doc.start)
   const end = dateToDay(doc.end) || start
@@ -145,7 +157,10 @@ function toLaunch(doc: Launch, today: string): LaunchItem | null {
     format: doc.format === 'offline' ? 'offline' : 'online',
     trainer: trainerLink(doc.trainer),
     teacherName: doc.teacherName ?? null,
-    price: doc.price ?? null,
+    price: offer.price,
+    regularPrice: offer.regular,
+    earlyUntil: offer.until,
+    seatsLeft: left,
     seatsMax: doc.seatsMax && doc.seatsMax > 0 ? doc.seatsMax : null,
     state,
     courseId: course?.id ?? (typeof doc.course === 'number' ? doc.course : null),
@@ -409,6 +424,12 @@ export type CourseOffer = {
   /** Бронь за место, если есть. */
   booking: number | null
   cancelDays: number
+  /** Обычная цена (с наценкой), пока действует ранняя; иначе null. */
+  regularPrice: number | null
+  /** Ранняя цена действует по этот день (ГГГГ-ММ-ДД). */
+  earlyUntil: string | null
+  /** Свободных мест у запуска (вписал менеджер); null — не вписано. */
+  seatsLeft: number | null
 }
 
 /** Правило рассрочки курса по его цене из расписания — как в корзине. */
@@ -455,6 +476,11 @@ export function courseOffer(
     months: plan?.months ?? null,
     booking: bookingFee(price, settings.booking),
     cancelDays: settings.booking.cancelDays,
+    regularPrice: launch.regularPrice
+      ? coursePrice(launch.regularPrice, courseRule(doc, launch.regularPrice, settings)).price
+      : null,
+    earlyUntil: launch.earlyUntil,
+    seatsLeft: launch.seatsLeft,
   }
 }
 

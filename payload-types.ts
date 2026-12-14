@@ -71,6 +71,8 @@ export interface Config {
     payments: Payment;
     'course-requests': CourseRequest;
     'course-subscriptions': CourseSubscription;
+    'cart-drafts': CartDraft;
+    'promo-codes': PromoCode;
     courses: Course;
     launches: Launch;
     trainers: Trainer;
@@ -98,6 +100,8 @@ export interface Config {
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     'course-requests': CourseRequestsSelect<false> | CourseRequestsSelect<true>;
     'course-subscriptions': CourseSubscriptionsSelect<false> | CourseSubscriptionsSelect<true>;
+    'cart-drafts': CartDraftsSelect<false> | CartDraftsSelect<true>;
+    'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     launches: LaunchesSelect<false> | LaunchesSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
@@ -129,6 +133,7 @@ export interface Config {
     'course-page': CoursePage;
     'payment-settings': PaymentSetting;
     'invoice-settings': InvoiceSetting;
+    'sales-settings': SalesSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -136,6 +141,7 @@ export interface Config {
     'course-page': CoursePageSelect<false> | CoursePageSelect<true>;
     'payment-settings': PaymentSettingsSelect<false> | PaymentSettingsSelect<true>;
     'invoice-settings': InvoiceSettingsSelect<false> | InvoiceSettingsSelect<true>;
+    'sales-settings': SalesSettingsSelect<false> | SalesSettingsSelect<true>;
   };
   locale: 'ru' | 'kk' | 'en';
   widgets: {
@@ -180,6 +186,21 @@ export interface Order {
    */
   paymentState?: ('new' | 'paid' | 'failed' | 'mismatch' | 'refunded') | null;
   paidAmount?: number | null;
+  promoCode?: string | null;
+  promoDiscount?: number | null;
+  /**
+   * Оформлен картой, но не оплачен — через час сайт пишет клиенту ссылку на оплату.
+   */
+  payReminderAt?: string | null;
+  reminders?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   paidAt?: string | null;
   items?:
     | {
@@ -245,7 +266,7 @@ export interface Order {
     type: 'person' | 'company';
     name: string;
     phone: string;
-    email: string;
+    email?: string | null;
     company?: string | null;
     bin?: string | null;
     address?: string | null;
@@ -550,6 +571,22 @@ export interface Launch {
   price?: number | null;
   seatsMin?: number | null;
   seatsMax?: number | null;
+  /**
+   * Меньше обычной цены. Пусто — без ранней цены.
+   */
+  earlyPrice?: number | null;
+  /**
+   * Включительно. После этой даты — обычная цена.
+   */
+  earlyUntil?: string | null;
+  /**
+   * Пусто — не показываем. Мало мест — «Осталось N мест», 0 — «Мест нет» (запись на эту группу закрыта).
+   */
+  seatsFree?: number | null;
+  /**
+   * Уходит в письмах накануне и в день старта тем, кто оплатил. Очно — пусто: в письме будет адрес центра.
+   */
+  lessonLink?: string | null;
   programLink?: string | null;
   sheetRow?:
     | {
@@ -687,7 +724,7 @@ export interface Payment {
 export interface CourseRequest {
   id: number;
   number: string;
-  kind: 'signup' | 'reserve' | 'corporate' | 'question';
+  kind: 'signup' | 'reserve' | 'corporate' | 'question' | 'program';
   mode: 'demo' | 'live';
   course?: (number | null) | Course;
   launch?: (number | null) | Launch;
@@ -735,6 +772,77 @@ export interface CourseSubscription {
   task?: ('pending' | 'sent' | 'failed' | 'off') | null;
   taskTries?: number | null;
   lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Корзины, где вписали телефон, но заказ не оформили. Через час сайт пишет клиенту письмо «продолжить оформление» и ставит лид менеджеру с кнопкой WhatsApp. Оформил заказ — корзина отмечается «Оформлен заказ».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cart-drafts".
+ */
+export interface CartDraft {
+  id: number;
+  state: 'open' | 'reminded' | 'ordered';
+  mode?: ('demo' | 'live') | null;
+  order?: (number | null) | Order;
+  remindedAt?: string | null;
+  mail?: ('sent' | 'failed' | 'none' | 'off') | null;
+  phone: string;
+  name?: string | null;
+  email?: string | null;
+  courses?: string | null;
+  total?: number | null;
+  buyerType?: ('person' | 'company') | null;
+  promo?: string | null;
+  token: string;
+  entries?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  page?: string | null;
+  clientHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Скидка уменьшает цену курса из расписания; наценка рассрочки, бонусы и бронь считаются от новой цены. Покупатель вводит код в корзине. Один промокод на заказ.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes".
+ */
+export interface PromoCode {
+  id: number;
+  /**
+   * Латиница и цифры, 3–30 знаков, например WEBINAR10.
+   */
+  code: string;
+  active?: boolean | null;
+  kind: 'percent' | 'amount';
+  value: number;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  /**
+   * Пусто — без лимита.
+   */
+  maxUses?: number | null;
+  /**
+   * Считает сайт.
+   */
+  uses?: number | null;
+  /**
+   * Пусто — на все курсы.
+   */
+  courses?: (number | Course)[] | null;
+  /**
+   * Например: вебинар GEO 30.01, реклама Instagram, партнёр ТОО «…».
+   */
+  note?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1045,6 +1153,14 @@ export interface PayloadLockedDocument {
         value: number | CourseSubscription;
       } | null)
     | ({
+        relationTo: 'cart-drafts';
+        value: number | CartDraft;
+      } | null)
+    | ({
+        relationTo: 'promo-codes';
+        value: number | PromoCode;
+      } | null)
+    | ({
         relationTo: 'courses';
         value: number | Course;
       } | null)
@@ -1159,6 +1275,10 @@ export interface OrdersSelect<T extends boolean = true> {
   mode?: T;
   paymentState?: T;
   paidAmount?: T;
+  promoCode?: T;
+  promoDiscount?: T;
+  payReminderAt?: T;
+  reminders?: T;
   paidAt?: T;
   items?:
     | T
@@ -1321,6 +1441,48 @@ export interface CourseSubscriptionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cart-drafts_select".
+ */
+export interface CartDraftsSelect<T extends boolean = true> {
+  state?: T;
+  mode?: T;
+  order?: T;
+  remindedAt?: T;
+  mail?: T;
+  phone?: T;
+  name?: T;
+  email?: T;
+  courses?: T;
+  total?: T;
+  buyerType?: T;
+  promo?: T;
+  token?: T;
+  entries?: T;
+  page?: T;
+  clientHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes_select".
+ */
+export interface PromoCodesSelect<T extends boolean = true> {
+  code?: T;
+  active?: T;
+  kind?: T;
+  value?: T;
+  validFrom?: T;
+  validUntil?: T;
+  maxUses?: T;
+  uses?: T;
+  courses?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "courses_select".
  */
 export interface CoursesSelect<T extends boolean = true> {
@@ -1403,6 +1565,10 @@ export interface LaunchesSelect<T extends boolean = true> {
   price?: T;
   seatsMin?: T;
   seatsMax?: T;
+  earlyPrice?: T;
+  earlyUntil?: T;
+  seatsFree?: T;
+  lessonLink?: T;
   programLink?: T;
   sheetRow?: T;
   updatedAt?: T;
@@ -1910,6 +2076,51 @@ export interface InvoiceSetting {
   createdAt?: string | null;
 }
 /**
+ * Автоматические письма и счётчики сайта. Письма уходят, только если настроена почта сайта и работает планировщик (см. «Планировщик» внизу).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sales-settings".
+ */
+export interface SalesSetting {
+  id: number;
+  summary?: {
+    enabled?: boolean | null;
+    /**
+     * Оплаты, заказы, заявки и брошенные корзины со вчерашних 8:00. Пусто — на почту компании из «Контакты и подвал».
+     */
+    emails?: string | null;
+  };
+  abandoned?: {
+    enabled?: boolean | null;
+    minutes?: number | null;
+    unpaid?: boolean | null;
+  };
+  /**
+   * Тем, кто оплатил на сайте: накануне старта (с 8:00) и в день старта за 2 часа до начала — со ссылкой на занятие или адресом. Ссылку Zoom вписывают у запуска курса.
+   */
+  reminders?: {
+    enabled?: boolean | null;
+  };
+  /**
+   * Вписать номер — счётчик появится на сайте (на тестовой копии тоже). События: просмотр курса, в корзину, оформление, заказ, оплата, заявка.
+   */
+  analytics?: {
+    metrika?: string | null;
+    ga4?: string | null;
+    meta?: string | null;
+  };
+  /**
+   * Планировщик запускается внешним сервисом раз в 10 минут (настройка — docs/HANDOFF.md) и раз в сутки самим Vercel. Если «Последний запуск» старше получаса — внешний сервис не работает.
+   */
+  service?: {
+    lastTickAt?: string | null;
+    lastTickResult?: string | null;
+    summaryDay?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -2049,6 +2260,47 @@ export interface InvoiceSettingsSelect<T extends boolean = true> {
   knp?: T;
   vat?: T;
   note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sales-settings_select".
+ */
+export interface SalesSettingsSelect<T extends boolean = true> {
+  summary?:
+    | T
+    | {
+        enabled?: T;
+        emails?: T;
+      };
+  abandoned?:
+    | T
+    | {
+        enabled?: T;
+        minutes?: T;
+        unpaid?: T;
+      };
+  reminders?:
+    | T
+    | {
+        enabled?: T;
+      };
+  analytics?:
+    | T
+    | {
+        metrika?: T;
+        ga4?: T;
+        meta?: T;
+      };
+  service?:
+    | T
+    | {
+        lastTickAt?: T;
+        lastTickResult?: T;
+        summaryDay?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

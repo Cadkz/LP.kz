@@ -33,6 +33,7 @@ import { countCourseEvent } from './courseStats'
 import { payPath } from './halyk'
 import { invoiceAccess, invoiceUrl, loadRequisites } from './invoice'
 import { cardOnline, loadPaymentSettings } from './paymentSettings'
+import { markDraftsOrdered } from './sales/drafts'
 
 /** Ссылка на оплату картой: способ «картой», есть что платить сейчас, оплата на сайте включена. */
 const payLink = (
@@ -87,6 +88,8 @@ type PricedLine = {
   installment: CrmDealLine['installment']
   /** Бонусы по строке (без рассрочки); 0 — нет. */
   bonus: number
+  /** Скидка по промокоду по строке (за все места); 0 — нет. */
+  discount: number
   listeners: CrmDealLine['listeners']
 }
 
@@ -117,12 +120,14 @@ function priceLines(
       rest: money.rest,
       installment: plan ? { months: plan.months, monthly: plan.monthly, total: plan.total } : null,
       bonus: lineBonus(line, item.seats, request.payment),
+      discount: paid ? line.promoOff * item.seats : 0,
       listeners: item.listeners.map(({ name, phone, email }) => ({ name, phone, email })),
     }
   })
 }
 
 const totalBonus = (priced: PricedLine[]) => priced.reduce((sum, item) => sum + item.bonus, 0)
+const totalDiscount = (priced: PricedLine[]) => priced.reduce((sum, item) => sum + item.discount, 0)
 
 const launchLabel = (line: CartLine) =>
   line.period ? [line.period, line.format].filter(Boolean).join(', ') : 'дата не назначена'
@@ -135,7 +140,9 @@ function toCrmDeal(
   number: string,
   at: string,
   invoice: string | null,
+  promo: string | null,
 ): CrmDeal {
+  const discount = totalDiscount(priced)
   return {
     entity: 'deal',
     idempotencyKey: request.idempotencyKey,
@@ -184,6 +191,7 @@ function toCrmDeal(
     consent: { accepted: true, at, version: ORDER_CONSENT_VERSION },
     source: { button: 'Корзина: оформить заказ', page: request.page },
     invoiceUrl: invoice,
+    ...(promo && discount ? { promo: { code: promo, discount } } : {}),
   }
 }
 
@@ -195,7 +203,10 @@ async function persist(
   sums: ReturnType<typeof cartSums>,
   hash: string,
   print: string,
+  promo: { id: number; code: string } | null,
 ) {
+  const discount = totalDiscount(priced)
+  const applied = promo && discount > 0 ? promo : null
   const now = new Date()
   const number = makeOrderNumber(now, randomInt)
   const token = randomBytes(24).toString('base64url')
@@ -240,11 +251,13 @@ async function persist(
         paymentState:
           request.payment === 'card' && sums.payNow > 0 && cardOnline() ? 'new' : undefined,
         bonus: totalBonus(priced) || undefined,
+        promoCode: applied?.code,
+        promoDiscount: applied ? discount : undefined,
         afterConfirm: sums.afterConfirm,
         rest: sums.rest,
         total: sums.total,
         payment: request.payment,
-        buyer: request.buyer,
+        buyer: { ...request.buyer, email: request.buyer.email || undefined },
         comment: request.comment || undefined,
         page: request.page ?? undefined,
         consent: {
@@ -269,15 +282,39 @@ async function persist(
         state: 'pending',
         attempts: 0,
         snapshot: structuredClone(
-          toCrmDeal(request, priced, sums, number, now.toISOString(), invoice),
+          toCrmDeal(
+            request,
+            priced,
+            sums,
+            number,
+            now.toISOString(),
+            invoice,
+            applied?.code ?? null,
+          ),
         ),
       },
       req,
       ...options,
     })
+    // Промокод: +1 оформленный заказ (лимит использований считается по этому числу).
+    if (applied) {
+      const current = await payload.findByID({
+        collection: 'promo-codes',
+        id: applied.id,
+        req,
+        ...options,
+      })
+      await payload.update({
+        collection: 'promo-codes',
+        id: applied.id,
+        data: { uses: (current.uses ?? 0) + 1 },
+        req,
+        ...options,
+      })
+    }
     // Резерв: когда откроется запись, сайт напишет покупателю и поставит дело в сделке.
     for (const item of priced) {
-      if (item.line.path !== 'reserve') continue
+      if (item.line.path !== 'reserve' || !request.buyer.email) continue
       const waiting = await payload.count({
         collection: 'course-subscriptions',
         where: {
@@ -327,7 +364,7 @@ export async function submitCart(
   const head = readCartHead(raw)
   if (!head.ok) return { status: 'invalid', errors: head.errors }
   const [quote, settings] = await Promise.all([
-    quoteCart(payload, head.entries),
+    quoteCart(payload, head.entries, (raw as { promo?: unknown } | null)?.promo),
     loadPaymentSettings(payload),
   ])
   if (quote.changes.length || quote.lines.length !== head.entries.length)
@@ -363,7 +400,7 @@ export async function submitCart(
       total: existing.total,
       bonus: existing.bonus ?? 0,
       payment: request.payment,
-      email: existing.buyer.email,
+      email: existing.buyer.email ?? '',
       invoice: access === 'off' ? null : (existing.invoiceToken ?? null),
       pay:
         existing.paymentState === 'paid'
@@ -399,7 +436,14 @@ export async function submitCart(
     return { status: 'price_changed', payNow: sums.payNow, total: sums.total }
 
   const priced = priceLines(lines, request, quote.courses, settings.booking)
-  const saved = await persist(payload, request, priced, sums, hash, print)
+  const promo =
+    quote.promoId && quote.promo?.ok ? { id: quote.promoId, code: quote.promo.code } : null
+  const saved = await persist(payload, request, priced, sums, hash, print, promo)
+  await markDraftsOrdered(payload, {
+    token: (raw as { draft?: unknown } | null)?.draft,
+    phone: request.buyer.phone,
+    orderId: saved.order.id,
+  })
   for (const id of courses) await countCourseEvent(payload, id, 'order')
   return {
     status: 'created',

@@ -10,6 +10,7 @@ import { CourseFaq } from '../CourseFaq/CourseFaq'
 import { CourseHero } from '../CourseHero/CourseHero'
 import { CourseLaunches } from '../CourseLaunches/CourseLaunches'
 import { CourseMobileBar } from '../CourseMobileBar/CourseMobileBar'
+import { CourseProgramPdf } from '../CourseProgramPdf/CourseProgramPdf'
 import { CourseReviews } from '../CourseReviews/CourseReviews'
 import { CourseSimilar } from '../CourseSimilar/CourseSimilar'
 import { CourseSkills } from '../CourseSkills/CourseSkills'
@@ -69,6 +70,9 @@ export function CourseView({
           <CourseSkills items={blocks.skills} />
           <CourseLaunches launches={launches} course={card.slug} whatsapp={blocks.whatsapp} />
           <CourseDescription markup={doc.description} />
+          {doc.description?.trim() && (
+            <CourseProgramPdf course={card.slug} title={card.shortTitle} />
+          )}
           <CourseSteps steps={blocks.howItWorks} />
           <CourseTrainers trainers={trainers} />
           <CourseCertificate certificate={blocks.certificate} />

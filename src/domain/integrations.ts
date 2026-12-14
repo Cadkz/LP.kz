@@ -6,7 +6,7 @@
 export type CrmLead = {
   idempotencyKey: string
   orderNumber: string
-  kind: 'signup' | 'reserve' | 'corporate' | 'question'
+  kind: 'signup' | 'reserve' | 'corporate' | 'question' | 'program' | 'abandoned'
   kindLabel: string
   /** Название курса; у общего вопроса — null. */
   course: string | null
@@ -30,6 +30,8 @@ export type CrmLead = {
     summary: { title: string; value: string }[]
     messages: { role: 'user' | 'assistant'; content: string }[]
   }
+  /** Строки для менеджера (брошенная корзина: WhatsApp, ссылка на корзину). В старых снимках нет. */
+  details?: string[]
 }
 
 /** Строка заказа для сделки: курс, путь, места, деньги, слушатели. Считает сервер. */
@@ -80,6 +82,7 @@ export type CrmDeal = {
     type: 'person' | 'company'
     name: string
     phone: string
+    /** Пусто — не указана (корзина только с заявками без дат, 14.12). */
     email: string
     company: string | null
     bin: string | null
@@ -90,6 +93,8 @@ export type CrmDeal = {
   source: { button: string; page: string | null }
   /** Ссылка на счёт PDF (организации, если реквизиты готовы и есть что оплатить сразу). */
   invoiceUrl: string | null
+  /** Промокод и скидка по нему за весь заказ (14.12); в старых снимках нет. */
+  promo?: { code: string; discount: number }
 }
 
 /**

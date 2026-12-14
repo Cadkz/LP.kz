@@ -28,3 +28,8 @@
   background: var(--color-sand-soft);
   color: var(--color-heading);
 }
+
+.full {
+  background: var(--color-hover);
+  color: var(--color-text-muted);
+}

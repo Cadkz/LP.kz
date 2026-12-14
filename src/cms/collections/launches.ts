@@ -239,6 +239,55 @@ export const launches: CollectionConfig = {
       ],
     },
     {
+      // Не из таблицы: таблица эти поля не трогает, правка не делает запуск «изменённым вручную».
+      type: 'collapsible',
+      label: 'Продажи на сайте: ранняя цена, места, ссылка на занятие',
+      admin: {
+        description:
+          'Честная срочность (GROWTH 8): показываем только то, что вписано здесь. Оплата картой на сайте сама уменьшает свободные места.',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'earlyPrice',
+              label: 'Ранняя цена за слушателя, ₸',
+              type: 'number',
+              min: 0,
+              admin: { description: 'Меньше обычной цены. Пусто — без ранней цены.' },
+            },
+            {
+              name: 'earlyUntil',
+              label: 'Ранняя цена действует по',
+              type: 'date',
+              admin: {
+                date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' },
+                description: 'Включительно. После этой даты — обычная цена.',
+              },
+            },
+            {
+              name: 'seatsFree',
+              label: 'Свободных мест',
+              type: 'number',
+              min: 0,
+              admin: {
+                description:
+                  'Пусто — не показываем. Мало мест — «Осталось N мест», 0 — «Мест нет» (запись на эту группу закрыта).',
+              },
+            },
+          ],
+        },
+        {
+          ...textField('lessonLink', 'Ссылка на занятие (Zoom) для напоминаний'),
+          admin: {
+            description:
+              'Уходит в письмах накануне и в день старта тем, кто оплатил. Очно — пусто: в письме будет адрес центра.',
+          },
+        } as Field,
+      ],
+    },
+    {
       ...textField('programLink', 'Ссылка «Программа курса» из таблицы'),
       admin: { readOnly: true },
     } as Field,

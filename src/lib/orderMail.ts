@@ -130,6 +130,9 @@ export async function sendOrderMail(payload: Payload, number: string) {
   const order = docs[0]
   if (!order) return false
   let mail: 'sent' | 'failed' | 'off' = 'off'
+  // Почта необязательна, когда в корзине только заявки без дат (14.12): письма нет — менеджер позвонит.
+  const email = order.buyer.email
+  if (!email) return false
   if (mailConfigured()) {
     try {
       const attachments = []
@@ -149,7 +152,7 @@ export async function sendOrderMail(payload: Payload, number: string) {
       }
       const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
       const sent = await sendMail({
-        to: [order.buyer.email],
+        to: [email],
         subject: `Заказ ${order.number}: ${subject(order)}`,
         text: `${letter(order)}${link}`,
         replyTo: settings.email || undefined,

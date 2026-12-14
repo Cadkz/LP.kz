@@ -10,6 +10,7 @@ import { CartDone, type CartDoneResult } from '../CartDone/CartDone'
 import { type CartContact, CartForm } from '../CartForm/CartForm'
 import { useCartStore } from '../CartProvider/CartProvider'
 import { EmptyState } from '../EmptyState/EmptyState'
+import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './CartView.module.css'
 
 type Props = { contact: CartContact; invoiceReady: boolean }
@@ -40,6 +41,78 @@ function useAddFromAddress() {
   }, [ready, wanted, add, router])
 }
 
+const PROMO_KEY = 'lp.cart.promo'
+
+type Buyer = { name: string; phone: string; email: string }
+
+/** Промокод корзины: из ссылки рекламы (?promo=CODE) или введённый; помнится в браузере. */
+function usePromo() {
+  const params = useSearchParams()
+  const [promo, setPromoState] = useState('')
+  const fromAddress = params.get('promo')
+  useEffect(() => {
+    try {
+      if (fromAddress) localStorage.setItem(PROMO_KEY, fromAddress.slice(0, 30))
+      setPromoState(localStorage.getItem(PROMO_KEY) ?? '')
+    } catch {
+      if (fromAddress) setPromoState(fromAddress.slice(0, 30))
+    }
+  }, [fromAddress])
+  const setPromo = useCallback((code: string) => {
+    setPromoState(code)
+    try {
+      if (code) localStorage.setItem(PROMO_KEY, code)
+      else localStorage.removeItem(PROMO_KEY)
+    } catch {
+      // Хранилище браузера недоступно — промокод живёт до перезагрузки.
+    }
+  }, [])
+  return { promo, setPromo }
+}
+
+/**
+ * `/cart?restore=<ключ>` — ссылка «продолжить оформление» из письма о брошенной корзине: курсы,
+ * контакты и промокод возвращаются, как были. Пока корзина восстанавливается, форму не рисуем.
+ */
+function useRestore(setPromo: (code: string) => void) {
+  const params = useSearchParams()
+  const router = useRouter()
+  const { ready, add } = useCartStore()
+  const token = params.get('restore')
+  const [buyer, setBuyer] = useState<Buyer | null>(null)
+  const [busy, setBusy] = useState(Boolean(token))
+  useEffect(() => {
+    if (!ready || !token) return
+    let cancelled = false
+    fetch(`/api/cart/draft?token=${encodeURIComponent(token)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return
+        for (const raw of Array.isArray(data.items) ? data.items : []) {
+          const entry = readCartEntry(raw)
+          if (entry) add(entry)
+        }
+        if (data.buyer) setBuyer(data.buyer)
+        if (data.promo) setPromo(data.promo)
+        try {
+          localStorage.setItem('lp.cart.draft', token)
+        } catch {
+          // Без хранилища новая правка создаст новый черновик — не страшно.
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (cancelled) return
+        setBusy(false)
+        router.replace('/cart')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [ready, token, add, router, setPromo])
+  return { buyer, busy }
+}
+
 /**
  * Страница корзины: курсы из браузера посетителя → пересчёт на сервере → оформление шагами.
  * Если пока курс лежал в корзине, его сняли с сайта, запуск прошёл или появились даты, корзина
@@ -47,10 +120,22 @@ function useAddFromAddress() {
  */
 export function CartView({ contact, invoiceReady }: Props) {
   const store = useCartStore()
-  const { quote, error, refresh } = useCartQuote(store.entries, store.ready)
+  const { promo, setPromo } = usePromo()
+  const restored = useRestore(setPromo)
+  const { quote, error, refresh } = useCartQuote(store.entries, store.ready, promo)
   const [notices, setNotices] = useState<string[]>([])
   const [done, setDone] = useState<CartDoneResult | null>(null)
   useAddFromAddress()
+
+  // Неподходящий промокод не запоминаем: ошибку покажем один раз, в следующий визит поля не будет.
+  useEffect(() => {
+    if (quote?.promo && !quote.promo.ok)
+      try {
+        localStorage.removeItem(PROMO_KEY)
+      } catch {
+        // Хранилище недоступно — нечего чистить.
+      }
+  }, [quote])
 
   const { move, remove, clear } = store
   useEffect(() => {
@@ -74,6 +159,7 @@ export function CartView({ contact, invoiceReady }: Props) {
   )
 
   if (done) return <CartDone result={done} />
+  if (restored.busy) return <p className={styles.loading}>Возвращаем вашу корзину…</p>
   if (store.ready && !store.entries.length)
     return (
       <EmptyState
@@ -102,6 +188,13 @@ export function CartView({ contact, invoiceReady }: Props) {
   const lines = quote.lines.filter((line) => keys.has(line.key))
   return (
     <>
+      {lines.length > 0 && (
+        <TrackEvent
+          id={lines.map((line) => line.key).join(',')}
+          event="begin_checkout"
+          value={lines.reduce((sum, line) => sum + (line.price ?? 0), 0) || undefined}
+        />
+      )}
       {notices.length > 0 && (
         <ul className={styles.notices} role="status">
           {notices.map((text) => (
@@ -118,6 +211,10 @@ export function CartView({ contact, invoiceReady }: Props) {
           contact={contact}
           onRefresh={refresh}
           onDone={onDone}
+          promo={promo}
+          promoState={quote.promo}
+          onPromo={setPromo}
+          initialBuyer={restored.buyer}
         />
       ) : (
         <p className={styles.loading}>Считаем корзину…</p>

@@ -202,6 +202,10 @@ export function dealComment(deal) {
         `Начислить бонусы после полной оплаты: ${kzt(totals.bonus)} (1 бонус = 1 ₸, 12 месяцев, можно оплатить курс целиком)`,
       )
   }
+  if (deal.promo)
+    summary.push(
+      `Промокод ${deal.promo.code}: скидка ${kzt(deal.promo.discount)} уже в цене курсов`,
+    )
   /** @type {string[][]} */
   const blocks = [summary, ...lines.map((line, index) => lineBlock(line, index, lines.length))]
   blocks.push(buyerLines(deal))

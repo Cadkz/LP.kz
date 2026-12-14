@@ -76,3 +76,23 @@
 .muted {
   color: var(--color-text-muted);
 }
+
+/* Честная срочность (GROWTH 8): ранняя цена и мало мест — только из админки. */
+.early,
+.seats {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.early {
+  color: var(--color-text);
+}
+
+.regular {
+  color: var(--color-text-muted);
+}
+
+.seats {
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}

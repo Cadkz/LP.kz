@@ -35,6 +35,7 @@ export const courseRequests: CollectionConfig = {
         { label: 'Резерв', value: 'reserve' },
         { label: 'Корпоративный запуск', value: 'corporate' },
         { label: 'Вопрос', value: 'question' },
+        { label: 'Программа курса (скачал PDF)', value: 'program' },
       ],
     },
     {

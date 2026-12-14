@@ -246,7 +246,7 @@ export function saleState(launch, today) {
 /**
  * Кнопка курса (ТЗ): есть запуск в продаже — «Записаться»; есть только далёкие — «Записаться
  * в резерв»; запусков нет — «Корпоративный запуск» (от 5 человек, без цены).
- * @param {('sale' | 'reserve' | 'running' | 'hidden')[]} states
+ * @param {('sale' | 'reserve' | 'running' | 'hidden' | 'full')[]} states
  * @returns {'sale' | 'reserve' | 'corporate'}
  */
 export function courseAction(states) {

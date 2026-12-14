@@ -9,6 +9,10 @@ type Props = {
   /** В корзине — шаг с номером и своим заголовком. */
   step?: number
   title?: string
+  /** Почта необязательна: в корзине только заявки без дат (14.12). */
+  emailOptional?: boolean
+  /** Уже известные контакты (восстановленная корзина). */
+  initial?: { name: string; phone: string; email: string } | null
 }
 
 const TYPES = [
@@ -17,7 +21,15 @@ const TYPES = [
 ] as const
 
 /** Покупатель (ТЗ): физлицо — ФИО и контакты; организация — название, БИН, адрес и контактное лицо. */
-export function OrderBuyer({ type, onType, errors, step, title = 'Покупатель' }: Props) {
+export function OrderBuyer({
+  type,
+  onType,
+  errors,
+  step,
+  title = 'Покупатель',
+  emailOptional = false,
+  initial = null,
+}: Props) {
   const company = type === 'company'
   return (
     <OrderSection title={title} step={step}>
@@ -67,6 +79,7 @@ export function OrderBuyer({ type, onType, errors, step, title = 'Покупат
             name="buyer.name"
             label={company ? 'Контактное лицо' : 'Фамилия, имя, отчество (при наличии)'}
             autoComplete="name"
+            defaultValue={initial?.name}
             error={errors['buyer.name']}
           />
         </div>
@@ -76,16 +89,26 @@ export function OrderBuyer({ type, onType, errors, step, title = 'Покупат
           type="tel"
           inputMode="tel"
           autoComplete="tel"
+          defaultValue={initial?.phone}
           placeholder="+7 701 123-45-67"
+          hint="Позвоним только по этой записи. Не успеете оформить — напомним"
           error={errors['buyer.phone']}
         />
         <OrderInput
           name="buyer.email"
-          label="Почта"
+          label={emailOptional ? 'Почта (если удобно)' : 'Почта'}
           type="email"
           inputMode="email"
           autoComplete="email"
-          hint={company ? 'Пришлём на неё заказ и счёт' : 'Пришлём на неё заказ'}
+          defaultValue={initial?.email}
+          optional={emailOptional}
+          hint={
+            emailOptional
+              ? 'Можно без почты: менеджер позвонит'
+              : company
+                ? 'Пришлём на неё заказ и счёт'
+                : 'Пришлём на неё заказ'
+          }
           error={errors['buyer.email']}
         />
       </div>

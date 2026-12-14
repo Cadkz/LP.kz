@@ -12,6 +12,7 @@ import {
 } from '@/domain/cart.mjs'
 import type { CartLineInfo } from '@/domain/cartOrder.mjs'
 import { ORDER_SEATS_MAX } from '@/domain/order.mjs'
+import { type Promo, promoBase, promoFits } from '@/domain/promo.mjs'
 import type { Course } from '../../payload-types'
 import {
   type CourseCard,
@@ -23,6 +24,7 @@ import {
   toCard,
 } from './catalog'
 import { cardOnline, loadPaymentSettings, type PaymentSettings } from './paymentSettings'
+import { loadPromo, type PromoState } from './sales/promo'
 
 /** Строка корзины, как её видит покупатель. Цена, путь, бронь и рассрочка — с сервера. */
 export type CartLine = {
@@ -37,6 +39,16 @@ export type CartLine = {
   time: string | null
   /** Цена за слушателя (с наценкой рассрочки, решение 08.12); у заявки без даты — null. */
   price: number | null
+  /** Цена за слушателя без скидки по промокоду; равна price, если скидки нет. */
+  fullPrice: number | null
+  /** Скидка по промокоду за место (fullPrice − price); 0 — нет. */
+  promoOff: number
+  /** Обычная цена (с наценкой), пока действует ранняя; иначе null. */
+  regularPrice: number | null
+  /** До какого дня действует ранняя цена (ГГГГ-ММ-ДД). */
+  earlyUntil: string | null
+  /** Свободных мест у запуска (вписал менеджер); null — не вписано. */
+  seatsLeft: number | null
   /** Бонусы за место, если платят без рассрочки (наценка рассрочки); 0 — бонусов нет. */
   bonus: number
   seatsMax: number
@@ -56,6 +68,8 @@ export type CartQuote = {
   changes: CartChange[]
   cancelDays: number
   cardOnline: boolean
+  /** Промокод из корзины: применён или почему нет; null — не вводили. */
+  promo: PromoState | null
 }
 
 /** Курс для корзины: из базы, с программами (их названия нужны рассрочке). */
@@ -98,24 +112,29 @@ export function cartLine(
   course: CartCourse,
   launch: LaunchItem | null,
   settings: PaymentSettings,
+  promo: Promo | null = null,
 ): CartLine {
   const { doc, card } = course
   const state =
     launch && (launch.state === 'sale' || launch.state === 'reserve') ? launch.state : null
   const path = cartPath({ state, payNow: card.payNow })
-  const base = launch ? (launch.price ?? doc.price ?? null) : null
+  const full = launch ? (launch.price ?? doc.price ?? null) : null
+  // Промокод уменьшает цену из расписания (до наценки рассрочки) — дальше всё как обычно.
+  const base = full && promo && promoFits(promo, doc.id) ? promoBase(full, promo) : full
   const paid = isPaidPath(path)
-  const rule = base
-    ? installmentRule(
-        base,
-        courseNames(doc),
-        settings.installment,
-        doc.installment?.months ?? null,
-        Boolean(doc.installment?.off),
-      )
-    : null
+  const ruleFor = (value: number) =>
+    installmentRule(
+      value,
+      courseNames(doc),
+      settings.installment,
+      doc.installment?.months ?? null,
+      Boolean(doc.installment?.off),
+    )
+  const rule = base ? ruleFor(base) : null
   const priced = base ? coursePrice(base, rule) : null
   const price = priced?.price ?? null
+  const fullPrice = full && full !== base ? coursePrice(full, ruleFor(full)).price : price
+  const regular = launch?.regularPrice ?? null
   return {
     key: cartKey({ course: card.slug, launch: launch?.id ?? null }),
     slug: card.slug,
@@ -126,8 +145,13 @@ export function cartLine(
     format: launch ? FORMAT_LABELS[launch.format] : null,
     time: launch?.time ?? null,
     price,
+    fullPrice,
+    promoOff: fullPrice && price ? Math.max(0, fullPrice - price) : 0,
+    regularPrice: regular ? coursePrice(regular, ruleFor(regular)).price : null,
+    earlyUntil: launch?.earlyUntil ?? null,
+    seatsLeft: launch?.seatsLeft ?? null,
     bonus: priced?.bonus ?? 0,
-    seatsMax: Math.min(launch?.seatsMax ?? ORDER_SEATS_MAX, ORDER_SEATS_MAX),
+    seatsMax: Math.min(launch?.seatsLeft || launch?.seatsMax || ORDER_SEATS_MAX, ORDER_SEATS_MAX),
     path,
     installment: paid ? rule : null,
     bookingFee: paid ? bookingFee(price, settings.booking) : null,
@@ -141,13 +165,15 @@ export function cartLine(
 export async function quoteCart(
   payload: Payload,
   entries: CartEntry[],
-): Promise<CartQuote & { courses: Map<string, CartCourse> }> {
-  const [courses, settings] = await Promise.all([
+  promoCode: unknown = null,
+): Promise<CartQuote & { courses: Map<string, CartCourse>; promoId: number | null }> {
+  const [courses, settings, found] = await Promise.all([
     loadCourses(
       payload,
       entries.map((entry) => entry.course),
     ),
     loadPaymentSettings(payload),
+    loadPromo(payload, promoCode),
   ])
   const lines: CartLine[] = []
   const changes: CartChange[] = []
@@ -159,7 +185,7 @@ export async function quoteCart(
       changes.push({ kind: 'gone', key, title: null })
       continue
     }
-    const line = cartLine(course, pickLaunch(course, entry.launch), settings)
+    const line = cartLine(course, pickLaunch(course, entry.launch), settings, found.promo)
     if (seen.has(line.key)) {
       // Два запуска одного курса сошлись в один — оставляем первый.
       changes.push({ kind: 'gone', key, title: line.title })
@@ -175,8 +201,19 @@ export async function quoteCart(
     changes,
     cancelDays: settings.booking.cancelDays,
     cardOnline: cardOnline(),
+    promo: promoState(found.state, lines),
     courses,
+    promoId: found.promo ? found.id : null,
   }
+}
+
+/** Промокод действует, но ни на один курс в корзине — так и сказать. */
+function promoState(state: PromoState | null, lines: CartLine[]): PromoState | null {
+  if (!state?.ok) return state
+  const applied = lines.some((line) => line.promoOff > 0)
+  return applied
+    ? state
+    : { code: state.code, ok: false, error: 'Промокод не действует на курсы в корзине.' }
 }
 
 /** Что из строки нужно проверке заказа (src/domain/cartOrder.mjs). */

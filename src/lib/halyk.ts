@@ -20,6 +20,7 @@ import type { CrmPayment } from '@/domain/integrations'
 import type { Order, Payment } from '../../payload-types'
 import { passToCrm } from './crm/pass'
 import { sendPaidMail } from './paidMail'
+import { takeSeats } from './sales/seats'
 import { siteUrl } from './seo'
 
 const options = { overrideAccess: true, depth: 0 } as const
@@ -330,6 +331,7 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
   }
   if (order && crmKey) {
     await passToCrm(payload, crmKey)
+    await takeSeats(payload, order)
     await sendPaidMail(payload, order, attempt.amount, details.cardMask ?? null)
   }
   return 'paid' as const

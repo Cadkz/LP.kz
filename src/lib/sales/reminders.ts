@@ -1,0 +1,148 @@
+import type { Payload } from 'payload'
+import { periodText } from '@/domain/courseSchedule.mjs'
+import { googleCalendarLink } from '@/domain/eventCalendar.mjs'
+import { dateToDay, dayToDate } from '@/domain/launchSync.mjs'
+import { astanaClock, dueReminders } from '@/domain/reminders.mjs'
+import type { Launch, Order } from '../../../payload-types'
+import { siteMode } from '../courseRequest'
+import { mailConfigured, sendMail } from '../mail'
+import { centerAddress, lessonEvent, lessonPlace, startTimeText } from './lessons'
+
+const options = { overrideAccess: true, depth: 0 } as const
+
+type Item = NonNullable<Order['items']>[number]
+type Sent = Record<string, string>
+
+const relId = (value: Item['launch']) =>
+  value && typeof value === 'object' ? value.id : (value ?? null)
+
+/** Кому письмо: покупатель и слушатели с почтой, без повторов. */
+function recipients(order: Order, item: Item) {
+  const all = [order.buyer.email, ...(item.listeners ?? []).map((person) => person.email)]
+  return [...new Set(all.filter((email): email is string => Boolean(email?.includes('@'))))]
+}
+
+function letter(
+  kind: 'day' | 'soon',
+  order: Order,
+  item: Item,
+  launch: Launch,
+  address: string | null,
+) {
+  const start = dateToDay(launch.start)
+  const end = dateToDay(launch.end) || start
+  const at = startTimeText(launch.time)
+  const when = kind === 'day' ? 'Завтра' : 'Сегодня'
+  const place =
+    launch.format === 'offline'
+      ? `Занятия очно: ${lessonPlace(launch, address)}.`
+      : launch.lessonLink
+        ? `Ссылка на занятие: ${launch.lessonLink}`
+        : 'Ссылку на занятие пришлёт менеджер или тренер перед началом. Если её нет за 30 минут до старта — ответьте на это письмо.'
+  const calendar =
+    kind === 'day'
+      ? [
+          '',
+          `Добавить в Google Календарь: ${googleCalendarLink(lessonEvent(order, { item, launch }, address))}`,
+        ]
+      : []
+  return {
+    subject: `${when}${at ? ` ${at.replace(' по времени Астаны', '')}` : ''} начинается курс «${item.courseTitle}»`,
+    text: [
+      'Здравствуйте!',
+      '',
+      `${when}${at ? ` ${at}` : ''} начинается курс «${item.courseTitle}».`,
+      `Даты курса: ${periodText({ start, end } as never)}${launch.days ? `, занятий: ${launch.days}` : ''}.`,
+      '',
+      place,
+      ...calendar,
+      '',
+      launch.format === 'offline'
+        ? 'Возьмите с собой ноутбук, если договаривались заниматься на своём.'
+        : 'Подключитесь за 5–10 минут до начала, чтобы проверить звук и камеру.',
+      'Не получается прийти — ответьте на это письмо, менеджер подскажет, как быть.',
+      '',
+      `Заказ ${order.number}. Учебный центр «Лайн-Практик», l-p.kz`,
+    ].join('\n'),
+  }
+}
+
+/**
+ * Напоминания о старте (GROWTH 5): тем, кто оплатил на сайте, — накануне (с 8:00) и в день старта
+ * за 2 часа до начала. Отметка ставится до отправки: два запуска планировщика не пришлют дважды.
+ */
+export async function sendReminders(payload: Payload, now: Date) {
+  if (!mailConfigured()) return 0
+  const { day } = astanaClock(now)
+  const [y, m, d] = day.split('-').map(Number)
+  const tomorrow = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + 1))
+    .toISOString()
+    .slice(0, 10)
+  const { docs: launches } = await payload.find({
+    collection: 'launches',
+    where: {
+      and: [
+        { start: { in: [dayToDate(day), dayToDate(tomorrow)] } },
+        { status: { not_equals: 'cancelled' } },
+      ],
+    },
+    pagination: false,
+    ...options,
+  })
+  if (!launches.length) return 0
+  const byId = new Map(launches.map((launch) => [launch.id, launch]))
+  const { docs: orders } = await payload.find({
+    collection: 'orders',
+    where: {
+      and: [
+        { 'items.launch': { in: [...byId.keys()] } },
+        { paymentState: { equals: 'paid' } },
+        { mode: { equals: siteMode() } },
+      ],
+    },
+    pagination: false,
+    ...options,
+  })
+  if (!orders.length) return 0
+  const { address } = await centerAddress(payload)
+  let sent = 0
+  for (const order of orders) {
+    const marks: Sent = { ...((order.reminders as Sent | null) ?? {}) }
+    const queue: { kind: 'day' | 'soon'; item: Item; launch: Launch }[] = []
+    for (const item of order.items ?? []) {
+      if (item.path !== 'pay' && item.path !== 'confirm') continue
+      const launch = byId.get(relId(item.launch) ?? 0)
+      if (!launch) continue
+      const due = dueReminders(
+        {
+          start: dateToDay(launch.start),
+          time: launch.time ?? null,
+          sent: {
+            day: Boolean(marks[`${launch.id}:day`]),
+            soon: Boolean(marks[`${launch.id}:soon`]),
+          },
+        },
+        now,
+      )
+      for (const kind of due) {
+        marks[`${launch.id}:${kind}`] = now.toISOString()
+        queue.push({ kind, item, launch })
+      }
+    }
+    if (!queue.length) continue
+    await payload.update({
+      collection: 'orders',
+      id: order.id,
+      data: { reminders: marks },
+      ...options,
+    })
+    for (const { kind, item, launch } of queue) {
+      const to = recipients(order, item)
+      if (!to.length) continue
+      const mail = letter(kind, order, item, launch, address)
+      const result = await sendMail({ to, ...mail })
+      if (result.ok) sent += 1
+    }
+  }
+  return sent
+}

@@ -91,6 +91,7 @@ export function useCart(source: CartLine[]) {
     sums,
     monthly,
     bonus,
+    promoDiscount: paidLines.reduce((sum, line) => sum + line.promoOff * (seats[line.key] ?? 1), 0),
     discount: lines.reduce(
       (sum, line) => sum + (isPaidPath(line.path) ? line.discount * (seats[line.key] ?? 1) : 0),
       0,

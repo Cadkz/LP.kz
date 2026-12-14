@@ -120,7 +120,7 @@ const buyer: Field = {
       fields: [
         textField('name', 'ФИО / контактное лицо', true),
         textField('phone', 'Телефон', true),
-        textField('email', 'Почта', true),
+        textField('email', 'Почта'),
       ],
     },
     {
@@ -151,6 +151,7 @@ export const orders: CollectionConfig = {
       'payNow',
       'payment',
       'paymentState',
+      'promoCode',
       'buyer.name',
     ],
     description:
@@ -197,6 +198,32 @@ export const orders: CollectionConfig = {
       type: 'number',
       admin: { position: 'sidebar' },
     },
+    {
+      name: 'promoCode',
+      label: 'Промокод',
+      type: 'text',
+      index: true,
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'promoDiscount',
+      label: 'Скидка по промокоду, ₸',
+      type: 'number',
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'payReminderAt',
+      label: 'Напомнили об оплате',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayAndTime' },
+        description:
+          'Оформлен картой, но не оплачен — через час сайт пишет клиенту ссылку на оплату.',
+      },
+    },
+    // Напоминания о старте: «<ID запуска>:day» / «<ID запуска>:soon» → когда отправлено.
+    { name: 'reminders', type: 'json', admin: { hidden: true } },
     {
       name: 'paidAt',
       label: 'Когда оплачено',

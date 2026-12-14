@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { timeText } from '@/domain/courseSchedule.mjs'
+import { seatsHint } from '@/domain/launchOffer.mjs'
 import { FORMAT_LABELS, type LaunchItem } from '@/lib/catalog'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { StateBadge } from '../StateBadge/StateBadge'
@@ -44,6 +45,9 @@ export function LaunchList({ launches, showCourse = true, mobileLimit }: Props) 
           <div className={styles.when}>
             <span className={styles.period}>{launch.period}</span>
             <StateBadge state={launch.state} />
+            {launch.state === 'sale' && seatsHint(launch.seatsLeft) && (
+              <span className={styles.seats}>{seatsHint(launch.seatsLeft)}</span>
+            )}
           </div>
           <div className={styles.info}>
             {showCourse && launch.course && (
@@ -72,7 +76,7 @@ export function LaunchList({ launches, showCourse = true, mobileLimit }: Props) 
             </ul>
           </div>
           <div className={styles.side}>
-            {launch.course && launch.state !== 'running' && (
+            {launch.course && (launch.state === 'sale' || launch.state === 'reserve') && (
               <CourseCartAction
                 action={launch.state}
                 course={launch.course.slug}

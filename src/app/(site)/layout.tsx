@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { preload } from 'react-dom'
+import { Analytics } from '@/components/Analytics/Analytics'
 import { CartProvider } from '@/components/CartProvider/CartProvider'
 import { RevealObserver } from '@/components/RevealObserver/RevealObserver'
 import { SiteFooter } from '@/components/SiteFooter/SiteFooter'
@@ -49,6 +50,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         </CartProvider>
         {contacts.whatsappHref && <WhatsappFab href={contacts.whatsappHref} />}
         <RevealObserver />
+        <Analytics />
       </body>
     </html>
   )

@@ -7,6 +7,7 @@ import type { CartDoneResult } from '../components/CartDone/CartDone'
 import { EMPTY_LISTENER } from '../components/CartListeners/CartListeners'
 import { parsePayPath, startHalykPay } from './halykPay'
 import type { CartState } from './useCart'
+import { forgetDraft } from './useCartDraft'
 
 /** Форма → заказ: строки корзины со слушателями, покупатель из полей, способ оплаты. */
 function collect(form: HTMLFormElement, cart: CartState) {
@@ -57,7 +58,11 @@ export function useCartSubmit(onChanged: () => void) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<CartDoneResult | null>(null)
 
-  async function submit(form: HTMLFormElement, cart: CartState) {
+  async function submit(
+    form: HTMLFormElement,
+    cart: CartState,
+    extra: { promo: string; draft: string | null },
+  ) {
     const data = collect(form, cart)
     const checked = validateCartFields(data, cart.lines)
     if (!checked.ok) {
@@ -77,10 +82,13 @@ export function useCartSubmit(onChanged: () => void) {
           expected: { payNow: cart.sums.payNow, total: cart.sums.total },
           page: '/cart',
           idempotencyKey: key.current,
+          promo: extra.promo || undefined,
+          draft: extra.draft ?? undefined,
         }),
       })
       const reply = await response.json().catch(() => ({}))
       if (response.ok) {
+        forgetDraft()
         setResult(reply)
         // Оплата картой на сайте: сразу на страницу Halyk Bank. Не вышло — в итоге есть кнопка.
         const pay = typeof reply.pay === 'string' ? parsePayPath(reply.pay) : null

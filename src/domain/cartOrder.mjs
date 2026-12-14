@@ -42,6 +42,14 @@ export function cartMethods(buyerType, lines) {
     : ['card', 'kaspi']
 }
 
+/**
+ * Почта необязательна (GROWTH 11, 14.12), когда в корзине только заявки без дат: платить не за
+ * что, менеджер позвонит. У оплаты нужна для чека и письма, у резерва — для письма об открытии записи.
+ * @param {Pick<CartLineInfo, 'path'>[]} lines
+ */
+export const emailOptional = (lines) =>
+  lines.length > 0 && lines.every((line) => line.path === 'request')
+
 const FORM_ERROR = 'Не удалось подготовить форму. Обновите страницу и попробуйте ещё раз.'
 
 /**
@@ -86,7 +94,7 @@ export function readCartHead(raw) {
  * @param {Record<string, string>} errors
  */
 function checkFields(input, lines, errors) {
-  const buyer = checkBuyer(asObject(input.buyer), errors)
+  const buyer = checkBuyer(asObject(input.buyer), errors, { emailOptional: emailOptional(lines) })
   const rawItems = Array.isArray(input.items) ? input.items : []
   const allowed = cartMethods(buyer.type, lines)
   const payment = allowed.find((method) => method === input.payment)

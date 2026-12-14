@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react'
 import { bookingShort } from '@/domain/cart.mjs'
+import { dayText } from '@/domain/courseSchedule.mjs'
+import { seatsHint } from '@/domain/launchOffer.mjs'
 import type { CourseOffer } from '@/lib/catalog'
 import { trackCourse } from '@/lib/courseEvent'
 import { formatKzt } from '@/lib/format'
@@ -9,6 +11,9 @@ import { AddToCart } from '../AddToCart/AddToCart'
 import styles from './CoursePrice.module.css'
 
 type Props = { course: string; offer: CourseOffer }
+
+/** «20 декабря» — день окончания ранней цены. */
+const dayLabel = (day: string) => dayText(day, '')
 
 /**
  * Цена в карточке покупки курса (макет `Line-Practice_price-card_UX.docx`, 08.12): крупная цена
@@ -38,6 +43,15 @@ export function CoursePrice({ course, offer }: Props) {
       <div className={styles.cost}>
         <span className={styles.label}>Стоимость обучения за 1 человека</span>
         <span className={styles.price}>{formatKzt(offer.price)}</span>
+        {offer.regularPrice && offer.earlyUntil && (
+          <span className={styles.early}>
+            Ранняя цена до {dayLabel(offer.earlyUntil)}, потом{' '}
+            <s className={styles.regular}>{formatKzt(offer.regularPrice)}</s>
+          </span>
+        )}
+        {seatsHint(offer.seatsLeft) && (
+          <span className={styles.seats}>{seatsHint(offer.seatsLeft)}</span>
+        )}
         {offer.monthly && offer.months && (
           <span className={styles.monthly}>
             <strong>{formatKzt(offer.monthly)}/мес.</strong> Kaspi · {offer.months} месяцев

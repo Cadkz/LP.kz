@@ -2,6 +2,7 @@
 
 import { type FormEvent, useRef, useState } from 'react'
 import { CONSENT_TEXT, emailRequired, seatsRange, validateFields } from '@/domain/courseRequest.mjs'
+import { track } from '@/lib/analytics'
 import type { RequestKind } from '@/lib/catalog'
 import { Button } from '../Button/Button'
 import { RequestDone, type RequestResult } from '../RequestDone/RequestDone'
@@ -69,8 +70,12 @@ export function RequestForm({ kind, course, launches, launch, page }: Props) {
         body: JSON.stringify({ ...data, idempotencyKey: key.current }),
       })
       const reply = await response.json().catch(() => ({}))
-      if (response.ok) setResult({ ...reply, email: data.email })
-      else if (reply.errors) setErrors(reply.errors)
+      if (response.ok) {
+        setResult({ ...reply, email: data.email })
+        track('generate_lead', {
+          course: typeof data.course === 'string' ? data.course : undefined,
+        })
+      } else if (reply.errors) setErrors(reply.errors)
       else setErrors({ form: reply.error ?? 'Не удалось отправить. Повторите через минуту.' })
     } catch {
       setErrors({ form: 'Нет связи с сайтом. Проверьте интернет и отправьте ещё раз.' })

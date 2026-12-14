@@ -34,6 +34,7 @@ export const BUTTON_LABELS: Record<CourseRequest['kind'], string> = {
   reserve: 'Записаться в резерв',
   corporate: 'Корпоративный запуск',
   question: 'Задать вопрос',
+  program: 'Скачать программу курса',
 }
 
 const FORMAT_TEXT = { online: 'онлайн в Zoom', offline: 'очно в учебном центре' } as const

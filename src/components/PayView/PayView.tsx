@@ -5,6 +5,7 @@ import { ButtonLink } from '../Button/Button'
 import { HalykPayButton } from '../HalykPayButton/HalykPayButton'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
+import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './PayView.module.css'
 
 type Props = {
@@ -43,6 +44,14 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
         lead={courses.length ? courses.map((item) => item.courseTitle).join(' · ') : null}
       />
       <div className={styles.view}>
+        {state === 'paid' && (
+          <TrackEvent
+            id={order.number}
+            event="purchase"
+            value={order.paidAmount ?? amount}
+            number={order.number}
+          />
+        )}
         {state === 'paid' && (
           <div className={`${styles.note} ${styles.ok}`} role="status">
             <CircleCheck size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />

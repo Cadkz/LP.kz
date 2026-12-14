@@ -29,6 +29,8 @@ type Props = {
   whatsappHref: string | null
   /** Галочка согласия с офертой — прямо над кнопкой (аудит 14.12). */
   consent: ReactNode
+  /** Поле промокода (GROWTH 7) — над согласием. */
+  promo?: ReactNode
 }
 
 /** Что произойдёт после нажатия — одной фразой, чтобы не было страшно нажимать. */
@@ -72,7 +74,7 @@ function headline(props: Props) {
  */
 export function CartSummary(props: Props) {
   const { count, payNow, afterConfirm, rest, waiting, method, monthly, bonus, discount } = props
-  const { cardOnline, busy, error, seller, phone, whatsappHref, consent } = props
+  const { cardOnline, busy, error, seller, phone, whatsappHref, consent, promo } = props
   const paid = payNow + afterConfirm > 0
   const main = headline(props)
   const credit = method === 'kaspi-credit' && monthly
@@ -136,6 +138,7 @@ export function CartSummary(props: Props) {
           следующий курс.
         </p>
       )}
+      {promo}
       {consent}
       {error && (
         <p className={styles.error} role="alert">

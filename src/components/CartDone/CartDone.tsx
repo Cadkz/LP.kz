@@ -4,6 +4,7 @@ import { formatKzt } from '@/lib/format'
 import { parsePayPath } from '@/lib/halykPay'
 import { ButtonLink } from '../Button/Button'
 import { HalykPayButton } from '../HalykPayButton/HalykPayButton'
+import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './CartDone.module.css'
 
 /** Ответ сервера на оформленный заказ. */
@@ -45,6 +46,12 @@ export function CartDone({ result }: { result: CartDoneResult }) {
   const pay = result.pay ? parsePayPath(result.pay) : null
   return (
     <div className={styles.done} role="status">
+      <TrackEvent
+        id={result.number}
+        event={result.total > 0 ? 'place_order' : 'generate_lead'}
+        value={result.total || undefined}
+        number={result.number}
+      />
       <CircleCheck size={24} strokeWidth={1.75} className={styles.icon} aria-hidden />
       <div className={styles.text}>
         <p className={styles.title}>Заказ {result.number} оформлен</p>
@@ -79,6 +86,7 @@ export function CartDone({ result }: { result: CartDoneResult }) {
           </div>
         )}
         {result.mailed && <p>Письмо с заказом отправили на {result.email}.</p>}
+        {!result.email && <p>Почту вы не указали — номер заказа сохраните или запишите.</p>}
         {result.invoice && (
           <div className={styles.action}>
             <ButtonLink href={result.invoice} external>

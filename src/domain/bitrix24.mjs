@@ -54,6 +54,10 @@ const NEXT_STEP = {
     'Старт больше чем через 3 месяца — клиент в резерве. Когда откроется запись, сайт пришлёт ему письмо и поставит дело в этом лиде.',
   corporate: 'Нужна группа под компанию: согласуйте даты, формат и стоимость.',
   question: 'Клиент ждёт ответа на вопрос.',
+  program:
+    'Клиент скачал программу курса — интересуется, но ещё не записался. Позвоните: ответьте на вопросы и предложите ближайшую группу.',
+  abandoned:
+    'Клиент положил курсы в корзину и вписал телефон, но заказ не оформил. Через час сайт отправил ему письмо со ссылкой «продолжить оформление». Напишите в WhatsApp или позвоните.',
 }
 
 /**
@@ -77,6 +81,7 @@ export function leadComment(lead) {
     lead.company && `Организация: ${lead.company}`,
   ].filter(Boolean)
   if (about.length) blocks.push(about)
+  if (lead.details?.length) blocks.push(lead.details)
   if (lead.comment)
     blocks.push([
       lead.kind === 'question' && !lead.chat ? 'Вопрос клиента:' : 'Комментарий клиента:',
@@ -159,7 +164,7 @@ const NAME_LIMIT = 255
  * @param {import('./integrations').CrmLead} lead
  */
 export function toBitrix24Rows(lead) {
-  if (!lead.course || lead.kind === 'question') return []
+  if (!lead.course || lead.kind === 'question' || lead.kind === 'abandoned') return []
   const launch = lead.launch
   const extra = launch ? [launch.code, launch.period].filter(Boolean).join(', ') : ''
   const name = extra ? `${lead.course} (${extra})` : lead.course

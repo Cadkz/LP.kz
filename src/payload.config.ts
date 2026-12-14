@@ -17,12 +17,14 @@ import { payments } from './cms/collections/payments'
 import { redirects } from './cms/collections/redirects'
 import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
 import { reviews } from './cms/collections/reviews'
+import { cartDrafts, promoCodes } from './cms/collections/sales'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
 import { coursePage } from './cms/globals/coursePage'
 import { homePage } from './cms/globals/homePage'
 import { invoiceSettings } from './cms/globals/invoiceSettings'
 import { paymentSettings } from './cms/globals/paymentSettings'
+import { salesSettings } from './cms/globals/salesSettings'
 import { siteSettings } from './cms/globals/siteSettings'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -133,6 +135,8 @@ export default buildConfig({
     inGroup('Заказы и заявки', payments),
     inGroup('Заказы и заявки', courseRequests),
     inGroup('Заказы и заявки', courseSubscriptions),
+    inGroup('Заказы и заявки', cartDrafts),
+    inGroup('Заказы и заявки', promoCodes),
     inGroup('Обучение', courses),
     inGroup('Обучение', launches),
     inGroup('Обучение', trainers),
@@ -161,6 +165,10 @@ export default buildConfig({
     {
       ...invoiceSettings,
       admin: { ...invoiceSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },
+    },
+    {
+      ...salesSettings,
+      admin: { ...salesSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },
     },
   ],
   plugins: [

@@ -1,5 +1,7 @@
 'use client'
 
+import { track } from './analytics'
+
 type Event = 'view' | 'peek' | 'add'
 
 /**
@@ -16,6 +18,9 @@ export function trackCourse(course: string, event: Event) {
   } catch {
     // Хранилище закрыто (приватный режим) — считаем как есть.
   }
+  // Счётчики аналитики (GROWTH 4): просмотр курса и «в корзину».
+  if (event === 'view') track('view_item', { course })
+  if (event === 'add') track('add_to_cart', { course })
   const body = JSON.stringify({ course, event })
   try {
     const blob = new Blob([body], { type: 'application/json' })

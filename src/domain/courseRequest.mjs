@@ -10,7 +10,13 @@ export const CONSENT_VERSION = 'lp-2026-12-03'
 export const CONSENT_TEXT =
   'Даю согласие на обработку моих персональных данных для ответа на эту заявку.'
 
-export const REQUEST_KINDS = /** @type {const} */ (['signup', 'reserve', 'corporate', 'question'])
+export const REQUEST_KINDS = /** @type {const} */ ([
+  'signup',
+  'reserve',
+  'corporate',
+  'question',
+  'program',
+])
 
 /** @typedef {typeof REQUEST_KINDS[number]} RequestKind */
 
@@ -20,6 +26,7 @@ export const KIND_LABELS = /** @type {const} */ ({
   reserve: 'Резерв на курс',
   corporate: 'Корпоративный запуск',
   question: 'Вопрос',
+  program: 'Программа курса',
 })
 
 /** Корпоративная группа — от 5 человек (ТЗ). */
