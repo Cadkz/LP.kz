@@ -143,7 +143,9 @@ async function stepCatalog(payload: Payload): Promise<StepResult> {
         ? await payload.update({
             collection,
             id: found,
-            data: { title: item.title, legacyUrl: url },
+            // Название не перезаписываем: его правят в админке (AutoCAD вместо «Autocad»,
+            // 14.12.2026), повторный перенос не должен возвращать старое написание.
+            data: { legacyUrl: url },
             ...options,
           })
         : await payload.create({

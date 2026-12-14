@@ -23,6 +23,8 @@ import * as migration_20261208_150000_markup_all from './20261208_150000_markup_
 import * as migration_20261211_122817_laini_assistant from './20261211_122817_laini_assistant'
 import * as migration_20261211_134947_halyk_payments from './20261211_134947_halyk_payments'
 import * as migration_20261214_190000_pay_now_all from './20261214_190000_pay_now_all'
+import * as migration_20261214_220000_catalog_cleanup from './20261214_220000_catalog_cleanup'
+import * as migration_20261214_220100_about_page from './20261214_220100_about_page'
 
 export const migrations = [
   {
@@ -149,5 +151,15 @@ export const migrations = [
     up: migration_20261214_190000_pay_now_all.up,
     down: migration_20261214_190000_pay_now_all.down,
     name: '20261214_190000_pay_now_all',
+  },
+  {
+    up: migration_20261214_220000_catalog_cleanup.up,
+    down: migration_20261214_220000_catalog_cleanup.down,
+    name: '20261214_220000_catalog_cleanup',
+  },
+  {
+    up: migration_20261214_220100_about_page.up,
+    down: migration_20261214_220100_about_page.down,
+    name: '20261214_220100_about_page',
   },
 ]
