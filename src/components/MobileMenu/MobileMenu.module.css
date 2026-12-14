@@ -16,6 +16,10 @@
   background: var(--color-hover);
 }
 
+.cta {
+  margin-top: var(--space-5);
+}
+
 .contacts {
   margin-top: var(--space-6);
 }

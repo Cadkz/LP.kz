@@ -14,7 +14,9 @@ export function NavLinks({ layout = 'inline' }: { layout?: 'inline' | 'stack' })
   return (
     <nav aria-label="Разделы сайта" className={layout === 'inline' ? styles.inline : styles.stack}>
       {MAIN_NAV.map((item) => {
-        const active = isActiveHref(item.href, pathname)
+        // Пункт с параметрами («Компаниям» → /request?kind=corporate) не подсвечиваем: та же
+        // страница /request бывает и вопросом, и записью.
+        const active = !item.href.includes('?') && isActiveHref(item.href, pathname)
         return (
           <Link
             key={item.href}

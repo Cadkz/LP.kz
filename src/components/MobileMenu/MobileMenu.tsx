@@ -3,11 +3,15 @@
 import { Menu } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useState } from 'react'
+import { ButtonLink } from '../Button/Button'
 import { Drawer } from '../Drawer/Drawer'
 import { NavLinks } from '../NavLinks/NavLinks'
 import styles from './MobileMenu.module.css'
 
-/** Меню на телефоне и планшете (до 960 px): разделы и контакты в выдвижной панели. */
+/**
+ * Меню на телефоне и планшете (до 960 px): разделы, кнопка «Выбрать курс» (в шапке телефона
+ * её нет — аудит 14.12.2026) и контакты в выдвижной панели.
+ */
 export function MobileMenu({ contacts }: { contacts: ReactNode }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
@@ -27,6 +31,11 @@ export function MobileMenu({ contacts }: { contacts: ReactNode }) {
       </button>
       <Drawer open={open} onClose={() => setOpen(false)} title="Меню" side="left">
         <NavLinks layout="stack" />
+        <div className={styles.cta}>
+          <ButtonLink href="/courses" block>
+            Выбрать курс
+          </ButtonLink>
+        </div>
         <div className={styles.contacts}>{contacts}</div>
       </Drawer>
     </>
