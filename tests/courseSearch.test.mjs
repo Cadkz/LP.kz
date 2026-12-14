@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { matchesSearch, normalizeSearch, readSearch } from '../src/domain/courseSearch.mjs'
+import {
+  matchesSearch,
+  normalizeSearch,
+  queryForms,
+  readSearch,
+  stemWord,
+} from '../src/domain/courseSearch.mjs'
 
 test('нормализация: регистр, ё, знаки', () => {
   assert.equal(normalizeSearch('  Revit — Базовый, ЁЛКА '), 'revit базовый елка')
@@ -23,6 +29,21 @@ test('все слова должны найтись в названии или �
   assert.equal(matchesSearch('1с', ['1С: Бухгалтерия']), true)
 })
 
+test('русские словоформы: «сметы» находит «сметного», «бухгалтерии» — «Бухгалтерия»', () => {
+  assert.equal(matchesSearch('сметы', ['Основы сметного дела']), true)
+  assert.equal(matchesSearch('бухгалтерии', ['1С:Бухгалтерия']), true)
+  assert.equal(matchesSearch('курсы ревита', ['Autodesk Revit для архитектора', 'Курсы']), true)
+  assert.equal(matchesSearch('сметы', ['AutoCAD. Основы работы']), false)
+  assert.equal(stemWord('сметы'), 'смет')
+  assert.equal(stemWord('лира'), 'лира')
+  assert.equal(stemWord('revit'), 'revit')
+})
+
 test('длинный запрос обрезается', () => {
   assert.equal(readSearch('а'.repeat(200))?.length, 80)
+})
+
+test('порядок в поиске: русское имя программы заменяется латинским, основа — нет', () => {
+  assert.deepEqual(queryForms('ревит 3д'), ['ревит 3д', 'revit 3д'])
+  assert.deepEqual(queryForms('сметы'), ['сметы'])
 })

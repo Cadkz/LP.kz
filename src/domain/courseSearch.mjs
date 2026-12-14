@@ -44,15 +44,31 @@ const ALIASES = /** @type {const} */ ([
   ['компас', 'компас'],
 ])
 
+/** Русские окончания: «сметы» → «смет», «бухгалтерии» → «бухгалтери» (аудит 14.12.2026). */
+const ENDING =
+  /(ами|ями|ого|его|ому|ему|ыми|ими|ах|ях|ам|ям|ов|ев|ой|ей|ий|ый|ая|яя|ое|ее|ые|ие|ую|юю|ом|ем|а|я|ы|и|у|ю|е|о|ь|й)$/
+
 /**
- * Варианты слова: само слово и, если это начало русского названия программы, её латинское имя.
+ * Основа русского слова без окончания; основа не короче 4 букв, иначе слово как есть.
+ * @param {string} word
+ */
+export function stemWord(word) {
+  if (!/^[а-я]+$/.test(word)) return word
+  const stem = word.replace(ENDING, '')
+  return stem.length >= 4 ? stem : word
+}
+
+/**
+ * Варианты слова: само слово, его основа («сметы» → «смет») и, если это начало русского
+ * названия программы, её латинское имя.
  * @param {string} word
  */
 function variants(word) {
   const latin = ALIASES.filter(
     ([ru]) => word.length >= 3 && (ru.startsWith(word) || word.startsWith(ru)),
   )
-  return [word, ...latin.map(([, en]) => en)]
+  const stem = stemWord(word)
+  return [word, ...(stem === word ? [] : [stem]), ...latin.map(([, en]) => en)]
 }
 
 /**
@@ -76,7 +92,12 @@ export function matchesSearch(query, names) {
  */
 export function queryForms(query) {
   const words = normalizeSearch(query).split(' ').filter(Boolean)
-  const latin = words.map((word) => variants(word)[1] ?? word).join(' ')
+  const latin = words
+    .map((word) => {
+      const names = variants(word).slice(1)
+      return names.find((name) => /^[a-z]/.test(name)) ?? word
+    })
+    .join(' ')
   const plain = words.join(' ')
   return latin === plain ? [plain] : [plain, latin]
 }
