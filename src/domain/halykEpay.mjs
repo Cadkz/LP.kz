@@ -142,7 +142,9 @@ export function readPaymentStatus(reply, expected) {
   }
   if (status === 'CHARGE' || status === 'AUTH') {
     const amount = Number(tx.amount)
-    const terminal = String(tx.terminal ?? tx.terminalID ?? '')
+    // terminalID — идентификатор терминала, как в настройках; terminal — короткий номер точки
+    // продаж (например 98120001), с ним не сравниваем (решение 14.12.2026).
+    const terminal = String(tx.terminalID ?? '')
     const currency = String(tx.currency ?? 'KZT').toUpperCase()
     const okAmount = Number.isFinite(amount) && Math.abs(amount - expected.amount) < 0.005
     const okTerminal = !terminal || terminal === expected.terminalId

@@ -30,7 +30,7 @@ export default async function PayPage({ params, searchParams }: Props) {
   const payload = await cms()
   let order = await orderByKey(payload, decodeURIComponent(number), key)
   if (!order) notFound()
-  if (back && order.paymentState !== 'paid') {
+  if ((back || order.paymentState === 'mismatch') && order.paymentState !== 'paid') {
     await checkOrderPayment(payload, order)
     order = (await orderByKey(payload, order.number, key)) ?? order
   }

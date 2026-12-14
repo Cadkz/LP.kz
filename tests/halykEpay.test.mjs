@@ -76,7 +76,8 @@ const tx = (fields) => ({
     id: 'tx-1',
     amount: 20000,
     currency: 'KZT',
-    terminal: 'term-1',
+    terminal: '98120001',
+    terminalID: 'term-1',
     cardMask: '440563...5096',
     reference: '123456789012',
     ...fields,
@@ -97,7 +98,7 @@ test('статус: не та сумма или терминал — не «оп
     'mismatch',
   )
   assert.equal(
-    readPaymentStatus(tx({ statusName: 'CHARGE', terminal: 'other' }), EXPECTED).state,
+    readPaymentStatus(tx({ statusName: 'CHARGE', terminalID: 'other' }), EXPECTED).state,
     'mismatch',
   )
 })

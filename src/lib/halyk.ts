@@ -453,7 +453,8 @@ export async function checkOrderPayment(payload: Payload, order: Order) {
   if (order.paymentState === 'paid') return 'paid' as const
   const { docs } = await payload.find({
     collection: 'payments',
-    where: { and: [{ order: { equals: order.id } }, { state: { equals: 'new' } }] },
+    // «Сумма не совпала» тоже перепроверяем: банк мог ответить неполно, или правило сверки поправили.
+    where: { and: [{ order: { equals: order.id } }, { state: { in: ['new', 'mismatch'] } }] },
     sort: '-createdAt',
     limit: 1,
     ...options,
