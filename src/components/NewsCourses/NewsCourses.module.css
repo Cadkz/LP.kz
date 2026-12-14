@@ -1,0 +1,10 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--title-gap);
+  margin-top: var(--block-gap);
+}
+
+.title {
+  font-size: var(--text-h3);
+}

@@ -6,11 +6,13 @@ import { PageShell } from '@/components/PageShell/PageShell'
 import { ScheduleCalendar } from '@/components/ScheduleCalendar/ScheduleCalendar'
 import { ScheduleList } from '@/components/ScheduleList/ScheduleList'
 import { ScheduleMonths } from '@/components/ScheduleMonths/ScheduleMonths'
+import { SchedulePrograms } from '@/components/SchedulePrograms/SchedulePrograms'
 import { ViewTabs } from '@/components/ViewTabs/ViewTabs'
 import { parseMonth } from '@/domain/calendar.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { scheduleMonths } from '@/domain/scheduleMonths.mjs'
-import { getLaunches, type LaunchItem } from '@/lib/catalog'
+import { schedulePrograms } from '@/domain/schedulePrograms.mjs'
+import { getCatalog, getLaunches, type LaunchItem } from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
@@ -35,18 +37,29 @@ function byMonth(launches: LaunchItem[]) {
 /**
  * Расписание: списком по месяцам или календарём (своим кодом). Списком — только группы, на
  * которые можно записаться, с выбором месяца; на телефоне без выбора — ближайший месяц
- * (мобильный аудит 08.12.2026). Календарь показывает и уже идущие группы.
+ * (мобильный аудит 08.12.2026) и выбором программы (аудит навигации 14.12.2026). Календарь
+ * показывает и уже идущие группы.
  */
 export default async function SchedulePage({ searchParams }: Props) {
   const params = await searchParams
   const view = params.view === 'calendar' ? 'calendar' : 'list'
   const today = astanaToday()
-  const launches = (await getLaunches({ course: { exists: true } })).filter((l) => l.course)
+  const [allLaunches, catalog] = await Promise.all([
+    getLaunches({ course: { exists: true } }),
+    getCatalog(),
+  ])
+  const launches = allLaunches.filter((l) => l.course)
   const months = byMonth(launches)
+  const programs = schedulePrograms(
+    launches,
+    new Map(catalog.courses.map((course) => [course.id, course.software])),
+    catalog.software,
+    params.program,
+  )
   const first = today.slice(0, 7)
   const last = [...months.keys()].at(-1) ?? first
   const month = parseMonth(params.month) ?? first
-  const list = scheduleMonths(launches, params.month)
+  const list = scheduleMonths(programs.launches, params.month)
   return (
     <PageShell>
       <PageIntro
@@ -64,8 +77,18 @@ export default async function SchedulePage({ searchParams }: Props) {
         />
       ) : list.months.length ? (
         <>
-          <ScheduleMonths months={list.months} selected={list.selected} />
-          <ScheduleList months={list.shown} phoneFirstOnly={list.phoneFirstOnly} rest={list.rest} />
+          <SchedulePrograms programs={programs.programs} selected={programs.selected} />
+          <ScheduleMonths
+            months={list.months}
+            selected={list.selected}
+            program={programs.selected}
+          />
+          <ScheduleList
+            months={list.shown}
+            phoneFirstOnly={list.phoneFirstOnly}
+            rest={list.rest}
+            program={programs.selected}
+          />
         </>
       ) : (
         <EmptyState

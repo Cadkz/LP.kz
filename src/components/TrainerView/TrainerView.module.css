@@ -34,6 +34,11 @@
   line-height: var(--leading-normal);
 }
 
+/* Заголовки блоков — как на странице курса: страница тренера — тоже «Чтение», не витрина. */
+.title {
+  font-size: var(--text-course-h2);
+}
+
 .block {
   display: flex;
   flex-direction: column;
@@ -41,19 +46,10 @@
 }
 
 .courses {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.course {
-  color: var(--color-link);
-}
-
-.course:hover {
-  color: var(--color-link-hover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--title-gap);
+  margin-block: var(--section-gap) var(--space-8);
 }
 
 @media (min-width: 960px) {

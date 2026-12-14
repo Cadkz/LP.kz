@@ -1,15 +1,32 @@
 import type { ReactNode } from 'react'
+import { Mascot, type MascotPose } from '../Mascot/Mascot'
 import styles from './EmptyState.module.css'
 
 /**
  * Пустое состояние списка (каталог по фильтру, расписание, новости, тренеры, даты курса):
  * бежевая плашка с пояснением и, если есть, кнопками — куда пойти дальше. Один вид на весь сайт.
+ * mascot — поза Лайни справа (поиск без результатов, пустая корзина; от 640 px).
  */
-export function EmptyState({ text, actions }: { text: string; actions?: ReactNode }) {
+export function EmptyState({
+  text,
+  actions,
+  mascot,
+}: {
+  text: string
+  actions?: ReactNode
+  mascot?: MascotPose
+}) {
   return (
-    <div className={styles.empty}>
-      <p className={styles.text}>{text}</p>
-      {actions && <div className={styles.actions}>{actions}</div>}
+    <div className={mascot ? `${styles.empty} ${styles.withMascot}` : styles.empty}>
+      <div className={styles.body}>
+        <p className={styles.text}>{text}</p>
+        {actions && <div className={styles.actions}>{actions}</div>}
+      </div>
+      {mascot && (
+        <div className={styles.mascot}>
+          <Mascot pose={mascot} size="sm" />
+        </div>
+      )}
     </div>
   )
 }

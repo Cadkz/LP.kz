@@ -11,13 +11,15 @@ type Props = {
   phoneFirstOnly?: boolean
   /** Сколько групп в остальных месяцах (для кнопки). */
   rest?: number
+  /** Выбранная программа — остаётся в адресе кнопки «Показать все месяцы». */
+  program?: string | null
 }
 
 /**
  * Расписание списком: месяцы старта, в каждом — запуски по дате. На телефоне без выбора месяца
  * виден только ближайший, ниже — «Показать все месяцы» (мобильный аудит 08.12.2026).
  */
-export function ScheduleList({ months, phoneFirstOnly = false, rest = 0 }: Props) {
+export function ScheduleList({ months, phoneFirstOnly = false, rest = 0, program }: Props) {
   return (
     <div className={styles.months}>
       {[...months.entries()].map(([key, list], i) => (
@@ -34,7 +36,11 @@ export function ScheduleList({ months, phoneFirstOnly = false, rest = 0 }: Props
       ))}
       {phoneFirstOnly && rest > 0 && (
         <div className={styles.more}>
-          <ButtonLink href="/schedule?month=all" variant="outline" block>
+          <ButtonLink
+            href={`/schedule?month=all${program ? `&program=${program}` : ''}`}
+            variant="outline"
+            block
+          >
             Показать все месяцы: ещё {rest} {plural(rest, 'группа', 'группы', 'групп')}
           </ButtonLink>
         </div>

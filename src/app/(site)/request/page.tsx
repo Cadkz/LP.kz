@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { RequestView } from '@/components/RequestView/RequestView'
+import { type RequestHelp, RequestView } from '@/components/RequestView/RequestView'
 import { getRequestContext } from '@/lib/catalog'
+import { getContacts } from '@/lib/contacts'
+import { getHomeBlocks } from '@/lib/homePage'
 
 export const metadata: Metadata = {
   title: 'Заявка',
@@ -28,5 +30,22 @@ export default async function RequestPage({ searchParams }: Props) {
   )
   if (!context) redirect('/courses')
   const page = context.course ? `/courses/${context.course.slug}` : '/request'
-  return <RequestView context={context} page={page} />
+  return <RequestView context={context} page={page} help={await requestHelp(context)} />
+}
+
+/** Справа от формы без курса: пункты «Обучения сотрудников» (как на главной) и контакты. */
+async function requestHelp(context: {
+  kind: string
+  course: unknown
+}): Promise<RequestHelp | undefined> {
+  if (context.course) return undefined
+  const [contacts, blocks] = await Promise.all([
+    getContacts(),
+    context.kind === 'corporate' ? getHomeBlocks() : null,
+  ])
+  return {
+    points: blocks?.corporate.points ?? [],
+    phone: contacts.callPhone,
+    whatsapp: contacts.whatsappHref,
+  }
 }

@@ -56,6 +56,7 @@ export function SearchView({
       </div>
       {query && total === 0 && (
         <EmptyState
+          mascot="search"
           text={`По запросу «${query}» ничего не нашли. Попробуйте название программы или другое слово. Нужного курса нет — спросите нас: соберём группу или подскажем замену.`}
           actions={
             <>

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { shortCourseTitle } from '@/domain/courseTitle.mjs'
 import { type CourseCard, LEVEL_LABELS } from '@/lib/catalog'
 import { trainerName } from '@/lib/trainers'
 import type { Trainer } from '../../../payload-types'
@@ -21,13 +22,17 @@ type Props = {
  * Первый экран курса (арт-дирекшн 08.12.2026, «Пример первого экрана курса»): на инженерной
  * сетке — путь «КАТАЛОГ / AUTOCAD / С НУЛЯ», крупное короткое название, результат курса одной
  * строкой, факты (часы, формат, старт, сертификат) и «Ваш тренер: … — опыт». Полное название
- * курса, если отличается от короткого, — мелкой строкой под заголовком. Цена и запись — в
+ * курса, если в нём есть что-то кроме короткого, — мелкой строкой под заголовком («Онлайн курс
+ * «…»» с тем же названием — нет: повтор заголовка, аудит 14.12.2026). Цена и запись — в
  * «Условиях обучения» справа.
  */
 export function CourseHero({ card, title, lead, software, trainers, certificate }: Props) {
   const program = software[0]
   const trainer = trainers[0]
-  const fullTitle = title.trim() !== card.shortTitle.trim() ? title : null
+  // Полное название, которое отличается от заголовка только словами «Онлайн курс» и кавычками, —
+  // повтор: формат и так видно в фактах ниже.
+  const repeats = shortCourseTitle(title, null) === card.shortTitle.trim()
+  const fullTitle = title.trim() !== card.shortTitle.trim() && !repeats ? title : null
   return (
     <header className={styles.hero}>
       <nav aria-label="Где вы находитесь">

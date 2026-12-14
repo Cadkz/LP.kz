@@ -17,10 +17,23 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * «Сертификация Autodesk ACP и ACE» (08.12.2026, вместо поддомена certification.l-p.kz) —
- * страница с кодом certification в «Страницах сайта». Это не курс: в каталог не кладём.
+ * страница с кодом certification в «Страницах сайта». Это не курс: в каталог не кладём. В конце —
+ * кнопка вопроса об экзамене (аудит навигации 14.12.2026: раньше были только ссылки в тексте).
  */
 export default async function CertificationPage() {
   const page = await getPage('certification')
   if (!page) notFound()
-  return <InfoPage page={page} />
+  return (
+    <InfoPage
+      page={page}
+      cta={{
+        title: 'Узнайте условия экзамена',
+        text: 'Подскажем, какой экзамен подходит, сколько стоит в Казахстане и какой курс пройти перед ним.',
+        links: [
+          { label: 'Задать вопрос', href: '/request?kind=question' },
+          { label: 'Курсы для подготовки', href: '/courses' },
+        ],
+      }}
+    />
+  )
 }

@@ -15,9 +15,22 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-/** «О центре» — страница с кодом about в «Страницах сайта». */
+/** «О центре» — страница с кодом about в «Страницах сайта»; в конце — каталог, отзывы и заявка. */
 export default async function AboutPage() {
   const page = await getPage('about')
   if (!page) notFound()
-  return <InfoPage page={page} />
+  return (
+    <InfoPage
+      page={page}
+      cta={{
+        title: 'Подберём курс под вашу задачу',
+        text: 'Курсы с тренером очно в Астане и онлайн в Zoom, сертификат по окончании. Для компании от 5 человек соберём отдельную группу.',
+        links: [
+          { label: 'Выбрать курс', href: '/courses' },
+          { label: 'Отзывы и документы', href: '/reviews' },
+          { label: 'Обучение сотрудников', href: '/request?kind=corporate' },
+        ],
+      }}
+    />
+  )
 }

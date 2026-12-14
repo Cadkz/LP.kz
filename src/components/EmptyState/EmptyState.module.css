@@ -1,12 +1,20 @@
 .empty {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-6);
   padding: var(--space-6);
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-sand-soft);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .text {
@@ -18,4 +26,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+/* Лайни — только от 640 px: на телефоне плашка и так высокая. */
+.mascot {
+  display: none;
+  flex: none;
+}
+
+@media (min-width: 640px) {
+  .withMascot .mascot {
+    display: block;
+  }
 }

@@ -1,5 +1,32 @@
+.layout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.search {
+  max-width: var(--measure);
+  margin-bottom: var(--space-5);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+.mascot {
+  display: none;
+  flex: none;
+}
+
+@media (min-width: 640px) {
+  .mascot {
+    display: block;
+  }
 }

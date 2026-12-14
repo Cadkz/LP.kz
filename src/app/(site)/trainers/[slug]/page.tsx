@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { TrainerView } from '@/components/TrainerView/TrainerView'
+import { getCatalog, getLaunches } from '@/lib/catalog'
 import { bodyIntro, firstText, pageMetadata } from '@/lib/seo'
 import { getTrainer } from '@/lib/trainers'
 
@@ -35,9 +36,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   })
 }
 
-/** Резюме тренера: фото, должность, квалификация, курсы, образование и опыт. */
+/**
+ * Резюме тренера: фото, должность, ближайшие группы тренера с записью, квалификация, резюме и
+ * курсы карточками с датами (аудит навигации 14.12.2026: раньше курсы были голыми ссылками и
+ * со страницы тренера нельзя было записаться).
+ */
 export default async function TrainerPage({ params }: Props) {
   const data = await load((await params).slug)
   if (!data) notFound()
-  return <TrainerView data={data} />
+  const [catalog, launches] = await Promise.all([
+    getCatalog(),
+    getLaunches({ trainer: { equals: data.trainer.id } }),
+  ])
+  const slugs = new Set(data.courses.map((course) => course.slug))
+  const cards = catalog.courses
+    .filter((course) => slugs.has(course.slug))
+    // Сначала курсы с ближайшей датой, затем остальные — по алфавиту, как в каталоге.
+    .sort((a, b) => (a.next?.start ?? '9999').localeCompare(b.next?.start ?? '9999'))
+  return (
+    <TrainerView
+      data={data}
+      courses={cards}
+      launches={launches.filter((launch) => launch.course && launch.state !== 'running')}
+    />
+  )
 }

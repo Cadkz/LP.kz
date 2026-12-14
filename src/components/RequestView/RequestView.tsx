@@ -1,6 +1,8 @@
+import { Check, Phone } from 'lucide-react'
 import Link from 'next/link'
 import type { getRequestContext } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
+import { WhatsappIcon } from '../icons/icons'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
 import { RequestForm } from '../RequestForm/RequestForm'
@@ -32,8 +34,26 @@ export function launchLabel(launch: NonNullable<Context['launch']>) {
   return `${launch.period}, ${FORMAT_TEXT[launch.format]}${price}`
 }
 
-/** Страница заявки: слева форма, справа — какой курс и даты выбраны. */
-export function RequestView({ context, page }: { context: Context; page: string }) {
+/** Справа от формы без курса (обучение сотрудников, вопрос): что входит и как связаться быстрее. */
+export type RequestHelp = {
+  points: string[]
+  phone: { label: string; href: string } | null
+  whatsapp: string | null
+}
+
+/**
+ * Страница заявки: слева форма, справа — какой курс и даты выбраны; без курса — что входит в
+ * обучение сотрудников и телефон с WhatsApp (аудит навигации 14.12.2026: была голая форма).
+ */
+export function RequestView({
+  context,
+  page,
+  help,
+}: {
+  context: Context
+  page: string
+  help?: RequestHelp
+}) {
   const { kind, course, launches, launch } = context
   return (
     <PageShell>
@@ -58,6 +78,33 @@ export function RequestView({ context, page }: { context: Context; page: string 
               <p className={styles.text}>{launchLabel(launch)}</p>
             )}
             {course.duration && <p className={styles.muted}>{course.duration}</p>}
+          </aside>
+        )}
+        {!course && help && (
+          <aside className={styles.help} aria-label="Как связаться">
+            {help.points.length > 0 && (
+              <ul className={styles.points}>
+                {help.points.map((point) => (
+                  <li key={point} className={styles.point}>
+                    <Check size={20} strokeWidth={1.75} aria-hidden="true" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className={styles.label}>Быстрее — позвоните или напишите</p>
+            {help.phone && (
+              <a href={help.phone.href} className={styles.contact}>
+                <Phone size={20} strokeWidth={1.75} aria-hidden="true" />
+                {help.phone.label}
+              </a>
+            )}
+            {help.whatsapp && (
+              <a href={help.whatsapp} className={styles.contact} target="_blank" rel="noreferrer">
+                <WhatsappIcon size={20} />
+                Написать в WhatsApp
+              </a>
+            )}
           </aside>
         )}
       </div>

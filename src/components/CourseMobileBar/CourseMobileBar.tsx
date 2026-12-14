@@ -7,7 +7,7 @@ import styles from './CourseMobileBar.module.css'
 
 /**
  * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): запись открыта —
- * цена и «Записаться» (14.12), иначе ближайший старт и кнопка («В резерв», «Заявка»);
+ * цена, «или N ₸/мес. Kaspi» (аудит навигации 14.12) и «Записаться», иначе ближайший старт и кнопка («В резерв», «Заявка»);
  * WhatsApp с готовым текстом (мобильный аудит 08.12.2026). Липкая внутри страницы курса — до подвала.
  */
 export function CourseMobileBar({
@@ -26,6 +26,9 @@ export function CourseMobileBar({
           <>
             <span className={styles.label}>Стоимость курса</span>
             <span className={styles.price}>{formatKzt(offer.price)}</span>
+            {offer.monthly && (
+              <span className={styles.monthly}>или {formatKzt(offer.monthly)}/мес. Kaspi</span>
+            )}
           </>
         ) : card.next ? (
           <>
