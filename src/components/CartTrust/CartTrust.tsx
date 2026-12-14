@@ -42,7 +42,11 @@ export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: P
       </li>
       <li className={styles.item}>
         <FileText size={20} strokeWidth={1.75} aria-hidden className={styles.icon} />
-        <span>Номер заказа и подтверждение оплаты придут на почту.</span>
+        <span>
+          {method === 'none'
+            ? 'Номер заявки придёт на почту.'
+            : 'Номер заказа и подтверждение оплаты придут на почту.'}
+        </span>
       </li>
       {(phone || whatsappHref) && (
         <li className={styles.item}>
