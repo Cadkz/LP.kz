@@ -16,6 +16,14 @@ export type TelegramReply =
   | { ok: true; result: unknown }
   | { ok: false; status: number; error: string; migrateTo: string | null }
 
+/** Имя бота, чей токен лежит на Vercel (@имя): видно, тот ли бот добавлен в группу. */
+export async function botName() {
+  const reply = await telegramCall('getMe')
+  if (!reply.ok) return { ok: false as const, error: reply.error }
+  const name = (reply.result as { username?: string } | null)?.username ?? ''
+  return { ok: true as const, name }
+}
+
 type Answer = {
   ok?: boolean
   result?: unknown
@@ -26,6 +34,7 @@ type Answer = {
 export async function telegramCall(
   method: string,
   body: Record<string, unknown> = {},
+  timeoutMs = TIMEOUT_MS,
 ): Promise<TelegramReply> {
   // TELEGRAM_API_URL — только для проверки на своём компьютере (подставной сервер).
   const base = process.env.TELEGRAM_API_URL?.trim() || 'https://api.telegram.org'
@@ -34,7 +43,7 @@ export async function telegramCall(
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       cache: 'no-store',
     })
     const answer = (await response.json().catch(() => ({}))) as Answer

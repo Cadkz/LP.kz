@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { telegramCall, telegramConfigured } from './api'
+import { botName, telegramConfigured } from './api'
 import { findChat, linkChat, loadChat } from './chat'
 import { flushTelegram, sendToChat } from './queue'
 
@@ -11,8 +11,11 @@ const NO_TOKEN = {
   error: 'На Vercel нет переменной TELEGRAM_BOT_TOKEN. Добавьте её и сделайте Redeploy.',
 } as const
 
-const HOW_TO_FIND =
-  'Группа не нашлась. Напишите в группе сообщение /start и нажмите кнопку ещё раз. Не помогло — уберите бота из группы, добавьте снова и повторите (Telegram помнит события только сутки).'
+/** Столько ждём сообщения в группе после нажатия «Найти группу». */
+const WAIT_SEC = 40
+
+const howToFind = (bot: string) =>
+  `Бот @${bot} не видит ни одной группы. Проверьте, что в группу добавлен именно @${bot}: если там другой бот, в Vercel лежит токен не от него. Если бот тот — нажмите кнопку ещё раз и сразу напишите в группе /start@${bot}, сайт ждёт ${WAIT_SEC} секунд.`
 
 /** Проверочное сообщение: заодно видно, что бот может писать в эту группу. */
 export async function sendCheck(payload: Payload): Promise<TelegramAdminReply> {
@@ -29,14 +32,14 @@ export async function sendCheck(payload: Payload): Promise<TelegramAdminReply> {
 
 export async function searchGroup(payload: Payload): Promise<TelegramAdminReply> {
   if (!telegramConfigured()) return NO_TOKEN
-  const me = await telegramCall('getMe')
+  const me = await botName()
   if (!me.ok) return { ok: false, error: me.error }
-  const found = await findChat(payload)
+  const found = await findChat(payload, WAIT_SEC)
   switch (found.status) {
     case 'error':
       return { ok: false, error: found.error }
     case 'none':
-      return { ok: false, error: HOW_TO_FIND }
+      return { ok: false, error: howToFind(me.name) }
     case 'choose':
       return {
         ok: true,

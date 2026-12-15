@@ -40,9 +40,15 @@ export type FoundChat =
 /**
  * Ищет группу, куда добавили бота. Одна — подключаем, несколько — не угадываем: в сообщениях
  * телефоны клиентов, чужой группе они уйти не должны. Telegram помнит события только сутки.
+ * `waitSec` — сколько ждать нового события, если их нет (кнопка в админке: пока ждём, человек
+ * пишет в группе /start).
  */
-export async function findChat(payload: Payload): Promise<FoundChat> {
-  const reply = await telegramCall('getUpdates', { limit: 100, timeout: 0 })
+export async function findChat(payload: Payload, waitSec = 0): Promise<FoundChat> {
+  const reply = await telegramCall(
+    'getUpdates',
+    { limit: 100, timeout: waitSec, allowed_updates: ['message', 'my_chat_member'] },
+    waitSec * 1000 + 8000,
+  )
   if (!reply.ok) return { status: 'error', error: reply.error }
   const groups = groupsFromUpdates(reply.result)
   const [only] = groups

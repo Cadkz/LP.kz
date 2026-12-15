@@ -392,6 +392,8 @@ export function telegramProblem(status, description) {
   if (status === 401 || status === 404)
     return 'Telegram не принял токен: проверьте TELEGRAM_BOT_TOKEN на Vercel (скопируйте у @BotFather заново) и сделайте Redeploy.'
   if (status === 403) return 'Бота убрали из группы. Добавьте его снова и нажмите «Найти группу».'
+  if (status === 409 && /other getUpdates/i.test(description))
+    return 'Поиск совпал с плановой проверкой сайта. Нажмите кнопку ещё раз.'
   if (status === 409)
     return 'Этим ботом уже пользуется другой сервис. Нужен отдельный бот для сайта l-p.kz.'
   if (status === 429) return 'Telegram просит подождать: слишком много сообщений подряд.'

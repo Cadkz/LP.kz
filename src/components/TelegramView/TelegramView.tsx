@@ -1,7 +1,7 @@
 import type { AdminViewServerProps } from 'payload'
 import { formatDateTime } from '@/lib/format'
 import { loadSalesSettings } from '@/lib/sales/settings'
-import { telegramConfigured } from '@/lib/telegram/api'
+import { botName, telegramConfigured } from '@/lib/telegram/api'
 import { loadChat } from '@/lib/telegram/chat'
 import { AdminAction } from '../AdminAction/AdminAction'
 import { AdminPage, adminPageStyles as styles } from '../AdminPage/AdminPage'
@@ -46,7 +46,8 @@ export async function TelegramView(props: AdminViewServerProps) {
             overrideAccess: true,
           }),
         ])
-        const bot = telegramConfigured()
+        const bot = telegramConfigured() ? await botName() : null
+        const named = bot?.ok ? `@${bot.name}` : bot?.error
         return (
           <>
             <p className={styles.lead}>
@@ -56,13 +57,18 @@ export async function TelegramView(props: AdminViewServerProps) {
               сотрудники.
             </p>
             <ul className={styles.facts}>
-              <li>Бот: {bot ? 'токен есть' : 'не подключён — на Vercel нет TELEGRAM_BOT_TOKEN'}</li>
+              <li>Бот: {named ?? 'не подключён — на Vercel нет TELEGRAM_BOT_TOKEN'}</li>
               <li>Группа: {chat ? chat.title : 'ещё не найдена'}</li>
               <li>Планировщик, последний запуск: {formatDateTime(settings.service.lastTickAt)}</li>
             </ul>
             {isAdmin && (
               <>
-                <AdminAction url={API} action="find" label="Найти группу" busyLabel="Ищу…" />
+                <AdminAction
+                  url={API}
+                  action="find"
+                  label="Найти группу"
+                  busyLabel="Ищу… напишите в группе /start"
+                />
                 {candidates.map((group) => (
                   <AdminAction
                     key={group.id}
