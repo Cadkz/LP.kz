@@ -24,7 +24,7 @@ export default withPayload({
     '/api/order': PDF_FILES,
     '/api/order/invoice': PDF_FILES,
     '/api/cart': PDF_FILES,
-    '/api/course-program': PDF_FILES,
+    '/api/course-program': [...PDF_FILES, './public/images/covers/**/*'],
   },
   images: {
     // 75 — как по умолчанию; 90 — обложки курсов: на 75 серые изометрические картинки на

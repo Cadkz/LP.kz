@@ -34,7 +34,7 @@ async function mailProgram(model: ProgramModel, slug: string, email: string) {
         'Здравствуйте!',
         '',
         `Во вложении — программа курса «${model.title}».`,
-        ...(model.next ? [`${model.next}.`] : []),
+        ...(model.launches[0] ? [`Ближайшая группа: ${model.launches[0].name}.`] : []),
         `Записаться и посмотреть цену: ${model.url}`,
         '',
         'Есть вопросы — ответьте на это письмо, менеджер поможет подобрать группу.',
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
   if (!slug) return reply({ status: 'invalid', errors: { form: 'Не выбран курс' } }, 422)
 
   const payload = await getPayload({ config })
-  const model = await programModel(payload, slug)
+  const model = await programModel(slug)
   if (!model) return reply({ status: 'invalid', errors: { form: 'Курс не найден' } }, 422)
   const saved = await saveCourseRequest(payload, checked.value, hash)
   if (saved === 'rate_limited')
@@ -109,8 +109,7 @@ export async function GET(request: Request) {
       status: 404,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
     })
-  const payload = await getPayload({ config })
-  const model = await programModel(payload, slug)
+  const model = await programModel(slug)
   if (!model) return new Response('Курс не найден', { status: 404 })
   const pdf = await renderProgram(model)
   return new Response(new Uint8Array(pdf), {
