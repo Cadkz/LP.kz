@@ -128,7 +128,7 @@ export function CartView(props: Props) {
       ) : (
         <PageIntro
           title="Оформление заказа"
-          lead="Четыре коротких шага. Есть вопросы — позвоните, поможем оформить."
+          lead="Проверьте курс и заполните данные. Есть вопросы — позвоните, поможем оформить."
         />
       )}
       <CartContent {...props} done={done} setDone={setDone} />
