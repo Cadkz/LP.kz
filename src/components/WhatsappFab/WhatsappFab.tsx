@@ -6,17 +6,18 @@ import styles from './WhatsappFab.module.css'
 
 /**
  * Страница курса (/courses/<адрес>) и корзина (/cart): там внизу своя полоса с кнопкой, круг её
- * закрывал бы; WhatsApp на этих страницах есть в самом содержимом.
+ * закрывал бы; WhatsApp на этих страницах есть в самом содержимом. Расписание (/schedule): круг
+ * ложился на «Записаться» в строках (владелец, 15.12.2026); WhatsApp там — в шапке.
  */
-const OWN_BAR = /^\/(?:courses\/[^/]+|cart)\/?$/
+const HIDDEN = /^\/(?:courses\/[^/]+|cart|schedule)\/?$/
 
 /**
  * Круглая кнопка WhatsApp в правом нижнем углу на телефоне и планшете (уже 960 px), на всех
- * страницах, кроме страницы курса и корзины. Клиентский только ради адреса страницы.
+ * страницах, кроме страницы курса, корзины и расписания. Клиентский только ради адреса страницы.
  */
 export function WhatsappFab({ href }: { href: string }) {
   const pathname = usePathname()
-  if (OWN_BAR.test(pathname)) return null
+  if (HIDDEN.test(pathname)) return null
   return (
     <a
       href={href}
