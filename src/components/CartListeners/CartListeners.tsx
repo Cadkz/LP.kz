@@ -49,7 +49,8 @@ const seatsText = (n: number) =>
 /**
  * Слушатели по курсам (решение 07.12): N мест — N строк. Каждый курс — своя рамка с шапкой
  * «Курс 1 из 2 · название · даты · места», внутри строки слушателей через черту, без карточек в
- * карточках (владелец 07.12: курсы сливались). Нужны только оплачиваемым курсам.
+ * карточках (владелец 07.12: курсы сливались). Курс один — без шапки, он и так в шаге 1; одно
+ * место — только выбор «Я сам(а) / Другой человек» (аудит 15.12.2026). Нужны только оплачиваемым курсам.
  */
 export function CartListeners({
   lines,
@@ -62,6 +63,7 @@ export function CartListeners({
   step,
 }: Props) {
   if (lines.length === 0) return null
+  const several = lines.length > 1
   return (
     <OrderSection title="Кто будет учиться" step={step} note={CERTIFICATE_NOTE}>
       {lines.map((line, lineIndex) => {
@@ -69,16 +71,22 @@ export function CartListeners({
         const item = itemIndex(line.key)
         const listError = errors[`items.${item}.listeners`]
         return (
-          <section key={line.key} className={styles.course} aria-label={line.title}>
-            <header className={styles.head}>
-              <span className={styles.overline}>
-                Курс {lineIndex + 1} из {lines.length}
-              </span>
-              <span className={styles.courseTitle}>{line.title}</span>
-              <span className={styles.meta}>
-                {[line.period, seatsText(count)].filter(Boolean).join(' · ')}
-              </span>
-            </header>
+          <section
+            key={line.key}
+            className={several || count > 1 ? styles.course : styles.single}
+            aria-label={line.title}
+          >
+            {several && (
+              <header className={styles.head}>
+                <span className={styles.overline}>
+                  Курс {lineIndex + 1} из {lines.length}
+                </span>
+                <span className={styles.courseTitle}>{line.title}</span>
+                <span className={styles.meta}>
+                  {[line.period, seatsText(count)].filter(Boolean).join(' · ')}
+                </span>
+              </header>
+            )}
             <div className={styles.rows}>
               {Array.from({ length: count }, (_, index) => (
                 <CartListenerRow
@@ -87,6 +95,7 @@ export function CartListeners({
                   key={index}
                   id={`items.${item}.listeners.${index}`}
                   index={index}
+                  single={!several && count === 1}
                   value={listenersOf(line.key)[index] ?? EMPTY_LISTENER}
                   people={known(lines, listenersOf, line.key, index)}
                   errors={errors}

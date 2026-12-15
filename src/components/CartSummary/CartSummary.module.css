@@ -42,20 +42,40 @@
   white-space: nowrap;
 }
 
+/* «К оплате сейчас» — главная сумма: отдельной строкой, крупно. */
 .total {
-  margin-top: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   padding-top: var(--space-3);
+}
+
+.row + .total {
+  margin-top: var(--space-1);
   border-top: 1px solid var(--color-border);
 }
 
 .total dt {
-  color: var(--color-heading);
-  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .total dd {
-  font-size: var(--text-h3);
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--text-price);
   font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.booking {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
 .error {
@@ -77,14 +97,19 @@
   line-height: var(--leading-normal);
 }
 
-/* Бонусы за оплату без рассрочки (решение 08.12). */
-.bonus dd {
-  color: var(--color-link);
-  font-weight: var(--weight-bold);
-}
-
-.bonusNote {
+/* Бонусы за оплату без рассрочки (решение 08.12) — после кнопки: это не скидка и не возврат. */
+.bonus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.bonus strong {
+  color: var(--color-heading);
 }

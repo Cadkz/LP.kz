@@ -32,6 +32,14 @@
   }
 }
 
+/* Оформление заказа: Лайни в углу закрывала согласие с офертой — вход в чат стоит в итоге заказа
+   (CartTrust), а на телефоне — в шапке (аудит 15.12.2026). */
+@media (min-width: 640px) {
+  :global(body:has([data-checkout])) .launcher {
+    display: none;
+  }
+}
+
 /* От 960 px полосы нет — Лайни на обычном месте. */
 @media (min-width: 960px) {
   :global(body:has([data-bottom-bar])) .launcher {

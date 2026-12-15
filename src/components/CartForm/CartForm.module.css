@@ -76,3 +76,31 @@
   color: var(--color-error);
   font-size: var(--text-sm);
 }
+
+/* Комментарий нужен редко — свёрнут (аудит 15.12.2026). */
+.commentToggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-link);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  list-style: none;
+}
+
+.commentToggle::-webkit-details-marker {
+  display: none;
+}
+
+.commentToggle:hover {
+  color: var(--color-link-hover);
+}
+
+.commentToggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.comment[open] > .commentToggle {
+  display: none;
+}

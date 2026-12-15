@@ -98,7 +98,7 @@ export function useCartSubmit(onChanged: () => void) {
         setErrors({
           form:
             reply.error ??
-            'Цена или даты курса изменились — проверьте новые суммы и нажмите «Оформить заказ» ещё раз.',
+            'Цена или даты курса изменились — проверьте новые суммы и нажмите кнопку ещё раз.',
         })
       } else if (reply.status === 'key_conflict') {
         key.current = null

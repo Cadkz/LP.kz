@@ -1,6 +1,7 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef } from 'react'
+import { bookingShort } from '@/domain/cart.mjs'
 import { emailOptional } from '@/domain/cartOrder.mjs'
 import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
 import type { CartLine } from '@/lib/cart'
@@ -67,6 +68,8 @@ export function CartForm({
   const { sums, paidLines } = cart
   const paid = paidLines.length > 0
   const steps = { listeners: paid ? 3 : 0, payment: paid ? 4 : 0 }
+  // Бронь вернут, если до старта хватает дней; курсов несколько — условия общие для всех.
+  const refundable = paidLines.some((line) => line.bookingRefund)
   const form = useRef<HTMLFormElement>(null)
   useCartDraft(form, cart, promo)
 
@@ -85,7 +88,7 @@ export function CartForm({
   }
 
   return (
-    <form ref={form} className={styles.layout} onSubmit={onSubmit} noValidate>
+    <form ref={form} className={styles.layout} onSubmit={onSubmit} noValidate data-checkout>
       <div className={styles.main}>
         <CartItems
           step={1}
@@ -133,28 +136,34 @@ export function CartForm({
           payMode={cart.payMode}
           canBook={cart.canBook}
           cancelDays={cancelDays}
+          refundable={refundable}
           onPayMode={cart.setPayMode}
           cardOnline={cardOnline}
           invoiceReady={invoiceReady}
           error={errors.payment}
         />
-        <RequestField id="comment" label="Комментарий к заказу (если нужно)" error={errors.comment}>
-          <textarea
-            id="comment"
-            name="comment"
-            rows={3}
-            maxLength={1000}
-            className={`${field.input} ${field.textarea}`}
-            aria-invalid={Boolean(errors.comment)}
-          />
-        </RequestField>
+        <details className={styles.comment} open={Boolean(errors.comment) || undefined}>
+          <summary className={styles.commentToggle}>+ Добавить комментарий</summary>
+          <RequestField id="comment" label="Комментарий к заказу" error={errors.comment}>
+            <textarea
+              id="comment"
+              name="comment"
+              rows={3}
+              maxLength={1000}
+              className={`${field.input} ${field.textarea}`}
+              aria-invalid={Boolean(errors.comment)}
+            />
+          </RequestField>
+        </details>
         <CartMobileBar
           label={
-            sums.payNow > 0
-              ? 'Сейчас к оплате'
-              : sums.afterConfirm > 0
-                ? 'После звонка менеджера'
-                : 'Платить сейчас не нужно'
+            cart.method === 'kaspi-credit' && sums.payNow > 0
+              ? 'Сумма в рассрочку'
+              : sums.payNow > 0
+                ? 'К оплате сейчас'
+                : sums.afterConfirm > 0
+                  ? 'После звонка менеджера'
+                  : 'Платить сейчас не нужно'
           }
           sum={sums.payNow > 0 ? sums.payNow : sums.afterConfirm > 0 ? sums.afterConfirm : null}
         />
@@ -171,6 +180,8 @@ export function CartForm({
           bonus={cart.bonus}
           discount={cart.discount}
           cardOnline={cardOnline}
+          invoiceReady={invoiceReady}
+          booking={cart.payMode === 'booking' ? bookingShort(cancelDays, refundable) : null}
           busy={busy}
           error={errors.form ?? null}
           seller={contact.seller}

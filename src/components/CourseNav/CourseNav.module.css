@@ -84,7 +84,7 @@
 
   .list {
     display: flex;
-    gap: var(--space-8);
+    gap: var(--space-6);
   }
 
   .list .link {
@@ -93,6 +93,7 @@
     height: var(--subnav-height);
     border-bottom: 2px solid transparent;
     font-weight: var(--weight-bold);
+    white-space: nowrap;
   }
 
   .list .link[aria-current] {

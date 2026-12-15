@@ -6,6 +6,8 @@ import styles from './CartListenerRow.module.css'
 type Props = {
   id: string
   index: number
+  /** Единственный слушатель заказа: номер не нужен. */
+  single?: boolean
   value: Listener
   /** Уже вписанные в других курсах — «Заполнить как…». */
   people: Listener[]
@@ -19,31 +21,43 @@ type Props = {
  * Один слушатель. Вместо галочки «Это я» — явный выбор «Я сам(а) / Другой человек»: галочку
  * неопытный покупатель легко пропускает или не понимает.
  */
-export function CartListenerRow({ id, index, value, people, canBeSelf, errors, onChange }: Props) {
+export function CartListenerRow({
+  id,
+  index,
+  single = false,
+  value,
+  people,
+  canBeSelf,
+  errors,
+  onChange,
+}: Props) {
   const mine = canBeSelf && value.self
   return (
     <div className={styles.row}>
-      <div className={styles.rowHead}>
-        <p className={styles.title}>Слушатель {index + 1}</p>
-        {people.length > 0 && !mine && (
-          <select
-            className={styles.pick}
-            value=""
-            aria-label={`Заполнить слушателя ${index + 1} как`}
-            onChange={(event) => {
-              const person = people.find((p) => p.name.trim() === event.target.value)
-              if (person) onChange({ name: person.name, phone: person.phone, email: person.email })
-            }}
-          >
-            <option value="">Заполнить как…</option>
-            {people.map((person) => (
-              <option key={person.name} value={person.name.trim()}>
-                {person.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
+      {!single && (
+        <div className={styles.rowHead}>
+          <p className={styles.title}>Слушатель {index + 1}</p>
+          {people.length > 0 && !mine && (
+            <select
+              className={styles.pick}
+              value=""
+              aria-label={`Заполнить слушателя ${index + 1} как`}
+              onChange={(event) => {
+                const person = people.find((p) => p.name.trim() === event.target.value)
+                if (person)
+                  onChange({ name: person.name, phone: person.phone, email: person.email })
+              }}
+            >
+              <option value="">Заполнить как…</option>
+              {people.map((person) => (
+                <option key={person.name} value={person.name.trim()}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
       {canBeSelf && (
         <div className={styles.who} role="radiogroup" aria-label={`Кто слушатель ${index + 1}`}>
           {[

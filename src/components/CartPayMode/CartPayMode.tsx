@@ -9,6 +9,7 @@ type Props = {
   /** Бронь по тем же курсам (за все места). */
   booking: number
   cancelDays: number
+  refundable: boolean
   onChange: (mode: PayMode) => void
 }
 
@@ -17,7 +18,7 @@ type Props = {
  * вся сумма или только бронь. Бронь закрепляет место, пока человек сравнивает учебные центры;
  * остаток — до начала курса. Условия брони — сразу под выбором.
  */
-export function CartPayMode({ value, full, booking, cancelDays, onChange }: Props) {
+export function CartPayMode({ value, full, booking, cancelDays, refundable, onChange }: Props) {
   const options = [
     { mode: 'full' as const, label: 'Всю сумму', sum: formatKzt(full), note: null },
     {
@@ -49,7 +50,9 @@ export function CartPayMode({ value, full, booking, cancelDays, onChange }: Prop
           </label>
         ))}
       </div>
-      {value === 'booking' && <p className={styles.terms}>{bookingTerms(cancelDays)}</p>}
+      {value === 'booking' && (
+        <p className={styles.terms}>{bookingTerms(cancelDays, refundable)}</p>
+      )}
     </fieldset>
   )
 }

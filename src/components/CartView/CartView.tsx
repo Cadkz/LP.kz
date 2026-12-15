@@ -10,6 +10,7 @@ import { CartDone, type CartDoneResult } from '../CartDone/CartDone'
 import { type CartContact, CartForm } from '../CartForm/CartForm'
 import { useCartStore } from '../CartProvider/CartProvider'
 import { EmptyState } from '../EmptyState/EmptyState'
+import { PageIntro } from '../PageIntro/PageIntro'
 import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './CartView.module.css'
 
@@ -113,18 +114,44 @@ function useRestore(setPromo: (code: string) => void) {
   return { buyer, busy }
 }
 
+/** «Корзина» — пока пусто; лежат курсы — «Оформление заказа» (аудит 15.12.2026); оформлен — итог. */
+export function CartView(props: Props) {
+  const store = useCartStore()
+  const [done, setDone] = useState<CartDoneResult | null>(null)
+  const empty = store.ready && !store.entries.length
+  return (
+    <>
+      {done ? (
+        <PageIntro title="Заказ принят" />
+      ) : empty ? (
+        <PageIntro title="Корзина" />
+      ) : (
+        <PageIntro
+          title="Оформление заказа"
+          lead="Четыре коротких шага. Есть вопросы — позвоните, поможем оформить."
+        />
+      )}
+      <CartContent {...props} done={done} setDone={setDone} />
+    </>
+  )
+}
+
 /**
- * Страница корзины: курсы из браузера посетителя → пересчёт на сервере → оформление шагами.
+ * Содержимое корзины: курсы из браузера посетителя → пересчёт на сервере → оформление шагами.
  * Если пока курс лежал в корзине, его сняли с сайта, запуск прошёл или появились даты, корзина
  * поправится сама и скажет об этом. После заказа корзина очищается.
  */
-export function CartView({ contact, invoiceReady }: Props) {
+function CartContent({
+  contact,
+  invoiceReady,
+  done,
+  setDone,
+}: Props & { done: CartDoneResult | null; setDone: (result: CartDoneResult) => void }) {
   const store = useCartStore()
   const { promo, setPromo } = usePromo()
   const restored = useRestore(setPromo)
   const { quote, error, refresh } = useCartQuote(store.entries, store.ready, promo)
   const [notices, setNotices] = useState<string[]>([])
-  const [done, setDone] = useState<CartDoneResult | null>(null)
   useAddFromAddress()
 
   // Неподходящий промокод не запоминаем: ошибку покажем один раз, в следующий визит поля не будет.
@@ -155,7 +182,7 @@ export function CartView({ contact, invoiceReady }: Props) {
       setDone(result)
       clear()
     },
-    [clear],
+    [clear, setDone],
   )
 
   if (done) return <CartDone result={done} />

@@ -21,6 +21,8 @@ type Props = {
   payMode: PayMode
   canBook: boolean
   cancelDays: number
+  /** До старта хватает дней, чтобы вернуть бронь. */
+  refundable: boolean
   onPayMode: (mode: PayMode) => void
   /** Оплата картой на сайте подключена (этап 5); нет — ссылку пришлёт менеджер. */
   cardOnline: boolean
@@ -89,6 +91,7 @@ export function CartPayment({
   payMode,
   canBook,
   cancelDays,
+  refundable,
   onPayMode,
   cardOnline,
   invoiceReady,
@@ -139,6 +142,7 @@ export function CartPayment({
           full={full}
           booking={booking}
           cancelDays={cancelDays}
+          refundable={refundable}
           onChange={onPayMode}
         />
       )}

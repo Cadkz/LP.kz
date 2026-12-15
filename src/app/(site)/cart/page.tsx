@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { CartView } from '@/components/CartView/CartView'
-import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { getContacts } from '@/lib/contacts'
 import { invoiceAccess, loadRequisites } from '@/lib/invoice'
@@ -28,10 +27,6 @@ export default async function CartPage() {
   }
   return (
     <PageShell>
-      <PageIntro
-        title="Корзина"
-        lead="Проверьте курсы, заполните данные и выберите, как оплатить. Есть вопросы — позвоните, поможем оформить."
-      />
       <Suspense>
         <CartView contact={contact} invoiceReady={invoiceAccess(invoice) !== 'off'} />
       </Suspense>

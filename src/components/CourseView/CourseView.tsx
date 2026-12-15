@@ -26,15 +26,13 @@ import styles from './CourseView.module.css'
 
 type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
-/** Разделы для оглавления — только те, что есть у этого курса, в порядке страницы. */
+/** Разделы для оглавления — до шести (строка должна помещаться), только те, что есть у курса. */
 function navItems({ doc, trainers }: Data, blocks: CourseBlocks, about: boolean) {
   const items: (CourseNavItem | null)[] = [
     about ? { id: 'about', label: 'О курсе' } : null,
     doc.description?.trim() ? { id: 'program', label: 'Программа' } : null,
     { id: 'dates', label: 'Даты' },
     trainers.length ? { id: 'trainers', label: trainers.length > 1 ? 'Тренеры' : 'Тренер' } : null,
-    blocks.howItWorks.length ? { id: 'how', label: 'Как проходит' } : null,
-    blocks.certificate ? { id: 'certificate', label: 'Сертификат' } : null,
     blocks.reviews.length ? { id: 'reviews', label: 'Отзывы' } : null,
     blocks.faq.length ? { id: 'faq', label: 'Вопросы' } : null,
   ]

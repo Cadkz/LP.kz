@@ -1,5 +1,9 @@
-import { FileText, Phone, ShieldCheck } from 'lucide-react'
+'use client'
+
+import { FileText, MessageCircleQuestion, Phone, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
+import { assistantOn, openAssistant } from '@/lib/openAssistant'
 import { WhatsappIcon } from '../icons/icons'
 import styles from './CartTrust.module.css'
 
@@ -34,6 +38,9 @@ function safety(method: CartMethod, seller: string, cardOnline: boolean) {
  * боятся мошенников). Только правда: где вводится карта, какие документы придут, кому позвонить.
  */
 export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: Props) {
+  // Лайни в углу на этой странице нет (закрывала согласие и кнопку, аудит 15.12.2026) — вход здесь.
+  const [laini, setLaini] = useState(false)
+  useEffect(() => setLaini(assistantOn()), [])
   return (
     <ul className={styles.list}>
       <li className={styles.item}>
@@ -66,6 +73,14 @@ export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: P
             )}
             . Поможем оформить.
           </span>
+        </li>
+      )}
+      {laini && (
+        <li className={styles.item}>
+          <MessageCircleQuestion size={20} strokeWidth={1.75} aria-hidden className={styles.icon} />
+          <button type="button" className={styles.link} onClick={() => openAssistant()}>
+            Спросить Лайни
+          </button>
         </li>
       )}
     </ul>
