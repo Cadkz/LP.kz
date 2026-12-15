@@ -21,6 +21,7 @@ const LIST_ITEM = /^\s*(?:[-*]\s|\d+[.)]\s)/
 const KIND = '(?:день|модуль|урок|занятие|тема|неделя|раздел|часть|блок)'
 /** «День 1», «Модуль 2. Поверхности», «Тема 3. ОБЩИЕ…», «ДЕНЬ 4.», «День 10, 11, 12». */
 const KIND_HEADING = new RegExp(`^${KIND}\\s*(\\d+)(?![.,]\\d)[^\\p{L}\\d]*(.*)$`, 'iu')
+const MORE_NUMBERS = /^(?:и\s+)?\d[\d\s,и–-]*[.:]?$/iu
 /** «1-й день. Выполнение расчёта». */
 const NTH_DAY = new RegExp(`^(\\d+)\\s*-?\\s*й\\s+${KIND}[.:)]?\\s*(.*)$`, 'iu')
 /** «1. Введение», «2) Сборки». */
@@ -35,7 +36,7 @@ const PROGRAM_WORDS =
 /**
  * @typedef {{ number: number, title: string, subtitle: string | null, body: string, topics: number }} Module
  * @typedef {{ intro: string, title: string, lead: string, modules: Module[], outro: string, flat: boolean }} Program
- * @typedef {Module & { numbered: boolean }} Draft
+ * @typedef {Module & { numbered: boolean, generic: boolean }} Draft
  */
 
 const clean = (/** @type {string} */ text) => text.replace(/^\*\*(.*)\*\*$/u, '$1').trim()
@@ -49,7 +50,8 @@ function parseHeading(text) {
   const kind = KIND_HEADING.exec(text) ?? NTH_DAY.exec(text)
   if (kind) {
     const rest = (kind[2] ?? '').trim()
-    return rest
+    // «Раздел 2 и 3», «День 10, 11, 12» — несколько номеров, а не название.
+    return rest && !MORE_NUMBERS.test(rest)
       ? { number: Number(kind[1]), title: rest, generic: false }
       : { number: Number(kind[1]), title: text.replace(/[.:]\s*$/u, ''), generic: true }
   }
@@ -108,6 +110,7 @@ function toModule(lines, index, heading) {
   }
   return {
     numbered: parsed.number !== null,
+    generic: parsed.generic,
     number: parsed.number ?? index + 1,
     title: parsed.title,
     subtitle,
@@ -192,7 +195,7 @@ export function splitProgram(markup) {
     else body.push(item.text)
   }
   if (heading !== null) drafts.push(toModule(body, drafts.length, heading))
-  const modules = groupEmpty(drafts)
+  const modules = renumber(groupEmpty(nestDays(drafts)), drafts)
   if (modules.length < 2) return null
   // Первый «## Программа курса» из двух (цели курса и т. п.) — во вступлении без заголовка.
   const intro = lines.slice(0, Math.max(0, start)).filter((line, i) => !programHeadings.includes(i))
@@ -207,6 +210,50 @@ export function splitProgram(markup) {
 }
 
 /**
+ * Программа по дням: заголовки между «### День 3» и «### День 4» — содержимое дня 3, а не отдельные
+ * модули (замечание владельца 15.12.2026: «День 4» пустой строкой, а его темы — соседней с тем же
+ * номером). Пустой день: следующий заголовок без номера или с номером дня («### 4. Освещение») —
+ * его название, нумерованные темы — пункты. Нумерованный заголовок после дня с текстом — по-прежнему
+ * отдельный модуль («День 2», «### 3. Вентиляция»).
+ * @param {Draft[]} drafts
+ * @returns {Draft[]}
+ */
+function nestDays(drafts) {
+  if (drafts.filter((draft) => draft.generic).length < 2) return drafts
+  /** @type {Draft[]} */
+  const out = []
+  /** @type {Draft | null} */
+  let day = null
+  // День начался с нумерованных тем: следующие темы с номером — тоже его.
+  let listing = false
+  for (const draft of drafts) {
+    if (draft.generic) {
+      day = { ...draft }
+      listing = false
+      out.push(day)
+      continue
+    }
+    const empty = day !== null && !day.body && !day.subtitle
+    const named = !draft.numbered || (draft.number === day?.number && Boolean(draft.body))
+    if (day && empty && named) {
+      day.subtitle = draft.title.replace(/[:：]\s*$/u, '')
+      day.body = draft.body
+      day.topics = draft.topics
+      listing = !draft.body
+    } else if (day && (empty || listing || !draft.numbered)) {
+      const heading = draft.body ? `${draft.title.replace(/[.:：]\s*$/u, '')}:` : `- ${draft.title}`
+      day.body = separate([...day.body.split('\n'), heading, ...draft.body.split('\n')])
+      day.topics += draft.body ? draft.topics : 1
+      if (draft.numbered) listing = true
+    } else {
+      day = null
+      out.push(draft)
+    }
+  }
+  return out
+}
+
+/**
  * Пустые «### 1. …» сразу за группой без номера и без текста («### Точки») — пункты этой группы.
  * @param {Draft[]} drafts
  * @returns {Module[]}
@@ -216,7 +263,7 @@ function groupEmpty(drafts) {
   const modules = []
   /** @type {Module | null} */
   let group = null
-  for (const { numbered, ...module } of drafts) {
+  for (const { numbered, generic: _generic, ...module } of drafts) {
     if (!numbered && !module.body) {
       group = { ...module, number: modules.length + 1 }
       modules.push(group)
@@ -231,6 +278,20 @@ function groupEmpty(drafts) {
     modules.push({ ...module, number: numbered ? module.number : modules.length + 1 })
   }
   return modules
+}
+
+/**
+ * Номера из описания повторяются или идут назад (заголовки-разделы без номера вперемешку с
+ * главами, 4 курса) — нумеруем подряд. У «День 4» номер — часть названия, такие не трогаем.
+ * @param {Module[]} modules
+ * @param {Draft[]} drafts
+ */
+function renumber(modules, drafts) {
+  const ascending = modules.every(
+    (module, i) => i === 0 || module.number > (modules[i - 1]?.number ?? 0),
+  )
+  if (ascending || drafts.some((draft) => draft.generic)) return modules
+  return modules.map((module, i) => ({ ...module, number: i + 1 }))
 }
 
 /** «12 тем», «1 тема», «3 темы». */
