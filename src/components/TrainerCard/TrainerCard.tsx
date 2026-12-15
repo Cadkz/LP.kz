@@ -6,7 +6,7 @@ import styles from './TrainerCard.module.css'
 
 /**
  * Карточка тренера (арт-дирекшн 08.12.2026: преподаватели — главные герои): портрет 4 : 5 в
- * единой тёплой ч/б обработке, «Эксперт / 01», имя, факт из поля
+ * единой тёплой ч/б обработке, имя, факт из поля
  * «Опыт — коротко для карточки» (пусто — должность), что ведёт, стрелка к полному резюме.
  * compact — лента на главной: подписи мельче.
  */
@@ -14,14 +14,11 @@ export function TrainerCard({
   trainer,
   compact = false,
   row = false,
-  index,
 }: {
   trainer: TrainerCardData
   compact?: boolean
   /** Страница курса: на телефоне карточка строкой — портрет слева, текст справа. */
   row?: boolean
-  /** Номер в ленте главной: «Эксперт / 01». */
-  index?: number
 }) {
   const note = trainer.experience ?? trainer.position
   return (
@@ -52,9 +49,6 @@ export function TrainerCard({
           )}
         </div>
         <div className={styles.text}>
-          {index !== undefined && (
-            <p className={styles.index}>Эксперт / {String(index).padStart(2, '0')}</p>
-          )}
           <h3 className={styles.name}>{trainerName(trainer.title)}</h3>
           {note && <p className={styles.position}>{note}</p>}
           {trainer.teaches && <p className={styles.teaches}>{trainer.teaches}</p>}

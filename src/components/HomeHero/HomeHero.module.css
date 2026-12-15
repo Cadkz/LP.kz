@@ -93,7 +93,11 @@
   flex: none;
 }
 
+/* Стрелка не отрывается от ссылки: на узком экране переносятся вместе. */
 .corporate span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-link);
   font-weight: var(--weight-bold);
 }
@@ -140,69 +144,6 @@
 
 .picture img {
   object-fit: cover;
-}
-
-/* Отметки CAD / BIM / 3D / 01 по углам — с угловой засечкой, как на чертеже. */
-.mark {
-  position: absolute;
-  z-index: var(--z-raised);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-on-dark);
-  font-size: var(--text-overline);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-overline);
-  opacity: 0.75;
-}
-
-.mark::before {
-  width: var(--space-3);
-  height: var(--space-3);
-  border: 0 solid var(--color-brand);
-  content: "";
-}
-
-.mark:nth-of-type(1) {
-  top: var(--space-4);
-  left: var(--space-4);
-}
-
-.mark:nth-of-type(1)::before {
-  border-top-width: 2px;
-  border-left-width: 2px;
-}
-
-.mark:nth-of-type(2) {
-  top: var(--space-4);
-  right: var(--space-4);
-  flex-direction: row-reverse;
-}
-
-.mark:nth-of-type(2)::before {
-  border-top-width: 2px;
-  border-right-width: 2px;
-}
-
-.mark:nth-of-type(3) {
-  bottom: var(--space-4);
-  left: var(--space-4);
-}
-
-.mark:nth-of-type(3)::before {
-  border-bottom-width: 2px;
-  border-left-width: 2px;
-}
-
-.mark:nth-of-type(4) {
-  right: var(--space-4);
-  bottom: var(--space-4);
-  flex-direction: row-reverse;
-}
-
-.mark:nth-of-type(4)::before {
-  border-right-width: 2px;
-  border-bottom-width: 2px;
 }
 
 .card {

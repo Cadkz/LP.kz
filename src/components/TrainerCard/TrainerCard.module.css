@@ -57,15 +57,6 @@
   padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
-.index {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-overline);
-  text-transform: uppercase;
-}
-
 .name {
   font-size: var(--text-h3);
   line-height: var(--leading-tight);
@@ -121,7 +112,7 @@
 }
 
 /* Лента на главной: отступы и подписи компактнее. На телефоне — две карточки в экране:
-   квадратное фото, имя и опыт; номер, «Ведёт: …» и «Полное резюме» — от 640 px (мобильный
+   квадратное фото, имя и опыт; «Ведёт: …» и «Полное резюме» — от 640 px (мобильный
    аудит 08.12.2026; вся карточка и так ссылка на резюме). */
 .compact .text {
   gap: var(--space-1);
@@ -136,7 +127,6 @@
   font-size: var(--text-h4);
 }
 
-.compact .index,
 .compact .teaches,
 .compact .more {
   display: none;
@@ -154,10 +144,6 @@
 
   .compact .name {
     font-size: var(--text-h3);
-  }
-
-  .compact .index {
-    display: block;
   }
 
   .compact .teaches {

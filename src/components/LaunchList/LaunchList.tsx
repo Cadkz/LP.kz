@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { timeText } from '@/domain/courseSchedule.mjs'
 import { seatsHint } from '@/domain/launchOffer.mjs'
 import { FORMAT_LABELS, type LaunchItem } from '@/lib/catalog'
+import { formatKzt } from '@/lib/format'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './LaunchList.module.css'
@@ -20,8 +21,8 @@ const MONTH = new Intl.DateTimeFormat('ru', { month: 'short', timeZone: 'Asia/Al
 /**
  * Запуски календарной лентой (арт-дирекшн 08.12.2026): строки с тонкими линиями вместо карточек;
  * слева крупное число дня старта и месяц, затем период и статус, курс, расписание и тренер,
- * кнопка «Записаться» / «В резерв». В узком списке (телефон) число занятий и тренер скрыты — они
- * на странице курса (мобильный аудит 08.12.2026). Цены в списках нет (решение 07.12) — она на странице курса и в корзине.
+ * цена за слушателя и спокойная белая кнопка «Записаться» / «В резерв» (решение 15.12.2026). В узком списке (телефон) число занятий и тренер скрыты — они
+ * на странице курса (мобильный аудит 08.12.2026).
  */
 export function LaunchList({ launches, showCourse = true, mobileLimit }: Props) {
   return (
@@ -76,12 +77,16 @@ export function LaunchList({ launches, showCourse = true, mobileLimit }: Props) 
             </ul>
           </div>
           <div className={styles.side}>
+            {launch.listPrice && (
+              <span className={styles.price}>{formatKzt(launch.listPrice)}</span>
+            )}
             {launch.course && (launch.state === 'sale' || launch.state === 'reserve') && (
               <CourseCartAction
                 action={launch.state}
                 course={launch.course.slug}
                 launch={launch.id}
                 size="sm"
+                variant="outline"
               />
             )}
           </div>

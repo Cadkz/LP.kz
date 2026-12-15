@@ -6,8 +6,8 @@ import { TrainerCard } from '../TrainerCard/TrainerCard'
 export function HomeTrainers({ trainers }: { trainers: TrainerCardData[] }) {
   return (
     <CardSlider>
-      {trainers.map((trainer, i) => (
-        <TrainerCard key={trainer.slug} trainer={trainer} compact index={i + 1} />
+      {trainers.map((trainer) => (
+        <TrainerCard key={trainer.slug} trainer={trainer} compact />
       ))}
     </CardSlider>
   )

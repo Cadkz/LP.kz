@@ -116,6 +116,14 @@
   font-weight: var(--weight-bold);
 }
 
+.price {
+  color: var(--color-heading);
+  font-size: var(--text-card-title);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
+}
+
 .arrow {
   display: grid;
   flex: none;

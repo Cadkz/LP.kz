@@ -1,4 +1,5 @@
-import type { Where } from 'payload'
+import type { Payload, Where } from 'payload'
+import { cache } from 'react'
 import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
 import {
   bookingFee,
@@ -65,6 +66,11 @@ export type LaunchItem = {
   earlyUntil: string | null
   /** Свободных мест (вписал менеджер); null — не вписано. */
   seatsLeft: number | null
+  /**
+   * Цена для списков (каталог, расписание; 15.12.2026) — та же, что на странице курса и в корзине:
+   * с наценкой рассрочки. Есть, только пока на запуск можно записаться или встать в резерв.
+   */
+  listPrice: number | null
   /** Мест в группе (из таблицы «Макс. мест»), если известно. */
   seatsMax: number | null
   state: SaleState
@@ -143,7 +149,31 @@ function trainerLink(value: Launch['trainer']): TrainerLink | null {
     : null
 }
 
-function toLaunch(doc: Launch, today: string): LaunchItem | null {
+/** Настройки рассрочки и названия всех программ — чтобы посчитать цену запусков для списков. */
+type Pricing = { settings: PaymentSettings; programs: Map<number, string> }
+
+/** Один раз на страницу: каталог и расписание вместе не читают одно и то же дважды. */
+const loadPricing = cache(async (payload: Payload): Promise<Pricing> => {
+  const [settings, software] = await Promise.all([
+    loadPaymentSettings(payload),
+    payload.find({
+      collection: 'software',
+      pagination: false,
+      depth: 0,
+      select: { title: true },
+    }),
+  ])
+  return { settings, programs: new Map(software.docs.map((doc) => [doc.id, doc.title])) }
+})
+
+/** Цена запуска для списков: по тому же правилу, что страница курса и корзина. */
+function listPrice(course: Course | null, state: SaleState, base: number | null, pricing: Pricing) {
+  if (!base || (state !== 'sale' && state !== 'reserve')) return null
+  if (!course) return null
+  return coursePrice(base, courseRule(course, base, pricing.settings, pricing.programs)).price
+}
+
+function toLaunch(doc: Launch, today: string, pricing: Pricing): LaunchItem | null {
   const found = saleState(doc, today)
   if (found === 'hidden') return null
   const left = seatsLeft(doc.seatsFree)
@@ -167,6 +197,7 @@ function toLaunch(doc: Launch, today: string): LaunchItem | null {
     regularPrice: offer.regular,
     earlyUntil: offer.until,
     seatsLeft: left,
+    listPrice: listPrice(course, state, offer.price, pricing),
     seatsMax: doc.seatsMax && doc.seatsMax > 0 ? doc.seatsMax : null,
     state,
     courseId: course?.id ?? (typeof doc.course === 'number' ? doc.course : null),
@@ -185,22 +216,25 @@ function toLaunch(doc: Launch, today: string): LaunchItem | null {
 export async function getLaunches(where: Where = {}) {
   const payload = await cms()
   const today = astanaToday()
-  const { docs } = await payload.find({
-    collection: 'launches',
-    where: {
-      and: [
-        { end: { greater_than_equal: dayToDate(today) } },
-        { status: { not_equals: 'cancelled' } },
-        { missing: { not_equals: true } },
-        where,
-      ],
-    },
-    sort: 'start',
-    pagination: false,
-    depth: 1,
-  })
+  const [{ docs }, pricing] = await Promise.all([
+    payload.find({
+      collection: 'launches',
+      where: {
+        and: [
+          { end: { greater_than_equal: dayToDate(today) } },
+          { status: { not_equals: 'cancelled' } },
+          { missing: { not_equals: true } },
+          where,
+        ],
+      },
+      sort: 'start',
+      pagination: false,
+      depth: 1,
+    }),
+    loadPricing(payload),
+  ])
   return docs.flatMap((doc) => {
-    const item = toLaunch(doc, today)
+    const item = toLaunch(doc, today, pricing)
     return item ? [item] : []
   })
 }
@@ -269,7 +303,7 @@ function byCourse(launches: LaunchItem[]) {
 export async function getCatalog() {
   const payload = await cms()
   const today = astanaToday()
-  const [courses, launchDocs, topics, software] = await Promise.all([
+  const [courses, launchDocs, topics, software, pricing] = await Promise.all([
     payload.find({
       collection: 'courses',
       where: { status: { equals: 'published' } },
@@ -305,9 +339,10 @@ export async function getCatalog() {
       pagination: false,
       depth: 0,
     }),
+    loadPricing(payload),
   ])
   const launches = launchDocs.docs.flatMap((doc) => {
-    const item = toLaunch(doc, today)
+    const item = toLaunch(doc, today, pricing)
     return item ? [item] : []
   })
   const grouped = byCourse(launches)
@@ -409,9 +444,14 @@ export async function getCourse(slug: string) {
   }
 }
 
-/** Названия курса и его программ — по ним ищутся слова «без наценки» рассрочки. */
-export function courseNames(doc: Course) {
-  const software = (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s.title] : []))
+/**
+ * Названия курса и его программ — по ним ищутся слова «без наценки» рассрочки. programs — названия
+ * программ по ID, когда у курса только их номера (списки запусков).
+ */
+export function courseNames(doc: Course, programs: Map<number, string> = new Map()) {
+  const software = (doc.software ?? []).flatMap(
+    (s) => (typeof s === 'object' ? s.title : programs.get(s)) ?? [],
+  )
   return [doc.title, ...software]
 }
 
@@ -441,10 +481,15 @@ export type CourseOffer = {
 }
 
 /** Правило рассрочки курса по его цене из расписания — как в корзине. */
-function courseRule(doc: Course, base: number, settings: PaymentSettings) {
+function courseRule(
+  doc: Course,
+  base: number,
+  settings: PaymentSettings,
+  programs?: Map<number, string>,
+) {
   return installmentRule(
     base,
-    courseNames(doc),
+    courseNames(doc, programs),
     settings.installment,
     doc.installment?.months ?? null,
     Boolean(doc.installment?.off),

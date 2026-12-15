@@ -12,6 +12,8 @@ type Props = {
   block?: boolean
   /** Надпись, когда курс уже в корзине (AddToCart); нет — зелёная метка «В корзине». */
   checkout?: string
+  /** Вид кнопки; нет — по статусу: запись открыта — красная, иначе белая с рамкой. */
+  variant?: 'primary' | 'outline'
 } & (
   | { card: CourseCard; course?: never; action?: never; launch?: never }
   | { card?: never; course: string; action: CourseActionKind; launch: number | null }
@@ -35,7 +37,7 @@ export function CourseCartAction(props: Props) {
       course={course}
       launch={launch}
       label={LABELS[action][props.size === 'sm' ? 'sm' : 'md']}
-      variant={action === 'sale' || props.size === 'lg' ? 'primary' : 'outline'}
+      variant={props.variant ?? (action === 'sale' || props.size === 'lg' ? 'primary' : 'outline')}
       size={props.size}
       block={props.block}
       checkout={props.checkout}

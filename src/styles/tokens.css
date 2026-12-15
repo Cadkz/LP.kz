@@ -42,10 +42,10 @@
   --blur-glass: blur(14px);
 
   /* ---------- Шрифты ---------- */
-  /* Как на старом l-p.kz: заголовки — Comfortaa (локальная, public/fonts, OFL), текст — Tahoma (системная,
-     не встраивается — лицензия Microsoft; на телефонах без неё — Verdana / системный). Тенге — из «LP Tenge». */
-  --font-heading: "LP Tenge", Comfortaa, Tahoma, Arial, sans-serif;
-  --font-body: "LP Tenge", Tahoma, Verdana, Arial, sans-serif;
+  /* Заголовки — Comfortaa, текст — Golos Text (15.12.2026), оба локальные (public/fonts, OFL).
+     Тенге — из «LP Tenge». */
+  --font-heading: "LP Tenge", Comfortaa, "Golos Text", Arial, sans-serif;
+  --font-body: "LP Tenge", "Golos Text", system-ui, Arial, sans-serif;
 
   --weight-regular: 400;
   --weight-medium: 500;
@@ -89,7 +89,7 @@
   --text-input: 16px; /* поля на сенсорных экранах: меньше 16 px — телефон приближает страницу */
   --text-sm: 14px;
   --text-xs: 12px;
-  --text-overline: 12px; /* надзаголовок и индекс раздела КАПСОМ («01 / ОБУЧЕНИЕ») */
+  --text-overline: 12px; /* надзаголовок КАПСОМ («УЧЕБНЫЙ ЦЕНТР · С 2006 ГОДА») */
 
   --leading-display: 1.05; /* крупный заголовок первого экрана и цифры */
   --leading-tight: 1.2;
@@ -189,7 +189,7 @@
   --grid-step: 40px; /* шаг инженерной сетки на первом экране и тёмных полосах */
   --color-grid-line: rgba(71, 60, 60, 0.05); /* линия сетки на светлом */
   --color-grid-line-dark: rgba(255, 255, 255, 0.05); /* линия сетки на тёмном */
-  --accent-line: 32px; /* красная черта-акцент у индекса раздела */
+  --accent-line: 32px; /* красная черта-акцент у надзаголовка */
   --lift-hover: -3px; /* подъём карточки при наведении */
   --shift-arrow: 2px; /* сдвиг стрелки карточки при наведении */
   --scale-hover: 1.035; /* увеличение картинки карточки при наведении */

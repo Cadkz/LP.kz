@@ -114,7 +114,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Телефон: цена слева, кнопка справа. */
+.price {
+  margin-right: auto;
+  color: var(--color-heading);
+  font-size: var(--text-card-title);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
 }
 
 .side:empty {
@@ -162,7 +172,13 @@
     font-size: var(--text-h3);
   }
 
+  /* Цена над кнопкой, обе по правому краю — в соседних строках стоят друг под другом. */
   .side {
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .price {
+    margin-right: 0;
   }
 }

@@ -1,7 +1,7 @@
+/* До 1200 px — без промежутков (у ссылок свои поля): Golos Text шире, иначе строка не помещалась на 960. */
 .inline {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
 }
 
 .stack {
@@ -52,6 +52,10 @@
 }
 
 @media (min-width: 1200px) {
+  .inline {
+    gap: var(--space-1);
+  }
+
   .inline .link {
     padding: 0 var(--space-3);
   }

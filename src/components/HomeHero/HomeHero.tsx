@@ -16,14 +16,11 @@ type Props = {
   next: LaunchItem | null
 }
 
-/** Технические подписи по краям картинки — как отметки на чертеже. */
-const MARKS = ['CAD', 'BIM', '3D', '01'] as const
-
 /**
  * Первый экран главной (арт-дирекшн 08.12.2026): композиция 7 / 5 колонок на инженерной
  * сетке. Слева — надзаголовок с красной чертой, крупный короткий заголовок, текст и две
- * кнопки, ниже знак Autodesk; справа — одна крупная изометрия на тёмной плашке с отметками
- * CAD / BIM / 3D / 01 по углам и карточка ближайшего старта. Поиск — в шапке.
+ * кнопки, ниже знак Autodesk; справа — одна крупная изометрия на тёмной плашке
+ * и карточка ближайшего старта. Поиск — в шапке.
  */
 export function HomeHero({ title, lead, next }: Props) {
   return (
@@ -40,8 +37,11 @@ export function HomeHero({ title, lead, next }: Props) {
             </ButtonLink>
           </div>
           <Link href="/request?kind=corporate" className={styles.corporate}>
-            Нужно обучить команду? <span>Обучение сотрудников</span>
-            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            Нужно обучить команду?
+            <span>
+              Обучение сотрудников
+              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            </span>
           </Link>
           <Image
             src={autodesk}
@@ -60,11 +60,6 @@ export function HomeHero({ title, lead, next }: Props) {
               quality={90}
               sizes="(min-width: 1200px) 488px, (min-width: 960px) 40vw, 92vw"
             />
-            {MARKS.map((mark) => (
-              <span key={mark} className={styles.mark} aria-hidden="true">
-                {mark}
-              </span>
-            ))}
           </div>
           {next && (
             <div className={styles.card}>

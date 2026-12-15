@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { titleBesideLabels } from '@/domain/courseTitle.mjs'
 import { type CourseCard as Card, type Format, LEVEL_LABELS } from '@/lib/catalog'
+import { formatKzt } from '@/lib/format'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseCard.module.css'
 
@@ -29,7 +30,7 @@ const START = new Intl.DateTimeFormat('ru', {
  * Продуктовая карточка курса (арт-дирекшн 08.12.2026): вся карточка — ссылка. На обложке —
  * статус набора; ниже надзаголовок «REVIT · С НУЛЯ», короткое название (до трёх строк),
  * результат курса (до двух строк) и нижняя зона на одном месте у всех карточек: часы · формат,
- * ближайший старт и стрелка. Цены нет (решение 07.12). Наведение — красная граница, обложка
+ * ближайший старт, цена за слушателя (решение 15.12; без дат — нет) и стрелка. Наведение — красная граница, обложка
  * чуть крупнее, стрелка на красном фоне.
  */
 export function CourseCard({
@@ -86,6 +87,9 @@ export function CourseCard({
                   ? `Ближайший старт: ${START.format(new Date(course.next.start))}`
                   : 'Даты по заявке'}
               </span>
+              {course.next?.listPrice && (
+                <span className={styles.price}>{formatKzt(course.next.listPrice)}</span>
+              )}
             </div>
             <span className={styles.arrow} aria-hidden="true">
               <ArrowUpRight size={20} strokeWidth={1.75} />

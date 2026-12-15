@@ -100,13 +100,12 @@ export default async function HomePage() {
         </Section>
       )}
       {directions.length > 0 && (
-        <Section index="01 / Обучение" title="Выберите направление">
+        <Section title="Выберите направление">
           <HomeDirections directions={directions} />
         </Section>
       )}
       {upcoming.length > 0 && (
         <Section
-          index="02 / Расписание"
           title="Ближайшие запуски"
           action={
             <ButtonLink href="/schedule" variant="text">
@@ -119,7 +118,6 @@ export default async function HomePage() {
       )}
       {popular.length > 0 && (
         <Section
-          index="03 / Каталог"
           title="Популярные курсы"
           action={
             <ButtonLink href="/courses" variant="text">
@@ -136,7 +134,6 @@ export default async function HomePage() {
       )}
       {blocks.trainers.length > 0 && (
         <Section
-          index="04 / Эксперты"
           title="Учитесь у практиков"
           tone="sand"
           action={
@@ -151,7 +148,6 @@ export default async function HomePage() {
       <HomeCorporate {...blocks.corporate} phone={contacts.callPhone} />
       {blocks.reviews.length > 0 && (
         <Section
-          index="05 / Отзывы"
           title="Что говорят выпускники"
           action={
             <ButtonLink href="/reviews" variant="text">
@@ -164,7 +160,6 @@ export default async function HomePage() {
       )}
       {news.length > 0 && (
         <Section
-          index="06 / Новости"
           title="Новости центра"
           action={
             <ButtonLink href="/news" variant="text">
