@@ -22,6 +22,7 @@ import {
   type StoredConversation,
   saveConversation,
 } from './assistant/conversation'
+import { notifyRequest } from './telegram/notify'
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -280,6 +281,7 @@ export async function saveCourseRequest(
     if (owner) await commitTransaction(req)
     if (conversation && request.conversationId)
       await markHandedOff(payload, request.conversationId, conversation, number)
+    await notifyRequest(payload, created, Boolean(chat))
     return {
       number,
       repeated: false,

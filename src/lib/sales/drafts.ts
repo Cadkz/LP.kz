@@ -3,6 +3,7 @@ import type { Payload, Where } from 'payload'
 import { abandonedLead, draftDue, greetingName, readDraft } from '@/domain/abandonedCart.mjs'
 import { cartSums, normalizeCart } from '@/domain/cart.mjs'
 import { makeRequestNumber } from '@/domain/courseRequest.mjs'
+import type { Order } from '../../../payload-types'
 import { quoteCart } from '../cart'
 import { siteMode } from '../courseRequest'
 import { passToCrm } from '../crm/pass'
@@ -10,6 +11,7 @@ import { formatKzt } from '../format'
 import { payUrl } from '../halyk'
 import { mailConfigured, sendMail } from '../mail'
 import { siteUrl } from '../seo'
+import { notifyAbandoned, notifyUnpaid } from '../telegram/notify'
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -225,8 +227,33 @@ export async function remindDrafts(payload: Payload, now: Date, minutes: number)
       console.error('Брошенная корзина: лид не поставлен в очередь', error)
     }
     await payload.update({ collection: 'cart-drafts', id: doc.id, data: { mail }, ...options })
+    await notifyAbandoned(payload, doc, { mailed: mail === 'sent', restoreUrl: link })
   }
   return reminded
+}
+
+/** Письмо «заказ ждёт оплаты» со ссылкой на оплату; не ушло (нет почты, сбой) — false. */
+async function unpaidLetter(order: Order) {
+  if (!order.buyer.email || !order.invoiceToken || !mailConfigured()) return false
+  const courses = (order.items ?? []).map((item) => `— ${item.courseTitle}`).join('\n')
+  const result = await sendMail({
+    to: [order.buyer.email],
+    subject: `Заказ ${order.number} ждёт оплаты`,
+    text: [
+      'Здравствуйте!',
+      '',
+      `Вы оформили заказ ${order.number}, но оплата не прошла или не была завершена.`,
+      courses,
+      '',
+      `К оплате: ${formatKzt(order.payNow ?? 0)}. Оплатить картой можно по ссылке (страница Halyk Bank):`,
+      payUrl(order.number, order.invoiceToken),
+      '',
+      'Место в группе закрепим сразу после оплаты. Если удобнее оплатить через Kaspi или по счёту — ответьте на это письмо, менеджер поможет.',
+      '',
+      'Учебный центр «Лайн-Практик», l-p.kz',
+    ].join('\n'),
+  })
+  return result.ok
 }
 
 /**
@@ -260,27 +287,13 @@ export async function remindUnpaid(payload: Payload, now: Date, minutes: number)
       data: { payReminderAt: now.toISOString() },
       ...options,
     })
-    if (!claimed.docs.length || !order.buyer.email || !order.invoiceToken || !mailConfigured())
-      continue
-    const courses = (order.items ?? []).map((item) => `— ${item.courseTitle}`).join('\n')
-    const result = await sendMail({
-      to: [order.buyer.email],
-      subject: `Заказ ${order.number} ждёт оплаты`,
-      text: [
-        'Здравствуйте!',
-        '',
-        `Вы оформили заказ ${order.number}, но оплата не прошла или не была завершена.`,
-        courses,
-        '',
-        `К оплате: ${formatKzt(order.payNow ?? 0)}. Оплатить картой можно по ссылке (страница Halyk Bank):`,
-        payUrl(order.number, order.invoiceToken),
-        '',
-        'Место в группе закрепим сразу после оплаты. Если удобнее оплатить через Kaspi или по счёту — ответьте на это письмо, менеджер поможет.',
-        '',
-        'Учебный центр «Лайн-Практик», l-p.kz',
-      ].join('\n'),
+    if (!claimed.docs.length) continue
+    const mailed = await unpaidLetter(order)
+    if (mailed) sent += 1
+    await notifyUnpaid(payload, order, {
+      mailed,
+      payUrl: order.invoiceToken ? payUrl(order.number, order.invoiceToken) : null,
     })
-    if (result.ok) sent += 1
   }
   return sent
 }

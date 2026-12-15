@@ -18,6 +18,7 @@ import { redirects } from './cms/collections/redirects'
 import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
 import { reviews } from './cms/collections/reviews'
 import { cartDrafts, promoCodes } from './cms/collections/sales'
+import { telegramMessages } from './cms/collections/telegram'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
 import { coursePage } from './cms/globals/coursePage'
@@ -82,7 +83,7 @@ export default buildConfig({
       baseDir: dirname,
       importMapFile: path.resolve(dirname, 'app/(payload)/admin/importMap.ts'),
     },
-    // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24, перенос со старого
+    // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24, Telegram, перенос со старого
     // сайта, интерес к курсам, проверка старых адресов и проверка ответов Лайни.
     components: {
       afterNavLinks: ['/components/AdminNavLinks/AdminNavLinks#AdminNavLinks'],
@@ -96,6 +97,11 @@ export default buildConfig({
           Component: '/components/Bitrix24View/Bitrix24View#Bitrix24View',
           path: '/bitrix24',
           meta: { title: 'Битрикс24 и заявки' },
+        },
+        telegram: {
+          Component: '/components/TelegramView/TelegramView#TelegramView',
+          path: '/telegram',
+          meta: { title: 'Telegram' },
         },
         legacyImport: {
           Component: '/components/ImportView/ImportView#ImportView',
@@ -152,6 +158,7 @@ export default buildConfig({
     inGroup('Настройки', users),
     integrations,
     crmDeliveries,
+    telegramMessages,
     courseStats,
   ],
   globals: [

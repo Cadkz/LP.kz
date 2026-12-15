@@ -26,6 +26,7 @@ import * as migration_20261214_190000_pay_now_all from './20261214_190000_pay_no
 import * as migration_20261214_220000_catalog_cleanup from './20261214_220000_catalog_cleanup'
 import * as migration_20261214_220100_about_page from './20261214_220100_about_page'
 import * as migration_20261215_000000_sales_growth from './20261215_000000_sales_growth'
+import * as migration_20261215_064314_telegram_messages from './20261215_064314_telegram_messages'
 
 export const migrations = [
   {
@@ -167,5 +168,10 @@ export const migrations = [
     up: migration_20261215_000000_sales_growth.up,
     down: migration_20261215_000000_sales_growth.down,
     name: '20261215_000000_sales_growth',
+  },
+  {
+    up: migration_20261215_064314_telegram_messages.up,
+    down: migration_20261215_064314_telegram_messages.down,
+    name: '20261215_064314_telegram_messages',
   },
 ]

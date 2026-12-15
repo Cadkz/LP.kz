@@ -22,6 +22,7 @@ import { passToCrm } from './crm/pass'
 import { sendPaidMail } from './paidMail'
 import { takeSeats } from './sales/seats'
 import { siteUrl } from './seo'
+import { notifyMismatch, notifyPaid } from './telegram/notify'
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -330,6 +331,7 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
     throw error
   }
   if (order && crmKey) {
+    await notifyPaid(payload, order, attempt.amount, attempt.invoiceId)
     await passToCrm(payload, crmKey)
     await takeSeats(payload, order)
     await sendPaidMail(payload, order, attempt.amount, details.cardMask ?? null)
@@ -387,6 +389,7 @@ async function markMismatch(payload: Payload, attempt: Payment, details: Details
       },
       ...options,
     })
+    await notifyMismatch(payload, order, attempt.amount, attempt.invoiceId)
     await passToCrm(payload, crmKey)
   }
   return 'mismatch' as const

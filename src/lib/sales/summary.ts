@@ -1,11 +1,14 @@
 import type { Payload } from 'payload'
 import { KIND_LABELS } from '@/domain/courseRequest.mjs'
-import { morningSummary } from '@/domain/morningSummary.mjs'
+import { morningSummary, type SummaryInput } from '@/domain/morningSummary.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import { astanaClock, summarySince } from '@/domain/reminders.mjs'
+import { telegramSummary } from '@/domain/telegramSummary.mjs'
 import { siteMode } from '../courseRequest'
 import { mailConfigured, sendMail } from '../mail'
 import { siteUrl } from '../seo'
+import { telegramConfigured } from '../telegram/api'
+import { notify } from '../telegram/notify'
 import type { SalesSettings } from './settings'
 
 const options = { overrideAccess: true, depth: 0 } as const
@@ -16,19 +19,8 @@ const stamp = (date: Date) => {
   return `${d}.${m} ${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 }
 
-/**
- * Утренняя сводка (GROWTH 6): что пришло с сайта со вчерашних 8:00 — на почты из настроек (пусто —
- * на почту компании). Отправлено — true; почта не настроена или некому — false.
- */
-export async function sendMorningSummary(payload: Payload, now: Date, settings: SalesSettings) {
-  if (!mailConfigured()) return false
-  const site = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
-  const to = settings.summary.emails.length
-    ? settings.summary.emails
-    : site.email
-      ? [site.email]
-      : []
-  if (!to.length) return false
+/** Что пришло с сайта со вчерашних 8:00: заказы, заявки, брошенные корзины, сбои Битрикс24. */
+async function loadSummary(payload: Payload, now: Date): Promise<SummaryInput> {
   const since = summarySince(now)
   const after = since.toISOString()
   const mode = siteMode()
@@ -65,7 +57,7 @@ export async function sendMorningSummary(payload: Payload, now: Date, settings: 
       overrideAccess: true,
     }),
   ])
-  const mail = morningSummary({
+  return {
     period: `с ${stamp(since)} до ${stamp(now)}`,
     orders: orders.docs.map((order) => ({
       number: order.number,
@@ -98,7 +90,31 @@ export async function sendMorningSummary(payload: Payload, now: Date, settings: 
     crmFailed: failed.totalDocs,
     adminUrl: `${siteUrl()}/admin`,
     test: mode === 'demo',
-  })
-  const result = await sendMail({ to, ...mail })
-  return result.ok
+  }
+}
+
+async function mailSummary(payload: Payload, input: SummaryInput, settings: SalesSettings) {
+  if (!mailConfigured()) return false
+  const site = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+  const fallback = site.email ? [site.email] : []
+  const to = settings.summary.emails.length ? settings.summary.emails : fallback
+  if (!to.length) return false
+  return (await sendMail({ to, ...morningSummary(input) })).ok
+}
+
+/** Сводка в Telegram-группу. `key` — за какой день (или разовая, кнопкой): второй раз не уйдёт. */
+export async function telegramSummaryNow(payload: Payload, now: Date, key: string) {
+  const input = await loadSummary(payload, now)
+  await notify(payload, `summary:${key}`, () => telegramSummary(input))
+}
+
+/**
+ * Утренняя сводка (GROWTH 6) — в Telegram-группу и на почты из настроек (пусто — на почту
+ * компании). Каналы независимы: сбой почты не мешает Telegram. Ушла хоть куда-то — true.
+ */
+export async function sendMorningSummary(payload: Payload, now: Date, settings: SalesSettings) {
+  const telegram = telegramConfigured()
+  if (telegram) await telegramSummaryNow(payload, now, astanaClock(now).day)
+  const mailed = await mailSummary(payload, await loadSummary(payload, now), settings)
+  return telegram || mailed
 }

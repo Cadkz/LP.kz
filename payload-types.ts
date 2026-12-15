@@ -88,6 +88,7 @@ export interface Config {
     users: User;
     integrations: Integration;
     'crm-deliveries': CrmDelivery;
+    'telegram-messages': TelegramMessage;
     'course-stats': CourseStat;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -117,6 +118,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     'crm-deliveries': CrmDeliveriesSelect<false> | CrmDeliveriesSelect<true>;
+    'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
     'course-stats': CourseStatsSelect<false> | CourseStatsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1096,6 +1098,31 @@ export interface CrmDelivery {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-messages".
+ */
+export interface TelegramMessage {
+  id: number;
+  key: string;
+  state: 'pending' | 'sending' | 'sent' | 'failed' | 'dead';
+  text: string;
+  buttons?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  attempts?: number | null;
+  lastError?: string | null;
+  sentAt?: string | null;
+  messageId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Счётчики по дням. Сводка с долями — «Сервис» → «Интерес к курсам». Посетители без JavaScript и роботы поисковиков сюда не попадают.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1219,6 +1246,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'crm-deliveries';
         value: number | CrmDelivery;
+      } | null)
+    | ({
+        relationTo: 'telegram-messages';
+        value: number | TelegramMessage;
       } | null)
     | ({
         relationTo: 'course-stats';
@@ -1805,6 +1836,22 @@ export interface CrmDeliveriesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-messages_select".
+ */
+export interface TelegramMessagesSelect<T extends boolean = true> {
+  key?: T;
+  state?: T;
+  text?: T;
+  buttons?: T;
+  attempts?: T;
+  lastError?: T;
+  sentAt?: T;
+  messageId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "course-stats_select".
  */
 export interface CourseStatsSelect<T extends boolean = true> {
@@ -2076,7 +2123,7 @@ export interface InvoiceSetting {
   createdAt?: string | null;
 }
 /**
- * Автоматические письма и счётчики сайта. Письма уходят, только если настроена почта сайта и работает планировщик (см. «Планировщик» внизу).
+ * Автоматические письма, сводка и счётчики сайта. Письма уходят, только если настроена почта сайта, сводка в Telegram — если подключена группа («Сервис» → «Telegram»). Всё это запускает планировщик (внизу).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sales-settings".
@@ -2086,7 +2133,7 @@ export interface SalesSetting {
   summary?: {
     enabled?: boolean | null;
     /**
-     * Оплаты, заказы, заявки и брошенные корзины со вчерашних 8:00. Пусто — на почту компании из «Контакты и подвал».
+     * Оплаты, заказы, заявки и брошенные корзины со вчерашних 8:00. Приходит в Telegram-группу и на эти почты. Пусто — на почту компании из «Контакты и подвал».
      */
     emails?: string | null;
   };

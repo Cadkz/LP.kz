@@ -2,6 +2,8 @@ import type { Payload } from 'payload'
 import { astanaClock, summaryDue } from '@/domain/reminders.mjs'
 import { crmGateway, crmLive } from '../crm/gateway'
 import { deliverDue } from '../crm/outbox'
+import { telegramConfigured } from '../telegram/api'
+import { cleanTelegram, flushTelegram } from '../telegram/queue'
 import { remindDrafts, remindUnpaid } from './drafts'
 import { sendReminders } from './reminders'
 import { loadSalesSettings } from './settings'
@@ -22,7 +24,7 @@ async function step(report: TickReport, name: string, work: () => Promise<number
 
 /**
  * Один запуск планировщика (раз в 10 минут внешним сервисом и раз в сутки Vercel): брошенные
- * корзины, неоплаченные заказы, напоминания о старте, утренняя сводка, досылка очереди Битрикс24.
+ * корзины, неоплаченные заказы, напоминания о старте, утренняя сводка, досылка Битрикс24 и Telegram.
  * Каждый шаг сам помнит, что уже сделал, — частые или повторные запуски ничего не задваивают.
  */
 export async function runTick(payload: Payload, now = new Date()): Promise<TickReport> {
@@ -44,6 +46,12 @@ export async function runTick(payload: Payload, now = new Date()): Promise<TickR
     await step(report, 'summary', () => sendMorningSummary(payload, now, settings))
   }
   if (crmLive()) await step(report, 'crm', async () => deliverDue(payload, crmGateway(), 10, now))
+  // Последним: сюда попадают и сообщения, которые записали шаги выше.
+  if (telegramConfigured())
+    await step(report, 'telegram', async () => {
+      await cleanTelegram(payload, now)
+      return flushTelegram(payload, undefined, now)
+    })
   const text = Object.entries(report)
     .map(([name, value]) => `${name}: ${value}`)
     .join(', ')

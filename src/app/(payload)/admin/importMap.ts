@@ -5,6 +5,7 @@ import { ConversationStateCell as ConversationStateCell_ca18e566d73284a204cf83bd
 import { AdminNavLinks as AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9 } from '../../../components/AdminNavLinks/AdminNavLinks'
 import { ScheduleView as ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1 } from '../../../components/ScheduleView/ScheduleView'
 import { Bitrix24View as Bitrix24View_d620f679068953f3cd8065dee816312d } from '../../../components/Bitrix24View/Bitrix24View'
+import { TelegramView as TelegramView_734af6cc94d7cdc48808ba763b18d46f } from '../../../components/TelegramView/TelegramView'
 import { ImportView as ImportView_fe2546789f98804490c5ed2e8c43259d } from '../../../components/ImportView/ImportView'
 import { CourseInterestView as CourseInterestView_b6a9530e8dad23f80b52a8626d01944f } from '../../../components/CourseInterestView/CourseInterestView'
 import { OldAddressesView as OldAddressesView_4248f8d1f1069fa2a058cf591efacd18 } from '../../../components/OldAddressesView/OldAddressesView'
@@ -22,6 +23,7 @@ export const importMap = {
   "/components/AdminNavLinks/AdminNavLinks#AdminNavLinks": AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9,
   "/components/ScheduleView/ScheduleView#ScheduleView": ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1,
   "/components/Bitrix24View/Bitrix24View#Bitrix24View": Bitrix24View_d620f679068953f3cd8065dee816312d,
+  "/components/TelegramView/TelegramView#TelegramView": TelegramView_734af6cc94d7cdc48808ba763b18d46f,
   "/components/ImportView/ImportView#ImportView": ImportView_fe2546789f98804490c5ed2e8c43259d,
   "/components/CourseInterestView/CourseInterestView#CourseInterestView": CourseInterestView_b6a9530e8dad23f80b52a8626d01944f,
   "/components/OldAddressesView/OldAddressesView#OldAddressesView": OldAddressesView_4248f8d1f1069fa2a058cf591efacd18,

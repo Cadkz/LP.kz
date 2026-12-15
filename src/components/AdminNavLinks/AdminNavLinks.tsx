@@ -2,6 +2,7 @@ import styles from './AdminNavLinks.module.css'
 
 const LINKS = [
   { href: '/admin/bitrix24', label: 'Битрикс24 и заявки' },
+  { href: '/admin/telegram', label: 'Telegram' },
   { href: '/admin/schedule', label: 'Расписание курсов' },
   { href: '/admin/course-interest', label: 'Интерес к курсам' },
   { href: '/admin/assistant-check', label: 'Проверка Лайни' },

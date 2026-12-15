@@ -34,6 +34,7 @@ import { payPath } from './halyk'
 import { invoiceAccess, invoiceUrl, loadRequisites } from './invoice'
 import { cardOnline, loadPaymentSettings } from './paymentSettings'
 import { markDraftsOrdered } from './sales/drafts'
+import { notifyOrder } from './telegram/notify'
 
 /** Ссылка на оплату картой: способ «картой», есть что платить сейчас, оплата на сайте включена. */
 const payLink = (
@@ -445,6 +446,9 @@ export async function submitCart(
     orderId: saved.order.id,
   })
   for (const id of courses) await countCourseEvent(payload, id, 'order')
+  const pay = payLink(request.payment, sums.payNow, saved.order.number, saved.key)
+  // Платит картой прямо сейчас — в Telegram придёт сама оплата, а не оплатит за час — напоминание.
+  if (!pay) await notifyOrder(payload, saved.order)
   return {
     status: 'created',
     repeated: false,
@@ -456,7 +460,7 @@ export async function submitCart(
     payment: request.payment,
     email: request.buyer.email,
     invoice: saved.invoice,
-    pay: payLink(request.payment, sums.payNow, saved.order.number, saved.key),
+    pay,
     courses,
   }
 }
