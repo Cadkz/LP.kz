@@ -1,0 +1,108 @@
+.list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Телефон: фото слева 112 px, текст справа; от 640 px фото крупное — --trainer-photo. */
+.card {
+  display: grid;
+  grid-template-columns: calc(var(--course-thumb) + var(--space-8)) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: var(--ratio-portrait);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-text-muted);
+}
+
+/* Та же тёплая ч/б обработка, что у карточек тренеров. */
+.photo img {
+  object-fit: cover;
+  object-position: top center;
+  filter: var(--filter-portrait);
+}
+
+:global(html:not([data-site-theme="dark"])) .photo img {
+  mix-blend-mode: multiply;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--text-h3);
+  line-height: var(--leading-tight);
+}
+
+.note {
+  max-width: var(--measure);
+  color: var(--color-text);
+  line-height: var(--leading-normal);
+}
+
+/* «Ведёт: …» — от 640 px: на телефоне это список на полэкрана, он есть в резюме. */
+/* Квалификация в админке бывает длинной — до пяти строк, целиком она в резюме. */
+.qualification {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: var(--measure);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+
+.teaches {
+  display: none;
+  max-width: var(--measure);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.more {
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 640px) {
+  .card {
+    grid-template-columns: var(--trainer-photo) minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: center;
+    padding: var(--space-6);
+  }
+
+  .text {
+    gap: var(--space-3);
+  }
+
+  .note {
+    font-size: var(--text-lead);
+  }
+
+  .teaches {
+    display: block;
+  }
+}

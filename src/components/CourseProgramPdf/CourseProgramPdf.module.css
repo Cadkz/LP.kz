@@ -1,39 +1,39 @@
+/* Ссылка справа от заголовка программы. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--color-link-hover);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Форма — отдельной строкой под заголовком на всю ширину блока. */
 .box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
+  flex-basis: 100%;
   padding: var(--space-5);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
-  scroll-margin-top: var(--space-12);
-}
-
-.head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.icon {
-  flex-shrink: 0;
-  margin-top: var(--space-1);
-  color: var(--color-brand);
-}
-
-.title {
-  margin: 0;
-  color: var(--color-heading);
-  font-family: var(--font-heading);
-  font-size: var(--text-h3);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
 }
 
 .lead,
 .note {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);

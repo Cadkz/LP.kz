@@ -1,9 +1,6 @@
-/* Телефон — компактный нумерованный список с линиями (мобильный аудит 08.12.2026), от 640 px —
-   карточки в две колонки. */
+/* Шаги сверху вниз: номер в круге и линия к следующему (аудит 15.12.2026 — вместо карточек). */
 .list {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -11,45 +8,51 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: 0 0 var(--space-6) calc(var(--space-8) + var(--space-4));
   counter-increment: step;
 }
 
-.item:first-child {
-  border-top: 1px solid var(--color-border);
+.item:last-child {
+  padding-bottom: 0;
+}
+
+.item::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-round);
+  background: var(--color-surface);
+  color: var(--color-link);
+  font-weight: var(--weight-bold);
+  content: counter(step);
+}
+
+.item:not(:last-child)::after {
+  position: absolute;
+  top: var(--space-10);
+  bottom: var(--space-2);
+  left: var(--space-4);
+  width: 1px;
+  background: var(--color-border-strong);
+  content: "";
 }
 
 .title {
   font-size: var(--text-h4);
-}
-
-.title::before {
-  content: counter(step) ". ";
-  color: var(--color-brand);
+  line-height: var(--space-8);
 }
 
 .text {
+  max-width: var(--measure);
   color: var(--color-text);
-  font-size: var(--text-sm);
   line-height: var(--leading-normal);
-}
-
-@media (min-width: 640px) {
-  .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-
-  .item,
-  .item:first-child {
-    gap: var(--space-2);
-    padding: var(--space-5);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-  }
 }

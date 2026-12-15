@@ -1,0 +1,118 @@
+/* Телефон и планшет: раскрывающийся список. */
+.menu {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-height-lg);
+  padding: 0 var(--space-4);
+  color: var(--color-heading);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chevron {
+  color: var(--color-text-muted);
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.menu[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.menuList,
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuList {
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+.menuList .link {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  border-top: 1px solid var(--color-border);
+}
+
+.link {
+  color: var(--color-heading);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-link);
+}
+
+.bar {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .menu {
+    display: none;
+  }
+
+  /* Место строки сохраняется, когда она закрепилась: страница не прыгает. */
+  .slot {
+    min-height: var(--subnav-height);
+  }
+
+  .bar {
+    display: block;
+    border-block: 1px solid var(--color-border);
+  }
+
+  .list {
+    display: flex;
+    gap: var(--space-8);
+  }
+
+  .list .link {
+    display: flex;
+    align-items: center;
+    height: var(--subnav-height);
+    border-bottom: 2px solid transparent;
+    font-weight: var(--weight-bold);
+  }
+
+  .list .link[aria-current] {
+    border-bottom-color: var(--color-brand);
+    color: var(--color-link);
+  }
+
+  .bar[data-pinned="true"] {
+    position: fixed;
+    top: var(--header-height);
+    right: 0;
+    left: 0;
+    z-index: var(--z-fab);
+    border-top: 0;
+    background: var(--color-header-glass);
+    backdrop-filter: var(--blur-glass);
+  }
+
+  .bar[data-pinned="true"] .list {
+    width: min(var(--container), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+}

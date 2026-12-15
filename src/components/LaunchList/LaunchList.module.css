@@ -62,7 +62,7 @@
 
 /* «Осталось 3 места» — только когда менеджер вписал свободные места и их мало (GROWTH 8). */
 .seats {
-  color: var(--color-accent);
+  color: var(--color-link);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
 }

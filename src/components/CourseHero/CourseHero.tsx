@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { shortCourseTitle } from '@/domain/courseTitle.mjs'
+import { shortCourseTitle, titleBesideLabels } from '@/domain/courseTitle.mjs'
 import { type CourseCard, LEVEL_LABELS } from '@/lib/catalog'
 import { trainerName } from '@/lib/trainers'
 import type { Trainer } from '../../../payload-types'
@@ -22,7 +22,7 @@ type Props = {
  * Первый экран курса (арт-дирекшн 08.12.2026, «Пример первого экрана курса»): на инженерной
  * сетке — путь «КАТАЛОГ / AUTOCAD / С НУЛЯ», крупное короткое название, результат курса одной
  * строкой, факты (часы, формат, старт, сертификат) и «Ваш тренер: … — опыт». Полное название
- * курса, если в нём есть что-то кроме короткого, — мелкой строкой под заголовком («Онлайн курс
+ * курса (уровень и «Autodesk» — только в пути над заголовком, аудит 15.12.2026), если в нём есть что-то кроме короткого, — мелкой строкой под заголовком («Онлайн курс
  * «…»» с тем же названием — нет: повтор заголовка, аудит 14.12.2026). Цена и запись — в
  * «Условиях обучения» справа.
  */
@@ -48,7 +48,9 @@ export function CourseHero({ card, title, lead, software, trainers, certificate 
           {card.level && <li>{LEVEL_LABELS[card.level]}</li>}
         </ol>
       </nav>
-      <h1 className={styles.title}>{card.shortTitle}</h1>
+      <h1 className={styles.title}>
+        {titleBesideLabels(card.shortTitle, { level: card.level, program: program?.title })}
+      </h1>
       {fullTitle && <p className={styles.full}>{fullTitle}</p>}
       {lead && <p className={styles.lead}>{lead}</p>}
       <CourseFacts card={card} certificate={certificate} />

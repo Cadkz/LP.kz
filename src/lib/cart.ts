@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import {
   bookingFee,
+  bookingRefundable,
   type CartEntry,
   type CartPath,
   cartKey,
@@ -11,6 +12,7 @@ import {
   isPaidPath,
 } from '@/domain/cart.mjs'
 import type { CartLineInfo } from '@/domain/cartOrder.mjs'
+import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { ORDER_SEATS_MAX } from '@/domain/order.mjs'
 import { type Promo, promoBase, promoFits } from '@/domain/promo.mjs'
 import type { Course } from '../../payload-types'
@@ -56,6 +58,8 @@ export type CartLine = {
   installment: InstallmentRule | null
   /** Бронь за место; null — брони нет. */
   bookingFee: number | null
+  /** До старта достаточно дней: если передумать, бронь вернут (иначе перенесут). */
+  bookingRefund: boolean
 }
 
 /** Почему строка корзины поменялась, пока лежала в браузере. */
@@ -155,6 +159,9 @@ export function cartLine(
     path,
     installment: paid ? rule : null,
     bookingFee: paid ? bookingFee(price, settings.booking) : null,
+    bookingRefund: launch
+      ? bookingRefundable(launch.start, astanaToday(), settings.booking.cancelDays)
+      : true,
   }
 }
 

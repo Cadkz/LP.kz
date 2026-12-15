@@ -1,7 +1,11 @@
-import type { CourseCard, CourseOffer } from '@/lib/catalog'
+'use client'
+
+import { useEffect, useState } from 'react'
+import type { CourseCard } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { AddToCart } from '../AddToCart/AddToCart'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
+import { useCourseGroup } from '../CourseGroups/CourseGroups'
 import { WhatsappIcon } from '../icons/icons'
 import styles from './CourseMobileBar.module.css'
 
@@ -9,33 +13,41 @@ import styles from './CourseMobileBar.module.css'
  * Полоса записи, закреплённая внизу экрана на телефоне и планшете (до 960 px): запись открыта —
  * цена, «или N ₸/мес. Kaspi» (аудит навигации 14.12) и «Записаться», иначе ближайший старт и кнопка («В резерв», «Заявка»);
  * WhatsApp с готовым текстом (мобильный аудит 08.12.2026). Липкая внутри страницы курса — до подвала.
+ * Показывает выбранную группу; пока на экране сама карточка записи — спрятана (аудит 15.12.2026).
  */
-export function CourseMobileBar({
-  card,
-  offer,
-  whatsapp,
-}: {
-  card: CourseCard
-  offer: CourseOffer | null
-  whatsapp: string | null
-}) {
+export function CourseMobileBar({ card, whatsapp }: { card: CourseCard; whatsapp: string | null }) {
+  const { group } = useCourseGroup()
+  const offer = group?.offer ?? null
+  // Кнопка карточки записи в экране — полоса прячется, чтобы не было двух одинаковых кнопок.
+  const [hidden, setHidden] = useState(false)
+  const shown = group?.id ?? 'none'
+  useEffect(() => {
+    // Выбрали другую группу — блок с кнопкой мог смениться, следим за новым.
+    const button = document.querySelector('[data-buy]')
+    if (!button || !shown || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) setHidden(entry.isIntersecting)
+    })
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [shown])
   return (
-    <div className={styles.bar} data-bottom-bar>
+    <div className={styles.bar} data-bottom-bar data-hidden={hidden} inert={hidden}>
       <div className={styles.when}>
         {offer ? (
           <>
-            <span className={styles.label}>Стоимость курса</span>
+            <span className={styles.label}>{group?.period}</span>
             <span className={styles.price}>{formatKzt(offer.price)}</span>
             {offer.monthly && (
               <span className={styles.monthly}>или {formatKzt(offer.monthly)}/мес. Kaspi</span>
             )}
           </>
-        ) : card.next ? (
+        ) : group ? (
           <>
             <span className={styles.label}>
-              {card.action === 'reserve' ? 'Старт · резерв без оплаты' : 'Ближайший старт'}
+              {group.state === 'reserve' ? 'Старт · резерв без оплаты' : 'Ближайший старт'}
             </span>
-            <span className={styles.period}>{card.next.period}</span>
+            <span className={styles.period}>{group.period}</span>
           </>
         ) : (
           <span className={styles.label}>Даты по заявке</span>
@@ -60,9 +72,16 @@ export function CourseMobileBar({
             label="Записаться"
             mode={offer.booking ? 'booking' : 'full'}
             size="sm"
+            checkout="Оформить"
           />
         ) : (
-          <CourseCartAction card={card} size="sm" />
+          <CourseCartAction
+            course={card.slug}
+            action={group ? (group.state === 'reserve' ? 'reserve' : 'sale') : 'corporate'}
+            launch={group?.id ?? null}
+            size="sm"
+            checkout="Оформить"
+          />
         )}
       </div>
     </div>

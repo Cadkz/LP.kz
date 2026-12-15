@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { type Program, topicsLabel } from '@/domain/courseProgram.mjs'
 import { BodyText } from '../BodyText/BodyText'
 import { CourseSection } from '../CourseSection/CourseSection'
@@ -15,6 +16,9 @@ function Heading({ module }: { module: Module }) {
       <span className={styles.heading}>
         <span className={styles.title}>{module.title}</span>
         {module.subtitle && <span className={styles.subtitle}>{module.subtitle}</span>}
+        {module.body && module.topics > 0 && (
+          <span className={styles.topicsBelow}>{topicsLabel(module.topics)}</span>
+        )}
       </span>
     </>
   )
@@ -31,7 +35,7 @@ function Heading({ module }: { module: Module }) {
 /** Сколько модулей видно сразу; остальные — под «Показать все модули» (мобильный аудит 08.12.2026). */
 const FIRST = 5
 
-export function CourseProgram({ program }: { program: Program }) {
+export function CourseProgram({ program, action }: { program: Program; action?: ReactNode }) {
   const firstOpen = program.modules.findIndex((module) => module.body)
   const flatItem = (module: Module) => (
     <li key={`${module.number}-${module.title}`} className={styles.flatItem}>
@@ -76,7 +80,7 @@ export function CourseProgram({ program }: { program: Program }) {
       <ol className={styles.list}>{modules.map((module, i) => item(module, i + offset))}</ol>
     )
   return (
-    <CourseSection id="program" title={program.title}>
+    <CourseSection id="program" title={program.title} action={action}>
       {program.lead && <BodyText markup={program.lead} />}
       {list(head, 0)}
       {tail.length > 0 && (

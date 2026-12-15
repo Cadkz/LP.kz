@@ -5,22 +5,7 @@
     "aside"
     "main";
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
-}
-
-/* Обложка направления: широкая полоса, фон картинки = --color-ink. На телефоне её нет. */
-.cover {
-  position: relative;
-  display: none;
-  grid-area: cover;
-  overflow: hidden;
-  aspect-ratio: var(--ratio-cover);
-  border-radius: var(--radius-lg);
-  background: var(--color-ink);
-}
-
-.cover img {
-  object-fit: cover;
+  gap: var(--space-6);
 }
 
 .hero {
@@ -36,20 +21,55 @@
   min-width: 0;
 }
 
-/* На телефоне условия и кнопка — сразу под первым экраном, до запусков и описания. */
+/* На телефоне условия и кнопка — сразу под первым экраном, до оглавления и описания. */
 .aside {
   grid-area: aside;
 }
 
-@media (min-width: 640px) {
-  .layout {
-    grid-template-areas:
-      "hero"
-      "cover"
-      "aside"
-      "main";
-  }
+/* Обложка курса: широкая полоса, фон картинки = --color-ink. На телефоне её нет. */
+.cover {
+  position: relative;
+  display: none;
+  overflow: hidden;
+  aspect-ratio: var(--ratio-cover);
+  border-radius: var(--radius-lg);
+  background: var(--color-ink);
+}
 
+.cover img {
+  object-fit: cover;
+}
+
+/* Точка «О курсе» для оглавления: первый блок раздела у курсов разный. Места не занимает. */
+.anchor {
+  margin-bottom: calc(-1 * var(--block-gap));
+  scroll-margin-top: calc(var(--header-height) + var(--space-6));
+}
+
+/* Ниже дат — блоки на всю ширину рамки. */
+.wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  margin-top: var(--section-gap);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap) var(--grid-gap);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--section-gap);
+}
+
+@media (min-width: 640px) {
   .cover {
     display: block;
   }
@@ -59,16 +79,27 @@
   .layout {
     grid-template-areas:
       "hero aside"
-      "cover aside"
       "main aside";
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     align-items: start;
-    gap: var(--space-8) var(--grid-gap);
+    gap: var(--space-4) var(--grid-gap);
   }
 
+  .anchor {
+    scroll-margin-top: calc(var(--header-height) + var(--subnav-height) + var(--space-6));
+  }
+
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-12);
+  }
+}
+
+/* Карточка записи едет вместе со страницей, только если целиком помещается в окно. */
+@media (min-width: 960px) and (min-height: 700px) {
   .aside {
     position: sticky;
-    top: calc(var(--header-height) + var(--space-6));
+    top: calc(var(--header-height) + var(--subnav-height) + var(--space-5));
   }
 }

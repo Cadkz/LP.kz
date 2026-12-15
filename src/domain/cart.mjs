@@ -237,15 +237,35 @@ export const BOOKING_DEFAULTS = Object.freeze({
  * Условия брони (владелец, 08.12) — при выборе брони в корзине. Коротко у цены курса —
  * bookingShort.
  * @param {number} cancelDays
+ * @param {boolean} [refundable] до старта ещё не меньше cancelDays дней
  */
-export const bookingTerms = (cancelDays) =>
-  `Бронь входит в стоимость курса — потом доплачиваете только остаток до старта. Передумали — вернём бронь, если отмените не позже чем за ${cancelDays} ${dayWord(cancelDays)} до старта; позже — перенесём на ближайший такой же курс. Если курс отменим мы или группа не наберётся — вернём всё или перенесём, как вам удобнее.`
+export const bookingTerms = (cancelDays, refundable = true) =>
+  refundable
+    ? `Бронь входит в стоимость курса — потом доплачиваете только остаток до старта. Передумали — вернём бронь, если отмените не позже чем за ${cancelDays} ${dayWord(cancelDays)} до старта; позже — перенесём на ближайший такой же курс. Если курс отменим мы или группа не наберётся — вернём всё или перенесём, как вам удобнее.`
+    : `Бронь входит в стоимость курса — потом доплачиваете только остаток до старта. До старта меньше ${lessThan(cancelDays)}: если передумаете, перенесём бронь на ближайший такой же курс. Если курс отменим мы или группа не наберётся — вернём всё или перенесём, как вам удобнее.`
 
 /**
+ * Одна строка про бронь в карточке записи.
+ * @param {number} cancelDays
+ * @param {boolean} [refundable] до старта ещё не меньше cancelDays дней
+ */
+export const bookingShort = (cancelDays, refundable = true) =>
+  refundable
+    ? `Вернём бронь при отмене за ${cancelDays} ${dayWord(cancelDays)} до старта`
+    : `До старта меньше ${lessThan(cancelDays)}: передумаете — перенесём бронь на ближайший такой же курс`
+
+/**
+ * Можно ли ещё вернуть бронь деньгами, если передумать: до старта не меньше cancelDays дней
+ * (аудит 15.12.2026 — за день до старта не обещаем возврат).
+ * @param {string} start ГГГГ-ММ-ДД
+ * @param {string} today ГГГГ-ММ-ДД
  * @param {number} cancelDays
  */
-export const bookingShort = (cancelDays) =>
-  `Вернём бронь при отмене за ${cancelDays} ${dayWord(cancelDays)} до старта`
+export const bookingRefundable = (start, today, cancelDays) =>
+  (Date.parse(start) - Date.parse(today)) / 86_400_000 >= cancelDays
+
+/** «меньше 5 дней», «меньше 1 дня». @param {number} n */
+const lessThan = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'дня' : 'дней'}`
 
 /** @param {number} n */
 function dayWord(n) {

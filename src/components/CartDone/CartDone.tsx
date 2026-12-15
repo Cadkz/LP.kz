@@ -66,7 +66,7 @@ export function CartDone({ result }: { result: CartDoneResult }) {
         )}
         {result.bonus ? (
           <p>
-            После полной оплаты вернём {formatKzt(result.bonus)} бонусами — ими можно оплатить
+            После полной оплаты начислим {formatKzt(result.bonus)} бонусами — ими можно оплатить
             следующие курсы.
           </p>
         ) : null}

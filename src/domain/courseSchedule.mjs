@@ -394,7 +394,9 @@ export function periodText(
   const [, endMonth] = group.end.split('-')
   if (startMonth === endMonth && group.start.slice(0, 4) === group.end.slice(0, 4))
     return `${Number(group.start.slice(8))}–${dayText(group.end, today, lang)}`
-  return `${dayText(group.start, today, lang)} – ${dayText(group.end, today, lang)}`
+  // Год один — пишем его один раз, в конце: «20 января – 3 февраля 2027».
+  const sameYear = group.start.slice(0, 4) === group.end.slice(0, 4)
+  return `${dayText(group.start, sameYear ? '' : today, lang)} – ${dayText(group.end, today, lang)}`
 }
 
 /** Сегодня по Астане (UTC+5), ГГГГ-ММ-ДД. */

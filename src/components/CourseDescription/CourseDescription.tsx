@@ -1,31 +1,39 @@
-import { splitProgram } from '@/domain/courseProgram.mjs'
+import type { ReactNode } from 'react'
+import type { Program } from '@/domain/courseProgram.mjs'
 import { BodyText } from '../BodyText/BodyText'
 import { CourseProgram } from '../CourseProgram/CourseProgram'
-import styles from './CourseDescription.module.css'
+import { CourseSection } from '../CourseSection/CourseSection'
 
 /**
- * Описание курса: вступление текстом, программа — нумерованным списком модулей, остальное — текстом.
- * Если программа не разбивается на модули, текст целиком, как в админке.
+ * Описание курса: вступление — блоком «О курсе», программа — нумерованным списком модулей,
+ * остальное — текстом. Программа не разбивается на модули — текст целиком, как в админке.
+ * pdf — «Скачать PDF» у заголовка программы.
  */
-export function CourseDescription({ markup }: { markup: string | null | undefined }) {
-  if (!markup?.trim()) return null
-  const program = splitProgram(markup)
+export function CourseDescription({
+  markup,
+  program,
+  pdf,
+}: {
+  markup: string
+  program: Program | null
+  pdf: ReactNode
+}) {
   if (!program)
     return (
-      <section className={styles.text} aria-label="Описание и программа">
+      <CourseSection id="program" title="О курсе и программа" action={pdf}>
         <BodyText markup={markup} />
-      </section>
+      </CourseSection>
     )
   return (
     <>
       {program.intro && (
-        <section className={styles.text} aria-label="О курсе">
+        <CourseSection id="intro" title="О курсе">
           <BodyText markup={program.intro} />
-        </section>
+        </CourseSection>
       )}
-      <CourseProgram program={program} />
+      <CourseProgram program={program} action={pdf} />
       {program.outro && (
-        <section className={styles.text} aria-label="Дополнительно">
+        <section aria-label="Дополнительно">
           <BodyText markup={program.outro} />
         </section>
       )}

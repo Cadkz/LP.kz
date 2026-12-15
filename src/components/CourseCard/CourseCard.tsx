@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { titleBesideLabels } from '@/domain/courseTitle.mjs'
 import { type CourseCard as Card, type Format, LEVEL_LABELS } from '@/lib/catalog'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseCard.module.css'
@@ -74,7 +75,7 @@ export function CourseCard({
         <div className={styles.body}>
           {overline.length > 0 && <p className={styles.overline}>{overline.join(' · ')}</p>}
           <h3 className={styles.title} title={course.title}>
-            {course.shortTitle}
+            {titleBesideLabels(course.shortTitle, course)}
           </h3>
           {course.summary && <p className={styles.summary}>{course.summary}</p>}
           <div className={styles.foot}>

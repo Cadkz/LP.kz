@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { CART_MAX_LINES, cartKey } from '@/domain/cart.mjs'
 import { trackCourse } from '@/lib/courseEvent'
-import { Button } from '../Button/Button'
+import { Button, ButtonLink } from '../Button/Button'
 import { useCartStore } from '../CartProvider/CartProvider'
 import styles from './AddToCart.module.css'
 
@@ -20,6 +20,8 @@ type Props = {
   block?: boolean
   /** С чем положить в корзину: «Записаться на курс» кладёт с бронью — в корзине можно выбрать всю сумму. */
   mode?: 'full' | 'booking'
+  /** Курс уже в корзине: главная кнопка страницы — красная «Перейти к оформлению», а не метка. */
+  checkout?: string
 }
 
 /**
@@ -35,12 +37,19 @@ export function AddToCart({
   size,
   block,
   mode = 'full',
+  checkout,
 }: Props) {
   const { entries, ready, add } = useCartStore()
   const router = useRouter()
   const [full, setFull] = useState(false)
   const key = cartKey({ course, launch })
   const inCart = ready && entries.some((entry) => cartKey(entry) === key)
+  if (inCart && checkout)
+    return (
+      <ButtonLink href="/cart" size={size} block={block}>
+        {checkout}
+      </ButtonLink>
+    )
   if (inCart)
     return (
       <Link

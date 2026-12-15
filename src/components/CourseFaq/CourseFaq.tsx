@@ -6,7 +6,7 @@ import styles from './CourseFaq.module.css'
 export function CourseFaq({ items }: { items: Faq[] }) {
   if (!items.length) return null
   return (
-    <CourseSection id="faq" title="Вопросы и ответы">
+    <CourseSection id="faq" title="Вопросы и ответы" split>
       <div className={styles.list}>
         {items.map((item) => (
           <details key={item.question} className={styles.item}>

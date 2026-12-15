@@ -1,9 +1,15 @@
 import type { Where } from 'payload'
 import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
-import { bookingFee, coursePrice, installmentPlan, installmentRule } from '../domain/cart.mjs'
+import {
+  bookingFee,
+  bookingRefundable,
+  coursePrice,
+  installmentPlan,
+  installmentRule,
+} from '../domain/cart.mjs'
 import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
-import { astanaToday, dayText, periodText } from '../domain/courseSchedule.mjs'
+import { astanaToday, dayText, periodText, timeText } from '../domain/courseSchedule.mjs'
 import { matchesSearch } from '../domain/courseSearch.mjs'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { launchPrice, seatsLeft } from '../domain/launchOffer.mjs'
@@ -398,8 +404,8 @@ export async function getCourse(slug: string) {
     trainers: [...trainers.values()],
     topics: (doc.topics ?? []).flatMap((t) => (typeof t === 'object' ? [t] : [])),
     software: (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s] : [])),
-    offer: courseOffer(doc, card, settings),
-    reservePrice: reservePrice(doc, card, settings),
+    offer: courseOffer(doc, card.next, settings),
+    groups: courseGroups(doc, launches, settings),
   }
 }
 
@@ -424,6 +430,8 @@ export type CourseOffer = {
   /** Бронь за место, если есть. */
   booking: number | null
   cancelDays: number
+  /** До старта не меньше cancelDays дней: бронь ещё можно вернуть. */
+  refundable: boolean
   /** Обычная цена (с наценкой), пока действует ранняя; иначе null. */
   regularPrice: number | null
   /** Ранняя цена действует по этот день (ГГГГ-ММ-ДД). */
@@ -447,22 +455,21 @@ function courseRule(doc: Course, base: number, settings: PaymentSettings) {
  * Цена курса в резерве (аудит 14.12): та же, что покажет корзина, — чтобы человек видел её ещё на
  * странице курса. Платить её — когда откроется запись. Не резерв или нет цены — null.
  */
-export function reservePrice(doc: Course, card: CourseCard, settings: PaymentSettings) {
-  const base = card.next?.state === 'reserve' ? card.next.price : null
+export function reservePrice(doc: Course, launch: LaunchItem | null, settings: PaymentSettings) {
+  const base = launch?.state === 'reserve' ? launch.price : null
   return base ? coursePrice(base, courseRule(doc, base, settings)).price : null
 }
 
 /**
- * Цена на странице курса: ближайший запуск с открытой записью — цена с наценкой рассрочки,
+ * Цена группы на странице курса (запись открыта) — цена с наценкой рассрочки,
  * платёж в месяц, «от» с учётом бонусов и бронь по настройкам. Нет записи или цены — null (у резерва и заявки цены нет).
  */
 export function courseOffer(
   doc: Course,
-  card: CourseCard,
+  launch: LaunchItem | null,
   settings: PaymentSettings,
 ): CourseOffer | null {
-  const launch = card.next?.state === 'sale' ? card.next : null
-  const base = launch?.price ?? null
+  const base = launch?.state === 'sale' ? launch.price : null
   if (!launch || !base) return null
   const rule = courseRule(doc, base, settings)
   const { price, bonus } = coursePrice(base, rule)
@@ -476,12 +483,55 @@ export function courseOffer(
     months: plan?.months ?? null,
     booking: bookingFee(price, settings.booking),
     cancelDays: settings.booking.cancelDays,
+    refundable: bookingRefundable(launch.start, astanaToday(), settings.booking.cancelDays),
     regularPrice: launch.regularPrice
       ? coursePrice(launch.regularPrice, courseRule(doc, launch.regularPrice, settings)).price
       : null,
     earlyUntil: launch.earlyUntil,
     seatsLeft: launch.seatsLeft,
   }
+}
+
+/** Группа курса для выбора даты на его странице: всё, что показывает карточка записи. */
+export type CourseGroup = {
+  id: number
+  period: string
+  time: string | null
+  days: number | null
+  format: Format
+  formatLabel: string
+  state: 'sale' | 'reserve' | 'full'
+  seatsLeft: number | null
+  /** Цена, рассрочка, бонусы и бронь — запись открыта и цена есть. */
+  offer: CourseOffer | null
+  /** Цена курса в резерве: платить, когда откроется запись. */
+  reservePrice: number | null
+}
+
+/** Группы, из которых выбирают на странице курса (уже идущие — нет). */
+export function courseGroups(
+  doc: Course,
+  launches: LaunchItem[],
+  settings: PaymentSettings,
+): CourseGroup[] {
+  return launches.flatMap((launch) =>
+    launch.state === 'running'
+      ? []
+      : [
+          {
+            id: launch.id,
+            period: launch.period,
+            time: launch.time ? timeText(launch.time) : null,
+            days: launch.days,
+            format: launch.format,
+            formatLabel: FORMAT_LABELS[launch.format],
+            state: launch.state,
+            seatsLeft: launch.seatsLeft,
+            offer: courseOffer(doc, launch, settings),
+            reservePrice: reservePrice(doc, launch, settings),
+          },
+        ],
+  )
 }
 
 /** «Похожие курсы» внизу страницы курса: та же программа или тема, до трёх карточек. */

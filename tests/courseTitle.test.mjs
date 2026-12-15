@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { shortCourseTitle } from '../src/domain/courseTitle.mjs'
+import { shortCourseTitle, titleBesideLabels } from '../src/domain/courseTitle.mjs'
 
 const cases = [
   ['Онлайн курс «AutoCAD. Основы работы»', 'AutoCAD. Основы работы'],
@@ -62,4 +62,18 @@ test('названия без приставки не меняются', () => {
 test('своё короткое название из админки важнее', () => {
   assert.equal(shortCourseTitle('Онлайн курс «SCAD office»', '  SCAD Office  '), 'SCAD Office')
   assert.equal(shortCourseTitle('Онлайн курс «SCAD office»', '   '), 'SCAD office')
+})
+
+test('рядом с метками программы и уровня название без их повтора', () => {
+  const civil = 'Autodesk Civil 3D. Проектирование внешних сетей (углубленный)'
+  assert.equal(
+    titleBesideLabels(civil, { level: 'working', program: 'Civil 3D' }),
+    'Civil 3D. Проектирование внешних сетей',
+  )
+  // Уровень другой или не указан, программа не та — не трогаем.
+  assert.equal(titleBesideLabels(civil, { level: 'start', program: null }), civil)
+  assert.equal(
+    titleBesideLabels('LIRA-FEM. Essentials (Для начинающих)', { level: 'start' }),
+    'LIRA-FEM. Essentials',
+  )
 })

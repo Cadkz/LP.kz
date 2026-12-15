@@ -1,29 +1,42 @@
 import type { Review } from '@/lib/coursePage'
+import { ButtonLink } from '../Button/Button'
 import { CourseSection } from '../CourseSection/CourseSection'
+import { ReviewText } from '../ReviewText/ReviewText'
 import styles from './CourseReviews.module.css'
 
 /** Сколько отзывов видно сразу; остальные — под «Показать ещё». */
-const FIRST = 4
+const FIRST = 3
 
 function ReviewCard({ review }: { review: Review }) {
   const role = [review.position, review.company].filter(Boolean).join(', ')
   return (
     <li className={styles.card}>
-      <blockquote className={styles.text}>{review.text}</blockquote>
       <p className={styles.author}>
         <span className={styles.name}>{review.name}</span>
         {role && <span className={styles.role}>{role}</span>}
       </p>
+      <ReviewText text={review.text} />
     </li>
   )
 }
 
-/** Отзывы слушателей этого курса: первые 4 карточками, остальные раскрываются без скриптов. */
+/**
+ * Отзывы слушателей этого курса: сначала кто написал, потом текст до шести строк (аудит
+ * 15.12.2026); видны первые 3, остальные раскрываются без скриптов.
+ */
 export function CourseReviews({ reviews, total }: { reviews: Review[]; total: number }) {
   if (!reviews.length) return null
   const rest = reviews.slice(FIRST)
   return (
-    <CourseSection id="reviews" title={`Отзывы слушателей (${total})`}>
+    <CourseSection
+      id="reviews"
+      title={`Отзывы слушателей (${total})`}
+      action={
+        <ButtonLink href="/reviews" variant="text">
+          Все отзывы центра
+        </ButtonLink>
+      }
+    >
       <ul className={styles.grid}>
         {reviews.slice(0, FIRST).map((review) => (
           <ReviewCard key={review.id} review={review} />

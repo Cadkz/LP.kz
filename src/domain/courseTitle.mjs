@@ -54,3 +54,25 @@ export function shortCourseTitle(title, own) {
   if (!short) return full
   return short[0].toLocaleUpperCase('ru') + short.slice(1)
 }
+
+/** Уровень в скобках в конце названия — по метке уровня курса. */
+const LEVEL_TAIL = {
+  start: /\s*\((?:для начинающих|с нуля|начальный|базовый)[^()]*\)\s*$/iu,
+  working: /\s*\((?:углубл[её]нный|продвинутый)[^()]*\)\s*$/iu,
+}
+
+/**
+ * Название там, где программа и уровень уже стоят меткой рядом (первый экран курса, карточка):
+ * без «(углубленный)» и без «Autodesk» перед названием программы (аудит 15.12.2026). В корзине,
+ * расписании и документах название остаётся полным: там метки уровня нет.
+ * @param {string} title
+ * @param {{ level?: string | null, program?: string | null }} labels
+ */
+export function titleBesideLabels(title, { level, program }) {
+  const tail = level === 'start' || level === 'working' ? LEVEL_TAIL[level] : null
+  const base = (tail ? title.replace(tail, '') : title).trim() || title
+  const vendor = 'Autodesk '
+  return program && base.toLowerCase().startsWith(`${vendor}${program}`.toLowerCase())
+    ? base.slice(vendor.length)
+    : base
+}

@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
+import { bookingShort } from '@/domain/cart.mjs'
 import { splitProgram } from '@/domain/courseProgram.mjs'
 import { dayText } from '@/domain/courseSchedule.mjs'
 import { FORMAT_LABELS, getCourse, type LaunchItem } from '../catalog'
@@ -90,12 +91,12 @@ function priceRows(offer: NonNullable<Awaited<ReturnType<typeof getCourse>>>['of
   if (offer.bonus > 0)
     rows.push({
       name: 'Бонусы',
-      value: `${formatKzt(offer.bonus)} вернём бонусами при оплате без рассрочки — на следующие курсы`,
+      value: `${formatKzt(offer.bonus)} начислим бонусами после полной оплаты без рассрочки — на следующие курсы`,
     })
   if (offer.booking)
     rows.push({
       name: 'Бронь места',
-      value: `${formatKzt(offer.booking)}, остаток — до старта. Вернём бронь при отмене за ${offer.cancelDays} дней до старта`,
+      value: `${formatKzt(offer.booking)}, остаток — до старта. ${bookingShort(offer.cancelDays, offer.refundable)}`,
     })
   return rows
 }

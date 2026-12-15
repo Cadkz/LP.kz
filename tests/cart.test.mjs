@@ -3,6 +3,8 @@ import { test } from 'node:test'
 import {
   BOOKING_DEFAULTS,
   bookingFee,
+  bookingRefundable,
+  bookingShort,
   bookingTerms,
   cartKey,
   cartPath,
@@ -185,4 +187,12 @@ test('корзина из браузера: мусор отбрасываетс�
   const kept = normalizeCart(many)
   assert.equal(kept.length, 10)
   assert.equal(kept[0]?.course, 'c2', 'остаются последние добавленные')
+})
+
+test('бронь: возврат обещаем, только пока до старта хватает дней', () => {
+  assert.equal(bookingRefundable('2026-12-20', '2026-12-15', 5), true)
+  assert.equal(bookingRefundable('2026-12-19', '2026-12-15', 5), false)
+  assert.match(bookingShort(5), /Вернём бронь при отмене за 5 дней/)
+  assert.match(bookingShort(5, false), /меньше 5 дней.*перенесём/)
+  assert.doesNotMatch(bookingTerms(5, false), /вернём бронь/)
 })

@@ -17,9 +17,10 @@ const dayLabel = (day: string) => dayText(day, '')
 
 /**
  * Цена в карточке покупки курса (макет `Line-Practice_price-card_UX.docx`, 08.12): крупная цена
- * отдельной строкой (наценка рассрочки в ней), под ней платёж в месяц, плашка — сколько вернём
- * бонусами (выгода, а не вторая цена «от …»), красная «Записаться на курс» (кладёт в корзину с
- * бронью и открывает корзину, 14.12) и две строки про бронь: её можно внести вместо всей суммы. Счётчик «Увидели цену» — когда цена показалась на экране.
+ * отдельной строкой (наценка рассрочки в ней), под ней платёж в месяц, красная «Записаться на курс» (кладёт в корзину с
+ * бронью и открывает корзину, 14.12) и две строки про бронь: её можно внести вместо
+ * всей суммы; что будет, если передумать, зависит от даты старта. Бонусы — последними (аудит 15.12.2026):
+ * это начисление на следующий курс, а не возврат денег и не вторая цена. Счётчик «Увидели цену» — когда цена показалась на экране.
  */
 export function CoursePrice({ course, offer }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -58,13 +59,7 @@ export function CoursePrice({ course, offer }: Props) {
           </span>
         )}
       </div>
-      {offer.bonus > 0 && (
-        <p className={styles.bonus}>
-          <strong className={styles.bonusSum}>{formatKzt(offer.bonus)} вернём бонусами</strong>
-          <span className={styles.bonusNote}>При оплате без рассрочки, на следующие курсы</span>
-        </p>
-      )}
-      <div className={styles.buy}>
+      <div className={styles.buy} data-buy>
         <AddToCart
           course={course}
           launch={offer.launchId}
@@ -72,14 +67,24 @@ export function CoursePrice({ course, offer }: Props) {
           mode={offer.booking ? 'booking' : 'full'}
           size="lg"
           block
+          checkout="Перейти к оформлению"
         />
         {offer.booking && (
           <p className={styles.booking}>
             <strong>Можно внести только бронь {formatKzt(offer.booking)}</strong>
-            <span className={styles.muted}>{bookingShort(offer.cancelDays)}</span>
+            <span className={styles.muted}>Она входит в стоимость курса</span>
+            <span className={styles.muted}>{bookingShort(offer.cancelDays, offer.refundable)}</span>
           </p>
         )}
       </div>
+      {offer.bonus > 0 && (
+        <p className={styles.bonus}>
+          <strong className={styles.bonusSum}>+{formatKzt(offer.bonus)} бонусами</strong>
+          <span className={styles.bonusNote}>
+            Начислим после полной оплаты без рассрочки — на следующие курсы
+          </span>
+        </p>
+      )}
     </div>
   )
 }

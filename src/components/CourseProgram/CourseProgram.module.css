@@ -82,6 +82,12 @@
   line-height: var(--leading-snug);
 }
 
+/* Число тем: на телефоне — под названием, от 640 px — справа в строке. */
+.topicsBelow {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .topics {
   display: none;
   flex: none;
@@ -112,6 +118,10 @@
 @media (min-width: 640px) {
   .topics {
     display: inline;
+  }
+
+  .topicsBelow {
+    display: none;
   }
 }
 

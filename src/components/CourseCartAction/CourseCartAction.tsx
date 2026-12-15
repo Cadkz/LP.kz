@@ -10,6 +10,8 @@ const LABELS: Record<CourseActionKind, { md: string; sm: string }> = {
 type Props = {
   size?: 'md' | 'sm' | 'lg'
   block?: boolean
+  /** Надпись, когда курс уже в корзине (AddToCart); нет — зелёная метка «В корзине». */
+  checkout?: string
 } & (
   | { card: CourseCard; course?: never; action?: never; launch?: never }
   | { card?: never; course: string; action: CourseActionKind; launch: number | null }
@@ -36,6 +38,7 @@ export function CourseCartAction(props: Props) {
       variant={action === 'sale' || props.size === 'lg' ? 'primary' : 'outline'}
       size={props.size}
       block={props.block}
+      checkout={props.checkout}
     />
   )
 }

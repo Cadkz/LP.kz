@@ -12,6 +12,23 @@
   border-top: 1px solid var(--color-border);
   background: var(--color-header-glass);
   backdrop-filter: var(--blur-glass);
+  transition:
+    transform var(--duration-base) var(--ease),
+    visibility 0s linear;
+}
+
+.bar[data-hidden="true"] {
+  visibility: hidden;
+  transform: translateY(100%);
+  transition:
+    transform var(--duration-base) var(--ease),
+    visibility 0s linear var(--duration-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
 }
 
 .when {

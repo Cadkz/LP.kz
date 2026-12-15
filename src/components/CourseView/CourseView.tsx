@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { splitProgram } from '@/domain/courseProgram.mjs'
 import type { CourseCard, getCourse } from '@/lib/catalog'
 import type { CourseBlocks } from '@/lib/coursePage'
 import { BackLink } from '../BackLink/BackLink'
@@ -7,9 +8,11 @@ import { CourseCertificate } from '../CourseCertificate/CourseCertificate'
 import { CourseConditions } from '../CourseConditions/CourseConditions'
 import { CourseDescription } from '../CourseDescription/CourseDescription'
 import { CourseFaq } from '../CourseFaq/CourseFaq'
+import { CourseGroups } from '../CourseGroups/CourseGroups'
 import { CourseHero } from '../CourseHero/CourseHero'
 import { CourseLaunches } from '../CourseLaunches/CourseLaunches'
 import { CourseMobileBar } from '../CourseMobileBar/CourseMobileBar'
+import { CourseNav, type CourseNavItem } from '../CourseNav/CourseNav'
 import { CourseProgramPdf } from '../CourseProgramPdf/CourseProgramPdf'
 import { CourseReviews } from '../CourseReviews/CourseReviews'
 import { CourseSimilar } from '../CourseSimilar/CourseSimilar'
@@ -23,14 +26,29 @@ import styles from './CourseView.module.css'
 
 type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
+/** Разделы для оглавления — только те, что есть у этого курса, в порядке страницы. */
+function navItems({ doc, trainers }: Data, blocks: CourseBlocks, about: boolean) {
+  const items: (CourseNavItem | null)[] = [
+    about ? { id: 'about', label: 'О курсе' } : null,
+    doc.description?.trim() ? { id: 'program', label: 'Программа' } : null,
+    { id: 'dates', label: 'Даты' },
+    trainers.length ? { id: 'trainers', label: trainers.length > 1 ? 'Тренеры' : 'Тренер' } : null,
+    blocks.howItWorks.length ? { id: 'how', label: 'Как проходит' } : null,
+    blocks.certificate ? { id: 'certificate', label: 'Сертификат' } : null,
+    blocks.reviews.length ? { id: 'reviews', label: 'Отзывы' } : null,
+    blocks.faq.length ? { id: 'faq', label: 'Вопросы' } : null,
+  ]
+  return items.filter((item) => item !== null)
+}
+
 /**
- * Страница курса (шаблон «Товар» cad.kz, первый экран — по арт-дирекшну 08.12.2026). Слева
- * сверху вниз: первый экран (путь, название, результат, факты, тренер), обложка, «Для кого»,
- * «Чему научитесь», запуски с «Не подходит дата?», описание и программа, «Как проходит обучение»,
- * тренеры, сертификат, отзывы, вопросы. На телефоне обложки нет — сразу условия и цена
- * (мобильный аудит 08.12.2026). Справа — закреплённые «Условия обучения» с кнопкой и
- * WhatsApp; на телефоне — внизу экрана полоса со стартом и кнопкой. Под всем —
- * «Похожие курсы» на всю ширину.
+ * Страница курса (порядок — дизайн-аудит 15.12.2026, docs/AUDIT-DESIGN.md): понять предложение →
+ * проверить содержание → выбрать группу → убедиться в качестве → записаться. Верхняя часть в две
+ * колонки: первый экран, оглавление, обложка, «Для кого», «Чему научитесь», «О курсе»,
+ * программа, даты; справа закреплена карточка записи. Ниже — на всю ширину: тренер, как проходит
+ * обучение и сертификат, отзывы, вопросы, похожие курсы. На телефоне обложки нет, карточка записи —
+ * сразу под первым экраном, внизу экрана — полоса с ценой. Выбранная группа общая для всех
+ * частей (CourseGroups).
  */
 export function CourseView({
   data,
@@ -41,56 +59,72 @@ export function CourseView({
   blocks: CourseBlocks
   similar: CourseCard[]
 }) {
-  const { doc, card, launches, trainers, topics, software, offer, reservePrice } = data
+  const { doc, card, launches, trainers, topics, software, groups } = data
+  const description = doc.description?.trim() ? doc.description : null
+  const program = description ? splitProgram(description) : null
+  const about = Boolean(blocks.audience.length || blocks.skills.length || program?.intro)
+  const running = launches.flatMap((launch) => (launch.state === 'running' ? [launch.period] : []))
   return (
     <PageShell>
-      <div className={styles.layout}>
-        <div className={styles.hero}>
-          <CourseHero
-            card={card}
-            title={doc.title}
-            lead={blocks.outcome ?? doc.summary ?? null}
-            software={software}
-            trainers={trainers}
-            certificate={Boolean(blocks.certificate)}
-          />
+      <CourseGroups groups={groups} initial={card.next?.id ?? null}>
+        <div className={styles.layout}>
+          <div className={styles.hero}>
+            <CourseHero
+              card={card}
+              title={doc.title}
+              lead={blocks.outcome ?? doc.summary ?? null}
+              software={software}
+              trainers={trainers}
+              certificate={Boolean(blocks.certificate)}
+            />
+          </div>
+          <div className={styles.main}>
+            <CourseNav items={navItems(data, blocks, about)} />
+            <div className={styles.cover}>
+              <Image
+                src={card.image}
+                alt=""
+                fill
+                quality={90}
+                preload
+                sizes="(min-width: 1200px) 792px, (min-width: 960px) 64vw, 92vw"
+              />
+            </div>
+            {about && <div id="about" className={styles.anchor} />}
+            <CourseAudience items={blocks.audience} />
+            <CourseSkills items={blocks.skills} />
+            {description && (
+              <CourseDescription
+                markup={description}
+                program={program}
+                pdf={<CourseProgramPdf course={card.slug} />}
+              />
+            )}
+            <CourseLaunches running={running} course={card.slug} whatsapp={blocks.whatsapp} />
+          </div>
+          <div className={styles.aside}>
+            <CourseConditions card={card} whatsapp={blocks.whatsapp} />
+          </div>
         </div>
-        <div className={styles.cover}>
-          <Image
-            src={card.image}
-            alt=""
-            fill
-            quality={90}
-            priority
-            sizes="(min-width: 1200px) 792px, (min-width: 960px) 64vw, 92vw"
-          />
-        </div>
-        <div className={styles.main}>
-          <CourseAudience items={blocks.audience} />
-          <CourseSkills items={blocks.skills} />
-          <CourseLaunches launches={launches} course={card.slug} whatsapp={blocks.whatsapp} />
-          <CourseDescription markup={doc.description} />
-          {doc.description?.trim() && <CourseProgramPdf course={card.slug} />}
-          <CourseSteps steps={blocks.howItWorks} />
+        <div className={styles.wide}>
           <CourseTrainers trainers={trainers} />
-          <CourseCertificate certificate={blocks.certificate} />
+          {(blocks.howItWorks.length > 0 || blocks.certificate) && (
+            <div className={styles.pair}>
+              <CourseSteps steps={blocks.howItWorks} />
+              <CourseCertificate certificate={blocks.certificate} />
+            </div>
+          )}
           <CourseReviews reviews={blocks.reviews} total={blocks.reviewsTotal} />
           <CourseFaq items={blocks.faq} />
+        </div>
+        <CourseSimilar courses={similar} />
+        <div className={styles.end}>
           <CourseTags topics={topics} software={software} />
           <BackLink href="/courses">Все курсы</BackLink>
         </div>
-        <div className={styles.aside}>
-          <CourseConditions
-            card={card}
-            offer={offer}
-            reservePrice={reservePrice}
-            whatsapp={blocks.whatsapp}
-          />
-        </div>
-      </div>
-      <CourseSimilar courses={similar} />
-      <CourseMobileBar card={card} offer={offer} whatsapp={blocks.whatsapp} />
-      <CourseTracker course={card.slug} />
+        <CourseMobileBar card={card} whatsapp={blocks.whatsapp} />
+        <CourseTracker course={card.slug} />
+      </CourseGroups>
     </PageShell>
   )
 }

@@ -20,7 +20,7 @@ export function CourseCertificate({
             alt={certificate.image.alt}
             width={certificate.image.width}
             height={certificate.image.height}
-            sizes="(min-width: 960px) 360px, 92vw"
+            sizes="(min-width: 1200px) 600px, (min-width: 960px) 48vw, 92vw"
             className={styles.image}
           />
         )}

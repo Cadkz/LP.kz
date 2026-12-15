@@ -60,7 +60,7 @@
 }
 
 .title {
-  max-width: var(--measure);
+  max-width: var(--measure-title);
   font-size: var(--text-course-title);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
@@ -68,7 +68,7 @@
 }
 
 .full {
-  max-width: var(--measure);
+  max-width: var(--measure-title);
   margin-top: calc(-1 * var(--space-2));
   color: var(--color-text-muted);
   font-family: var(--font-heading);
