@@ -64,8 +64,8 @@ function hint(method: CartMethod, cardOnline: boolean, invoiceReady: boolean, no
   switch (method) {
     case 'card':
       return cardOnline && now
-        ? 'Visa или Mastercard любого банка — на защищённой странице Halyk Bank.'
-        : 'Visa или Mastercard любого банка — на защищённой странице Halyk Bank. Ссылку на оплату пришлёт менеджер.'
+        ? 'Visa или Mastercard любого банка: Halyk, Kaspi Gold, Freedom и других. Карту вводите на защищённой странице Halyk Bank.'
+        : 'Visa или Mastercard любого банка: Halyk, Kaspi Gold, Freedom и других — на защищённой странице Halyk Bank. Ссылку на оплату пришлёт менеджер.'
     case 'kaspi':
       return 'Выставим счёт на ваш номер в Kaspi.kz — оплатите в приложении. Место закрепим после оплаты.'
     case 'kaspi-credit':

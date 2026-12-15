@@ -7,6 +7,7 @@ import type { CourseOffer } from '@/lib/catalog'
 import { trackCourse } from '@/lib/courseEvent'
 import { formatKzt } from '@/lib/format'
 import { AddToCart } from '../AddToCart/AddToCart'
+import { BonusIcon } from '../BonusIcon/BonusIcon'
 import styles from './CoursePrice.module.css'
 
 type Props = { course: string; offer: CourseOffer }
@@ -75,7 +76,10 @@ export function CoursePrice({ course, offer }: Props) {
       </div>
       {offer.bonus > 0 && (
         <p className={styles.bonus}>
-          Без рассрочки: <strong>+{formatKzt(offer.bonus)} бонусами</strong>
+          <BonusIcon />
+          <span>
+            Без рассрочки: <strong>+{formatKzt(offer.bonus)} бонусами</strong>
+          </span>
         </p>
       )}
     </div>

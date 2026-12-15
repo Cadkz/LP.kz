@@ -15,7 +15,30 @@
   gap: var(--space-1);
 }
 
-/* Название платёжной системы плашкой — до официальных логотипов. */
+/* Знак Kaspi — готовый круг, своей подложки не нужно. */
+.kaspi {
+  flex: none;
+  width: var(--icon-box);
+  height: var(--icon-box);
+}
+
+/* Логотип на белой плашке: в тёмной теме синяя Visa и чёрный текст иначе не читаются. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  height: var(--pay-logo-box);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-logo-plate);
+}
+
+.image {
+  width: auto;
+  height: var(--pay-logo-height);
+}
+
+/* Короткая подпись плашкой: срок рассрочки, «Счёт PDF». */
 .mark {
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);

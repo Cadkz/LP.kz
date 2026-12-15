@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
 import { formatKzt } from '@/lib/format'
+import { BonusIcon } from '../BonusIcon/BonusIcon'
 import { Button } from '../Button/Button'
 import { CartTrust } from '../CartTrust/CartTrust'
 import styles from './CartSummary.module.css'
@@ -136,7 +137,9 @@ export function CartSummary(props: Props) {
       <p className={styles.next}>{nextText(method, payNow, paid, cardOnline)}</p>
       {bonus > 0 && (
         <p className={styles.bonus}>
-          <strong>+{formatKzt(bonus)} бонусами</strong>
+          <strong>
+            <BonusIcon />+{formatKzt(bonus)} бонусами
+          </strong>
           <span>
             Начислим после полной оплаты. 1 бонус = 1 ₸, действуют 12 месяцев — на следующие курсы.
           </span>

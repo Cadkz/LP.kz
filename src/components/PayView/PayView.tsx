@@ -5,6 +5,7 @@ import { ButtonLink } from '../Button/Button'
 import { HalykPayButton } from '../HalykPayButton/HalykPayButton'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
+import { CardLogos } from '../PayMarks/PayMarks'
 import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './PayView.module.css'
 
@@ -106,6 +107,7 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
             ) : (
               <p>Оплата картой на сайте сейчас недоступна — менеджер пришлёт ссылку на оплату.</p>
             )}
+            <CardLogos />
             <p className={styles.small}>
               <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
               Карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.

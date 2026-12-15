@@ -111,5 +111,8 @@
 }
 
 .bonus strong {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--color-heading);
 }
