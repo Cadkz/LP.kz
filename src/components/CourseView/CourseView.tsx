@@ -70,9 +70,7 @@ export function CourseView({
           <CourseSkills items={blocks.skills} />
           <CourseLaunches launches={launches} course={card.slug} whatsapp={blocks.whatsapp} />
           <CourseDescription markup={doc.description} />
-          {doc.description?.trim() && (
-            <CourseProgramPdf course={card.slug} title={card.shortTitle} />
-          )}
+          {doc.description?.trim() && <CourseProgramPdf course={card.slug} />}
           <CourseSteps steps={blocks.howItWorks} />
           <CourseTrainers trainers={trainers} />
           <CourseCertificate certificate={blocks.certificate} />

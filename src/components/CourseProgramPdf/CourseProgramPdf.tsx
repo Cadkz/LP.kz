@@ -15,7 +15,7 @@ type Done = { url: string; mailed: boolean }
  * по нажатию — имя, телефон и почта по желанию. Контакт уходит лидом менеджеру, PDF открывается
  * по ссылке (и приходит на почту, если вписана).
  */
-export function CourseProgramPdf({ course, title }: { course: string; title: string }) {
+export function CourseProgramPdf({ course }: { course: string }) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -83,7 +83,7 @@ export function CourseProgramPdf({ course, title }: { course: string; title: str
       {done ? (
         <div className={styles.done} role="status">
           <ButtonLink href={done.url} external>
-            Открыть программу «{title}»
+            Открыть программу (PDF)
           </ButtonLink>
           <p className={styles.note}>
             {done.mailed
