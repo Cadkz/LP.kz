@@ -234,7 +234,7 @@ export const BOOKING_DEFAULTS = Object.freeze({
 /** @typedef {{ enabled?: boolean, threshold: number, high: number, low: number, cancelDays: number }} BookingSettings */
 
 /**
- * Условия брони (владелец, 08.12) — при выборе брони в корзине. Коротко у цены курса —
+ * Условия брони (владелец, 08.12) — при выборе брони в корзине. Коротко —
  * bookingShort.
  * @param {number} cancelDays
  * @param {boolean} [refundable] до старта ещё не меньше cancelDays дней
@@ -245,7 +245,7 @@ export const bookingTerms = (cancelDays, refundable = true) =>
     : `Бронь входит в стоимость курса — потом доплачиваете только остаток до старта. До старта меньше ${lessThan(cancelDays)}: если передумаете, перенесём бронь на ближайший такой же курс. Если курс отменим мы или группа не наберётся — вернём всё или перенесём, как вам удобнее.`
 
 /**
- * Одна строка про бронь в карточке записи.
+ * Одна строка про бронь: итог корзины и PDF программы (в карточке курса с 15.12.2026 её нет).
  * @param {number} cancelDays
  * @param {boolean} [refundable] до старта ещё не меньше cancelDays дней
  */
