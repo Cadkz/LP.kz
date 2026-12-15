@@ -50,6 +50,10 @@ export const EVENTS = /** @type {const} */ ({
   purchase: { meta: 'Purchase', goal: 'purchase' },
   generate_lead: { meta: 'Lead', goal: 'lead' },
   program_download: { meta: 'Lead', goal: 'program_download' },
+  // Поведение на странице (аудит 15.12.2026): у Meta есть стандартное событие только для связи.
+  whatsapp_click: { meta: 'Contact', goal: 'whatsapp' },
+  program_open: { meta: null, goal: 'program_open' },
+  form_error: { meta: null, goal: 'form_error' },
 })
 
 /** @typedef {keyof typeof EVENTS} SiteEvent */

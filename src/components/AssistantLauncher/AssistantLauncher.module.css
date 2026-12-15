@@ -32,6 +32,20 @@
   }
 }
 
+/* Планшет, страница курса: пока на экране кнопка «Записаться» (полоса с ценой спрятана), Лайни
+   прячется — иначе садится на край кнопки. */
+@media (min-width: 640px) {
+  :global(body:has([data-bottom-bar][data-hidden="true"])) .launcher {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  :global(body:has([data-bottom-bar][data-hidden="true"])) .launcher {
+    display: flex;
+  }
+}
+
 /* Оформление заказа: Лайни в углу закрывала согласие с офертой — вход в чат стоит в итоге заказа
    (CartTrust), а на телефоне — в шапке (аудит 15.12.2026). */
 @media (min-width: 640px) {

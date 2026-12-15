@@ -41,10 +41,11 @@ export function track(event: SiteEvent, params: Params = {}) {
     // То же для GA4.
   }
   try {
-    counters.fbq?.('track', info.meta, {
-      ...money,
-      ...(params.course ? { content_ids: [params.course], content_type: 'product' } : {}),
-    })
+    if (info.meta)
+      counters.fbq?.('track', info.meta, {
+        ...money,
+        ...(params.course ? { content_ids: [params.course], content_type: 'product' } : {}),
+      })
   } catch {
     // То же для пикселя Meta.
   }

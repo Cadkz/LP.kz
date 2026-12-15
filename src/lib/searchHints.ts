@@ -3,6 +3,9 @@ import { getCatalog } from './catalog'
 /** Быстрая ссылка под полем поиска: программа → каталог её курсов. */
 export type SearchHint = { title: string; href: string }
 
+/** Программа с числом курсов — плитка «По какой программе» на главной. */
+export type ProgramLink = SearchHint & { courses: number }
+
 /** Сколько программ показывать под полем поиска. */
 const HINTS_LIMIT = 6
 
@@ -10,13 +13,10 @@ const HINTS_LIMIT = 6
 const VENDOR_ONLY = /^(autodesk|nanosoft|bentley|trimble)$/i
 
 /**
- * «Часто ищут» (поле в шапке, первый экран главной): опубликованные «Программы (ПО)», по которым
- * на сайте есть курсы. Сначала программы с ближайшими запусками (по числу таких курсов), затем
- * по числу курсов, при равенстве — порядок из админки. Программы без курсов не показываем.
- * Название без «Autodesk» — короче и как ищут люди.
+ * Программы, по которым на сайте есть курсы: сначала с ближайшими запусками (по числу таких
+ * курсов), затем по числу курсов, при равенстве — порядок из админки. Без «Autodesk» в названии.
  */
-export async function getSearchHints(): Promise<SearchHint[]> {
-  const catalog = await getCatalog()
+export function coursePrograms(catalog: Awaited<ReturnType<typeof getCatalog>>): ProgramLink[] {
   const order = new Map(catalog.software.map((item, index) => [item.id, index]))
   const score = new Map<number, { launches: number; courses: number }>()
   for (const course of catalog.courses)
@@ -39,6 +39,22 @@ export async function getSearchHints(): Promise<SearchHint[]> {
         b.courses - a.courses ||
         (order.get(a.item.id) ?? 0) - (order.get(b.item.id) ?? 0),
     )
+    .map(({ item, title, courses }) => ({
+      title,
+      href: `/courses?software=${item.slug}`,
+      courses,
+    }))
+}
+
+/**
+ * «Часто ищут» (поле в шапке, первый экран главной): опубликованные «Программы (ПО)», по которым
+ * на сайте есть курсы. Сначала программы с ближайшими запусками (по числу таких курсов), затем
+ * по числу курсов, при равенстве — порядок из админки. Программы без курсов не показываем.
+ * Название без «Autodesk» — короче и как ищут люди.
+ */
+export async function getSearchHints(): Promise<SearchHint[]> {
+  const catalog = await getCatalog()
+  return coursePrograms(catalog)
     .slice(0, HINTS_LIMIT)
-    .map(({ item, title }) => ({ title, href: `/courses?software=${item.slug}` }))
+    .map(({ title, href }) => ({ title, href }))
 }

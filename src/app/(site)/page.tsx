@@ -5,6 +5,7 @@ import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { HomeCorporate } from '@/components/HomeCorporate/HomeCorporate'
 import { HomeDirections } from '@/components/HomeDirections/HomeDirections'
 import { HomeHero } from '@/components/HomeHero/HomeHero'
+import { HomePrograms } from '@/components/HomePrograms/HomePrograms'
 import { HomeReviews } from '@/components/HomeReviews/HomeReviews'
 import { HomeStats } from '@/components/HomeStats/HomeStats'
 import { HomeTrainers } from '@/components/HomeTrainers/HomeTrainers'
@@ -17,6 +18,7 @@ import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getDirections, getHomeBlocks } from '@/lib/homePage'
 import { getNews } from '@/lib/news'
+import { coursePrograms } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
 
 const HOME_TITLE = 'Лайн-Практик — курсы AutoCAD, Revit, ЛИРА, SCAD в Астане'
@@ -62,7 +64,8 @@ async function organizationJsonLd() {
  * На телефоне (мобильный аудит 08.12.2026): первый экран без картинки, 3 запуска вместо 5,
  * популярные курсы лентой, тренеры на бежевой полосе по две карточки, одна новость.
  *
- * Главная (порядок — арт-дирекшн 08.12.2026): первый экран, цифры центра, направления обучения
+ * Главная (порядок — арт-дирекшн 08.12.2026): первый экран, цифры центра, выбор по программе (аудит
+ * 15.12.2026), направления обучения
  * (темы курсов), ближайшие запуски (на которые можно записаться), популярные курсы (сначала с галочкой «Популярный курс», затем остальные; без
  * курсов из «Ближайших запусков»), тренеры, обучение сотрудников, отзывы, новости. Блоки
  * «Обучение сотрудников», тренеры и отзывы — админка «Главная страница».
@@ -78,6 +81,7 @@ export default async function HomePage() {
   ])
   const directions = await getDirections(catalog)
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
+  const programs = coursePrograms(catalog)
   const popular = popularCourses(
     catalog.courses,
     upcoming.map((launch) => launch.courseId),
@@ -90,6 +94,11 @@ export default async function HomePage() {
         next={upcoming.find((launch) => launch.state === 'sale') ?? upcoming[0] ?? null}
       />
       <HomeStats stats={blocks.stats} />
+      {programs.length > 1 && (
+        <Section title="По какой программе хотите учиться?">
+          <HomePrograms programs={programs} total={catalog.courses.length} />
+        </Section>
+      )}
       {directions.length > 0 && (
         <Section index="01 / Обучение" title="Выберите направление">
           <HomeDirections directions={directions} />

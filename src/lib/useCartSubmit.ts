@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { isPaidPath } from '@/domain/cart.mjs'
 import { validateCartFields } from '@/domain/cartOrder.mjs'
+import { track } from '@/lib/analytics'
 import type { CartDoneResult } from '../components/CartDone/CartDone'
 import { EMPTY_LISTENER } from '../components/CartListeners/CartListeners'
 import { parsePayPath, startHalykPay } from './halykPay'
@@ -68,6 +69,7 @@ export function useCartSubmit(onChanged: () => void) {
     if (!checked.ok) {
       // К первому полю с ошибкой ведёт корзина (CartForm), когда поля уже отмечены красным.
       setErrors({ ...checked.errors, form: 'Проверьте поля, отмеченные красным.' })
+      track('form_error')
       return
     }
     key.current ??= crypto.randomUUID()
