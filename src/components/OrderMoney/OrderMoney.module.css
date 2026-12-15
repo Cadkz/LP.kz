@@ -1,0 +1,100 @@
+/* Блок в админке Payload: переменные самой админки. */
+.box {
+  display: grid;
+  gap: var(--base);
+  margin: 0 0 calc(var(--base) * 1.5);
+  padding: var(--base);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+}
+
+.title,
+.note,
+.ok,
+.error {
+  margin: 0;
+}
+
+.sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) * 0.5) calc(var(--base) * 2);
+  margin: 0;
+}
+
+.sums dt {
+  color: var(--theme-elevation-500);
+}
+
+.sums dd {
+  margin: 0;
+  font-weight: bold;
+  color: var(--theme-elevation-1000);
+  white-space: nowrap;
+}
+
+.note {
+  max-width: calc(var(--base) * 40);
+  color: var(--theme-elevation-600);
+}
+
+.ok {
+  color: var(--theme-success-750);
+}
+
+.error {
+  color: var(--theme-error-750);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) * 0.5);
+}
+
+.form {
+  display: grid;
+  gap: var(--base);
+  max-width: calc(var(--base) * 28);
+}
+
+.field {
+  display: grid;
+  gap: calc(var(--base) * 0.3);
+  color: var(--theme-elevation-1000);
+}
+
+.field input {
+  width: 100%;
+  padding: calc(var(--base) * 0.5);
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-elevation-800);
+  font: inherit;
+}
+
+.history {
+  display: grid;
+  gap: calc(var(--base) * 0.75);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  gap: calc(var(--base) * 0.4);
+  justify-items: start;
+  padding-top: calc(var(--base) * 0.75);
+  border-top: 1px solid var(--theme-elevation-100);
+}
+
+.line p {
+  margin: 0;
+}
+
+.struck {
+  color: var(--theme-elevation-500);
+  text-decoration: line-through;
+}

@@ -269,6 +269,8 @@ export async function remindUnpaid(payload: Payload, now: Date, minutes: number)
       and: [
         { payment: { equals: 'card' } },
         { paymentState: { in: ['new', 'failed'] } },
+        // Уже отметил менеджер или заказ закрыли — не просим платить картой.
+        { moneyState: { equals: 'card' } },
         { payNow: { greater_than: 0 } },
         { mode: { equals: siteMode() } },
         { payReminderAt: { exists: false } },

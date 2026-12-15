@@ -266,3 +266,50 @@ test('Битрикс24: оплата в сделке — один раз, даж
   const later = createBitrix24Client({ webhookUrl: empty.WEBHOOK, fetch: empty.fetch })
   await assert.rejects(() => later.deliver(PAYMENT), /сделки заказа ещё нет/)
 })
+
+const MARK = {
+  ...PAYMENT,
+  idempotencyKey: 'k:mark:1',
+  amount: 20_000,
+  invoiceId: 'отметка 1',
+  cardMask: null,
+  reference: null,
+  manual: { by: 'Антон', method: 'Kaspi', first: true, total: 231_000, left: 211_000, bonus: 0 },
+}
+
+test('Битрикс24: отметка менеджера, доплата без дела и стадии, отмена — отдельной записью', async () => {
+  const { createBitrix24Client } = await import('../src/domain/bitrix24Client.mjs')
+  const portal = paymentPortal()
+  const client = createBitrix24Client({
+    webhookUrl: portal.WEBHOOK,
+    fetch: portal.fetch,
+    paidStageId: 'C3:EXECUTING',
+  })
+  const stages = () => portal.calls.filter((name) => name === 'crm.deal.update').length
+  // Сначала отметка 12, потом 1: номер одной не должен приниматься за номер другой.
+  await client.deliver({ ...MARK, invoiceId: 'отметка 12' })
+  await client.deliver(MARK)
+  await client.deliver(MARK)
+  assert.equal(portal.comments.length, 2)
+  assert.equal(portal.todos.length, 2)
+  assert.match(
+    portal.comments[1].COMMENT,
+    /Kaspi\. Отметил: Антон[\s\S]*Осталось оплатить: 211\s000 ₸/,
+  )
+  const before = stages()
+  const manual = { ...MARK.manual, first: false, left: 0, bonus: 31_000 }
+  await client.deliver({ ...MARK, invoiceId: 'отметка 2', manual })
+  assert.equal(portal.todos.length, 2)
+  assert.equal(stages(), before)
+  assert.match(portal.comments[2].COMMENT, /Положено бонусов клиенту: 31\s000 ₸/)
+  await client.deliver({
+    ...MARK,
+    invoiceId: 'отметка 1, отмена',
+    state: 'cancelled',
+    note: 'не тот заказ',
+    manual,
+  })
+  assert.equal(portal.todos.length, 3)
+  assert.equal(stages(), before)
+  assert.match(portal.comments[3].COMMENT, /отменена[\s\S]*Причина: не тот заказ/)
+})

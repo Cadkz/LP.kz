@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 import { periodText, timeText } from '@/domain/courseSchedule.mjs'
 import {
   googleCalendarLink,
@@ -20,7 +20,11 @@ const relId = (value: Item['launch']) =>
   value && typeof value === 'object' ? value.id : (value ?? null)
 
 /** Запуски заказа, на которые человек записан с оплатой. */
-export async function orderLessons(payload: Payload, order: Order): Promise<OrderLesson[]> {
+export async function orderLessons(
+  payload: Payload,
+  order: Order,
+  req?: PayloadRequest,
+): Promise<OrderLesson[]> {
   const items = (order.items ?? []).filter(
     (item) => (item.path === 'pay' || item.path === 'confirm') && relId(item.launch),
   )
@@ -30,6 +34,7 @@ export async function orderLessons(payload: Payload, order: Order): Promise<Orde
     collection: 'launches',
     where: { id: { in: ids } },
     pagination: false,
+    req,
     ...options,
   })
   const byId = new Map(docs.map((doc) => [doc.id, doc]))

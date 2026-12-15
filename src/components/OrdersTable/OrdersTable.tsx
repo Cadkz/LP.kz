@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
+import { MONEY_LABELS } from '@/domain/orderMoney.mjs'
 import { DELIVERY_LABELS } from '@/lib/bitrix24Run'
 import { formatDateTime, formatKzt } from '@/lib/format'
 import type { Order } from '../../../payload-types'
@@ -60,7 +61,9 @@ export async function OrdersTable({ payload, host }: { payload: Payload; host: s
           doc.payNow
             ? `${formatKzt(doc.total)}, сразу ${formatKzt(doc.payNow)}`
             : formatKzt(doc.total),
-          PAYMENT_LABELS[doc.payment],
+          [PAYMENT_LABELS[doc.payment], doc.moneyState && MONEY_LABELS[doc.moneyState]]
+            .filter(Boolean)
+            .join(': '),
           buyer,
           host && delivery?.externalId ? (
             <a

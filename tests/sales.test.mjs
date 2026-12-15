@@ -187,6 +187,28 @@ test('почта в корзине необязательна только у з
 test('утренняя сводка: тема и строки', () => {
   const mail = morningSummary({
     period: 'с 14.12 8:00 до 15.12 8:00',
+    payments: [
+      {
+        number: 'LP-1',
+        amount: 20_000,
+        how: 'картой',
+        left: 245_650,
+        courses: 'Revit',
+        buyer: 'Иванов',
+        phone: '+77011234567',
+        promo: 'WEB10',
+      },
+    ],
+    debts: [
+      {
+        number: 'LP-0',
+        left: 100_000,
+        start: '17.12',
+        courses: 'SCAD',
+        buyer: 'Петров',
+        phone: '+77010000000',
+      },
+    ],
     orders: [
       {
         number: 'LP-1',
@@ -194,10 +216,7 @@ test('утренняя сводка: тема и строки', () => {
         phone: '+77011234567',
         courses: 'Revit',
         total: 265_650,
-        payNow: 20_000,
-        paid: true,
-        paidAmount: 20_000,
-        booking: true,
+        waiting: false,
         payment: 'Картой онлайн',
         promo: 'WEB10',
       },
@@ -207,10 +226,7 @@ test('утренняя сводка: тема и строки', () => {
         phone: '+77017654321',
         courses: 'AutoCAD',
         total: 200_000,
-        payNow: 0,
-        paid: false,
-        paidAmount: 0,
-        booking: false,
+        waiting: true,
         payment: 'Счёт на оплату',
         promo: null,
       },
@@ -224,7 +240,9 @@ test('утренняя сводка: тема и строки', () => {
     test: false,
   })
   assert.match(mail.subject, /оплат 1 на 20\s000 ₸, заказов 2, заявок 1, брошенных корзин 1/)
-  assert.match(mail.text, /LP-1: 20\s000 ₸ \(бронь\)/)
+  assert.match(mail.text, /LP-1: 20\s000 ₸ \(картой, осталось 245\s650 ₸\)/)
+  assert.match(mail.text, /остаток не доплачен: 1\n— LP-0: осталось 100\s000 ₸, старт 17\.12/)
+  assert.match(mail.text, /ждём оплату: 1\n— LP-2/)
   assert.match(mail.text, /промокод WEB10/)
   assert.match(mail.text, /не дошли до Битрикс24/)
 })

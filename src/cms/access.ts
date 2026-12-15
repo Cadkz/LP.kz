@@ -7,6 +7,10 @@ export const isAdmin: Access = ({ req }) => req.user?.role === 'admin'
 export const isEditor: Access = ({ req }) =>
   req.user?.role === 'admin' || req.user?.role === 'editor'
 
+/** Сотрудник: администратор, редактор или менеджер (менеджеру — только заказы и заявки). */
+export const isStaff: Access = ({ req }) =>
+  req.user?.role === 'admin' || req.user?.role === 'editor' || req.user?.role === 'manager'
+
 /** Гости видят только опубликованное, вошедшие пользователи — всё. */
 export const publishedOrSignedIn: Access = ({ req }) =>
   req.user ? true : { status: { equals: 'published' } }

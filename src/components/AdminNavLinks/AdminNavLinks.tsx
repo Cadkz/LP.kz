@@ -1,3 +1,4 @@
+import type { ServerProps } from 'payload'
 import styles from './AdminNavLinks.module.css'
 
 const LINKS = [
@@ -10,8 +11,9 @@ const LINKS = [
   { href: '/admin/old-addresses', label: 'Старые адреса' },
 ]
 
-/** Свои страницы админки — в меню под коллекциями. */
-export function AdminNavLinks() {
+/** Свои страницы админки — в меню под коллекциями. Менеджеру они закрыты, поэтому и ссылок нет. */
+export function AdminNavLinks({ user }: ServerProps) {
+  if (user?.role === 'manager') return null
   return (
     <nav className={styles.root} aria-label="Служебные страницы">
       <p className={styles.label}>Сервис</p>

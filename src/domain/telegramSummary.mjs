@@ -35,20 +35,26 @@ function section(title, items, line) {
  * @returns {import('./telegram.mjs').TelegramMessage}
  */
 export function telegramSummary(input) {
-  const paid = input.orders.filter((order) => order.paid)
-  const waiting = input.orders.filter((order) => !order.paid)
+  const { payments, debts } = input
+  const waiting = input.orders.filter((order) => order.waiting)
   const lost = input.drafts.filter((draft) => !draft.ordered)
-  const sum = paid.reduce((total, order) => total + order.paidAmount, 0)
-  const quiet = !input.orders.length && !input.requests.length && !lost.length
+  const sum = payments.reduce((total, payment) => total + payment.amount, 0)
+  const quiet = !payments.length && !input.orders.length && !input.requests.length && !lost.length
   const lines = [
     `☀️ <b>Сводка сайта${sum ? `: оплачено ${kzt(sum)}` : ''}</b>`,
     esc(input.period.charAt(0).toUpperCase() + input.period.slice(1)),
     ...(quiet ? ['', 'Новых оплат, заказов и заявок не было.'] : []),
     ...section(
       '✅ Оплаты',
-      paid,
-      (order) =>
-        `${kzt(order.paidAmount)}${order.booking ? ' (бронь)' : ''}, ${esc(order.courses)}, ${esc(order.buyer)}, ${contact(order.phone)}, ${esc(order.number)}`,
+      payments,
+      (item) =>
+        `${kzt(item.amount)} (${esc(item.how)}${item.left ? `, осталось ${kzt(item.left)}` : ''}), ${esc(item.courses)}, ${esc(item.buyer)}, ${contact(item.phone)}, ${esc(item.number)}`,
+    ),
+    ...section(
+      '⏰ Скоро старт, остаток не доплачен',
+      debts,
+      (item) =>
+        `${kzt(item.left)}, старт ${esc(item.start)}, ${esc(item.courses)}, ${esc(item.buyer)}, ${contact(item.phone)}, ${esc(item.number)}`,
     ),
     ...section(
       '🧾 Заказы без оплаты',

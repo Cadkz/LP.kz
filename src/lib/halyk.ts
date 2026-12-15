@@ -19,10 +19,12 @@ import {
 import type { CrmPayment } from '@/domain/integrations'
 import type { Order, Payment } from '../../payload-types'
 import { passToCrm } from './crm/pass'
+import { lockOrder, withOrder } from './orderMoney/lock'
+import { saveMoney } from './orderMoney/recalc'
 import { sendPaidMail } from './paidMail'
-import { takeSeats } from './sales/seats'
+import { syncSeats } from './sales/seats'
 import { siteUrl } from './seo'
-import { notifyMismatch, notifyPaid } from './telegram/notify'
+import { notifyMismatch, notifyOverpaid, notifyPaid } from './telegram/notify'
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -45,9 +47,13 @@ export const payPath = (number: string, key: string) =>
 
 export const payUrl = (number: string, key: string) => `${siteUrl()}${payPath(number, key)}`
 
-/** Заказ можно оплатить картой на сайте: способ «картой», есть что платить сейчас. */
-export const payableByCard = (order: Pick<Order, 'payment' | 'payNow'>) =>
-  order.payment === 'card' && (order.payNow ?? 0) > 0
+/** Деньги уже пришли (картой или отметил менеджер) или заказ закрыт — картой больше не платят. */
+const settled = (order: Pick<Order, 'moneyState'>) =>
+  order.moneyState === 'paid' || order.moneyState === 'partial' || order.moneyState === 'closed'
+
+/** Заказ можно оплатить картой на сайте: способ «картой», есть что платить сейчас, не закрыт. */
+export const payableByCard = (order: Pick<Order, 'payment' | 'payNow' | 'moneyState'>) =>
+  order.payment === 'card' && (order.payNow ?? 0) > 0 && !settled(order)
 
 /** Заказ по номеру и ключу ссылки; чужой ключ — как будто заказа нет. */
 export async function orderByKey(payload: Payload, number: string, key: string) {
@@ -99,7 +105,7 @@ export async function startPayment(
 ): Promise<StartResult> {
   const order = await orderByKey(payload, number, key)
   if (!order) return { status: 'not_found' }
-  if (order.paymentState === 'paid') return { status: 'paid' }
+  if (order.paymentState === 'paid' || (order.received ?? 0) > 0) return { status: 'paid' }
   if (!payableByCard(order)) return { status: 'not_payable' }
   const client = halykClient()
   const config = halykConfig()
@@ -248,13 +254,12 @@ async function applyBankState(payload: Payload, attempt: Payment, result: BankSt
     ...options,
   })
   const ownerId = orderId(attempt)
-  if (next === 'refunded' && attempt.state === 'paid' && ownerId)
-    await payload.update({
-      collection: 'orders',
-      id: ownerId,
-      data: { paymentState: 'refunded' },
-      ...options,
-    })
+  if (next === 'refunded' && attempt.state === 'paid' && ownerId) {
+    await withOrder(payload, ownerId, (order, req) =>
+      saveMoney(payload, order, { paymentState: 'refunded' }, req),
+    )
+    await syncSeats(payload, ownerId)
+  }
   return next
 }
 
@@ -274,7 +279,11 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
   const owner = await initTransaction(req)
   let order: Order | null = null
   let crmKey = ''
+  let first = true
   try {
+    // Замок на заказе: менеджер в эту же секунду может отмечать оплату по нему вручную.
+    const ownerId = orderId(attempt)
+    if (ownerId) await lockOrder(payload, req, ownerId)
     const claimed = await payload.update({
       collection: 'payments',
       where: { and: [{ id: { equals: attempt.id } }, { state: { not_equals: 'paid' } }] },
@@ -282,21 +291,22 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
       req,
       ...options,
     })
-    const ownerId = orderId(attempt)
     if (claimed.docs.length && ownerId) {
-      order = await payload.findByID({
+      const found = await payload.findByID({
         collection: 'orders',
         id: ownerId,
         req,
         ...options,
       })
-      await payload.update({
-        collection: 'orders',
-        id: order.id,
-        data: { paymentState: 'paid', paidAmount: attempt.amount, paidAt: now },
-        req,
-        ...options,
-      })
+      first = (found.received ?? 0) === 0
+      // Деньги пришли по закрытому заказу (страница банка была открыта) — заказ снова в работе.
+      const patch = {
+        paymentState: 'paid' as const,
+        paidAmount: attempt.amount,
+        paidAt: now,
+        ...(found.closedAt ? { closedAt: null, closedBy: null, closeReason: null } : {}),
+      }
+      order = (await saveMoney(payload, found, patch, req)).order
       crmKey = `${order.idempotencyKey}:paid:${attempt.invoiceId}`
       const snapshot: CrmPayment = {
         entity: 'payment',
@@ -332,9 +342,14 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
   }
   if (order && crmKey) {
     await notifyPaid(payload, order, attempt.amount, attempt.invoiceId)
+    if ((order.received ?? 0) > order.total) await notifyOverpaid(payload, order, attempt.invoiceId)
     await passToCrm(payload, crmKey)
-    await takeSeats(payload, order)
-    await sendPaidMail(payload, order, attempt.amount, details.cardMask ?? null)
+    await syncSeats(payload, order.id)
+    await sendPaidMail(payload, order, {
+      amount: attempt.amount,
+      first,
+      card: { mask: details.cardMask ?? null },
+    })
   }
   return 'paid' as const
 }
@@ -349,14 +364,12 @@ async function markMismatch(payload: Payload, attempt: Payment, details: Details
   })
   const ownerId = orderId(attempt)
   if (!ownerId) return 'mismatch' as const
-  const order = await payload.findByID({ collection: 'orders', id: ownerId, ...options })
-  if (order.paymentState !== 'paid')
-    await payload.update({
-      collection: 'orders',
-      id: order.id,
-      data: { paymentState: 'mismatch' },
-      ...options,
-    })
+  const order = await withOrder(payload, ownerId, async (found, req) =>
+    found.paymentState === 'paid'
+      ? found
+      : (await saveMoney(payload, found, { paymentState: 'mismatch' }, req)).order,
+  )
+  if (!order) return 'mismatch' as const
   const crmKey = `${order.idempotencyKey}:mismatch:${attempt.invoiceId}`
   const exists = await payload.count({
     collection: 'crm-deliveries',
@@ -477,11 +490,41 @@ export async function checkOrderPayment(payload: Payload, order: Order) {
   }
 }
 
-/** Последняя попытка оплаты заказа — что показать на странице заказа. */
-export async function lastPayment(payload: Payload, orderIdValue: number) {
+/**
+ * Не заплатил ли клиент картой прямо сейчас — перед отметкой менеджера о другой оплате: в банке
+ * проверяются все незавершённые попытки. «unknown» — банк не ответил про недавнюю, отмечать рано.
+ */
+export async function askBankNow(payload: Payload, order: Order) {
   const { docs } = await payload.find({
     collection: 'payments',
-    where: { order: { equals: orderIdValue } },
+    where: { and: [{ order: { equals: order.id } }, { state: { in: ['new', 'mismatch'] } }] },
+    sort: '-createdAt',
+    limit: MAX_ATTEMPTS,
+    ...options,
+  })
+  let unknown = false
+  for (const attempt of docs) {
+    try {
+      if ((await confirmPayment(payload, attempt)) === 'paid') return 'paid' as const
+    } catch {
+      // Страница банка живёт недолго: старую попытку клиент уже не оплатит, ждать банк незачем.
+      if (Date.now() - new Date(attempt.createdAt).getTime() < RECENT_MS) unknown = true
+    }
+  }
+  return unknown ? ('unknown' as const) : ('unpaid' as const)
+}
+
+/** Последняя попытка оплаты заказа — что показать на странице заказа. */
+export async function lastPayment(
+  payload: Payload,
+  orderIdValue: number,
+  state?: Payment['state'],
+) {
+  const { docs } = await payload.find({
+    collection: 'payments',
+    where: {
+      and: [{ order: { equals: orderIdValue } }, ...(state ? [{ state: { equals: state } }] : [])],
+    },
     sort: '-createdAt',
     limit: 1,
     ...options,

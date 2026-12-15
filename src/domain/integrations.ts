@@ -109,8 +109,11 @@ export type CrmPayment = {
   /** Ключ заказа — по нему в Битрикс24 находится сделка (ORIGIN_ID). */
   dealKey: string
   orderNumber: string
-  /** paid — оплачено; mismatch — банк сообщил об оплате, но сумма не совпала (проверить). */
-  state: 'paid' | 'mismatch'
+  /**
+   * paid — оплачено; mismatch — банк сообщил об оплате, но сумма не совпала (проверить);
+   * cancelled и refunded — менеджер отменил свою отметку (ошибка или деньги вернули клиенту).
+   */
+  state: 'paid' | 'mismatch' | 'cancelled' | 'refunded'
   amount: number
   invoiceId: string
   cardMask: string | null
@@ -119,6 +122,19 @@ export type CrmPayment = {
   /** Тестовый контур банка: денег за оплатой нет. */
   test: boolean
   note: string | null
+  /** Отметил менеджер (Kaspi, рассрочка, счёт) — 15.12.2026; нет — оплата картой. */
+  manual?: CrmManualMark
+}
+
+export type CrmManualMark = {
+  by: string
+  method: string
+  /** Первые деньги по заказу: ставим дело «подтвердить места» и двигаем стадию. */
+  first: boolean
+  total: number
+  left: number
+  /** Бонусы клиенту — только когда заказ оплачен полностью; 0 — не положены. */
+  bonus: number
 }
 
 /** Что лежит в очереди передачи: лид (заявка), сделка (заказ) или оплата по заказу. */

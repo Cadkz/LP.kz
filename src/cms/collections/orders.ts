@@ -1,10 +1,16 @@
 import type { CollectionConfig, Field } from 'payload'
-import { isAdmin, isEditor } from '../access'
+import { MONEY_LABELS } from '../../domain/orderMoney.mjs'
+import { isAdmin, isStaff } from '../access'
 import { textField } from '../fields'
 import { PAYMENT_STATES } from './payments'
 
 const nobody = () => false
 const readOnly = { readOnly: true } as const
+/** В карточке заказа эти цифры показывает блок «Оплата», поле нужно для списка и отбора. */
+const hiddenInForm = { components: { Field: false } } as const
+/** Поля оплаты картой — только у заказов, которые платят картой. */
+const byCard = (data: { payment?: string; paymentState?: string | null }) =>
+  data?.payment === 'card' || Boolean(data?.paymentState)
 
 const relation = (name: string, label: string, relationTo: string): Field =>
   ({ name, label, type: 'relationship', relationTo, admin: readOnly }) as Field
@@ -147,19 +153,28 @@ export const orders: CollectionConfig = {
     defaultColumns: [
       'number',
       'createdAt',
-      'total',
-      'payNow',
-      'payment',
-      'paymentState',
-      'promoCode',
       'buyer.name',
+      'moneyState',
+      'total',
+      'received',
+      'leftToPay',
+      'payment',
     ],
+    components: {
+      beforeListTable: ['/components/OrderFilters/OrderFilters#OrderFilters'],
+    },
     description:
-      'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа и счёт на оплату. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
+      'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
   },
   defaultSort: '-createdAt',
-  access: { read: isEditor, create: nobody, update: nobody, delete: isAdmin },
+  access: { read: isStaff, create: nobody, update: nobody, delete: isAdmin },
   fields: [
+    {
+      // Деньги по заказу и кнопка «Оплата получена» (15.12.2026): данные берёт сама у сервера.
+      name: 'moneyPanel',
+      type: 'ui',
+      admin: { components: { Field: '/components/OrderMoney/OrderMoney#OrderMoney' } },
+    },
     { name: 'number', label: 'Номер', type: 'text', unique: true, required: true, index: true },
     {
       name: 'invoiceLink',
@@ -180,6 +195,17 @@ export const orders: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
+      // Считает только сервер (src/domain/orderMoney.mjs): банк и отметки менеджера вместе.
+      name: 'moneyState',
+      label: 'Оплата',
+      type: 'select',
+      index: true,
+      options: Object.entries(MONEY_LABELS).map(([value, label]) => ({ value, label })),
+      admin: hiddenInForm,
+    },
+    { name: 'received', label: 'Оплачено всего, ₸', type: 'number', admin: hiddenInForm },
+    { name: 'leftToPay', label: 'Осталось оплатить, ₸', type: 'number', admin: hiddenInForm },
+    {
       name: 'paymentState',
       label: 'Оплата картой',
       type: 'select',
@@ -188,6 +214,7 @@ export const orders: CollectionConfig = {
       ),
       admin: {
         position: 'sidebar',
+        condition: byCard,
         description:
           'Ставит сайт после подтверждения банка (Halyk ePay). Попытки оплаты — «Оплаты картой».',
       },
@@ -196,7 +223,7 @@ export const orders: CollectionConfig = {
       name: 'paidAmount',
       label: 'Оплачено картой, ₸',
       type: 'number',
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', condition: byCard },
     },
     {
       name: 'promoCode',
@@ -217,6 +244,7 @@ export const orders: CollectionConfig = {
       type: 'date',
       admin: {
         position: 'sidebar',
+        condition: byCard,
         date: { pickerAppearance: 'dayAndTime' },
         description:
           'Оформлен картой, но не оплачен — через час сайт пишет клиенту ссылку на оплату.',
@@ -226,10 +254,20 @@ export const orders: CollectionConfig = {
     { name: 'reminders', type: 'json', admin: { hidden: true } },
     {
       name: 'paidAt',
-      label: 'Когда оплачено',
+      label: 'Когда оплачено картой',
       type: 'date',
-      admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
+      admin: {
+        position: 'sidebar',
+        condition: byCard,
+        date: { pickerAppearance: 'dayAndTime' },
+      },
     },
+    // «Заказ не состоялся»: закрыт менеджером с причиной — видно в блоке «Оплата».
+    { name: 'closedAt', type: 'date', admin: { hidden: true } },
+    { name: 'closedBy', type: 'text', admin: { hidden: true } },
+    { name: 'closeReason', type: 'text', admin: { hidden: true } },
+    // Сколько мест сайт снял у запусков за этот заказ: [{ launch, seats }]. Пусто — ещё не снимал.
+    { name: 'seatsTaken', type: 'json', admin: { hidden: true } },
     items,
     {
       type: 'row',

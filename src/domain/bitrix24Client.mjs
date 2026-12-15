@@ -23,6 +23,7 @@ import {
   toBitrix24DealRows,
 } from './bitrix24Deal.mjs'
 import {
+  needsTodo,
   paymentComment,
   paymentMark,
   toBitrix24PaidStage,
@@ -183,7 +184,7 @@ export function createBitrix24Client(options) {
   }
 
   /**
-   * Оплата картой по заказу: запись в ленте сделки, дело менеджеру, стадия «оплачено» (если
+   * Оплата по заказу (картой или отметка менеджера): запись в ленте сделки, дело менеджеру, стадия «оплачено» (если
    * задана). Сделку ищем по ключу заказа; её ещё нет (заказ в очереди) — ошибка, очередь
    * повторит. Перед записью и делом смотрим, нет ли их уже (повтор после обрыва не задвоит).
    * @param {import('./integrations').CrmPayment} payment
@@ -204,13 +205,16 @@ export function createBitrix24Client(options) {
       await call('crm.timeline.comment.add', {
         fields: { ENTITY_ID: id, ENTITY_TYPE: 'deal', COMMENT: paymentComment(payment) },
       })
-    const activities = await call('crm.activity.list', {
-      filter: { OWNER_TYPE_ID: OWNER_TYPE.deal, OWNER_ID: Number(id) },
-      select: ['ID', 'SUBJECT'],
-    })
+    const activities = needsTodo(payment)
+      ? await call('crm.activity.list', {
+          filter: { OWNER_TYPE_ID: OWNER_TYPE.deal, OWNER_ID: Number(id) },
+          select: ['ID', 'SUBJECT'],
+        })
+      : []
     const hasTodo =
-      Array.isArray(activities) &&
-      activities.some((row) => String(row?.SUBJECT ?? '').includes(`(${payment.invoiceId})`))
+      !needsTodo(payment) ||
+      (Array.isArray(activities) &&
+        activities.some((row) => String(row?.SUBJECT ?? '').includes(`(${payment.invoiceId})`)))
     if (!hasTodo) {
       const todo = toBitrix24PaymentTodo(payment, {
         dealId: id,

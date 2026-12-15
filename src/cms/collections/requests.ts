@@ -1,5 +1,5 @@
 import type { CollectionConfig, Field } from 'payload'
-import { isAdmin, isEditor } from '../access'
+import { isAdmin, isEditor, isStaff } from '../access'
 import { textField } from '../fields'
 
 const nobody = () => false
@@ -22,7 +22,7 @@ export const courseRequests: CollectionConfig = {
       'Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
   },
   defaultSort: '-createdAt',
-  access: { read: isEditor, create: nobody, update: nobody, delete: isAdmin },
+  access: { read: isStaff, create: nobody, update: nobody, delete: isAdmin },
   fields: [
     { name: 'number', label: 'Номер', type: 'text', unique: true, required: true, index: true },
     {

@@ -251,6 +251,14 @@ async function persist(
         // Оплата картой на сайте — «Не оплачен», пока банк не подтвердит.
         paymentState:
           request.payment === 'card' && sums.payNow > 0 && cardOnline() ? 'new' : undefined,
+        received: 0,
+        leftToPay: sums.total,
+        moneyState:
+          sums.total <= 0
+            ? 'none'
+            : request.payment === 'card' && sums.payNow > 0 && cardOnline()
+              ? 'card'
+              : 'waiting',
         bonus: totalBonus(priced) || undefined,
         promoCode: applied?.code,
         promoDiscount: applied ? discount : undefined,
@@ -404,7 +412,7 @@ export async function submitCart(
       email: existing.buyer.email ?? '',
       invoice: access === 'off' ? null : (existing.invoiceToken ?? null),
       pay:
-        existing.paymentState === 'paid'
+        (existing.received ?? 0) > 0 || existing.closedAt
           ? null
           : payLink(request.payment, existing.payNow ?? 0, existing.number, existing.invoiceToken),
       courses,

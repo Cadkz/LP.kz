@@ -1,9 +1,12 @@
 import type { Payload } from 'payload'
 import { KIND_LABELS } from '@/domain/courseRequest.mjs'
+import { dateToDay } from '@/domain/launchSync.mjs'
 import { morningSummary, type SummaryInput } from '@/domain/morningSummary.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
+import { MARK_METHODS } from '@/domain/orderMoney.mjs'
 import { astanaClock, summarySince } from '@/domain/reminders.mjs'
 import { telegramSummary } from '@/domain/telegramSummary.mjs'
+import type { Order } from '../../../payload-types'
 import { siteMode } from '../courseRequest'
 import { mailConfigured, sendMail } from '../mail'
 import { siteUrl } from '../seo'
@@ -19,20 +22,121 @@ const stamp = (date: Date) => {
   return `${d}.${m} ${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 }
 
-/** Что пришло с сайта со вчерашних 8:00: заказы, заявки, брошенные корзины, сбои Битрикс24. */
-async function loadSummary(payload: Payload, now: Date): Promise<SummaryInput> {
-  const since = summarySince(now)
-  const after = since.toISOString()
+/** Курсы, покупатель и телефон заказа — одинаково во всех разделах сводки. */
+const orderFacts = (order: Order) => ({
+  number: order.number,
+  buyer: order.buyer.company || order.buyer.name,
+  phone: order.buyer.phone,
+  courses:
+    (order.items ?? []).map((item) => item.courseTitle).join('; ') || order.courseTitle || '',
+})
+
+/**
+ * Деньги за период: оплаты картой и действующие отметки менеджера. Доплата — отдельной строкой
+ * в тот день, когда её отметили; отменённые отметки в сводку не попадают.
+ */
+async function loadPayments(payload: Payload, after: string) {
   const mode = siteMode()
-  const [orders, requests, drafts, failed] = await Promise.all([
+  const [cards, marks] = await Promise.all([
     payload.find({
       collection: 'orders',
       where: {
         and: [
           { mode: { equals: mode } },
-          { or: [{ createdAt: { greater_than: after } }, { paidAt: { greater_than: after } }] },
+          { paymentState: { equals: 'paid' } },
+          { paidAt: { greater_than: after } },
         ],
       },
+      sort: 'paidAt',
+      pagination: false,
+      ...options,
+    }),
+    payload.find({
+      collection: 'order-payments',
+      where: { and: [{ state: { equals: 'active' } }, { createdAt: { greater_than: after } }] },
+      sort: 'createdAt',
+      pagination: false,
+      overrideAccess: true,
+      depth: 1,
+    }),
+  ])
+  const line = (order: Order, amount: number, how: string) => ({
+    ...orderFacts(order),
+    amount,
+    how,
+    left: order.closedAt ? 0 : (order.leftToPay ?? 0),
+    promo: order.promoCode ?? null,
+  })
+  return [
+    ...cards.docs.map((order) => line(order, order.paidAmount ?? 0, 'картой')),
+    ...marks.docs.flatMap((mark) => {
+      const order = mark.order
+      if (!order || typeof order !== 'object' || order.mode !== mode) return []
+      return [line(order, mark.amount, MARK_METHODS[mark.method])]
+    }),
+  ]
+}
+
+/** За сколько дней до старта напоминаем менеджеру о недоплате. */
+const DEBT_DAYS = 3
+
+/** Старт сегодня или в ближайшие дни, деньги пришли не все: менеджеру — позвонить до старта. */
+async function loadDebts(payload: Payload, now: Date) {
+  const today = astanaClock(now).day
+  const last = dateToDay(new Date(now.getTime() + DEBT_DAYS * 86_400_000).toISOString())
+  const { docs: launches } = await payload.find({
+    collection: 'launches',
+    where: {
+      and: [
+        { start: { greater_than_equal: `${today}T00:00:00.000Z` } },
+        { start: { less_than_equal: `${last}T23:59:59.999Z` } },
+        { status: { not_equals: 'cancelled' } },
+      ],
+    },
+    pagination: false,
+    ...options,
+  })
+  if (!launches.length) return []
+  const starts = new Map(launches.map((launch) => [launch.id, dateToDay(launch.start)]))
+  const { docs } = await payload.find({
+    collection: 'orders',
+    where: {
+      and: [
+        { mode: { equals: siteMode() } },
+        { moneyState: { equals: 'partial' } },
+        { 'items.launch': { in: [...starts.keys()] } },
+      ],
+    },
+    pagination: false,
+    ...options,
+  })
+  return docs
+    .map((order) => {
+      const days = (order.items ?? []).flatMap((item) => {
+        const id = item.launch && typeof item.launch === 'object' ? item.launch.id : item.launch
+        return starts.get(id ?? 0) ?? []
+      })
+      return { order, day: days.sort()[0] ?? '' }
+    })
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .map(({ order, day }) => ({
+      ...orderFacts(order),
+      left: order.leftToPay ?? 0,
+      start: day.split('-').reverse().slice(0, 2).join('.'),
+    }))
+}
+
+/** Что пришло с сайта со вчерашних 8:00: заказы, заявки, брошенные корзины, сбои Битрикс24. */
+async function loadSummary(payload: Payload, now: Date): Promise<SummaryInput> {
+  const since = summarySince(now)
+  const after = since.toISOString()
+  const mode = siteMode()
+  const [payments, debts, orders, requests, drafts, failed] = await Promise.all([
+    loadPayments(payload, after),
+    loadDebts(payload, now),
+    payload.find({
+      collection: 'orders',
+      where: { and: [{ mode: { equals: mode } }, { createdAt: { greater_than: after } }] },
       sort: 'createdAt',
       pagination: false,
       ...options,
@@ -59,17 +163,12 @@ async function loadSummary(payload: Payload, now: Date): Promise<SummaryInput> {
   ])
   return {
     period: `с ${stamp(since)} до ${stamp(now)}`,
+    payments,
+    debts,
     orders: orders.docs.map((order) => ({
-      number: order.number,
-      buyer: order.buyer.company || order.buyer.name,
-      phone: order.buyer.phone,
-      courses:
-        (order.items ?? []).map((item) => item.courseTitle).join('; ') || order.courseTitle || '',
+      ...orderFacts(order),
       total: order.total,
-      payNow: order.payNow ?? 0,
-      paid: order.paymentState === 'paid',
-      paidAmount: order.paidAmount ?? 0,
-      booking: (order.items ?? []).some((item) => item.mode === 'booking'),
+      waiting: !(order.received ?? 0) && !order.closedAt,
       payment: PAYMENT_LABELS[order.payment] ?? order.payment,
       promo: order.promoCode ?? null,
     })),

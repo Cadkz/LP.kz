@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isEditor } from '../access'
+import { isAdmin, isStaff } from '../access'
 import { textField } from '../fields'
 
 const nobody = () => false
@@ -28,7 +28,7 @@ export const payments: CollectionConfig = {
       'Попытки оплаты картой (Halyk ePay). «Оплачено» ставит только подтверждение банка. Тестовые оплаты — с пометкой «Тестовый контур банка», денег за ними нет.',
   },
   defaultSort: '-createdAt',
-  access: { read: isEditor, create: nobody, update: nobody, delete: isAdmin },
+  access: { read: isStaff, create: nobody, update: nobody, delete: isAdmin },
   fields: [
     {
       type: 'row',

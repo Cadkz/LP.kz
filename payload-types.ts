@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     orders: Order;
+    'order-payments': OrderPayment;
     payments: Payment;
     'course-requests': CourseRequest;
     'course-subscriptions': CourseSubscription;
@@ -98,6 +99,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    'order-payments': OrderPaymentsSelect<false> | OrderPaymentsSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     'course-requests': CourseRequestsSelect<false> | CourseRequestsSelect<true>;
     'course-subscriptions': CourseSubscriptionsSelect<false> | CourseSubscriptionsSelect<true>;
@@ -174,7 +176,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа и счёт на оплату. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
+ * Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -183,6 +185,9 @@ export interface Order {
   id: number;
   number: string;
   mode: 'demo' | 'live';
+  moneyState?: ('waiting' | 'card' | 'check' | 'partial' | 'paid' | 'refunded' | 'closed' | 'none') | null;
+  received?: number | null;
+  leftToPay?: number | null;
   /**
    * Ставит сайт после подтверждения банка (Halyk ePay). Попытки оплаты — «Оплаты картой».
    */
@@ -204,6 +209,18 @@ export interface Order {
     | boolean
     | null;
   paidAt?: string | null;
+  closedAt?: string | null;
+  closedBy?: string | null;
+  closeReason?: string | null;
+  seatsTaken?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   items?:
     | {
         path: 'pay' | 'confirm' | 'reserve' | 'request';
@@ -670,6 +687,7 @@ export interface Media {
   alt: string;
   legacyKey?: string | null;
   legacyUrl?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -681,6 +699,68 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Что менеджеры отметили вручную: Kaspi, рассрочка, счёт организации. Отметить или отменить — в самом заказе.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-payments".
+ */
+export interface OrderPayment {
+  id: number;
+  orderNumber: string;
+  order?: (number | null) | Order;
+  amount: number;
+  what: 'booking' | 'full' | 'other';
+  method: 'kaspi' | 'kaspi-credit' | 'invoice';
+  state: 'active' | 'cancelled';
+  mail?: ('sent' | 'failed' | 'off') | null;
+  markedBy?: (number | null) | User;
+  markedByName: string;
+  cancelKind?: ('mistake' | 'refund') | null;
+  cancelReason?: string | null;
+  cancelledByName?: string | null;
+  cancelledAt?: string | null;
+  key: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Новому человеку администратор создаёт учётную запись с временным паролем; пароль человек потом меняет сам в своей карточке.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name?: string | null;
+  /**
+   * Редактор правит новости, страницы, картинки, контакты; не удаляет записи. Администратор вдобавок удаляет записи и заводит пользователей. Менеджер видит только заказы, оплаты и заявки.
+   */
+  role: 'admin' | 'editor' | 'manager';
+  /**
+   * Кнопки «Оплата получена», «Отменить отметку» и «Заказ не состоялся» в заказе. Ставит администратор — в том числе себе. Оплату картой подтверждает только банк.
+   */
+  canMarkPaid?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * Попытки оплаты картой (Halyk ePay). «Оплачено» ставит только подтверждение банка. Тестовые оплаты — с пометкой «Тестовый контур банка», денег за ними нет.
@@ -1018,39 +1098,6 @@ export interface AssistantKnowledge {
   createdAt: string;
 }
 /**
- * Новому человеку администратор создаёт учётную запись с временным паролем; пароль человек потом меняет сам в своей карточке.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name?: string | null;
-  /**
-   * Редактор правит новости, страницы, картинки, контакты; не удаляет записи. Администратор вдобавок удаляет записи и заводит пользователей.
-   */
-  role: 'admin' | 'editor';
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "integrations".
  */
@@ -1166,6 +1213,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'order-payments';
+        value: number | OrderPayment;
       } | null)
     | ({
         relationTo: 'payments';
@@ -1304,6 +1355,9 @@ export interface PayloadMigration {
 export interface OrdersSelect<T extends boolean = true> {
   number?: T;
   mode?: T;
+  moneyState?: T;
+  received?: T;
+  leftToPay?: T;
   paymentState?: T;
   paidAmount?: T;
   promoCode?: T;
@@ -1311,6 +1365,10 @@ export interface OrdersSelect<T extends boolean = true> {
   payReminderAt?: T;
   reminders?: T;
   paidAt?: T;
+  closedAt?: T;
+  closedBy?: T;
+  closeReason?: T;
+  seatsTaken?: T;
   items?:
     | T
     | {
@@ -1387,6 +1445,28 @@ export interface OrdersSelect<T extends boolean = true> {
   launchSnapshot?: T;
   invoiceToken?: T;
   clientHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-payments_select".
+ */
+export interface OrderPaymentsSelect<T extends boolean = true> {
+  orderNumber?: T;
+  order?: T;
+  amount?: T;
+  what?: T;
+  method?: T;
+  state?: T;
+  mail?: T;
+  markedBy?: T;
+  markedByName?: T;
+  cancelKind?: T;
+  cancelReason?: T;
+  cancelledByName?: T;
+  cancelledAt?: T;
+  key?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1733,6 +1813,7 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   legacyKey?: T;
   legacyUrl?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1787,6 +1868,7 @@ export interface AssistantKnowledgeSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
+  canMarkPaid?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

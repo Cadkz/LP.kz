@@ -3,8 +3,10 @@ import { test } from 'node:test'
 import {
   abandonedMessage,
   afterAttempt,
+  cancelledMessage,
   canWhatsapp,
   groupsFromUpdates,
+  manualPaidMessage,
   orderMessage,
   paidMessage,
   quietAt,
@@ -43,6 +45,18 @@ test('оплата: бронь, остаток, экранирование, кн
   assert.match(buttons[0]?.url ?? '', /^https:\/\/wa\.me\/77011234567\?text=/)
   assert.match(decodeURIComponent(buttons[0]?.url ?? ''), /Здравствуйте, Иван!/)
   assert.match(paidMessage({ ...order, rest: 0 }, 1).text, /^✅ <b>Оплата: 1 ₸/)
+})
+
+test('отметка менеджера: бронь, доплата с бонусами, отмена с причиной', () => {
+  const mark = { amount: 40_000, method: 'Kaspi', by: 'Антон <b>', first: true, left: 1, bonus: 0 }
+  const booking = manualPaidMessage(order, mark).text
+  assert.match(booking, /часть оплаты получена: 40\s000 ₸[\s\S]*Осталось оплатить: 1 ₸/)
+  assert.match(booking, /Отметил: Антон &lt;b&gt;/)
+  const rest = manualPaidMessage(order, { ...mark, first: false, left: 0, bonus: 62_000 }).text
+  assert.match(rest, /Доплата получена[\s\S]*оплачен полностью[\s\S]*Положено бонусов: 62\s000 ₸/)
+  const cancel = { amount: 1000, by: 'Антон', reason: 'не тот заказ', refund: false, left: 1000 }
+  assert.match(cancelledMessage(order, cancel).text, /отменена: 1\s000 ₸[\s\S]*не тот заказ/)
+  assert.match(cancelledMessage(order, { ...cancel, refund: true }).text, /Деньги вернули клиенту/)
 })
 
 test('заказ, заявка из корзины, неоплаченный заказ', () => {
@@ -147,6 +161,8 @@ test('длинный текст — частями по строкам; попы
 test('сводка в Telegram: разделы с числом, пустые не показываем, длинный список обрезан', () => {
   const empty = {
     period: 'с 14.12 8:00 до 15.12 8:00',
+    payments: [],
+    debts: [],
     orders: [],
     requests: [],
     drafts: [],

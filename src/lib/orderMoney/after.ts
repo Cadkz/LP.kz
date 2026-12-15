@@ -1,0 +1,79 @@
+import type { Payload } from 'payload'
+import { bonusDue, MARK_METHODS } from '@/domain/orderMoney.mjs'
+import type { Order, OrderPayment } from '../../../payload-types'
+import { passToCrm } from '../crm/pass'
+import { sendPaidMail } from '../paidMail'
+import { loadPaymentSettings } from '../paymentSettings'
+import { syncSeats } from '../sales/seats'
+import { notifyCancelled, notifyManualPaid } from '../telegram/notify'
+import { paidMethods } from './recalc'
+
+/** Бонусы клиенту по фактическим оплатам: считаем, но не начисляем — кабинета ещё нет. */
+export async function orderBonus(payload: Payload, order: Order, marks: OrderPayment[]) {
+  const { installment } = await loadPaymentSettings(payload)
+  return bonusDue(
+    {
+      bonus: order.bonus,
+      payment: order.payment,
+      company: order.buyer.type === 'company',
+      items: order.items ?? [],
+    },
+    paidMethods(marks),
+    installment,
+  )
+}
+
+/**
+ * После отметки — то же, что после оплаты картой: Telegram, сделка в Битрикс24, свободные места,
+ * письмо клиенту. Отметка уже сохранена: сбой любого шага её не отменяет. Итог письма — в отметку,
+ * чтобы менеджер видел, узнал ли клиент.
+ */
+export async function afterMark(
+  payload: Payload,
+  order: Order,
+  mark: OrderPayment,
+  extra: { first: boolean; bonus: number; crmKey: string },
+) {
+  await notifyManualPaid(payload, order, mark.id, {
+    amount: mark.amount,
+    method: MARK_METHODS[mark.method],
+    by: mark.markedByName,
+    first: extra.first,
+    left: order.leftToPay ?? 0,
+    bonus: extra.bonus,
+  })
+  const [mail] = await Promise.all([
+    sendPaidMail(payload, order, {
+      amount: mark.amount,
+      first: extra.first,
+      credit: mark.method === 'kaspi-credit',
+    }),
+    passToCrm(payload, extra.crmKey),
+    syncSeats(payload, order.id),
+  ])
+  await payload.update({
+    collection: 'order-payments',
+    id: mark.id,
+    data: { mail },
+    overrideAccess: true,
+    depth: 0,
+  })
+  return mail
+}
+
+/** После отмены отметки: Telegram, запись в сделке, места обратно. Клиенту письмо не шлём. */
+export async function afterCancel(
+  payload: Payload,
+  order: Order,
+  mark: OrderPayment,
+  crmKey: string,
+) {
+  await notifyCancelled(payload, order, mark.id, {
+    amount: mark.amount,
+    by: mark.cancelledByName ?? '',
+    reason: mark.cancelReason ?? '',
+    refund: mark.cancelKind === 'refund',
+    left: order.leftToPay ?? 0,
+  })
+  await Promise.all([passToCrm(payload, crmKey), syncSeats(payload, order.id)])
+}

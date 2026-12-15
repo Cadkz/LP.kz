@@ -8,16 +8,37 @@ const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
 const kzt = (n) => `${money.format(n)} ₸`
 
 /**
+ * Деньги за период: оплата картой (подтвердил банк) или отметка менеджера (Kaspi, рассрочка, счёт).
+ * @typedef {object} SummaryPayment
+ * @property {string} number
+ * @property {number} amount
+ * @property {string} how        чем заплатили: «картой», «Kaspi»…
+ * @property {number} left       сколько осталось по заказу
+ * @property {string} courses
+ * @property {string} buyer
+ * @property {string} phone
+ * @property {string | null} promo
+ */
+
+/**
+ * Старт в ближайшие дни, а остаток не доплачен.
+ * @typedef {object} SummaryDebt
+ * @property {string} number
+ * @property {number} left
+ * @property {string} start      «18.12»
+ * @property {string} courses
+ * @property {string} buyer
+ * @property {string} phone
+ */
+
+/**
  * @typedef {object} SummaryOrder
  * @property {string} number
  * @property {string} buyer
  * @property {string} phone
  * @property {string} courses
  * @property {number} total
- * @property {number} payNow
- * @property {boolean} paid       оплачено картой на сайте
- * @property {number} paidAmount
- * @property {boolean} booking    оплачена только бронь
+ * @property {boolean} waiting    деньги ещё не пришли (и заказ не закрыт)
  * @property {string} payment     способ оплаты словами
  * @property {string | null} promo
  */
@@ -25,7 +46,9 @@ const kzt = (n) => `${money.format(n)} ₸`
 /**
  * @typedef {object} SummaryInput
  * @property {string} period       «с 14.12 8:00 до 15.12 8:00»
- * @property {SummaryOrder[]} orders
+ * @property {SummaryPayment[]} payments
+ * @property {SummaryDebt[]} debts
+ * @property {SummaryOrder[]} orders   оформлены за период
  * @property {{ number: string, kind: string, name: string, phone: string, course: string | null }[]} requests
  * @property {{ name: string, phone: string, courses: string, total: number, ordered: boolean }[]} drafts
  * @property {number} crmFailed    записей очереди Битрикс24, которые не дошли
@@ -38,13 +61,12 @@ const kzt = (n) => `${money.format(n)} ₸`
  * @param {SummaryInput} input
  */
 export function morningSummary(input) {
-  const paid = input.orders.filter((order) => order.paid)
-  const paidSum = paid.reduce((sum, order) => sum + order.paidAmount, 0)
-  const bookings = paid.filter((order) => order.booking).length
-  const waiting = input.orders.filter((order) => !order.paid)
+  const { payments, debts } = input
+  const paidSum = payments.reduce((sum, payment) => sum + payment.amount, 0)
+  const waiting = input.orders.filter((order) => order.waiting)
   const lost = input.drafts.filter((draft) => !draft.ordered)
   const head = [
-    `оплат ${paid.length}${paidSum ? ` на ${kzt(paidSum)}` : ''}`,
+    `оплат ${payments.length}${paidSum ? ` на ${kzt(paidSum)}` : ''}`,
     `заказов ${input.orders.length}`,
     `заявок ${input.requests.length}`,
   ]
@@ -54,14 +76,22 @@ export function morningSummary(input) {
   const blocks = [[`Сводка сайта l-p.kz ${input.period}.`]]
   if (input.test) blocks[0]?.push('Это тестовая копия сайта: заказы и оплаты ненастоящие.')
   blocks.push([
-    `Оплачено картой на сайте: ${paid.length}${paidSum ? `, всего ${kzt(paidSum)}` : ''}${bookings ? ` (из них только бронь: ${bookings})` : ''}`,
-    ...paid.map(
-      (order) =>
-        `— ${order.number}: ${kzt(order.paidAmount)}${order.booking ? ' (бронь)' : ''}, ${order.courses}, ${order.buyer}, ${order.phone}${order.promo ? `, промокод ${order.promo}` : ''}`,
+    `Оплаты: ${payments.length}${paidSum ? `, всего ${kzt(paidSum)}` : ''}`,
+    ...payments.map(
+      (item) =>
+        `— ${item.number}: ${kzt(item.amount)} (${item.how}${item.left ? `, осталось ${kzt(item.left)}` : ''}), ${item.courses}, ${item.buyer}, ${item.phone}${item.promo ? `, промокод ${item.promo}` : ''}`,
     ),
   ])
+  if (debts.length)
+    blocks.push([
+      `Скоро старт, а остаток не доплачен: ${debts.length}`,
+      ...debts.map(
+        (item) =>
+          `— ${item.number}: осталось ${kzt(item.left)}, старт ${item.start}, ${item.courses}, ${item.buyer}, ${item.phone}`,
+      ),
+    ])
   blocks.push([
-    `Заказы без оплаты на сайте (Kaspi, счёт, подтверждение менеджера, не оплатили картой): ${waiting.length}`,
+    `Новые заказы, по которым ждём оплату: ${waiting.length}`,
     ...waiting.map(
       (order) =>
         `— ${order.number}: ${order.payment}${order.total ? `, ${kzt(order.total)}` : ''}, ${order.courses}, ${order.buyer}, ${order.phone}${order.promo ? `, промокод ${order.promo}` : ''}`,

@@ -142,6 +142,93 @@ export function paidMessage(order, amount) {
 }
 
 /**
+ * @typedef {object} ManualPaid
+ * @property {number} amount
+ * @property {string} method   чем заплатили: «Kaspi», «Рассрочка Kaspi», «Счёт организации»
+ * @property {string} by       кто отметил
+ * @property {boolean} first   первые деньги по заказу (иначе — доплата)
+ * @property {number} left     сколько осталось
+ * @property {number} bonus    бонусы клиенту после полной оплаты; 0 — нет
+ */
+
+/**
+ * Менеджер отметил оплату в админке: Kaspi, рассрочка, счёт организации (15.12.2026).
+ * @param {OrderInput} order
+ * @param {ManualPaid} mark
+ * @returns {TelegramMessage}
+ */
+export function manualPaidMessage(order, mark) {
+  const title = mark.first
+    ? mark.left > 0
+      ? 'Бронь или часть оплаты получена'
+      : 'Оплата получена'
+    : 'Доплата получена'
+  return {
+    text: join([
+      `✅ <b>${title}: ${kzt(mark.amount)}</b>`,
+      `Заказ ${esc(order.number)}, ${esc(mark.method)}`,
+      ...courseLines(order),
+      mark.left > 0 ? `Осталось оплатить: ${kzt(mark.left)}` : 'Заказ оплачен полностью',
+      mark.bonus > 0 && `Положено бонусов: ${kzt(mark.bonus)}`,
+      `Отметил: ${esc(mark.by)}`,
+      BLANK,
+      ...buyerLines(order.buyer),
+      testLine(order.test),
+    ]),
+    buttons: [
+      ...whatsapp(
+        order.buyer.phone,
+        greetingName(order.buyer.name),
+        `Получили вашу оплату по заказу ${order.number}, спасибо! Отвечу на любые вопросы по обучению.`,
+      ),
+      orderButton(order),
+    ],
+  }
+}
+
+/**
+ * Менеджер отменил отметку: ошибся или деньги вернули клиенту.
+ * @param {OrderInput} order
+ * @param {{ amount: number, by: string, reason: string, refund: boolean, left: number }} cancel
+ * @returns {TelegramMessage}
+ */
+export function cancelledMessage(order, cancel) {
+  return {
+    text: join([
+      `↩️ <b>${cancel.refund ? 'Деньги вернули клиенту' : 'Отметка об оплате отменена'}: ${kzt(cancel.amount)}</b>`,
+      `Заказ ${esc(order.number)}`,
+      ...courseLines(order),
+      `Причина: ${esc(cancel.reason)}`,
+      `Отменил: ${esc(cancel.by)}`,
+      cancel.left > 0 && `Осталось оплатить: ${kzt(cancel.left)}`,
+      BLANK,
+      ...buyerLines(order.buyer),
+      testLine(order.test),
+    ]),
+    buttons: [orderButton(order)],
+  }
+}
+
+/**
+ * Клиент заплатил и картой, и по-другому: пришло больше стоимости заказа.
+ * @param {OrderInput} order
+ * @param {{ received: number, total: number }} money
+ * @returns {TelegramMessage}
+ */
+export function overpaidMessage(order, money) {
+  return {
+    text: join([
+      `⚠️ <b>Пришло больше, чем стоит заказ: ${kzt(money.received)} вместо ${kzt(money.total)}</b>`,
+      `Заказ ${esc(order.number)}: прошла оплата картой, а менеджер уже отметил другую оплату. Похоже, клиент заплатил дважды — проверьте и верните лишнее.`,
+      BLANK,
+      ...buyerLines(order.buyer),
+      testLine(order.test),
+    ]),
+    buttons: [orderButton(order)],
+  }
+}
+
+/**
  * Банк сообщил об оплате, но сумма или терминал не совпали.
  * @param {OrderInput} order
  * @param {number} amount

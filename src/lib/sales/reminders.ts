@@ -5,6 +5,7 @@ import { dateToDay, dayToDate } from '@/domain/launchSync.mjs'
 import { astanaClock, dueReminders } from '@/domain/reminders.mjs'
 import type { Launch, Order } from '../../../payload-types'
 import { siteMode } from '../courseRequest'
+import { formatKzt } from '../format'
 import { mailConfigured, sendMail } from '../mail'
 import { centerAddress, lessonEvent, lessonPlace, startTimeText } from './lessons'
 
@@ -22,12 +23,24 @@ function recipients(order: Order, item: Item) {
   return [...new Set(all.filter((email): email is string => Boolean(email?.includes('@'))))]
 }
 
+/** Остаток видит только покупатель: слушателям — сотрудникам или друзьям — чужой долг не пишем. */
+function groups(order: Order, item: Item, kind: 'day' | 'soon') {
+  const all = recipients(order, item)
+  const left = kind === 'day' ? (order.leftToPay ?? 0) : 0
+  if (!left) return [{ to: all, left: 0 }]
+  return [
+    { to: all.filter((email) => email === order.buyer.email), left },
+    { to: all.filter((email) => email !== order.buyer.email), left: 0 },
+  ]
+}
+
 function letter(
   kind: 'day' | 'soon',
   order: Order,
   item: Item,
   launch: Launch,
   address: string | null,
+  left = 0,
 ) {
   const start = dateToDay(launch.start)
   const end = dateToDay(launch.end) || start
@@ -55,6 +68,12 @@ function letter(
       `Даты курса: ${periodText({ start, end } as never)}${launch.days ? `, занятий: ${launch.days}` : ''}.`,
       '',
       place,
+      ...(left > 0
+        ? [
+            '',
+            `По заказу осталось доплатить ${formatKzt(left)} — до старта курса. Если уже оплатили, ничего делать не нужно. Нужен счёт или есть вопрос — ответьте на это письмо.`,
+          ]
+        : []),
       ...calendar,
       '',
       launch.format === 'offline'
@@ -68,7 +87,7 @@ function letter(
 }
 
 /**
- * Напоминания о старте (GROWTH 5): тем, кто оплатил на сайте, — накануне (с 8:00) и в день старта
+ * Напоминания о старте (GROWTH 5): тем, чья оплата пришла (картой или отметил менеджер), — накануне (с 8:00) и в день старта
  * за 2 часа до начала. Отметка ставится до отправки: два запуска планировщика не пришлют дважды.
  */
 export async function sendReminders(payload: Payload, now: Date) {
@@ -96,7 +115,9 @@ export async function sendReminders(payload: Payload, now: Date) {
     where: {
       and: [
         { 'items.launch': { in: [...byId.keys()] } },
-        { paymentState: { equals: 'paid' } },
+        // Деньги пришли картой или их отметил менеджер (Kaspi, рассрочка, счёт), заказ не закрыт.
+        { received: { greater_than: 0 } },
+        { moneyState: { not_equals: 'closed' } },
         { mode: { equals: siteMode() } },
       ],
     },
@@ -137,11 +158,12 @@ export async function sendReminders(payload: Payload, now: Date) {
       ...options,
     })
     for (const { kind, item, launch } of queue) {
-      const to = recipients(order, item)
-      if (!to.length) continue
-      const mail = letter(kind, order, item, launch, address)
-      const result = await sendMail({ to, ...mail })
-      if (result.ok) sent += 1
+      for (const { to, left } of groups(order, item, kind)) {
+        if (!to.length) continue
+        const mail = letter(kind, order, item, launch, address, left)
+        const result = await sendMail({ to, ...mail })
+        if (result.ok) sent += 1
+      }
     }
   }
   return sent

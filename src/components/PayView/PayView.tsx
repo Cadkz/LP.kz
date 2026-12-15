@@ -26,7 +26,8 @@ const payCourses = (order: Order) =>
 
 /** Что сказать о платеже — только то, что подтвердил банк. */
 function status(order: Order, back: Props['back'], lastState: Props['lastState']) {
-  if (order.paymentState === 'paid') return 'paid'
+  if (order.moneyState === 'closed') return 'closed'
+  if (order.paymentState === 'paid' || (order.received ?? 0) > 0) return 'paid'
   if (order.paymentState === 'mismatch') return 'mismatch'
   if (back === 'ok' && lastState === 'new') return 'waiting'
   if (back === 'fail' || lastState === 'failed') return 'failed'
@@ -45,7 +46,7 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
         lead={courses.length ? courses.map((item) => item.courseTitle).join(' · ') : null}
       />
       <div className={styles.view}>
-        {state === 'paid' && (
+        {order.paymentState === 'paid' && state === 'paid' && (
           <TrackEvent
             id={order.number}
             event="purchase"
@@ -58,13 +59,25 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
             <CircleCheck size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
             <div>
               <p className={styles.head}>
-                Оплата получена: {formatKzt(order.paidAmount ?? amount)}
+                Оплата получена: {formatKzt(order.received || (order.paidAmount ?? amount))}
               </p>
               <p>
-                Банк подтвердил платёж. Менеджер свяжется с вами и подтвердит места в группе
-                {order.rest ? `; остаток по броням — ${formatKzt(order.rest)} до старта` : ''}.
+                {order.paymentState === 'paid' ? 'Банк подтвердил платёж. ' : ''}
+                {order.leftToPay
+                  ? `Остаток — ${formatKzt(order.leftToPay)} — до старта курса. `
+                  : 'Заказ оплачен полностью. '}
+                Менеджер свяжется с вами и подтвердит места в группе.
               </p>
             </div>
+          </div>
+        )}
+        {state === 'closed' && (
+          <div className={styles.note} role="status">
+            <CircleAlert size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <p>
+              Этот заказ закрыт, оплатить его уже нельзя. Если хотите учиться — оформите новый заказ
+              или позвоните нам.
+            </p>
           </div>
         )}
         {state === 'mismatch' && (
@@ -93,7 +106,7 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
             <p>Оплата не прошла, деньги не списаны. Попробуйте ещё раз — можно другой картой.</p>
           </div>
         )}
-        {state !== 'paid' && state !== 'mismatch' && (
+        {state !== 'paid' && state !== 'mismatch' && state !== 'closed' && (
           <section className={styles.card}>
             <p className={styles.label}>К оплате сейчас</p>
             <p className={styles.amount}>{formatKzt(amount)}</p>

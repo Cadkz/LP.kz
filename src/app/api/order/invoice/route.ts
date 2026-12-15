@@ -33,7 +33,8 @@ async function findOrder(payload: Payload, request: Request, url: URL) {
   const id = Number(url.searchParams.get('id'))
   if (Number.isSafeInteger(id) && id > 0) {
     const { user } = await payload.auth({ headers: request.headers })
-    if (user?.role !== 'admin' && user?.role !== 'editor') return null
+    // Счёт нужен и менеджеру: по нему он выставляет оплату организации.
+    if (!user?.role) return null
     const order = await payload.findByID({
       collection: 'orders',
       id,

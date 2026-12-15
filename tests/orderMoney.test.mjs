@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { INSTALLMENT_DEFAULTS } from '../src/domain/cart.mjs'
+import {
+  bonusDue,
+  bookingSum,
+  markAmount,
+  markBlocked,
+  orderMoney,
+  placeHeld,
+  readReason,
+} from '../src/domain/orderMoney.mjs'
+import { paidLetter } from '../src/domain/paidLetter.mjs'
+
+const NOTHING = { marked: 0, refunded: false, closed: false }
+const kaspi = { total: 231_000, rest: 211_000, payment: 'kaspi', payNow: 20_000 }
+
+test('деньги по заказу: бронь, доплата, возврат, закрытый, без оплаты', () => {
+  assert.deepEqual(orderMoney(kaspi, NOTHING), {
+    received: 0,
+    leftToPay: 231_000,
+    moneyState: 'waiting',
+  })
+  assert.deepEqual(orderMoney(kaspi, { ...NOTHING, marked: 20_000 }), {
+    received: 20_000,
+    leftToPay: 211_000,
+    moneyState: 'partial',
+  })
+  assert.equal(orderMoney(kaspi, { ...NOTHING, marked: 231_000 }).moneyState, 'paid')
+  assert.equal(orderMoney(kaspi, { ...NOTHING, refunded: true }).moneyState, 'refunded')
+  assert.equal(orderMoney(kaspi, { ...NOTHING, closed: true }).moneyState, 'closed')
+  assert.equal(orderMoney({ total: 0, payment: 'none' }, NOTHING).moneyState, 'none')
+})
+
+test('карта: засчитано только подтверждённое банком; остаток — отметкой; двойная оплата — проверить', () => {
+  const card = { total: 231_000, payment: 'card', paymentState: 'new', payNow: 20_000 }
+  assert.equal(orderMoney(card, NOTHING).moneyState, 'card')
+  assert.equal(orderMoney({ ...card, paymentState: undefined }, NOTHING).moneyState, 'waiting')
+  const paid = { ...card, paymentState: 'paid', paidAmount: 20_000 }
+  assert.equal(orderMoney(paid, NOTHING).moneyState, 'partial')
+  assert.equal(orderMoney(paid, { ...NOTHING, marked: 211_000 }).moneyState, 'paid')
+  assert.equal(orderMoney(paid, { ...NOTHING, marked: 231_000 }).moneyState, 'check')
+  assert.equal(orderMoney({ ...card, paymentState: 'mismatch' }, NOTHING).moneyState, 'check')
+})
+
+test('место за клиентом — пока деньги есть и заказ не закрыт', () => {
+  assert.equal(placeHeld({ received: 1, moneyState: 'partial' }), true)
+  assert.equal(placeHeld({ received: 1, moneyState: 'closed' }), false)
+  assert.equal(placeHeld({ received: 0, moneyState: 'waiting' }), false)
+})
+
+test('сумма отметки: бронь и всё считает сервер, свою сумму не больше остатка', () => {
+  const none = { received: 0, leftToPay: 231_000 }
+  assert.equal(bookingSum(kaspi), 20_000)
+  assert.equal(bookingSum({ total: 231_000, rest: 0 }), 0)
+  // Сумму от браузера для брони и «всё» сервер не слушает.
+  assert.deepEqual(markAmount({ what: 'booking', amount: 1 }, kaspi, none), {
+    ok: true,
+    what: 'booking',
+    amount: 20_000,
+  })
+  const after = { received: 20_000, leftToPay: 211_000 }
+  assert.equal(markAmount({ what: 'booking' }, kaspi, after).ok, false)
+  assert.deepEqual(markAmount({ what: 'full' }, kaspi, after), {
+    ok: true,
+    what: 'full',
+    amount: 211_000,
+  })
+  for (const amount of [0, -5, 1.5, 'много', null, 211_001])
+    assert.equal(markAmount({ what: 'other', amount }, kaspi, after).ok, false, String(amount))
+  assert.equal(markAmount({ what: 'other', amount: 5000 }, kaspi, after).ok, true)
+  assert.equal(markAmount({ what: 'all' }, kaspi, after).ok, false)
+  assert.equal(markAmount({ what: 'full' }, kaspi, { received: 231_000, leftToPay: 0 }).ok, false)
+})
+
+test('когда отметить нельзя; причина отмены обязательна', () => {
+  assert.equal(markBlocked('waiting'), null)
+  assert.equal(markBlocked('partial'), null)
+  assert.equal(markBlocked('card'), null)
+  for (const state of ['none', 'paid', 'closed', 'check']) assert.ok(markBlocked(state), state)
+  assert.equal(readReason('  '), null)
+  assert.equal(readReason('  не тот   заказ '), 'не тот заказ')
+})
+
+test('бонусы: без рассрочки — да, рассрочка и организация — нет, рассрочку передумали — по наценке', () => {
+  const item = {
+    price: 231_000,
+    seats: 2,
+    path: 'pay',
+    bonus: 62_000,
+    installmentMonths: null,
+    courseTitle: 'Revit',
+  }
+  const order = { bonus: 62_000, payment: 'kaspi', company: false, items: [item] }
+  const settings = INSTALLMENT_DEFAULTS
+  assert.deepEqual(bonusDue(order, ['kaspi'], settings), { amount: 62_000, reason: 'ok' })
+  assert.equal(bonusDue(order, ['kaspi', 'kaspi-credit'], settings).reason, 'credit')
+  assert.equal(bonusDue({ ...order, company: true }, ['invoice'], settings).reason, 'company')
+  const credit = {
+    ...order,
+    bonus: null,
+    payment: 'kaspi-credit',
+    items: [{ ...item, bonus: null, installmentMonths: 12 }],
+  }
+  assert.deepEqual(bonusDue(credit, ['kaspi'], settings), { amount: 62_000, reason: 'ok' })
+  assert.equal(bonusDue(credit, ['kaspi-credit'], settings).amount, 0)
+})
+
+test('письмо: бронь с остатком и календарём, доплата коротко, рассрочка одобрена', () => {
+  const base = {
+    number: 'LP-1',
+    amount: 20_000,
+    left: 211_000,
+    first: true,
+    card: false,
+    cardMask: null,
+    credit: false,
+    test: false,
+    calendar: ['Google Календарь: https://x'],
+  }
+  const booking = paidLetter(base)
+  assert.equal(booking.subject, 'Оплата получена: заказ LP-1')
+  assert.match(booking.text, /20\s000 ₸[\s\S]*Остаток — 211\s000 ₸[\s\S]*Календарь/)
+  const rest = paidLetter({ ...base, amount: 211_000, left: 0, first: false })
+  assert.equal(rest.subject, 'Доплата получена: заказ LP-1')
+  assert.match(rest.text, /оплачен полностью/)
+  assert.doesNotMatch(rest.text, /Календарь/)
+  const credit = paidLetter({ ...base, amount: 231_000, left: 0, credit: true })
+  assert.match(credit.text, /Рассрочка Kaspi по заказу LP-1 одобрена/)
+  const card = paidLetter({ ...base, card: true, cardMask: '440563...5096', test: true })
+  assert.match(card.text, /деньги не списывались\): 20\s000 ₸, карта 440563\.\.\.5096/)
+})

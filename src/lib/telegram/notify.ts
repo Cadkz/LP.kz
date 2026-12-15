@@ -4,9 +4,13 @@ import { KIND_LABELS } from '@/domain/courseRequest.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import {
   abandonedMessage,
+  cancelledMessage,
+  type ManualPaid,
+  manualPaidMessage,
   mismatchMessage,
   type OrderInput,
   orderMessage,
+  overpaidMessage,
   paidMessage,
   requestMessage,
   type TelegramMessage,
@@ -83,6 +87,32 @@ export const notifyPaid = (payload: Payload, order: Order, amount: number, invoi
 export const notifyMismatch = (payload: Payload, order: Order, amount: number, invoiceId: string) =>
   notify(payload, `mismatch:${order.number}:${invoiceId}`, () =>
     mismatchMessage(orderInput(order), amount),
+  )
+
+/** Менеджер отметил оплату (Kaspi, рассрочка, счёт). Ключ — номер отметки: второй раз не уйдёт. */
+export const notifyManualPaid = (
+  payload: Payload,
+  order: Order,
+  markId: number,
+  mark: ManualPaid,
+) =>
+  notify(payload, `mark:${order.number}:${markId}`, () =>
+    manualPaidMessage(orderInput(order), mark),
+  )
+
+export const notifyCancelled = (
+  payload: Payload,
+  order: Order,
+  markId: number,
+  cancel: Parameters<typeof cancelledMessage>[1],
+) =>
+  notify(payload, `mark-cancel:${order.number}:${markId}`, () =>
+    cancelledMessage(orderInput(order), cancel),
+  )
+
+export const notifyOverpaid = (payload: Payload, order: Order, invoiceId: string) =>
+  notify(payload, `overpaid:${order.number}:${invoiceId}`, () =>
+    overpaidMessage(orderInput(order), { received: order.received ?? 0, total: order.total }),
   )
 
 /** Новый заказ. Оплата картой на сайте сюда не попадает: придёт «Оплата» или «Заказ не оплачен». */

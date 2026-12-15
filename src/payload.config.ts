@@ -12,6 +12,7 @@ import { courses, courseTopics, software } from './cms/collections/courses'
 import { integrations } from './cms/collections/integrations'
 import { launches } from './cms/collections/launches'
 import { media } from './cms/collections/media'
+import { orderPayments } from './cms/collections/orderPayments'
 import { orders } from './cms/collections/orders'
 import { payments } from './cms/collections/payments'
 import { redirects } from './cms/collections/redirects'
@@ -49,9 +50,15 @@ if (useS3 && S3_VARS.some((name) => !process.env[name]))
     `MEDIA_STORAGE=s3, но не заданы ${S3_VARS.join(', ')}: загрузка картинок не сработает`,
   )
 
+/** Менеджеру в админке — только заказы, оплаты и заявки (владелец, 15.12.2026). */
+const FOR_MANAGER = new Set(['orders', 'order-payments', 'payments', 'course-requests'])
+const fromManager = ({ user }: { user: unknown }) =>
+  (user as { role?: string } | null)?.role === 'manager'
+
 /** Группа в меню админки; вкладка «API» скрыта — она для разработчика. */
 function inGroup(group: string, collection: CollectionConfig): CollectionConfig {
-  return { ...collection, admin: { ...collection.admin, group, hideAPIURL: true } }
+  const hidden = FOR_MANAGER.has(collection.slug) ? collection.admin?.hidden : fromManager
+  return { ...collection, admin: { ...collection.admin, group, hideAPIURL: true, hidden } }
 }
 
 export default buildConfig({
@@ -138,6 +145,7 @@ export default buildConfig({
   },
   collections: [
     inGroup('Заказы и заявки', orders),
+    inGroup('Заказы и заявки', orderPayments),
     inGroup('Заказы и заявки', payments),
     inGroup('Заказы и заявки', courseRequests),
     inGroup('Заказы и заявки', courseSubscriptions),
@@ -162,20 +170,44 @@ export default buildConfig({
     courseStats,
   ],
   globals: [
-    { ...siteSettings, admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true } },
-    { ...homePage, admin: { ...homePage.admin, group: 'Контент', hideAPIURL: true } },
-    { ...coursePage, admin: { ...coursePage.admin, group: 'Обучение', hideAPIURL: true } },
+    {
+      ...siteSettings,
+      admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true, hidden: fromManager },
+    },
+    {
+      ...homePage,
+      admin: { ...homePage.admin, group: 'Контент', hideAPIURL: true, hidden: fromManager },
+    },
+    {
+      ...coursePage,
+      admin: { ...coursePage.admin, group: 'Обучение', hideAPIURL: true, hidden: fromManager },
+    },
     {
       ...paymentSettings,
-      admin: { ...paymentSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },
+      admin: {
+        ...paymentSettings.admin,
+        group: 'Заказы и заявки',
+        hideAPIURL: true,
+        hidden: fromManager,
+      },
     },
     {
       ...invoiceSettings,
-      admin: { ...invoiceSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },
+      admin: {
+        ...invoiceSettings.admin,
+        group: 'Заказы и заявки',
+        hideAPIURL: true,
+        hidden: fromManager,
+      },
     },
     {
       ...salesSettings,
-      admin: { ...salesSettings.admin, group: 'Заказы и заявки', hideAPIURL: true },
+      admin: {
+        ...salesSettings.admin,
+        group: 'Заказы и заявки',
+        hideAPIURL: true,
+        hidden: fromManager,
+      },
     },
   ],
   plugins: [
