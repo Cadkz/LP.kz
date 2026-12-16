@@ -12,10 +12,12 @@ const who = ({ subject }: Viewer) =>
 export function CabinetFrame({
   viewer,
   active,
+  orders,
   children,
 }: {
   viewer: Viewer
   active: CabinetSection
+  orders: boolean
   children: ReactNode
 }) {
   return (
@@ -38,6 +40,7 @@ export function CabinetFrame({
           active={active}
           email={viewer.subject.kind === 'email' ? viewer.subject.email : null}
           exit={!viewer.preview}
+          orders={orders}
         />
         {children}
       </PageShell>

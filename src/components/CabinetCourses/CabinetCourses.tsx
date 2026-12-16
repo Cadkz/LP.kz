@@ -12,7 +12,7 @@ const SECTIONS = [
 ]
 
 /** «Мои курсы»: идут, скоро, прошли (последние прошедшие — сверху). */
-export function CabinetCourses({ courses }: { courses: CourseView[] }) {
+export function CabinetCourses({ courses, orders }: { courses: CourseView[]; orders: boolean }) {
   return (
     <>
       <PageIntro title="Мои курсы" />
@@ -21,7 +21,11 @@ export function CabinetCourses({ courses }: { courses: CourseView[] }) {
           text="Курсов пока нет. Они появятся здесь сами, когда придёт оплата. Если вы уже оплатили курс, а его нет, позвоните нам: проверим, на какую почту он записан."
           actions={
             <>
-              <ButtonLink href="/courses">Выбрать курс</ButtonLink>
+              {orders ? (
+                <ButtonLink href="/cabinet/orders">Мои заказы</ButtonLink>
+              ) : (
+                <ButtonLink href="/courses">Выбрать курс</ButtonLink>
+              )}
               <ButtonLink href="/contacts" variant="outline">
                 Контакты
               </ButtonLink>

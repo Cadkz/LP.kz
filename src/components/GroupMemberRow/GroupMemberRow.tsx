@@ -2,6 +2,7 @@
 
 import { useDocumentDrawer } from '@payloadcms/ui'
 import type { MemberRow } from '@/lib/cabinet/admin'
+import { CertificateUpload } from '../CertificateUpload/CertificateUpload'
 import styles from '../GroupMembers/GroupMembers.module.css'
 
 /** Строка ученика в группе: имя открывает карточку рядом, справа — «Посмотреть как ученик». */
@@ -26,6 +27,9 @@ export function GroupMemberRow({ member, onSave }: { member: MemberRow; onSave: 
       </td>
       <td>{member.accessLabel}</td>
       <td>{member.until ?? '—'}</td>
+      <td>
+        <CertificateUpload member={member} onSave={onSave} />
+      </td>
       <td>
         {member.order ? (
           <a href={`/admin/collections/orders/${member.order.id}`}>{member.order.number}</a>

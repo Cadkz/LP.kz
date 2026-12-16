@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type {
   CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
@@ -255,6 +256,16 @@ export const groupMembers: CollectionConfig = {
       },
     },
     {
+      name: 'certificate',
+      label: 'Сертификат (PDF)',
+      type: 'upload',
+      relationTo: 'certificates',
+      admin: {
+        description:
+          'Файл PDF до 4 МБ. Ученик скачает его в кабинете, в том числе когда доступ к урокам закончится.',
+      },
+    },
+    {
       name: 'blocked',
       label: 'Закрыть доступ к этому курсу',
       type: 'checkbox',
@@ -282,6 +293,45 @@ export const groupMembers: CollectionConfig = {
     },
     // Место в заказе: «<заказ>:<строка>:<номер слушателя>» — второй раз того же слушателя не заведём.
     { name: 'seatKey', type: 'text', unique: true, admin: { hidden: true } },
+  ],
+}
+
+/**
+ * Сертификаты учеников: отдельно от «Картинок и файлов» — те открыты всем. Файл отдают сотруднику
+ * админки или самому ученику после проверки доступа (/api/cabinet/certificate). Имя файла в
+ * хранилище — случайное, в адресах и журналах нет ФИО; исходное имя остаётся в поле.
+ */
+export const certificates: CollectionConfig = {
+  slug: 'certificates',
+  labels: { singular: 'Сертификат', plural: 'Сертификаты' },
+  admin: {
+    useAsTitle: 'title',
+    hidden: true,
+    description: 'Загружайте сертификаты в группе курса — у каждого ученика.',
+  },
+  upload: { staticDir: 'certificates', mimeTypes: ['application/pdf'] },
+  access: { read: isEditor, create: isEditor, update: isEditor, delete: isAdmin },
+  hooks: {
+    beforeOperation: [
+      ({ req, operation }) => {
+        if ((operation !== 'create' && operation !== 'update') || !req.file) return
+        req.context.certificateTitle = req.file.name
+        req.file.name = `${randomUUID()}.pdf`
+      },
+    ],
+    beforeChange: [
+      ({ data, req }) => {
+        const title = req.context.certificateTitle
+        if (typeof title === 'string') data.title = title.slice(0, 200)
+        return data
+      },
+    ],
+  },
+  fields: [
+    { name: 'title', label: 'Файл', type: 'text', admin: { readOnly: true } },
+    // Эти два поля добавляет хранилище S3; заданы здесь, чтобы таблица была одна при любом хранилище.
+    { name: 'prefix', type: 'text', admin: { hidden: true } },
+    { name: '_objectKey', type: 'text', admin: { hidden: true } },
   ],
 }
 

@@ -6,6 +6,7 @@ import { CabinetLogin } from '@/components/CabinetLogin/CabinetLogin'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { loadCourses } from '@/lib/cabinet/data'
+import { hasOrders } from '@/lib/cabinet/orders'
 import { cabinetEnabled, getViewer } from '@/lib/cabinet/viewer'
 import { getContacts } from '@/lib/contacts'
 import { cms } from '@/lib/payload'
@@ -25,16 +26,20 @@ export default async function CabinetPage() {
       <PageShell>
         <PageIntro
           title="Личный кабинет"
-          lead="Здесь ваши курсы: занятия в Zoom и записи уроков."
+          lead="Здесь ваши курсы: занятия в Zoom, записи уроков, заказы и сертификаты."
         />
         <CabinetLogin phone={contacts.callPhone} />
       </PageShell>
     )
   }
-  const courses = await loadCourses(await cms(), viewer.subject)
+  const payload = await cms()
+  const [courses, orders] = await Promise.all([
+    loadCourses(payload, viewer.subject),
+    hasOrders(payload, viewer.subject),
+  ])
   return (
-    <CabinetFrame viewer={viewer} active="courses">
-      <CabinetCourses courses={courses} />
+    <CabinetFrame viewer={viewer} active="courses" orders={orders}>
+      <CabinetCourses courses={courses} orders={orders} />
     </CabinetFrame>
   )
 }

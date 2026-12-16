@@ -70,6 +70,13 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
     else run({ step: 'check', email, code }, () => window.location.assign('/cabinet'))
   }
 
+  // Ошибка — обычным кеглем, а не мелкой строкой под полем: её читают люди в возрасте.
+  const problem = error && (
+    <p className={styles.error} role="alert">
+      {error}
+    </p>
+  )
+
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
       {step === 'email' ? (
@@ -78,7 +85,7 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
             Впишите почту, которую указали при записи на курс. Пришлём код из 6 цифр, пароль не
             нужен.
           </p>
-          <RequestField id="cabinet-email" label="Ваша почта" error={error ?? undefined}>
+          <RequestField id="cabinet-email" label="Ваша почта">
             <input
               id="cabinet-email"
               className={field.input}
@@ -91,6 +98,7 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
               onChange={(event) => setEmail(event.target.value)}
             />
           </RequestField>
+          {problem}
           <Button type="submit" block disabled={busy || !email.trim()}>
             {busy ? 'Отправляем…' : 'Получить код'}
           </Button>
@@ -100,7 +108,7 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
           <p className={styles.sent} role="status">
             Отправили код на <strong>{email.trim()}</strong>. Откройте письмо и впишите 6 цифр.
           </p>
-          <RequestField id="cabinet-code" label="Код из письма" error={error ?? undefined}>
+          <RequestField id="cabinet-code" label="Код из письма">
             <input
               ref={codeInput}
               id="cabinet-code"
@@ -113,6 +121,7 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
               onChange={(event) => setCode(event.target.value.replace(/[^\d\s-]/g, ''))}
             />
           </RequestField>
+          {problem}
           <Button type="submit" block disabled={busy || code.replace(/\D/g, '').length !== 6}>
             {busy ? 'Проверяем…' : 'Войти'}
           </Button>

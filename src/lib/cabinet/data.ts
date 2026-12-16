@@ -85,6 +85,8 @@ export type CourseView = {
   until: string | null
   /** Записи закрыты, а платил другой человек: про доплату слушателю не пишем. */
   paysOther: boolean
+  /** Адрес скачивания сертификата; null — ещё не загрузили. */
+  certificate: string | null
   lessons: LessonView[]
   next: LessonView | null
 }
@@ -103,7 +105,7 @@ export function courseView(
   access: AccessState,
   until: string | null,
   now: number,
-  paysOther = false,
+  extra: Partial<Pick<CourseView, 'paysOther' | 'certificate'>> = {},
 ): CourseView {
   const today = astanaToday(new Date(now))
   const open = access === 'ok' || access === 'booked'
@@ -147,7 +149,8 @@ export function courseView(
     trainer: group.trainer,
     program: group.program,
     until: until && open ? dayText(until, today) : null,
-    paysOther,
+    paysOther: extra.paysOther === true,
+    certificate: extra.certificate ?? null,
     lessons,
     next: lessons.find((lesson) => lesson.next) ?? null,
   }
@@ -264,6 +267,9 @@ export const memberOrders = (payload: Payload, members: GroupMember[]) =>
     (where) => payload.find({ collection: 'orders', where, pagination: false, ...options }),
   )
 
+/** Сертификат ученика: адрес кабинета, а не хранилища — доступ проверяется при каждом скачивании. */
+const certificatePath = (memberId: number) => `/api/cabinet/certificate?id=${memberId}`
+
 /** Записи ученика в группах — только его: по почте входа. */
 async function subjectMembers(payload: Payload, subject: Exclude<Subject, { kind: 'example' }>) {
   const { docs } = await payload.find({
@@ -288,8 +294,8 @@ export async function loadCourses(
   now = Date.now(),
 ): Promise<CourseView[]> {
   if (subject.kind === 'example')
-    return exampleCourses(now).map(({ group, access, until }) =>
-      courseView(group, access, until, now),
+    return exampleCourses(now).map(({ group, access, until, certificate }) =>
+      courseView(group, access, until, now, { certificate }),
     )
   const today = astanaToday(new Date(now))
   const members = await subjectMembers(payload, subject)
@@ -309,9 +315,39 @@ export async function loadCourses(
       if (!best || !seesCourse(best.access)) return []
       const order = orders.get(relId(best.member.order) ?? 0)
       const paysOther = Boolean(order) && normalizeEmail(order?.buyer.email) !== best.member.email
-      const view = courseView(group, best.access, best.until, now, paysOther)
+      const diploma = own.find((item) => seesCourse(item.access) && item.member.certificate)
+      const view = courseView(group, best.access, best.until, now, {
+        paysOther,
+        certificate: diploma ? certificatePath(diploma.member.id) : null,
+      })
       return [{ start: group.start, view }]
     })
     .sort((a, b) => a.start.localeCompare(b.start))
     .map(({ view }) => view)
+}
+
+/**
+ * Сертификат для скачивания: запись — среди записей самого ученика, заказ не отменён, доступ не
+ * закрыт сотрудником. Срок доступа к урокам сертификату не мешает. Нет чего-то одного — null, без
+ * объяснений: по ответу нельзя понять, есть ли такой номер.
+ */
+export async function findCertificate(payload: Payload, subject: Subject, memberId: number) {
+  if (subject.kind === 'example') return null
+  const member = (await subjectMembers(payload, subject)).find((item) => item.id === memberId)
+  const fileId = relId(member?.certificate)
+  if (!member || !fileId) return null
+  const groupId = relId(member.group) ?? 0
+  const [groups, orders] = await Promise.all([
+    loadGroups(payload, [groupId]),
+    memberOrders(payload, [member]),
+  ])
+  const group = groups.get(groupId)
+  if (!group || !seesCourse(accessOf(member, group, orders, astanaToday()).access)) return null
+  const file = await payload.findByID({
+    collection: 'certificates',
+    id: fileId,
+    disableErrors: true,
+    ...options,
+  })
+  return file?.filename ? { file, course: group.title } : null
 }

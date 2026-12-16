@@ -12,6 +12,7 @@ import {
   yearLater,
 } from '../src/domain/cabinet.mjs'
 import { codeLetter, readCode } from '../src/domain/cabinetCode.mjs'
+import { bonusLastDay, fullPaidAt } from '../src/domain/cabinetOrders.mjs'
 import { lessonDays, refreshLessons } from '../src/domain/lessonDays.mjs'
 
 test('дни занятий: будни, праздники и переносы — как в настоящем расписании', () => {
@@ -149,4 +150,15 @@ test('почта, код и ссылки', () => {
   assert.ok(codeLetter('123456').subject.startsWith('123456'))
   assert.equal(safeLink('javascript:alert(1)'), null)
   assert.equal(safeLink('https://zoom.us/j/1'), 'https://zoom.us/j/1')
+})
+
+test('заказы: день полной оплаты и срок бонусов', () => {
+  const marks = [
+    { state: 'active', createdAt: '2027-01-10T05:00:00.000Z' },
+    { state: 'cancelled', createdAt: '2027-03-10T05:00:00.000Z' },
+  ]
+  assert.equal(fullPaidAt('2027-01-05T05:00:00.000Z', marks), '2027-01-10T05:00:00.000Z')
+  assert.equal(fullPaidAt(null, []), null)
+  assert.equal(bonusLastDay('2027-01-10'), '2028-01-10')
+  assert.equal(bonusLastDay('2028-02-29'), '2029-02-28')
 })

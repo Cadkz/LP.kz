@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import type { InstallmentSettings } from '@/domain/cart.mjs'
 import { bonusDue, MARK_METHODS } from '@/domain/orderMoney.mjs'
 import type { Order, OrderPayment } from '../../../payload-types'
 import { passToCrm } from '../crm/pass'
@@ -8,10 +9,9 @@ import { syncPlaces } from '../sales/places'
 import { notifyCancelled, notifyManualPaid } from '../telegram/notify'
 import { paidMethods } from './recalc'
 
-/** Бонусы клиенту по фактическим оплатам: считаем, но не начисляем — кабинета ещё нет. */
-export async function orderBonus(payload: Payload, order: Order, marks: OrderPayment[]) {
-  const { installment } = await loadPaymentSettings(payload)
-  return bonusDue(
+/** Бонусы по заказу при известных настройках рассрочки (кабинет считает сразу много заказов). */
+export const bonusOf = (order: Order, marks: OrderPayment[], installment: InstallmentSettings) =>
+  bonusDue(
     {
       bonus: order.bonus,
       payment: order.payment,
@@ -21,6 +21,11 @@ export async function orderBonus(payload: Payload, order: Order, marks: OrderPay
     paidMethods(marks),
     installment,
   )
+
+/** Бонусы клиенту по фактическим оплатам: считаем и показываем, но не начисляем. */
+export async function orderBonus(payload: Payload, order: Order, marks: OrderPayment[]) {
+  const { installment } = await loadPaymentSettings(payload)
+  return bonusOf(order, marks, installment)
 }
 
 /**

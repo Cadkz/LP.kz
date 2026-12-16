@@ -1,0 +1,19 @@
+/* Живёт в админке Payload: переменные самой админки. */
+.box {
+  display: grid;
+  gap: calc(var(--base) * 0.3);
+  justify-items: start;
+}
+
+.box a {
+  overflow-wrap: anywhere;
+}
+
+.box button {
+  padding: calc(var(--base) * 0.2) calc(var(--base) * 0.5);
+  white-space: nowrap;
+}
+
+.error {
+  color: var(--theme-error-750);
+}

@@ -93,6 +93,7 @@ export interface Config {
     'crm-deliveries': CrmDelivery;
     'telegram-messages': TelegramMessage;
     'course-stats': CourseStat;
+    certificates: Certificate;
     'student-codes': StudentCode;
     'student-sessions': StudentSession;
     'payload-kv': PayloadKv;
@@ -128,6 +129,7 @@ export interface Config {
     'crm-deliveries': CrmDeliveriesSelect<false> | CrmDeliveriesSelect<true>;
     'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
     'course-stats': CourseStatsSelect<false> | CourseStatsSelect<true>;
+    certificates: CertificatesSelect<false> | CertificatesSelect<true>;
     'student-codes': StudentCodesSelect<false> | StudentCodesSelect<true>;
     'student-sessions': StudentSessionsSelect<false> | StudentSessionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -997,12 +999,39 @@ export interface GroupMember {
    * Включительно. Пусто — год со дня окончания курса. Потом остаётся только сертификат.
    */
   accessUntil?: string | null;
+  /**
+   * Файл PDF до 4 МБ. Ученик скачает его в кабинете, в том числе когда доступ к урокам закончится.
+   */
+  certificate?: (number | null) | Certificate;
   blocked?: boolean | null;
   source: 'order' | 'manual';
   order?: (number | null) | Order;
   seatKey?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Загружайте сертификаты в группе курса — у каждого ученика.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "certificates".
+ */
+export interface Certificate {
+  id: number;
+  title?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1416,6 +1445,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'course-stats';
         value: number | CourseStat;
+      } | null)
+    | ({
+        relationTo: 'certificates';
+        value: number | Certificate;
       } | null)
     | ({
         relationTo: 'student-codes';
@@ -1834,6 +1867,7 @@ export interface GroupMembersSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   accessUntil?: T;
+  certificate?: T;
   blocked?: T;
   source?: T;
   order?: T;
@@ -2100,6 +2134,26 @@ export interface CourseStatsSelect<T extends boolean = true> {
   orders?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "certificates_select".
+ */
+export interface CertificatesSelect<T extends boolean = true> {
+  title?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, MapPin, Video } from 'lucide-react'
+import { ArrowRight, Award, CalendarDays, MapPin, Video } from 'lucide-react'
 import type { CourseView } from '@/lib/cabinet/data'
 import { ButtonLink } from '../Button/Button'
 import styles from './CabinetCourseCard.module.css'
@@ -46,6 +46,12 @@ export function CabinetCourseCard({ course }: { course: CourseView }) {
           Открыть курс
           <ArrowRight size={20} strokeWidth={1.75} aria-hidden />
         </ButtonLink>
+        {course.certificate && (
+          <ButtonLink href={course.certificate} variant="outline" download>
+            <Award size={20} strokeWidth={1.75} aria-hidden />
+            Сертификат
+          </ButtonLink>
+        )}
         {zoom && (
           <ButtonLink href={zoom} external>
             <Video size={20} strokeWidth={1.75} aria-hidden />

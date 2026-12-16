@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, FileText, MapPin, UserRound, Video } from 'lucide-react'
+import { Award, CalendarDays, Clock, FileText, MapPin, UserRound, Video } from 'lucide-react'
 import Link from 'next/link'
 import type { CourseView } from '@/lib/cabinet/data'
 import { BackLink } from '../BackLink/BackLink'
@@ -72,6 +72,17 @@ export function CabinetCourse({ course, address, phone }: Props) {
             </ButtonLink>
           </div>
         )}
+        {course.certificate && (
+          <section className={styles.certificate} aria-labelledby="certificate">
+            <h2 id="certificate" className={styles.heading}>
+              Ваш сертификат готов
+            </h2>
+            <ButtonLink href={course.certificate} download>
+              <Award {...ICON} />
+              Скачать сертификат (PDF)
+            </ButtonLink>
+          </section>
+        )}
         {course.phase === 'cancelled' && (
           <CabinetNote warning>
             <p>Эта группа отменена. Менеджер свяжется с вами: вернём деньги или перенесём.</p>
@@ -80,8 +91,15 @@ export function CabinetCourse({ course, address, phone }: Props) {
         )}
         {course.access === 'expired' && (
           <CabinetNote>
-            <p>Доступ к урокам закончился: он открыт год после курса.</p>
-            {call}
+            <p>
+              Доступ к урокам закончился.
+              {course.certificate ? ' Сертификат можно скачать в любое время.' : ''}
+            </p>
+            {phone && (
+              <p>
+                Нужны уроки ещё раз? Позвоните нам: <a href={phone.href}>{phone.label}</a>
+              </p>
+            )}
           </CabinetNote>
         )}
         {(locked || course.access === 'booked') && (
@@ -107,6 +125,9 @@ export function CabinetCourse({ course, address, phone }: Props) {
               <p className={styles.until}>Уроки и записи открыты до {course.until} включительно.</p>
             )}
           </section>
+        )}
+        {course.phase === 'past' && !course.certificate && (
+          <p className={styles.until}>Сертификат появится на этой странице, когда будет готов.</p>
         )}
       </div>
       <BackLink href="/cabinet">Все мои курсы</BackLink>

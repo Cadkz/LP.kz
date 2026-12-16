@@ -27,7 +27,7 @@ export function Button({
   return <button type={type} className={classes({ variant, size, block }, className)} {...rest} />
 }
 
-/** То же оформление для ссылки. Внешние адреса открываются обычной ссылкой. */
+/** То же оформление для ссылки. Внешние адреса открываются обычной ссылкой в новой вкладке, файлы (download) — скачиваются. */
 export function ButtonLink({
   href,
   variant,
@@ -36,8 +36,15 @@ export function ButtonLink({
   className,
   children,
   external,
-}: Common & { href: string; className?: string; external?: boolean }) {
+  download,
+}: Common & { href: string; className?: string; external?: boolean; download?: boolean }) {
   const cls = classes({ variant, size, block }, className)
+  if (download)
+    return (
+      <a href={href} className={cls} download>
+        {children}
+      </a>
+    )
   if (external || href.startsWith('http'))
     return (
       <a href={href} className={cls} target="_blank" rel="noreferrer">

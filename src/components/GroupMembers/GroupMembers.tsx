@@ -73,6 +73,7 @@ export function GroupMembers() {
                 <th scope="col">Почта и телефон</th>
                 <th scope="col">Доступ</th>
                 <th scope="col">До</th>
+                <th scope="col">Сертификат</th>
                 <th scope="col">Откуда</th>
                 <th scope="col">Кабинет</th>
               </tr>

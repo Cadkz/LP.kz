@@ -6,7 +6,13 @@ import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type CollectionConfig } from 'payload'
 import { assistantKnowledge, conversations } from './cms/collections/assistant'
-import { groupMembers, studentCodes, studentSessions, studyGroups } from './cms/collections/cabinet'
+import {
+  certificates,
+  groupMembers,
+  studentCodes,
+  studentSessions,
+  studyGroups,
+} from './cms/collections/cabinet'
 import { pages, publications } from './cms/collections/content'
 import { courseStats } from './cms/collections/courseStats'
 import { courses, courseTopics, software } from './cms/collections/courses'
@@ -172,6 +178,7 @@ export default buildConfig({
     crmDeliveries,
     telegramMessages,
     courseStats,
+    certificates,
     studentCodes,
     studentSessions,
   ],
@@ -228,6 +235,7 @@ export default buildConfig({
   plugins: [
     vercelBlobStorage({
       enabled: useBlob,
+      // Сертификатов здесь нет: файлы Vercel Blob открыты всем по ссылке. Им нужно хранилище S3.
       collections: { media: true },
       // Файл из админки браузер грузит сразу в Blob: через сервер Vercel не пропускает больше 4,5 МБ.
       clientUploads: true,
@@ -236,7 +244,8 @@ export default buildConfig({
     // Object storage Neon по протоколу S3: адресация только path-style (документация Neon).
     s3Storage({
       enabled: useS3,
-      collections: { media: true },
+      // Сертификаты — в своей папке: по открытому адресу картинок (/api/media/file) до них не добраться.
+      collections: { media: true, certificates: { prefix: 'certificates' } },
       bucket: process.env.S3_BUCKET ?? '',
       config: {
         endpoint: process.env.S3_ENDPOINT,
