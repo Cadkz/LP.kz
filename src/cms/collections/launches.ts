@@ -1,13 +1,16 @@
-import type {
-  CollectionAfterChangeHook,
-  CollectionBeforeChangeHook,
-  CollectionConfig,
-  Field,
+import {
+  APIError,
+  type CollectionAfterChangeHook,
+  type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
+  type CollectionConfig,
+  type Field,
 } from 'payload'
 import { astanaToday } from '../../domain/courseSchedule.mjs'
 import { dateToDay, dayToDate, SHEET_FIELDS, saleState } from '../../domain/launchSync.mjs'
+import { moveLessons } from '../../lib/cabinet/enroll'
 import { checkOpenings } from '../../lib/courseOpening'
-import { isAdmin, isEditor, publishedOrSignedIn } from '../access'
+import { isAdmin, isEditor, isStaff } from '../access'
 import { textField } from '../fields'
 import { FORMAT_OPTIONS } from './courses'
 
@@ -23,6 +26,23 @@ function differs(a: unknown, b: unknown) {
 }
 
 const DAY_FIELDS = ['start', 'end'] as const
+
+/** У запуска есть группа в личном кабинете (ученики, записи) — сначала удаляют её. */
+const beforeDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const { totalDocs } = await req.payload.count({
+    collection: 'study-groups',
+    where: { launch: { equals: id } },
+    overrideAccess: true,
+    req,
+  })
+  if (totalDocs)
+    throw new APIError(
+      'По этому запуску есть группа в личном кабинете. Чтобы убрать курс с сайта, поставьте статус «Отменён».',
+      409,
+      null,
+      true,
+    )
+}
 
 /**
  * Перед сохранением: даты — полдень UTC (день по Астане не съезжает), подпись для списков.
@@ -63,7 +83,9 @@ const beforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, operation
  * уходят без ожидания ночной проверки. Синхронизация таблицы проверяет подписки сама после чтения.
  * Сбой проверки не мешает сохранить запуск: подписки проверятся ночью.
  */
-const afterChange: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+const afterChange: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req }) => {
+  // Даты перенесли — уроки группы в личном кабинете переезжают вместе со ссылками.
+  if (operation === 'update' && previousDoc) await moveLessons(req, previousDoc, doc)
   if (req.context?.fromSheet) return doc
   const courseId = doc.course && typeof doc.course === 'object' ? doc.course.id : doc.course
   if (typeof courseId !== 'number') return doc
@@ -90,7 +112,8 @@ const sidebar = (field: Field): Field =>
 export const launches: CollectionConfig = {
   slug: 'launches',
   labels: { singular: 'Запуск курса', plural: 'Запуски курсов' },
-  access: { read: publishedOrSignedIn, create: isEditor, update: isEditor, delete: isAdmin },
+  // Гостям запуски через API не отдаём (здесь ссылка на занятие): страницы сайта читают их сами.
+  access: { read: isStaff, create: isEditor, update: isEditor, delete: isAdmin },
   admin: {
     useAsTitle: 'label',
     defaultColumns: ['label', 'course', 'start', 'status', 'manualEdit', 'missing'],
@@ -101,9 +124,19 @@ export const launches: CollectionConfig = {
       'перезаписывает. Свой запуск без таблицы (корпоративная группа) можно завести кнопкой «Создать».',
   },
   defaultSort: 'start',
-  hooks: { beforeChange: [beforeChange], afterChange: [afterChange] },
+  hooks: {
+    beforeChange: [beforeChange],
+    afterChange: [afterChange],
+    beforeDelete: [beforeDelete],
+  },
   fields: [
     { name: 'label', type: 'text', admin: { hidden: true } },
+    {
+      // Группа личного кабинета по этому запуску: открыть или создать.
+      name: 'groupLink',
+      type: 'ui',
+      admin: { components: { Field: '/components/LaunchGroup/LaunchGroup#LaunchGroup' } },
+    },
     {
       // Запуск на сайте виден всегда, кроме отменённых и пропавших из таблицы (src/lib/launches.ts).
       name: 'status',

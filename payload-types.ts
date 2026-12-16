@@ -76,6 +76,8 @@ export interface Config {
     'promo-codes': PromoCode;
     courses: Course;
     launches: Launch;
+    'study-groups': StudyGroup;
+    'group-members': GroupMember;
     trainers: Trainer;
     reviews: Review;
     'course-topics': CourseTopic;
@@ -91,6 +93,8 @@ export interface Config {
     'crm-deliveries': CrmDelivery;
     'telegram-messages': TelegramMessage;
     'course-stats': CourseStat;
+    'student-codes': StudentCode;
+    'student-sessions': StudentSession;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -107,6 +111,8 @@ export interface Config {
     'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     launches: LaunchesSelect<false> | LaunchesSelect<true>;
+    'study-groups': StudyGroupsSelect<false> | StudyGroupsSelect<true>;
+    'group-members': GroupMembersSelect<false> | GroupMembersSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'course-topics': CourseTopicsSelect<false> | CourseTopicsSelect<true>;
@@ -122,6 +128,8 @@ export interface Config {
     'crm-deliveries': CrmDeliveriesSelect<false> | CrmDeliveriesSelect<true>;
     'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
     'course-stats': CourseStatsSelect<false> | CourseStatsSelect<true>;
+    'student-codes': StudentCodesSelect<false> | StudentCodesSelect<true>;
+    'student-sessions': StudentSessionsSelect<false> | StudentSessionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -134,6 +142,7 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'home-page': HomePage;
+    'cabinet-settings': CabinetSetting;
     'course-page': CoursePage;
     'payment-settings': PaymentSetting;
     'invoice-settings': InvoiceSetting;
@@ -142,6 +151,7 @@ export interface Config {
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'home-page': HomePageSelect<false> | HomePageSelect<true>;
+    'cabinet-settings': CabinetSettingsSelect<false> | CabinetSettingsSelect<true>;
     'course-page': CoursePageSelect<false> | CoursePageSelect<true>;
     'payment-settings': PaymentSettingsSelect<false> | PaymentSettingsSelect<true>;
     'invoice-settings': InvoiceSettingsSelect<false> | InvoiceSettingsSelect<true>;
@@ -687,7 +697,6 @@ export interface Media {
   alt: string;
   legacyKey?: string | null;
   legacyUrl?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -925,6 +934,73 @@ export interface PromoCode {
    * Например: вебинар GEO 30.01, реклама Instagram, партнёр ТОО «…».
    */
   note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Группы личного кабинета: ученики, ссылки Zoom и записи уроков. Группа появляется сама, когда пришла первая оплата, или кнопкой «Создать группу» у запуска. Выберите запуск и сохраните — уроки заведутся по его дням.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "study-groups".
+ */
+export interface StudyGroup {
+  id: number;
+  label?: string | null;
+  /**
+   * Даты, время, формат, тренер и общая ссылка на занятие — у запуска. Поменяли их там — в кабинете они поменяются сами.
+   */
+  launch: number | Launch;
+  /**
+   * До занятия ученик видит ссылку Zoom, после занятия на том же месте — запись. Запись открыта тем, кто оплатил курс полностью.
+   */
+  lessons?:
+    | {
+        date?: string | null;
+        title?: string | null;
+        /**
+         * Пусто — общая ссылка на занятие из запуска.
+         */
+        zoom?: string | null;
+        /**
+         * Ссылка на видео YouTube (доступ «по ссылке»).
+         */
+        recording?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Сайт ставит галочку, если не уверен в днях: число занятий в расписании не сошлось с датами или даты перенесли. Проверили — снимите.
+   */
+  checkDates?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Все ученики личного кабинета. Удобнее работать с ними внутри группы: «Обучение» → «Группы курсов».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "group-members".
+ */
+export interface GroupMember {
+  id: number;
+  /**
+   * Переносите ученика в другую группу — выберите её здесь.
+   */
+  group: number | StudyGroup;
+  name: string;
+  /**
+   * По этой почте ученик входит в кабинет. Без неё войти нельзя.
+   */
+  email?: string | null;
+  phone?: string | null;
+  /**
+   * Включительно. Пусто — год со дня окончания курса. Потом остаётся только сертификат.
+   */
+  accessUntil?: string | null;
+  blocked?: boolean | null;
+  source: 'order' | 'manual';
+  order?: (number | null) | Order;
+  seatKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1188,6 +1264,33 @@ export interface CourseStat {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-codes".
+ */
+export interface StudentCode {
+  id: number;
+  email: string;
+  expiresAt: string;
+  codeHash: string;
+  attempts: number;
+  usedAt?: string | null;
+  clientHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-sessions".
+ */
+export interface StudentSession {
+  id: number;
+  email: string;
+  expiresAt: string;
+  tokenHash: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1245,6 +1348,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'launches';
         value: number | Launch;
+      } | null)
+    | ({
+        relationTo: 'study-groups';
+        value: number | StudyGroup;
+      } | null)
+    | ({
+        relationTo: 'group-members';
+        value: number | GroupMember;
       } | null)
     | ({
         relationTo: 'trainers';
@@ -1305,6 +1416,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'course-stats';
         value: number | CourseStat;
+      } | null)
+    | ({
+        relationTo: 'student-codes';
+        value: number | StudentCode;
+      } | null)
+    | ({
+        relationTo: 'student-sessions';
+        value: number | StudentSession;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1687,6 +1806,43 @@ export interface LaunchesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "study-groups_select".
+ */
+export interface StudyGroupsSelect<T extends boolean = true> {
+  label?: T;
+  launch?: T;
+  lessons?:
+    | T
+    | {
+        date?: T;
+        title?: T;
+        zoom?: T;
+        recording?: T;
+        id?: T;
+      };
+  checkDates?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "group-members_select".
+ */
+export interface GroupMembersSelect<T extends boolean = true> {
+  group?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  accessUntil?: T;
+  blocked?: T;
+  source?: T;
+  order?: T;
+  seatKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "trainers_select".
  */
 export interface TrainersSelect<T extends boolean = true> {
@@ -1813,7 +1969,6 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   legacyKey?: T;
   legacyUrl?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1948,6 +2103,31 @@ export interface CourseStatsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-codes_select".
+ */
+export interface StudentCodesSelect<T extends boolean = true> {
+  email?: T;
+  expiresAt?: T;
+  codeHash?: T;
+  attempts?: T;
+  usedAt?: T;
+  clientHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-sessions_select".
+ */
+export interface StudentSessionsSelect<T extends boolean = true> {
+  email?: T;
+  expiresAt?: T;
+  tokenHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -2074,6 +2254,19 @@ export interface HomePage {
    * В этом порядке, лучше 3 или 6. Пусто — три последних отзыва.
    */
   reviews?: (number | Review)[] | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cabinet-settings".
+ */
+export interface CabinetSetting {
+  id: number;
+  /**
+   * Выключен — посетители его не видят: страниц нет, ссылки в шапке нет. Включить может администратор.
+   */
+  enabled?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2225,7 +2418,7 @@ export interface SalesSetting {
     unpaid?: boolean | null;
   };
   /**
-   * Тем, кто оплатил на сайте: накануне старта (с 8:00) и в день старта за 2 часа до начала — со ссылкой на занятие или адресом. Ссылку Zoom вписывают у запуска курса.
+   * Тем, чья оплата пришла (картой или отметил менеджер): накануне старта (с 8:00) и в день старта за 2 часа до начала — со ссылкой на занятие или адресом. Ссылку Zoom вписывают у запуска курса.
    */
   reminders?: {
     enabled?: boolean | null;
@@ -2309,6 +2502,16 @@ export interface HomePageSelect<T extends boolean = true> {
       };
   trainers?: T;
   reviews?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cabinet-settings_select".
+ */
+export interface CabinetSettingsSelect<T extends boolean = true> {
+  enabled?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -1,7 +1,9 @@
+import { cabinetEnabled } from '@/lib/cabinet/viewer'
 import { getContacts } from '@/lib/contacts'
 import { getSearchHints } from '@/lib/searchHints'
 import { AssistantSlot } from '../AssistantSlot/AssistantSlot'
 import { ButtonLink } from '../Button/Button'
+import { CabinetLink } from '../CabinetLink/CabinetLink'
 import { CartButton } from '../CartButton/CartButton'
 import { ContactList } from '../ContactList/ContactList'
 import { Container } from '../Container/Container'
@@ -17,17 +19,22 @@ import styles from './SiteHeader.module.css'
 /**
  * Общая шапка сайта в две строки, как на cad.kz (решение 08.12.2026), ширина — рамка --container.
  * 1) Закреплённая: логотип, широкое поле поиска (от 640 px; на телефоне — лупа), голова Лайни
- *    (ИИ-консультант, только на телефоне), тема, WhatsApp, корзина, «Выбрать курс» (от 960 px).
+ *    (ИИ-консультант, только на телефоне), тема, WhatsApp, личный кабинет
+ *    (когда включён в админке), корзина, «Выбрать курс» (от 960 px).
  * 2) От 960 px, уезжает со страницей: разделы сайта, адрес и телефоны (SubNav).
  * Уже 960 px разделы и контакты — в меню.
  */
 export async function SiteHeader() {
-  const [contacts, hints] = await Promise.all([getContacts(), getSearchHints()])
+  const [contacts, hints, cabinet] = await Promise.all([
+    getContacts(),
+    getSearchHints(),
+    cabinetEnabled(),
+  ])
   return (
     <>
       <HeaderShell>
         <Container className={styles.bar}>
-          <MobileMenu contacts={<ContactList contacts={contacts} />} />
+          <MobileMenu cabinet={cabinet} contacts={<ContactList contacts={contacts} />} />
           <Logo />
           <SiteSearch hints={hints} />
           <div className={styles.actions}>
@@ -44,6 +51,7 @@ export async function SiteHeader() {
                 <WhatsappIcon size={24} />
               </a>
             )}
+            {cabinet && <CabinetLink />}
             <CartButton />
             <span className={styles.cta}>
               <ButtonLink href="/courses" size="sm">

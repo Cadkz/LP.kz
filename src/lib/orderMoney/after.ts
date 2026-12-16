@@ -4,7 +4,7 @@ import type { Order, OrderPayment } from '../../../payload-types'
 import { passToCrm } from '../crm/pass'
 import { sendPaidMail } from '../paidMail'
 import { loadPaymentSettings } from '../paymentSettings'
-import { syncSeats } from '../sales/seats'
+import { syncPlaces } from '../sales/places'
 import { notifyCancelled, notifyManualPaid } from '../telegram/notify'
 import { paidMethods } from './recalc'
 
@@ -49,7 +49,7 @@ export async function afterMark(
       credit: mark.method === 'kaspi-credit',
     }),
     passToCrm(payload, extra.crmKey),
-    syncSeats(payload, order.id),
+    syncPlaces(payload, order.id),
   ])
   await payload.update({
     collection: 'order-payments',
@@ -75,5 +75,5 @@ export async function afterCancel(
     refund: mark.cancelKind === 'refund',
     left: order.leftToPay ?? 0,
   })
-  await Promise.all([passToCrm(payload, crmKey), syncSeats(payload, order.id)])
+  await Promise.all([passToCrm(payload, crmKey), syncPlaces(payload, order.id)])
 }

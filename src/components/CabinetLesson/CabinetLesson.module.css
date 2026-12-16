@@ -1,0 +1,78 @@
+.lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.next {
+  border-color: var(--color-accent);
+}
+
+.number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-box);
+  height: var(--icon-box);
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-bold);
+}
+
+/* На телефоне рядом с номером — только текст, кнопка уходит на свою строку. */
+.about {
+  flex: 1 1 calc(100% - var(--icon-box) - var(--space-4));
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.title {
+  font-size: var(--text-h4);
+}
+
+.when {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+
+.time {
+  white-space: nowrap;
+}
+
+.lesson > a,
+.lesson > button {
+  width: 100%;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 640px) {
+  .about {
+    flex: 1 1 0;
+  }
+
+  .lesson > a,
+  .lesson > button {
+    width: auto;
+  }
+}

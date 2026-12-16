@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 import { readReason } from '@/domain/orderMoney.mjs'
-import { syncSeats } from '../sales/seats'
+import { syncPlaces } from '../sales/places'
 import { withOrder } from './lock'
 import { fail, type MoneyReply, type Who } from './mark'
 import { saveMoney } from './recalc'
@@ -30,7 +30,7 @@ export async function closeOrder(
     return { ok: true, message: 'Заказ закрыт и убран из списка «Ждут оплаты».' }
   })
   if (!reply) return NO_ORDER
-  if (reply.ok) await syncSeats(payload, input.orderId)
+  if (reply.ok) await syncPlaces(payload, input.orderId)
   return reply
 }
 
@@ -45,6 +45,6 @@ export async function reopenOrder(
     return { ok: true, message: 'Заказ снова в работе.' }
   })
   if (!reply) return NO_ORDER
-  if (reply.ok) await syncSeats(payload, input.orderId)
+  if (reply.ok) await syncPlaces(payload, input.orderId)
   return reply
 }

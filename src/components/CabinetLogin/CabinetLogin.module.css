@@ -1,0 +1,56 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--assistant-width);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* Код крупно: его сверяют с письмом. */
+.code {
+  font-size: var(--text-price);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-overline);
+  text-align: center;
+}
+
+.sent {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.help {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+}
+
+.help p {
+  margin: 0 0 var(--space-2);
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.help ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.help a {
+  color: var(--color-link);
+  white-space: nowrap;
+}

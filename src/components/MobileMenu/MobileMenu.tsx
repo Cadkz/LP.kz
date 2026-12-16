@@ -1,6 +1,6 @@
 'use client'
 
-import { Menu } from 'lucide-react'
+import { CircleUserRound, Menu } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useState } from 'react'
 import { ButtonLink } from '../Button/Button'
@@ -10,9 +10,9 @@ import styles from './MobileMenu.module.css'
 
 /**
  * Меню на телефоне и планшете (до 960 px): разделы, кнопка «Выбрать курс» (в шапке телефона
- * её нет — аудит 14.12.2026) и контакты в выдвижной панели.
+ * её нет — аудит 14.12.2026), личный кабинет (когда включён) и контакты в выдвижной панели.
  */
-export function MobileMenu({ contacts }: { contacts: ReactNode }) {
+export function MobileMenu({ contacts, cabinet }: { contacts: ReactNode; cabinet: boolean }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   // Переход на другую страницу закрывает меню.
@@ -35,6 +35,12 @@ export function MobileMenu({ contacts }: { contacts: ReactNode }) {
           <ButtonLink href="/courses" block>
             Выбрать курс
           </ButtonLink>
+          {cabinet && (
+            <ButtonLink href="/cabinet" variant="outline" block>
+              <CircleUserRound size={20} strokeWidth={1.75} aria-hidden />
+              Личный кабинет
+            </ButtonLink>
+          )}
         </div>
         <div className={styles.contacts}>{contacts}</div>
       </Drawer>

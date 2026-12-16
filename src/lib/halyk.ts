@@ -22,7 +22,7 @@ import { passToCrm } from './crm/pass'
 import { lockOrder, withOrder } from './orderMoney/lock'
 import { saveMoney } from './orderMoney/recalc'
 import { sendPaidMail } from './paidMail'
-import { syncSeats } from './sales/seats'
+import { syncPlaces } from './sales/places'
 import { siteUrl } from './seo'
 import { notifyMismatch, notifyOverpaid, notifyPaid } from './telegram/notify'
 
@@ -258,7 +258,7 @@ async function applyBankState(payload: Payload, attempt: Payment, result: BankSt
     await withOrder(payload, ownerId, (order, req) =>
       saveMoney(payload, order, { paymentState: 'refunded' }, req),
     )
-    await syncSeats(payload, ownerId)
+    await syncPlaces(payload, ownerId)
   }
   return next
 }
@@ -344,7 +344,7 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
     await notifyPaid(payload, order, attempt.amount, attempt.invoiceId)
     if ((order.received ?? 0) > order.total) await notifyOverpaid(payload, order, attempt.invoiceId)
     await passToCrm(payload, crmKey)
-    await syncSeats(payload, order.id)
+    await syncPlaces(payload, order.id)
     await sendPaidMail(payload, order, {
       amount: attempt.amount,
       first,

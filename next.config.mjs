@@ -51,6 +51,8 @@ export default withPayload({
     return [
       { source: '/admin', headers: noIndexHeaders },
       { source: '/admin/:path*', headers: noIndexHeaders },
+      { source: '/cabinet', headers: noIndexHeaders },
+      { source: '/cabinet/:path*', headers: noIndexHeaders },
     ]
   },
 })

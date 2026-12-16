@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { FOOTER_COLUMNS } from '@/domain/siteNav.mjs'
+import { cabinetEnabled } from '@/lib/cabinet/viewer'
 import { getContacts } from '@/lib/contacts'
 import { isProduction } from '@/lib/seo'
 import autodesk from '../../../public/images/brand/autodesk-training-center-white.png'
@@ -15,7 +16,7 @@ import styles from './SiteFooter.module.css'
  * Autodesk Authorized Training Center и строка с годом.
  */
 export async function SiteFooter() {
-  const contacts = await getContacts()
+  const [contacts, cabinet] = await Promise.all([getContacts(), cabinetEnabled()])
   const year = new Date().getFullYear()
   return (
     <footer className={styles.footer}>
@@ -25,7 +26,7 @@ export async function SiteFooter() {
             <Logo tone="white" />
             {contacts.footerText && <p className={styles.text}>{contacts.footerText}</p>}
           </div>
-          {FOOTER_COLUMNS.map((column) => (
+          {FOOTER_COLUMNS.map((column, index) => (
             <nav key={column.title} className={styles.column} aria-label={column.title}>
               <p className={styles.title}>{column.title}</p>
               {column.links.map((link) => (
@@ -33,6 +34,11 @@ export async function SiteFooter() {
                   {link.title}
                 </Link>
               ))}
+              {cabinet && index === 0 && (
+                <Link href="/cabinet" className={styles.link}>
+                  Личный кабинет
+                </Link>
+              )}
             </nav>
           ))}
           <div className={styles.contacts}>

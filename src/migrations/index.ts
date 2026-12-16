@@ -29,6 +29,7 @@ import * as migration_20261215_000000_sales_growth from './20261215_000000_sales
 import * as migration_20261215_064314_telegram_messages from './20261215_064314_telegram_messages'
 import * as migration_20261215_122000_course_audience_texts from './20261215_122000_course_audience_texts'
 import * as migration_20261215_133128_order_money from './20261215_133128_order_money'
+import * as migration_20261216_185214_student_cabinet from './20261216_185214_student_cabinet'
 
 export const migrations = [
   {
@@ -185,5 +186,10 @@ export const migrations = [
     up: migration_20261215_133128_order_money.up,
     down: migration_20261215_133128_order_money.down,
     name: '20261215_133128_order_money',
+  },
+  {
+    up: migration_20261216_185214_student_cabinet.up,
+    down: migration_20261216_185214_student_cabinet.down,
+    name: '20261216_185214_student_cabinet',
   },
 ]

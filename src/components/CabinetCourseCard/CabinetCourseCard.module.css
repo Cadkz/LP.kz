@@ -1,0 +1,58 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.title {
+  font-size: var(--text-h3);
+  line-height: var(--leading-snug);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.facts svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.line {
+  margin: 0;
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+/* Главная кнопка (Zoom) — первой: на телефоне она сверху. */
+.actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: var(--space-6);
+  }
+
+  .actions {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+}

@@ -6,6 +6,7 @@ import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { ru } from '@payloadcms/translations/languages/ru'
 import { buildConfig, type CollectionConfig } from 'payload'
 import { assistantKnowledge, conversations } from './cms/collections/assistant'
+import { groupMembers, studentCodes, studentSessions, studyGroups } from './cms/collections/cabinet'
 import { pages, publications } from './cms/collections/content'
 import { courseStats } from './cms/collections/courseStats'
 import { courses, courseTopics, software } from './cms/collections/courses'
@@ -22,6 +23,7 @@ import { cartDrafts, promoCodes } from './cms/collections/sales'
 import { telegramMessages } from './cms/collections/telegram'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
+import { cabinetSettings } from './cms/globals/cabinetSettings'
 import { coursePage } from './cms/globals/coursePage'
 import { homePage } from './cms/globals/homePage'
 import { invoiceSettings } from './cms/globals/invoiceSettings'
@@ -153,6 +155,8 @@ export default buildConfig({
     inGroup('Заказы и заявки', promoCodes),
     inGroup('Обучение', courses),
     inGroup('Обучение', launches),
+    inGroup('Обучение', studyGroups),
+    inGroup('Обучение', groupMembers),
     inGroup('Обучение', trainers),
     inGroup('Обучение', reviews),
     inGroup('Обучение', courseTopics),
@@ -168,6 +172,8 @@ export default buildConfig({
     crmDeliveries,
     telegramMessages,
     courseStats,
+    studentCodes,
+    studentSessions,
   ],
   globals: [
     {
@@ -177,6 +183,15 @@ export default buildConfig({
     {
       ...homePage,
       admin: { ...homePage.admin, group: 'Контент', hideAPIURL: true, hidden: fromManager },
+    },
+    {
+      ...cabinetSettings,
+      admin: {
+        ...cabinetSettings.admin,
+        group: 'Обучение',
+        hideAPIURL: true,
+        hidden: fromManager,
+      },
     },
     {
       ...coursePage,

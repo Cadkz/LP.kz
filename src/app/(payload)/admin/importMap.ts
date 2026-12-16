@@ -2,8 +2,12 @@ import { OrderMoney as OrderMoney_49b2a858d98be575cab58434e7ba4a5b } from '../..
 import { OrderInvoiceLink as OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e } from '../../../components/OrderInvoiceLink/OrderInvoiceLink'
 import { OrderFilters as OrderFilters_93713212e9d1d0e1aa36d14d73ba6d3d } from '../../../components/OrderFilters/OrderFilters'
 import { BodyEditor as BodyEditor_86c0a066958e23b9e3a1c929a5761694 } from '../../../components/BodyEditor/BodyEditor'
+import { LaunchGroup as LaunchGroup_4b6b230c6481e4f93c4e98a69ac1b333 } from '../../../components/LaunchGroup/LaunchGroup'
+import { GroupMembers as GroupMembers_727c6b54aaf7d3d03521c21ea7030a66 } from '../../../components/GroupMembers/GroupMembers'
+import { LessonRowLabel as LessonRowLabel_3dcf4e00f65c6fcdb9d886fd061b7693 } from '../../../components/LessonRowLabel/LessonRowLabel'
 import { ConversationView as ConversationView_2beb873ccd0835cf02a09c4f8591ed28 } from '../../../components/ConversationView/ConversationView'
 import { ConversationStateCell as ConversationStateCell_ca18e566d73284a204cf83bdb5545466 } from '../../../components/ConversationState/ConversationState'
+import { CabinetGuide as CabinetGuide_ccfee1eb8b480dc8b6c36d54f8d99bb5 } from '../../../components/CabinetGuide/CabinetGuide'
 import { AdminNavLinks as AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9 } from '../../../components/AdminNavLinks/AdminNavLinks'
 import { ScheduleView as ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1 } from '../../../components/ScheduleView/ScheduleView'
 import { Bitrix24View as Bitrix24View_d620f679068953f3cd8065dee816312d } from '../../../components/Bitrix24View/Bitrix24View'
@@ -22,8 +26,12 @@ export const importMap = {
   "/components/OrderInvoiceLink/OrderInvoiceLink#OrderInvoiceLink": OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e,
   "/components/OrderFilters/OrderFilters#OrderFilters": OrderFilters_93713212e9d1d0e1aa36d14d73ba6d3d,
   "/components/BodyEditor/BodyEditor#BodyEditor": BodyEditor_86c0a066958e23b9e3a1c929a5761694,
+  "/components/LaunchGroup/LaunchGroup#LaunchGroup": LaunchGroup_4b6b230c6481e4f93c4e98a69ac1b333,
+  "/components/GroupMembers/GroupMembers#GroupMembers": GroupMembers_727c6b54aaf7d3d03521c21ea7030a66,
+  "/components/LessonRowLabel/LessonRowLabel#LessonRowLabel": LessonRowLabel_3dcf4e00f65c6fcdb9d886fd061b7693,
   "/components/ConversationView/ConversationView#ConversationView": ConversationView_2beb873ccd0835cf02a09c4f8591ed28,
   "/components/ConversationState/ConversationState#ConversationStateCell": ConversationStateCell_ca18e566d73284a204cf83bdb5545466,
+  "/components/CabinetGuide/CabinetGuide#CabinetGuide": CabinetGuide_ccfee1eb8b480dc8b6c36d54f8d99bb5,
   "/components/AdminNavLinks/AdminNavLinks#AdminNavLinks": AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9,
   "/components/ScheduleView/ScheduleView#ScheduleView": ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1,
   "/components/Bitrix24View/Bitrix24View#Bitrix24View": Bitrix24View_d620f679068953f3cd8065dee816312d,

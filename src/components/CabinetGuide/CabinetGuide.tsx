@@ -1,0 +1,65 @@
+'use client'
+
+import { useState } from 'react'
+import { AdminButton } from '../AdminButton/AdminButton'
+import styles from './CabinetGuide.module.css'
+
+const VIEW = '/api/admin/cabinet/view'
+
+/**
+ * Под переключателем кабинета: «Посмотреть как ученик» по почте или на примере (работает и при
+ * выключенном кабинете) и короткая памятка, где что делать.
+ */
+export function CabinetGuide() {
+  const [email, setEmail] = useState('')
+  const open = (query: string) => window.open(`${VIEW}?${query}`, '_blank', 'noopener')
+  return (
+    <section className={styles.box} aria-label="Посмотреть как ученик">
+      <h3 className={styles.title}>Посмотреть как ученик</h3>
+      <p className={styles.note}>
+        Откроется кабинет без входа по почте. Работает и при выключенном кабинете. Изменить в нём
+        ничего нельзя.
+      </p>
+      <div className={styles.row}>
+        <AdminButton onClick={() => open('example=1')}>Посмотреть пример</AdminButton>
+        <label className={styles.field}>
+          <span>или почта ученика</span>
+          <input
+            type="text"
+            inputMode="email"
+            autoComplete="off"
+            value={email}
+            placeholder="name@mail.kz"
+            onChange={(event) => setEmail(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              // Enter не должен сохранять настройки вместо просмотра.
+              event.preventDefault()
+              if (email.trim()) open(new URLSearchParams({ email: email.trim() }).toString())
+            }}
+          />
+        </label>
+        <AdminButton
+          secondary
+          disabled={!email.trim()}
+          onClick={() => open(new URLSearchParams({ email: email.trim() }).toString())}
+        >
+          Посмотреть
+        </AdminButton>
+      </div>
+      <h3 className={styles.title}>Как это работает</h3>
+      <ul className={styles.list}>
+        <li>
+          Группа: «Обучение» → <a href="/admin/collections/study-groups">«Группы курсов»</a>.
+          Появляется с первой оплатой или кнопкой «Создать группу» у запуска.
+        </li>
+        <li>Уроки заводятся сами по дням запуска. Вписать нужно ссылку Zoom, потом — запись.</li>
+        <li>
+          Оплатившие попадают в группу сами, остальных добавьте в группе: ФИО, почта, телефон.
+        </li>
+        <li>Бронь открывает курс и занятия, записи — после полной оплаты. Срок — год.</li>
+        <li>Отменили оплату, вернули деньги или закрыли заказ — доступ по нему закрывается сам.</li>
+      </ul>
+    </section>
+  )
+}

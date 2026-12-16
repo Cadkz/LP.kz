@@ -1,0 +1,81 @@
+/* Блок в админке Payload: переменные самой админки. */
+.box {
+  display: grid;
+  gap: calc(var(--base) * 0.75);
+  margin: 0 0 calc(var(--base) * 1.5);
+  padding: var(--base);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--base) * 0.5) var(--base);
+}
+
+.title,
+.note,
+.error {
+  margin: 0;
+}
+
+.note {
+  max-width: calc(var(--base) * 40);
+  color: var(--theme-elevation-600);
+}
+
+.error {
+  color: var(--theme-error-750);
+}
+
+.add {
+  padding: calc(var(--base) / 2) var(--base);
+  border: 1px solid var(--theme-elevation-800);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-800);
+  color: var(--theme-elevation-0);
+  font: inherit;
+  cursor: pointer;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: calc(var(--base) * 0.4) calc(var(--base) * 0.6);
+  border-bottom: 1px solid var(--theme-elevation-100);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  color: var(--theme-elevation-500);
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-1000);
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.muted {
+  color: var(--theme-elevation-500);
+}
