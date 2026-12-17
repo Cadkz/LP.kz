@@ -19,6 +19,7 @@ import { getDirections, getHomeBlocks } from '@/lib/homePage'
 import { getNews } from '@/lib/news'
 import { coursePrograms } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
+import { getTrainerPhotos } from '@/lib/trainers'
 
 const HOME_TITLE = 'Лайн-Практик — курсы AutoCAD, Revit, ЛИРА, SCAD в Астане'
 const HOME_DESCRIPTION =
@@ -70,13 +71,14 @@ async function organizationJsonLd() {
  * «Обучение сотрудников», тренеры и отзывы — админка «Главная страница».
  */
 export default async function HomePage() {
-  const [news, launches, catalog, organization, blocks, contacts] = await Promise.all([
+  const [news, launches, catalog, organization, blocks, contacts, photos] = await Promise.all([
     getNews(3),
     getLaunches({ course: { exists: true } }),
     getCatalog(),
     organizationJsonLd(),
     getHomeBlocks(),
     getContacts(),
+    getTrainerPhotos(),
   ])
   const directions = await getDirections(catalog)
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
@@ -99,7 +101,7 @@ export default async function HomePage() {
             </ButtonLink>
           }
         >
-          <LaunchList launches={upcoming} mobileLimit={3} />
+          <LaunchList launches={upcoming} photos={photos} mobileLimit={3} zone />
         </Section>
       )}
       {programs.length > 1 && (

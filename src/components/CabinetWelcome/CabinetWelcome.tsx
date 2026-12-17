@@ -38,7 +38,7 @@ export function CabinetWelcome({ launches, newcomer, orders, whatsapp }: Props) 
           <h2 id="next" className={styles.heading}>
             {newcomer ? 'Ближайшие группы' : 'Что изучить дальше'}
           </h2>
-          <LaunchList launches={launches} />
+          <LaunchList launches={launches} zone />
         </section>
       )}
       <section className={styles.card} aria-labelledby="choose">

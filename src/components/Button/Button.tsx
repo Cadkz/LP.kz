@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import styles from './Button.module.css'
 
-type Variant = 'primary' | 'outline' | 'light' | 'ghostDark' | 'text'
+type Variant = 'primary' | 'outline' | 'accent' | 'light' | 'ghostDark' | 'text'
 type Size = 'md' | 'sm' | 'lg'
 type Common = { variant?: Variant; size?: Size; block?: boolean; children: ReactNode }
 
@@ -15,7 +15,7 @@ function classes(
     .join(' ')
 }
 
-/** Кнопка действия. Варианты: primary (красная), outline (белая с рамкой), light (белая на тёмном), ghostDark (полупрозрачная на тёмном), text (ссылка-кнопка). */
+/** Кнопка действия. Варианты: primary (красная), outline (белая с рамкой), accent (белая с красным текстом, при наведении красная: много одинаковых кнопок подряд), light (белая на тёмном), ghostDark (полупрозрачная на тёмном), text (ссылка-кнопка). */
 export function Button({
   variant,
   size,

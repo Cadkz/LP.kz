@@ -95,8 +95,22 @@ test('новость: обложки нет — заголовок, текст, 
   await expect(page.getByRole('heading', { name: 'Другие новости' })).toBeVisible()
 })
 
+test('строка расписания: дата, курс, цена и кнопка; тренер — от 960 px', async ({ page }, info) => {
+  await page.goto('/schedule')
+  const row = page.locator('main li[id^="g-"]').first()
+  await expect(row.locator('time')).toBeVisible()
+  await expect(row.locator('a[href^="/courses/"]')).toBeVisible()
+  await expect(row.getByText('₸')).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Записаться' })).toBeVisible()
+  await expect(row.locator('a[href^="/trainers/"]')).toBeVisible({
+    visible: info.project.name !== '390',
+  })
+})
+
 test('контакты: номер, карта и вопрос', async ({ page }) => {
   await page.goto('/contacts')
+  for (const name of ['Связаться', 'Учебный центр', 'Для бухгалтерии', 'Задать вопрос'])
+    await expect(page.locator('main').getByRole('heading', { name })).toBeVisible()
   await expect(page.locator('main a[href^="tel:"]').first()).toBeVisible()
   await expect(page.locator('main iframe')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Отправить вопрос' })).toBeVisible()

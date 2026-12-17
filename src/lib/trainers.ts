@@ -44,12 +44,6 @@ function teaches(trainer: ListTrainer) {
   return titles.length ? titles.slice(0, 3).join(' · ') : null
 }
 
-/** Имя для карточек: «Габидулин Вилен Ринатович» → «Вилен Габидулин» (в админке — «Фамилия Имя Отчество»). */
-export function trainerName(title: string) {
-  const words = title.trim().split(/\s+/)
-  return words.length >= 2 ? `${words[1]} ${words[0]}` : title
-}
-
 export function trainerCard(trainer: ListTrainer): TrainerCardData {
   return {
     slug: trainer.slug ?? String(trainer.id),

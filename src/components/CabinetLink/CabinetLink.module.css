@@ -11,7 +11,7 @@
 }
 
 .link:hover {
-  background: var(--color-hover);
+  color: var(--color-link);
 }
 
 .text {
@@ -21,6 +21,7 @@
 @media (min-width: 640px) {
   .link {
     display: inline-flex;
+    background: var(--color-sand-soft);
   }
 }
 

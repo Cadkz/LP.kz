@@ -26,8 +26,7 @@
   grid-area: aside;
 }
 
-/* Модель курса: фон картинки = --color-ink, поэтому на тёмном первом экране рамки не видно и
-   модель стоит на карточке записи. На телефоне её нет. */
+/* Модель курса — верхняя часть карточки записи, как обложка в каталоге. На телефоне её нет. */
 .cover {
   display: none;
 }
@@ -81,7 +80,9 @@
     display: block;
     overflow: hidden;
     aspect-ratio: var(--ratio-hero-mobile);
-    margin-top: var(--space-4);
+    margin-bottom: var(--space-4);
+    border-radius: var(--radius-card);
+    background: var(--color-ink);
   }
 
   .cover img {

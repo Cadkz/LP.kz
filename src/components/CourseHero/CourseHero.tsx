@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { shortCourseTitle, titleBesideLabels } from '@/domain/courseTitle.mjs'
+import { trainerName } from '@/domain/trainerName.mjs'
 import { type CourseCard, LEVEL_LABELS } from '@/lib/catalog'
-import { trainerName } from '@/lib/trainers'
 import type { Trainer } from '../../../payload-types'
 import { CourseFacts } from '../CourseFacts/CourseFacts'
 import styles from './CourseHero.module.css'
@@ -19,8 +19,7 @@ type Props = {
 }
 
 /**
- * Первый экран курса (арт-дирекшн 08.12.2026, «Пример первого экрана курса»): на тёмном
- * экране — путь «Каталог / AutoCAD / С нуля», крупное короткое название, результат курса одной
+ * Первый экран курса (арт-дирекшн 08.12.2026, «Пример первого экрана курса»): путь «Каталог / AutoCAD / С нуля», крупное короткое название, результат курса одной
  * строкой, факты (часы, формат, старт, сертификат) и «Ваш тренер: … — опыт». Полное название
  * курса (уровень и «Autodesk» — только в пути над заголовком, аудит 15.12.2026), если в нём есть что-то кроме короткого, — мелкой строкой под заголовком («Онлайн курс
  * «…»» с тем же названием — нет: повтор заголовка, аудит 14.12.2026). Цена и запись — в

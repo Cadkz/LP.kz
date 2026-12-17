@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ShoppingCart } from 'lucide-react'
+import { Check } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -8,6 +8,7 @@ import { CART_MAX_LINES, cartKey } from '@/domain/cart.mjs'
 import { trackCourse } from '@/lib/courseEvent'
 import { Button, ButtonLink } from '../Button/Button'
 import { useCartStore } from '../CartProvider/CartProvider'
+import { BasketIcon } from '../icons/icons'
 import styles from './AddToCart.module.css'
 
 type Props = {
@@ -15,7 +16,7 @@ type Props = {
   /** Запуск; null — заявка без даты. */
   launch: number | null
   label?: string
-  variant?: 'primary' | 'outline'
+  variant?: 'primary' | 'outline' | 'accent'
   size?: 'md' | 'sm' | 'lg'
   block?: boolean
   /** С чем положить в корзину: «Записаться на курс» кладёт с бронью — в корзине можно выбрать всю сумму. */
@@ -75,9 +76,7 @@ export function AddToCart({
           router.push('/cart')
         }}
       >
-        {size !== 'lg' && (
-          <ShoppingCart size={size === 'sm' ? 16 : 20} strokeWidth={1.75} aria-hidden />
-        )}
+        {size !== 'lg' && size !== 'sm' && <BasketIcon size={20} />}
         {label}
       </Button>
       {full && (

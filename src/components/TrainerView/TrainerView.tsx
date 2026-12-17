@@ -22,7 +22,7 @@ type Props = {
 }
 
 /**
- * Страница тренера (18.12.2026): тёмный первый экран — портрет, имя, должность, коротко о нём и
+ * Страница тренера (18.12.2026): сверху портрет, имя, должность, коротко о нём и
  * ближайшая группа с записью; ниже все группы, резюме строками «раздел — текст» и курсы карточками.
  */
 export function TrainerView({ data, courses, launches }: Props) {
@@ -30,7 +30,7 @@ export function TrainerView({ data, courses, launches }: Props) {
   const lead = [trainer.position?.trim(), card.experience].filter(Boolean).join('. ') || null
   const next = launches[0]
   return (
-    <PageShell band>
+    <PageShell>
       <header className={styles.hero}>
         {card.photo && (
           <div className={styles.photo}>
@@ -66,7 +66,7 @@ export function TrainerView({ data, courses, launches }: Props) {
           <h2 id="trainer-launches" className={styles.title}>
             Ближайшие группы
           </h2>
-          <LaunchList launches={launches.slice(0, 5)} showTrainer={false} />
+          <LaunchList launches={launches.slice(0, 5)} showTrainer={false} zone />
         </section>
       )}
       <div className={styles.resume}>

@@ -66,6 +66,19 @@
   background: var(--color-sand-soft);
 }
 
+/* Действие в длинном списке: двадцать красных кнопок подряд кричали бы, серых — не видно. */
+.accent {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-link);
+}
+
+.accent:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
 .light {
   background: var(--color-surface);
   color: var(--color-heading);

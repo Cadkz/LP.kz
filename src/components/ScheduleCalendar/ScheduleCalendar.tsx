@@ -4,7 +4,7 @@ import { monthGrid, monthTitle, shiftMonth } from '@/domain/calendar.mjs'
 import { plural } from '@/domain/homeStats.mjs'
 import type { LaunchItem } from '@/lib/catalog'
 import type { Photo } from '@/lib/trainers'
-import { ScheduleGroups } from '../ScheduleGroups/ScheduleGroups'
+import { LaunchList } from '../LaunchList/LaunchList'
 import styles from './ScheduleCalendar.module.css'
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
@@ -108,7 +108,7 @@ export function ScheduleCalendar({ month, launches, today, photos, prevHref, nex
       {launches.length ? (
         <div className={styles.groups}>
           <h3 className={styles.subtitle}>Группы месяца</h3>
-          <ScheduleGroups launches={launches} photos={photos} />
+          <LaunchList launches={launches} photos={photos} />
         </div>
       ) : (
         <p className={styles.empty}>В этом месяце стартов нет.</p>

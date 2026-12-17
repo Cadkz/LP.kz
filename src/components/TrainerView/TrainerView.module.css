@@ -1,17 +1,6 @@
 .hero {
-  position: relative;
   display: grid;
   gap: var(--space-6);
-  padding-block: var(--space-6) var(--space-8);
-  color: var(--color-text-on-dark);
-}
-
-.hero::before {
-  position: absolute;
-  z-index: var(--z-below);
-  inset: 0 -100vw;
-  background: var(--color-ink);
-  content: "";
 }
 
 .photo {
@@ -38,20 +27,20 @@
 }
 
 .back {
-  color: inherit;
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   text-underline-offset: 3px;
 }
 
 .name {
-  color: var(--color-text-inverse);
+  color: var(--color-heading);
   letter-spacing: var(--tracking-tight);
 }
 
 .lead {
   max-width: var(--measure);
   margin: 0;
-  color: var(--color-text-inverse);
+  color: var(--color-heading);
   font-size: var(--text-lead);
   line-height: var(--leading-normal);
 }
@@ -70,7 +59,7 @@
   gap: var(--space-4) var(--space-8);
   margin-top: var(--space-2);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--color-on-dark-line);
+  border-top: 1px solid var(--color-border);
 }
 
 .nextText {
@@ -81,7 +70,7 @@
 }
 
 .nextText span {
-  color: var(--color-text-inverse);
+  color: var(--color-heading);
   font-weight: var(--weight-semibold);
 }
 
@@ -98,10 +87,6 @@
   margin-top: var(--space-4);
 }
 
-.resume section:first-child {
-  border-top: 0;
-}
-
 .end {
   margin-top: var(--section-gap);
 }
@@ -111,7 +96,6 @@
     grid-template-columns: var(--sidebar) minmax(0, 1fr);
     gap: var(--space-12);
     align-items: center;
-    padding-block: var(--space-12);
   }
 
   .photo {

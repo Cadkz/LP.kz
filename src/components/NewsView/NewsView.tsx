@@ -17,10 +17,10 @@ type Props = {
   more: NewsItem[]
 }
 
-/** Страница новости (18.12.2026): тёмное начало с обложкой, текст и курс рядом, другие новости. */
+/** Страница новости (18.12.2026): начало с обложкой, текст и курс рядом, другие новости. */
 export function NewsView({ item, courses, nearest, more }: Props) {
   return (
-    <PageShell band>
+    <PageShell>
       <NewsHero item={item} lead={newsLead(item.excerpt, item.body)} />
       <div className={styles.columns}>
         <div className={styles.text}>

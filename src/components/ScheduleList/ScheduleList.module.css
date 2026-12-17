@@ -36,9 +36,11 @@
 
 .month {
   display: grid;
-  gap: var(--space-5) var(--grid-gap);
-  padding-block: var(--space-5);
-  border-top: 1px solid var(--color-border-strong);
+  gap: var(--space-4);
+}
+
+.month + .month {
+  margin-top: var(--space-10);
 }
 
 .name {
@@ -62,19 +64,5 @@
 
   .more {
     display: none;
-  }
-}
-
-@media (min-width: 960px) {
-  .month {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 10fr);
-    padding-block: var(--space-8);
-  }
-
-  /* Месяц остаётся на виду, пока листают его группы. */
-  .name {
-    position: sticky;
-    top: calc(var(--header-height) + var(--subnav-height) + var(--space-5));
-    align-self: start;
   }
 }

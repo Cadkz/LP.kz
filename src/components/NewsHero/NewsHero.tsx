@@ -4,7 +4,7 @@ import type { NewsItem } from '@/lib/news'
 import styles from './NewsHero.module.css'
 
 /**
- * Начало новости (18.12.2026): тёмный экран от края до края, как у курса, — дата, заголовок кеглем
+ * Начало новости (18.12.2026): дата, заголовок кеглем
  * названия курса и обложка справа. Раньше обложки на странице новости не было совсем.
  */
 export function NewsHero({ item, lead }: { item: NewsItem; lead: string | null }) {

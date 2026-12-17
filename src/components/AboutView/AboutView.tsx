@@ -7,6 +7,7 @@ import { CenterDocuments } from '../CenterDocuments/CenterDocuments'
 import { HomeTrainers } from '../HomeTrainers/HomeTrainers'
 import { mapLinks, OfficeMap } from '../OfficeMap/OfficeMap'
 import { PageCta, type PageCtaData } from '../PageCta/PageCta'
+import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
 import { TextRows } from '../TextRows/TextRows'
 import styles from './AboutView.module.css'
@@ -20,19 +21,16 @@ type Props = {
 }
 
 /**
- * «О центре» (18.12.2026): тёмный первый экран — кто мы и цифры, текст из админки строками, тренеры,
+ * «О центре» (18.12.2026): сверху кто мы и цифры, текст из админки строками, тренеры,
  * документы, где находимся. Текст и цифры — админка («Страницы сайта», «Главная страница»), тренеры —
  * те же, что на главной.
  */
 export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
   const links = contacts.address ? mapLinks(contacts.address, contacts.mapUrl) : null
   return (
-    <PageShell band>
-      <header className={styles.hero}>
-        <div className={styles.intro}>
-          <h1 className={styles.title}>{page.title}</h1>
-          {page.lead && <p className={styles.lead}>{page.lead}</p>}
-        </div>
+    <PageShell>
+      <div className={styles.hero}>
+        <PageIntro title={page.title} lead={page.lead} />
         <ul className={styles.stats}>
           {stats.map((stat) => (
             <li key={stat.label} className={styles.stat}>
@@ -41,7 +39,7 @@ export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
             </li>
           ))}
         </ul>
-      </header>
+      </div>
       <div className={styles.text}>
         <TextRows markup={page.body} />
       </div>

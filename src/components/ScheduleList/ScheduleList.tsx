@@ -3,7 +3,7 @@ import { plural } from '@/domain/homeStats.mjs'
 import type { LaunchItem } from '@/lib/catalog'
 import type { Photo } from '@/lib/trainers'
 import { ButtonLink } from '../Button/Button'
-import { ScheduleGroups } from '../ScheduleGroups/ScheduleGroups'
+import { LaunchList } from '../LaunchList/LaunchList'
 import styles from './ScheduleList.module.css'
 
 type Part = { key: 'open' | 'reserve'; count: number; months: [string, LaunchItem[]][] }
@@ -27,8 +27,8 @@ const PARTS = {
 } as const
 
 /**
- * Расписание списком (18.12.2026): сначала группы, куда можно записаться, ниже — резерв строками
- * поменьше. Месяц слева остаётся на виду, группы справа. На телефоне без выбора месяца — ближайший
+ * Расписание списком (18.12.2026): сначала группы, куда можно записаться, ниже — резерв. Месяц —
+ * заголовком над своими группами, строки — во всю рамку. На телефоне без выбора месяца — ближайший
  * месяц и «Показать все месяцы» (мобильный аудит 08.12.2026).
  */
 export function ScheduleList({ parts, photos, phoneMonth, rest, allHref }: Props) {
@@ -59,7 +59,7 @@ export function ScheduleList({ parts, photos, phoneMonth, rest, allHref }: Props
                 className={later(month) ? `${styles.month} ${styles.later}` : styles.month}
               >
                 <h3 className={styles.name}>{monthTitle(month)}</h3>
-                <ScheduleGroups launches={launches} photos={photos} compact={key === 'reserve'} />
+                <LaunchList launches={launches} photos={photos} />
               </div>
             ))}
           </section>

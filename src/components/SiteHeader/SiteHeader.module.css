@@ -24,7 +24,7 @@
 }
 
 .whatsapp:hover {
-  background: var(--color-hover);
+  background: var(--color-sand);
 }
 
 .cta {
@@ -39,7 +39,13 @@
 
   /* На телефоне вправо прижимает лупа поиска (SiteSearch), от 640 px — сами действия. */
   .actions {
+    gap: var(--space-2);
     margin-left: auto;
+  }
+
+  /* Подложка — как у поля поиска рядом: значки и поиск читаются одной группой. */
+  .whatsapp:not(:hover) {
+    background: var(--color-sand-soft);
   }
 }
 

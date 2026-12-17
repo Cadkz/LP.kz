@@ -1,6 +1,7 @@
 import { ArrowRight, UserRound } from 'lucide-react'
 import Image from 'next/image'
-import { trainerCard, trainerName } from '@/lib/trainers'
+import { trainerName } from '@/domain/trainerName.mjs'
+import { trainerCard } from '@/lib/trainers'
 import type { Trainer } from '../../../payload-types'
 import { ButtonLink } from '../Button/Button'
 import { CardGrid } from '../CardGrid/CardGrid'

@@ -1,12 +1,8 @@
-/* Первый экран главной (18.12.2026): --color-ink во всю ширину окна в обеих темах. Телефон: текст,
+/* Первый экран главной (18.12.2026): светлый, тёмная — только сама картинка с моделью. Телефон: текст,
    сцена, направления, ближайший старт. От 960 px — текст слева, сцена справа, направления рядом
    во всю рамку под ними. */
 .hero {
-  position: relative;
-  overflow: hidden;
-  padding-block: var(--space-8);
-  background: var(--color-ink);
-  color: var(--color-text-inverse);
+  padding-block: var(--page-top) var(--space-6);
 }
 
 .inner {
@@ -21,8 +17,6 @@
 }
 
 .text {
-  position: relative;
-  z-index: var(--z-raised);
   display: flex;
   flex-direction: column;
   grid-area: text;
@@ -32,7 +26,7 @@
 }
 
 .title {
-  color: var(--color-text-inverse);
+  color: var(--color-heading);
   font-size: var(--text-hero);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-tight);
@@ -42,7 +36,7 @@
 .lead {
   max-width: 30em;
   margin: 0;
-  color: var(--color-text-on-dark);
+  color: var(--color-text-muted);
   font-size: var(--text-lead);
   line-height: var(--leading-normal);
 }
@@ -61,7 +55,7 @@
 
 @media (min-width: 960px) {
   .hero {
-    padding-block: var(--space-10) var(--space-6);
+    padding-block: var(--page-top) var(--space-4);
   }
 
   .inner {
@@ -69,8 +63,8 @@
       "text scene"
       "tabs tabs"
       "panel panel";
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: var(--space-6) 0;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    gap: var(--space-6);
   }
 
   .text {
@@ -81,5 +75,21 @@
   .partner {
     display: block;
     margin-top: var(--space-2);
+    /* Файл белый, на светлом фоне нужен тёмный знак. */
+    filter: brightness(0);
+    opacity: 0.8;
+  }
+
+  :global(html[data-site-theme="dark"]) .partner {
+    filter: none;
+    opacity: 1;
+  }
+}
+
+/* Уже — заголовок в 64 px не помещался в свою колонку и касался картинки. */
+@media (min-width: 1200px) {
+  .inner {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-6) var(--space-12);
   }
 }

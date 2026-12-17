@@ -1,36 +1,7 @@
 .hero {
-  position: relative;
   display: grid;
-  gap: var(--space-8) var(--grid-gap);
-  padding-block: var(--space-8);
-  color: var(--color-text-on-dark);
-}
-
-.hero::before {
-  position: absolute;
-  z-index: var(--z-below);
-  inset: 0 -100vw;
-  background: var(--color-ink);
-  content: "";
-}
-
-.intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.title {
-  color: var(--color-text-inverse);
-  letter-spacing: var(--tracking-tight);
-}
-
-.lead {
-  max-width: var(--measure);
-  margin: 0;
-  color: var(--color-text-inverse);
-  font-size: var(--text-h3);
-  line-height: var(--leading-normal);
+  gap: 0 var(--grid-gap);
+  padding-bottom: var(--space-8);
 }
 
 .stats {
@@ -50,9 +21,9 @@
 }
 
 .value {
-  color: var(--color-text-inverse);
+  color: var(--color-heading);
   font-family: var(--font-heading);
-  font-size: var(--text-stat);
+  font-size: var(--text-h2);
   font-weight: var(--weight-bold);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-tight);
@@ -60,16 +31,12 @@
 }
 
 .label {
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
 .text {
   margin-top: var(--space-4);
-}
-
-/* Первая строка текста — сразу под тёмным экраном, линия над ней лишняя. */
-.text section:first-child {
-  border-top: 0;
 }
 
 .block {
@@ -121,7 +88,7 @@
 @media (min-width: 960px) {
   .hero {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    padding-block: var(--space-16);
+    padding-bottom: var(--space-10);
   }
 
   .office {

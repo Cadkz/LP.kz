@@ -1,7 +1,8 @@
 import { ArrowUpRight, CalendarDays, UserRound } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { type TrainerCardData, trainerName } from '@/lib/trainers'
+import { trainerName } from '@/domain/trainerName.mjs'
+import type { TrainerCardData } from '@/lib/trainers'
 import styles from './TrainerCard.module.css'
 
 /**

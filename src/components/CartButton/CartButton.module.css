@@ -11,7 +11,7 @@
 }
 
 .cart:hover {
-  background: var(--color-hover);
+  background: var(--color-sand);
 }
 
 .cart:focus-visible {
@@ -35,4 +35,11 @@
   font-weight: var(--weight-bold);
   line-height: var(--space-4);
   text-align: center;
+}
+
+@media (min-width: 640px) {
+  /* Подложка — как у поля поиска рядом: значки и поиск читаются одной группой. */
+  .cart:not(:hover) {
+    background: var(--color-sand-soft);
+  }
 }

@@ -14,7 +14,7 @@ type Props = {
 }
 
 /**
- * Первый экран главной (18.12.2026): тёмный экран во всю ширину, на нём — заголовок и крупная
+ * Первый экран главной (18.12.2026): заголовок и крупная
  * модель, половина которой ещё чертёж. Здесь же выбор направления: отдельного блока плиток на
  * главной больше нет. Поиск — в шапке.
  */
@@ -27,7 +27,7 @@ export function HomeHero({ title, lead, directions }: Props) {
           <p className={styles.lead}>{lead}</p>
           <div className={styles.actions}>
             <ButtonLink href="/courses">Выбрать курс</ButtonLink>
-            <ButtonLink href="/schedule" variant="ghostDark">
+            <ButtonLink href="/schedule" variant="outline">
               Расписание
             </ButtonLink>
           </div>

@@ -14,7 +14,7 @@
 }
 
 .toggle:hover {
-  background: var(--color-hover);
+  background: var(--color-sand);
 }
 
 .toggle:focus-visible {
@@ -33,4 +33,11 @@
 
 :global(html[data-site-theme="dark"]) .moon {
   display: none;
+}
+
+@media (min-width: 640px) {
+  /* Подложка — как у поля поиска рядом: значки и поиск читаются одной группой. */
+  .toggle:not(:hover) {
+    background: var(--color-sand-soft);
+  }
 }

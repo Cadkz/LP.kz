@@ -1,8 +1,8 @@
 'use client'
 
-import { ShoppingCart } from 'lucide-react'
 import Link from 'next/link'
 import { useCartStore } from '../CartProvider/CartProvider'
+import { BasketIcon } from '../icons/icons'
 import styles from './CartButton.module.css'
 
 const courseWord = (n: number) =>
@@ -22,7 +22,7 @@ export function CartButton() {
       className={styles.cart}
       aria-label={count ? `Корзина: ${count} ${courseWord(count)}` : 'Корзина'}
     >
-      <ShoppingCart size={24} strokeWidth={1.75} aria-hidden />
+      <BasketIcon size={24} />
       {count > 0 && (
         <span className={styles.count} aria-hidden>
           {count}

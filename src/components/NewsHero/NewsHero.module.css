@@ -1,17 +1,6 @@
 .hero {
-  position: relative;
   display: grid;
   gap: var(--space-6) var(--space-12);
-  padding-block: var(--space-6) var(--space-8);
-  color: var(--color-text-on-dark);
-}
-
-.hero::before {
-  position: absolute;
-  z-index: var(--z-below);
-  inset: 0 -100vw;
-  background: var(--color-ink);
-  content: "";
 }
 
 .text {
@@ -24,6 +13,7 @@
 
 /* Путь: «Новости / Акция / 4 декабря 2026 г.» */
 .meta {
+  color: var(--color-text-muted);
   display: flex;
   flex-wrap: wrap;
   margin: 0;
@@ -41,12 +31,12 @@
 }
 
 .meta a:hover {
-  color: var(--color-text-inverse);
+  color: var(--color-link);
 }
 
 .title {
   max-width: var(--measure-title);
-  color: var(--color-text-inverse);
+  color: var(--color-heading);
   font-size: var(--text-course-title);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
@@ -56,7 +46,7 @@
 .lead {
   max-width: var(--measure);
   margin: 0;
-  color: var(--color-text-inverse);
+  color: var(--color-heading);
   font-size: var(--text-lead);
   line-height: var(--leading-normal);
 }
@@ -66,7 +56,7 @@
   overflow: hidden;
   aspect-ratio: var(--ratio-news);
   border-radius: var(--radius-lg);
-  background: var(--color-on-dark-soft);
+  background: var(--color-sand-soft);
 }
 
 .cover img {
@@ -76,7 +66,6 @@
 @media (min-width: 960px) {
   .hero {
     align-items: center;
-    padding-block: var(--space-10) var(--space-12);
   }
 
   .withCover {

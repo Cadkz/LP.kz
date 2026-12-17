@@ -1,9 +1,9 @@
 'use client'
 
-import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { THEME_STORAGE_KEY } from '@/domain/siteTheme.mjs'
 import { switchTheme } from '@/lib/themeSwitch'
+import { MoonIcon, SunIcon } from '../icons/icons'
 import styles from './ThemeToggle.module.css'
 
 /**
@@ -41,8 +41,8 @@ export function ThemeToggle() {
       title={label}
       onClick={toggle}
     >
-      <Moon className={styles.moon} size={20} strokeWidth={1.75} aria-hidden />
-      <Sun className={styles.sun} size={20} strokeWidth={1.75} aria-hidden />
+      <MoonIcon className={styles.moon} size={24} />
+      <SunIcon className={styles.sun} size={24} />
     </button>
   )
 }
