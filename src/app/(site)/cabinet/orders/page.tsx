@@ -15,7 +15,7 @@ export default async function CabinetOrdersPage() {
   const viewer = await requireViewer()
   const orders = await loadOrders(await cms(), viewer)
   return (
-    <CabinetFrame viewer={viewer} active="orders" orders>
+    <CabinetFrame viewer={viewer} active="orders">
       <CabinetOrders orders={orders} />
     </CabinetFrame>
   )

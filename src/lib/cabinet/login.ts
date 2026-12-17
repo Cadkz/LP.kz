@@ -9,6 +9,8 @@ import {
   CODES_PER_HOUR_IP,
   CODES_PER_HOUR_TOTAL,
   codeLetter,
+  NEWCOMERS_PER_HOUR,
+  NEWCOMERS_PER_HOUR_IP,
   SESSION_TTL_MS,
 } from '@/domain/cabinetCode.mjs'
 import { siteMode } from '../courseRequest'
@@ -27,9 +29,14 @@ const codeHash = (email: string, code: string) =>
 
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex')
 
-/** Почта есть в группах или у покупателя заказа. Наружу этот ответ не выходит. */
+/** Почта уже известна сайту: ученик кабинета или группы, покупатель заказа. */
 async function knownEmail(payload: Payload, email: string) {
-  const [members, orders] = await Promise.all([
+  const [students, members, orders] = await Promise.all([
+    payload.count({
+      collection: 'students',
+      where: { 'emails.email': { equals: email } },
+      overrideAccess: true,
+    }),
     payload.count({
       collection: 'group-members',
       where: { email: { equals: email } },
@@ -41,17 +48,17 @@ async function knownEmail(payload: Payload, email: string) {
       overrideAccess: true,
     }),
   ])
-  return members.totalDocs + orders.totalDocs > 0
+  return students.totalDocs + members.totalDocs + orders.totalDocs > 0
 }
 
 export type CodeRequest =
-  | { status: 'ok'; deliver: () => Promise<void> }
-  | { status: 'wait' | 'limit' }
+  | { status: 'ok'; code: string; deliver: () => Promise<void> }
+  | { status: 'wait' | 'limit' | 'busy' }
 
 /**
- * Новый код на почту. Пределы одинаковы для любой почты, и ответ тоже: есть она у нас или нет,
- * видно только по письму. Само письмо — `deliver`, его отправляют после ответа: иначе по времени
- * ответа было бы понятно, известна ли почта.
+ * Новый код на почту. Письмо уходит на любую почту: регистрация открыта всем (17.12.2026). До этого
+ * незнакомой почте сайт писал «отправили», а письма не было — человек ждал зря. Само письмо —
+ * `deliver`, его отправляют после ответа. `code` — только для проверки на тестовом сайте.
  */
 export async function requestCode(
   payload: Payload,
@@ -61,6 +68,7 @@ export async function requestCode(
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
   const now = Date.now()
   const hourAgo = new Date(now - HOUR_MS).toISOString()
+  const newcomer = !(await knownEmail(payload, email))
   const status = await drizzle(payload).transaction(async (tx) => {
     // Замок на почте: два нажатия сразу не пришлют два письма.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cabinet:${email}`}))`)
@@ -69,10 +77,15 @@ export async function requestCode(
         count(*) filter (where email = ${email}) as total,
         count(*) filter (where email = ${email} and client_hash = ${clientHash}) as own,
         count(*) filter (where client_hash = ${clientHash}) as client,
+        count(*) filter (where newcomer) as newcomers,
+        count(*) filter (where newcomer and client_hash = ${clientHash}) as own_newcomers,
         max(created_at) filter (where email = ${email}) as last
       from student_codes
-      where created_at > ${hourAgo} and (email = ${email} or client_hash = ${clientHash})`)
-    const found = rows[0] as Record<'total' | 'own' | 'client' | 'last', string | null>
+      where created_at > ${hourAgo}`)
+    const found = rows[0] as Record<
+      'total' | 'own' | 'client' | 'newcomers' | 'own_newcomers' | 'last',
+      string | null
+    >
     if (found.last && now - new Date(found.last).getTime() < CODE_PAUSE_MS) return 'wait' as const
     if (
       Number(found.total) >= CODES_PER_HOUR_TOTAL ||
@@ -80,16 +93,23 @@ export async function requestCode(
       (clientHash && Number(found.client) >= CODES_PER_HOUR_IP)
     )
       return 'limit' as const
+    if (
+      newcomer &&
+      (Number(found.newcomers) >= NEWCOMERS_PER_HOUR ||
+        (clientHash && Number(found.own_newcomers) >= NEWCOMERS_PER_HOUR_IP))
+    )
+      return 'busy' as const
     await tx.execute(sql`
-      insert into student_codes (email, code_hash, attempts, expires_at, client_hash)
-      values (${email}, ${codeHash(email, code)}, 0, ${new Date(now + CODE_TTL_MS).toISOString()}, ${clientHash})`)
+      insert into student_codes (email, code_hash, attempts, expires_at, client_hash, newcomer)
+      values (${email}, ${codeHash(email, code)}, 0, ${new Date(now + CODE_TTL_MS).toISOString()}, ${clientHash}, ${newcomer})`)
     return 'ok' as const
   })
   if (status !== 'ok') return { status }
   return {
     status,
+    code,
     deliver: async () => {
-      if (await knownEmail(payload, email)) await sendMail({ to: [email], ...codeLetter(code) })
+      await sendMail({ to: [email], ...codeLetter(code) })
     },
   }
 }
@@ -97,9 +117,9 @@ export async function requestCode(
 /**
  * Проверка кода: действует только последний присланный, пять попыток, один раз. Попытка списывается
  * до сравнения одним запросом — перебор в несколько потоков больше попыток не даёт.
- * Верно — ключ входа для cookie.
+ * Этим же кодом ученик подтверждает вторую почту.
  */
-export async function checkCode(payload: Payload, email: string, code: string) {
+export async function codeFits(payload: Payload, email: string, code: string) {
   const db = drizzle(payload)
   const { rows } = await db.execute(sql`
     update student_codes set attempts = attempts + 1
@@ -107,14 +127,20 @@ export async function checkCode(payload: Payload, email: string, code: string) {
       and used_at is null and expires_at > now() and attempts < ${CODE_ATTEMPTS}
     returning id, code_hash`)
   const row = rows[0] as { id: number; code_hash: string } | undefined
-  if (!row) return null
+  if (!row) return false
   const given = Buffer.from(codeHash(email, code))
   const stored = Buffer.from(row.code_hash)
-  if (given.length !== stored.length || !timingSafeEqual(given, stored)) return null
+  if (given.length !== stored.length || !timingSafeEqual(given, stored)) return false
   const used = await db.execute(
     sql`update student_codes set used_at = now() where id = ${row.id} and used_at is null returning id`,
   )
-  if (!used.rows.length) return null
+  if (!used.rows.length) return false
+  return true
+}
+
+/** Вход по верному коду — ключ для cookie; код не подошёл — null. */
+export async function checkCode(payload: Payload, email: string, code: string) {
+  if (!(await codeFits(payload, email, code))) return null
   const token = randomBytes(32).toString('hex')
   await payload.create({
     collection: 'student-sessions',

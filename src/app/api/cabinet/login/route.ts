@@ -6,7 +6,7 @@ import { readCode, SESSION_TTL_MS } from '@/domain/cabinetCode.mjs'
 import { createRateLimiter } from '@/domain/rateLimit.mjs'
 import { reply, sameOrigin } from '@/lib/adminApi'
 import { checkCode, requestCode } from '@/lib/cabinet/login'
-import { STUDENT_COOKIE, secureCookie } from '@/lib/cabinet/viewer'
+import { cabinetOpen, STUDENT_COOKIE, secureCookie, showsTestCode } from '@/lib/cabinet/viewer'
 import { clientHash } from '@/lib/clientHash'
 import { mailConfigured } from '@/lib/mail'
 
@@ -18,19 +18,14 @@ const BAD_CODE =
   'Код не подошёл или его срок вышел. Проверьте последнее письмо или запросите новый код.'
 
 /**
- * Вход ученика: почта → код → cookie. Ответ на почту одинаков, есть она у нас или нет: письмо
- * уходит уже после ответа и только известной почте.
+ * Вход и регистрация: почта → код → cookie. Письмо уходит на любую почту; новому человеку после
+ * кода /cabinet покажет короткую регистрацию. На тестовой копии сотруднику код виден на экране.
  */
 export async function POST(request: Request) {
   if (!request.headers.get('content-type')?.startsWith('application/json') || !sameOrigin(request))
     return reply({ error: 'Некорректный запрос' }, 400)
   const payload = await getPayload({ config })
-  const settings = await payload.findGlobal({
-    slug: 'cabinet-settings',
-    overrideAccess: true,
-    depth: 0,
-  })
-  if (!settings.enabled) return reply({ error: 'Страница не найдена' }, 404)
+  if (!(await cabinetOpen())) return reply({ error: 'Страница не найдена' }, 404)
   const hash = clientHash(request)
   if (hash && !limiter.check(hash).allowed)
     return reply({ error: 'Слишком много попыток. Подождите 10 минут.' }, 429)
@@ -40,7 +35,8 @@ export async function POST(request: Request) {
     return reply({ error: 'Проверьте почту: нужен адрес вида name@mail.kz' }, 400)
 
   if (body?.step === 'send') {
-    if (!mailConfigured())
+    const testing = await showsTestCode()
+    if (!mailConfigured() && !testing)
       return reply(
         { error: 'Вход сейчас не работает: письма не отправляются. Позвоните нам.' },
         503,
@@ -48,14 +44,24 @@ export async function POST(request: Request) {
     const result = await requestCode(payload, email, hash)
     if (result.status === 'limit')
       return reply({ error: 'Слишком много писем с кодом. Попробуйте через час.' }, 429)
+    if (result.status === 'busy')
+      return reply(
+        {
+          error: 'Сейчас слишком много новых регистраций. Попробуйте через час или позвоните нам.',
+        },
+        429,
+      )
     // Минута ещё не прошла: прежний код действует, второе письмо не шлём.
-    if (result.status === 'ok')
+    if (result.status === 'ok' && mailConfigured())
       after(() =>
         result
           .deliver()
           .catch((error) => console.error('Личный кабинет: письмо с кодом не ушло', error)),
       )
-    return reply({ ok: true })
+    return reply({
+      ok: true,
+      ...(testing && result.status === 'ok' ? { testCode: result.code } : {}),
+    })
   }
 
   if (body?.step !== 'check') return reply({ error: 'Некорректный запрос' }, 400)

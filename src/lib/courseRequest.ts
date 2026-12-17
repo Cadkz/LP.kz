@@ -107,6 +107,9 @@ async function findLaunch(payload: Payload, course: Course | null, id: number | 
   return state === 'sale' || state === 'reserve' ? launch : null
 }
 
+/** Заявка не из обычной формы (личный кабинет): подпись для менеджера и согласие, которое видел человек. */
+export type RequestSource = { button: string; consent: { version: string; text: string } }
+
 export type SavedRequest = {
   number: string
   repeated: boolean
@@ -123,6 +126,7 @@ export async function saveCourseRequest(
   payload: Payload,
   request: CourseRequest,
   clientHash: string,
+  from?: RequestSource,
 ): Promise<SavedRequest | 'rate_limited' | 'no_course'> {
   const existing = await payload.find({
     collection: 'course-requests',
@@ -195,7 +199,8 @@ export async function saveCourseRequest(
     : undefined
   const now = new Date()
   const number = makeRequestNumber(now, randomInt)
-  const button = chat ? CHAT_BUTTON : BUTTON_LABELS[request.kind]
+  const button = from?.button ?? (chat ? CHAT_BUTTON : BUTTON_LABELS[request.kind])
+  const consent = from?.consent ?? { version: CONSENT_VERSION, text: CONSENT_TEXT }
   const lead = toCrmLead({
     number,
     request,
@@ -242,8 +247,7 @@ export async function saveCourseRequest(
         consent: {
           accepted: true,
           at: now.toISOString(),
-          version: CONSENT_VERSION,
-          text: CONSENT_TEXT,
+          ...consent,
         },
         idempotencyKey: request.idempotencyKey,
         clientHash: clientHash || undefined,

@@ -1,4 +1,5 @@
 import { CERTIFICATE_NOTE } from '@/domain/order.mjs'
+import { personKey } from '@/domain/student.mjs'
 import type { CartLine } from '@/lib/cart'
 import { CartListenerRow } from '../CartListenerRow/CartListenerRow'
 import { OrderSection } from '../OrderSection/OrderSection'
@@ -37,6 +38,20 @@ function known(
     })
   }
   return [...seen.values()]
+}
+
+/** Та же почта у другого человека: кабинет и сертификат у каждого слушателя свои. */
+function sharesEmail(people: Listener[], index: number) {
+  const mine = people[index]
+  const email = mine?.email.trim().toLowerCase()
+  if (!mine || mine.self || !email) return false
+  return people.some(
+    (other, i) =>
+      i !== index &&
+      !other.self &&
+      other.email.trim().toLowerCase() === email &&
+      personKey(other.name) !== personKey(mine.name),
+  )
 }
 
 const seatsText = (n: number) =>
@@ -97,6 +112,7 @@ export function CartListeners({
                   index={index}
                   single={!several && count === 1}
                   value={listenersOf(line.key)[index] ?? EMPTY_LISTENER}
+                  sharedEmail={sharesEmail(listenersOf(line.key).slice(0, count), index)}
                   people={known(lines, listenersOf, line.key, index)}
                   errors={errors}
                   canBeSelf={buyerType === 'person' && index === 0}

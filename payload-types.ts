@@ -78,6 +78,7 @@ export interface Config {
     launches: Launch;
     'study-groups': StudyGroup;
     'group-members': GroupMember;
+    students: Student;
     trainers: Trainer;
     reviews: Review;
     'course-topics': CourseTopic;
@@ -114,6 +115,7 @@ export interface Config {
     launches: LaunchesSelect<false> | LaunchesSelect<true>;
     'study-groups': StudyGroupsSelect<false> | StudyGroupsSelect<true>;
     'group-members': GroupMembersSelect<false> | GroupMembersSelect<true>;
+    students: StudentsSelect<false> | StudentsSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'course-topics': CourseTopicsSelect<false> | CourseTopicsSelect<true>;
@@ -1003,6 +1005,11 @@ export interface GroupMember {
    * Файл PDF до 4 МБ. Ученик скачает его в кабинете, в том числе когда доступ к урокам закончится.
    */
   certificate?: (number | null) | Certificate;
+  /**
+   * Подтвердил или исправил сам ученик. Пусто — ещё не проверял, берите ФИО.
+   */
+  certificateName?: string | null;
+  nameConfirmedAt?: string | null;
   blocked?: boolean | null;
   source: 'order' | 'manual';
   order?: (number | null) | Order;
@@ -1032,6 +1039,48 @@ export interface Certificate {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Кто завёл личный кабинет на сайте. Человек не видит свой курс — впишите почту, на которую он записан, в «Почты». Учился до нового сайта — добавьте курс и сертификат в «Прежнее обучение».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "students".
+ */
+export interface Student {
+  id: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  city?: string | null;
+  birthday?: string | null;
+  /**
+   * Курсы и заказы на любую из этих почт человек видит в своём кабинете и с любой может войти. Вписывайте только почту, которая точно его: она открывает доступ.
+   */
+  emails?:
+    | {
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Видно ученику в разделе «Сертификаты».
+   */
+  pastCourses?:
+    | {
+        title: string;
+        when?: string | null;
+        certificate?: (number | null) | Certificate;
+        id?: string | null;
+      }[]
+    | null;
+  news?: boolean | null;
+  consent?: {
+    at?: string | null;
+    version?: string | null;
+    text?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1303,6 +1352,7 @@ export interface StudentCode {
   attempts: number;
   usedAt?: string | null;
   clientHash?: string | null;
+  newcomer?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1385,6 +1435,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'group-members';
         value: number | GroupMember;
+      } | null)
+    | ({
+        relationTo: 'students';
+        value: number | Student;
       } | null)
     | ({
         relationTo: 'trainers';
@@ -1868,10 +1922,47 @@ export interface GroupMembersSelect<T extends boolean = true> {
   phone?: T;
   accessUntil?: T;
   certificate?: T;
+  certificateName?: T;
+  nameConfirmedAt?: T;
   blocked?: T;
   source?: T;
   order?: T;
   seatKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "students_select".
+ */
+export interface StudentsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  phone?: T;
+  city?: T;
+  birthday?: T;
+  emails?:
+    | T
+    | {
+        email?: T;
+        id?: T;
+      };
+  pastCourses?:
+    | T
+    | {
+        title?: T;
+        when?: T;
+        certificate?: T;
+        id?: T;
+      };
+  news?: T;
+  consent?:
+    | T
+    | {
+        at?: T;
+        version?: T;
+        text?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2166,6 +2257,7 @@ export interface StudentCodesSelect<T extends boolean = true> {
   attempts?: T;
   usedAt?: T;
   clientHash?: T;
+  newcomer?: T;
   updatedAt?: T;
   createdAt?: T;
 }

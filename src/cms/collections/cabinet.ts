@@ -266,6 +266,24 @@ export const groupMembers: CollectionConfig = {
       },
     },
     {
+      type: 'row',
+      fields: [
+        {
+          ...textField('certificateName', 'ФИО для сертификата'),
+          admin: {
+            width: '60%',
+            description: 'Подтвердил или исправил сам ученик. Пусто — ещё не проверял, берите ФИО.',
+          },
+        } as Field,
+        {
+          name: 'nameConfirmedAt',
+          label: 'Когда подтвердил',
+          type: 'date',
+          admin: { width: '40%', readOnly: true },
+        },
+      ],
+    },
+    {
       name: 'blocked',
       label: 'Закрыть доступ к этому курсу',
       type: 'checkbox',
@@ -357,6 +375,8 @@ export const studentCodes = service('student-codes', 'Коды входа уче
   { name: 'attempts', type: 'number', required: true, defaultValue: 0 },
   { name: 'usedAt', type: 'date' },
   { name: 'clientHash', type: 'text', index: true },
+  // Почты ещё не было на сайте: таким письмам — свой предел (src/domain/cabinetCode.mjs).
+  { name: 'newcomer', type: 'checkbox', defaultValue: false },
 ])
 
 export const studentSessions = service('student-sessions', 'Входы учеников', [

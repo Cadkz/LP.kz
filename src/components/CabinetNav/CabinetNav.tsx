@@ -1,13 +1,15 @@
-import { BookOpen, ReceiptText } from 'lucide-react'
+import { Award, BookOpen, ReceiptText, UserRound } from 'lucide-react'
 import Link from 'next/link'
 import { CabinetExit } from '../CabinetExit/CabinetExit'
 import styles from './CabinetNav.module.css'
 
-export type CabinetSection = 'courses' | 'orders'
+export type CabinetSection = 'courses' | 'certificates' | 'orders' | 'profile'
 
 const TABS = [
   { key: 'courses', href: '/cabinet', label: 'Мои курсы', Icon: BookOpen },
+  { key: 'certificates', href: '/cabinet/certificates', label: 'Сертификаты', Icon: Award },
   { key: 'orders', href: '/cabinet/orders', label: 'Мои заказы', Icon: ReceiptText },
+  { key: 'profile', href: '/cabinet/profile', label: 'Профиль', Icon: UserRound },
 ] as const
 
 /** Разделы кабинета, почта входа и «Выйти» (у сотрудника в просмотре кнопки выхода нет). */
@@ -16,17 +18,20 @@ export function CabinetNav({
   email,
   exit,
   orders,
+  certificates,
 }: {
-  active: CabinetSection
+  active: CabinetSection | null
   email: string | null
   exit: boolean
   /** Заказы на эту почту есть: слушателю, за которого платили другие, раздел не нужен. */
   orders: boolean
+  certificates: boolean
 }) {
+  const shown = { courses: true, certificates, orders, profile: true }
   return (
     <div className={styles.bar}>
       <nav className={styles.tabs} aria-label="Разделы кабинета">
-        {TABS.filter(({ key }) => key !== 'orders' || orders).map(({ key, href, label, Icon }) => (
+        {TABS.filter(({ key }) => shown[key]).map(({ key, href, label, Icon }) => (
           <Link
             key={key}
             href={href}

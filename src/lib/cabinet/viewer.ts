@@ -4,8 +4,11 @@ import { cookies, headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload, type Payload } from 'payload'
 import { cache } from 'react'
+import type { Student } from '../../../payload-types'
+import { siteMode } from '../courseRequest'
 import { cms } from '../payload'
 import { sessionEmail } from './login'
+import { findStudent, studentEmails } from './students'
 
 /** Вход ученика. Имя и вид ключа — не те, что у админки (payload-token): админка его не понимает. */
 export const STUDENT_COOKIE = 'lp-student'
@@ -13,16 +16,21 @@ export const STUDENT_COOKIE = 'lp-student'
 export const PREVIEW_COOKIE = 'lp-cabinet-view'
 export const PREVIEW_TTL_S = 2 * 3600
 
-/** Чей кабинет показываем: по почте, а у слушателя без почты — по его записи в группе. */
+/**
+ * Чей кабинет показываем: по почтам человека, а у слушателя без почты — по его записи в группе.
+ * `email` — с которой вошли, `emails` — все его почты. Пример `empty` — новичок без курсов.
+ */
 export type Subject =
-  | { kind: 'email'; email: string }
+  | { kind: 'email'; email: string; emails: string[] }
   | { kind: 'member'; id: number }
-  | { kind: 'example' }
+  | { kind: 'example'; empty?: boolean }
 
 export type Viewer = {
   subject: Subject
   /** Смотрит сотрудник: менять и платить нельзя, наверху полоса «вы смотрите как ученик». */
   preview: boolean
+  /** Запись зарегистрированного ученика; в просмотре её может не быть. */
+  student: Student | null
 }
 
 export const secureCookie = () => process.env.NODE_ENV === 'production'
@@ -71,24 +79,63 @@ export const cabinetEnabled = cache(async () => {
 })
 
 /**
+ * Проверка до включения (17.12.2026): кабинет выключен, но тот, кто сам вошёл в админку, может
+ * пройти вход и регистрацию как обычный человек. Для всех остальных страниц кабинета нет.
+ */
+export const cabinetTesting = cache(async () => {
+  if (await cabinetEnabled()) return false
+  return (await cabinetStaff(await getPayload({ config }), await headers())) !== null
+})
+
+export const cabinetOpen = async () => (await cabinetEnabled()) || (await cabinetTesting())
+
+/**
+ * Код на экране вместо письма: только тестовая копия сайта, кабинет выключен, смотрит сотрудник.
+ * Так регистрацию проверяют на выдуманных людях с выдуманными почтами.
+ */
+export const showsTestCode = async () => siteMode() === 'demo' && (await cabinetTesting())
+
+/** Почта вошедшего по коду; регистрации у него может ещё не быть. */
+const enteredEmail = cache(async () => {
+  const token = (await cookies()).get(STUDENT_COOKIE)?.value
+  if (!token || !(await cabinetOpen())) return null
+  return sessionEmail(await getPayload({ config }), token)
+})
+
+/**
  * Кто смотрит кабинет. Просмотр сотрудника действует, только пока он сам вошёл в админку, — cookie
- * просмотра без этого бесполезна. Ученик — по своему входу и только при включённом кабинете.
+ * просмотра без этого бесполезна. Ученик — по своему входу, после регистрации и только при
+ * включённом кабинете.
  */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const jar = await cookies()
   const payload = await getPayload({ config })
   const subject = readPreview(jar.get(PREVIEW_COOKIE)?.value)
-  if (subject && (await cabinetStaff(payload, await headers()))) return { subject, preview: true }
-  const token = jar.get(STUDENT_COOKIE)?.value
-  if (!token || !(await cabinetEnabled())) return null
-  const email = await sessionEmail(payload, token)
-  return email ? { subject: { kind: 'email', email }, preview: false } : null
+  if (subject && (await cabinetStaff(payload, await headers()))) {
+    if (subject.kind !== 'email') return { subject, preview: true, student: null }
+    const student = await findStudent(payload, subject.email)
+    const emails = studentEmails(student, subject.email)
+    return { subject: { ...subject, emails }, preview: true, student }
+  }
+  const email = await enteredEmail()
+  const student = email ? await findStudent(payload, email) : null
+  if (!email || !student) return null
+  return {
+    subject: { kind: 'email', email, emails: studentEmails(student, email) },
+    preview: false,
+    student,
+  }
 })
+
+/** Вошёл по коду, но ещё не зарегистрирован: почта, на которую пришёл код. */
+export async function getNewcomer() {
+  return (await getViewer()) ? null : enteredEmail()
+}
 
 /** Для страниц кабинета: выключен — страницы нет; не вошёл — на вход. */
 export async function requireViewer(): Promise<Viewer> {
   const viewer = await getViewer()
   if (viewer) return viewer
-  if (!(await cabinetEnabled())) notFound()
+  if (!(await cabinetOpen())) notFound()
   redirect('/cabinet')
 }

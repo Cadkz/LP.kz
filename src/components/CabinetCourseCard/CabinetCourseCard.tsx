@@ -26,6 +26,7 @@ export function CabinetCourseCard({ course }: { course: CourseView }) {
   return (
     <li className={styles.card}>
       <h3 className={styles.title}>{course.title}</h3>
+      {course.person && <p className={styles.line}>Слушатель: {course.person}</p>}
       <ul className={styles.facts}>
         <li>
           <CalendarDays size={20} strokeWidth={1.75} aria-hidden />

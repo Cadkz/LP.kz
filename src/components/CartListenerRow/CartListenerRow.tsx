@@ -12,6 +12,8 @@ type Props = {
   /** Уже вписанные в других курсах — «Заполнить как…». */
   people: Listener[]
   canBeSelf: boolean
+  /** Эта почта вписана и у другого слушателя курса. */
+  sharedEmail: boolean
   /** Ошибки формы; ключи — `${id}.name` и т. п. */
   errors: Record<string, string>
   onChange: (patch: Partial<Listener>) => void
@@ -28,6 +30,7 @@ export function CartListenerRow({
   value,
   people,
   canBeSelf,
+  sharedEmail,
   errors,
   onChange,
 }: Props) {
@@ -104,6 +107,11 @@ export function CartListenerRow({
             label="Почта"
             type="email"
             inputMode="email"
+            hint={
+              sharedEmail
+                ? 'Лучше своя почта у каждого: на неё придут ссылка на занятия и вход в кабинет'
+                : undefined
+            }
             value={value.email}
             error={errors[`${id}.email`]}
             onChange={(event) => onChange({ email: event.target.value })}

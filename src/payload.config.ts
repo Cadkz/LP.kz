@@ -26,6 +26,7 @@ import { redirects } from './cms/collections/redirects'
 import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collections/requests'
 import { reviews } from './cms/collections/reviews'
 import { cartDrafts, promoCodes } from './cms/collections/sales'
+import { students } from './cms/collections/students'
 import { telegramMessages } from './cms/collections/telegram'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
@@ -163,6 +164,7 @@ export default buildConfig({
     inGroup('Обучение', launches),
     inGroup('Обучение', studyGroups),
     inGroup('Обучение', groupMembers),
+    inGroup('Обучение', students),
     inGroup('Обучение', trainers),
     inGroup('Обучение', reviews),
     inGroup('Обучение', courseTopics),

@@ -16,12 +16,14 @@ import {
 import { astanaToday, dayText, periodText, timeText } from '@/domain/courseSchedule.mjs'
 import { shortCourseTitle } from '@/domain/courseTitle.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
+import { namelessSeat, personKey } from '@/domain/student.mjs'
 import { videoEmbed } from '@/domain/video.mjs'
 import type {
   Course,
   GroupMember,
   Launch,
   Order,
+  Student,
   StudyGroup,
   Trainer,
 } from '../../../payload-types'
@@ -72,8 +74,13 @@ export type LessonView = {
 }
 
 export type CourseView = {
-  id: number
+  /** Часть адреса страницы: номер группы; на одной почте несколько слушателей — ещё и номер записи. */
+  id: string
   title: string
+  /** На этой почте в группе записаны разные люди — чей это курс. */
+  person: string | null
+  /** ФИО для сертификата, пока его не выдали: ученик проверяет сам. null — проверять нечего. */
+  nameCheck: { member: number; name: string; confirmed: boolean } | null
   phase: GroupPhase
   access: AccessState
   period: string
@@ -105,7 +112,9 @@ export function courseView(
   access: AccessState,
   until: string | null,
   now: number,
-  extra: Partial<Pick<CourseView, 'paysOther' | 'certificate'>> = {},
+  extra: Partial<
+    Pick<CourseView, 'id' | 'person' | 'nameCheck' | 'paysOther' | 'certificate'>
+  > = {},
 ): CourseView {
   const today = astanaToday(new Date(now))
   const open = access === 'ok' || access === 'booked'
@@ -139,8 +148,10 @@ export function courseView(
     }
   })
   return {
-    id: group.id,
+    id: extra.id ?? String(group.id),
     title: group.title,
+    person: extra.person ?? null,
+    nameCheck: open && !group.cancelled && !extra.certificate ? (extra.nameCheck ?? null) : null,
     phase: groupPhase(group, today),
     access,
     period: periodText(group as never, today),
@@ -270,14 +281,12 @@ export const memberOrders = (payload: Payload, members: GroupMember[]) =>
 /** Сертификат ученика: адрес кабинета, а не хранилища — доступ проверяется при каждом скачивании. */
 const certificatePath = (memberId: number) => `/api/cabinet/certificate?id=${memberId}`
 
-/** Записи ученика в группах — только его: по почте входа. */
+/** Записи ученика в группах — только его: по его почтам. */
 async function subjectMembers(payload: Payload, subject: Exclude<Subject, { kind: 'example' }>) {
   const { docs } = await payload.find({
     collection: 'group-members',
     where:
-      subject.kind === 'email'
-        ? { email: { equals: subject.email } }
-        : { id: { equals: subject.id } },
+      subject.kind === 'email' ? { email: { in: subject.emails } } : { id: { equals: subject.id } },
     pagination: false,
     ...options,
   })
@@ -286,7 +295,7 @@ async function subjectMembers(payload: Payload, subject: Exclude<Subject, { kind
 
 /**
  * Курсы ученика. Чужой номер группы в адресе ничего не даёт: страница курса ищет его в этом же
- * списке, а список собран по почте входа.
+ * списке, а список собран по его почтам.
  */
 export async function loadCourses(
   payload: Payload,
@@ -294,9 +303,14 @@ export async function loadCourses(
   now = Date.now(),
 ): Promise<CourseView[]> {
   if (subject.kind === 'example')
-    return exampleCourses(now).map(({ group, access, until, certificate }) =>
-      courseView(group, access, until, now, { certificate }),
-    )
+    return subject.empty
+      ? []
+      : exampleCourses(now).map(({ group, access, until, certificate }) =>
+          courseView(group, access, until, now, {
+            certificate,
+            nameCheck: { member: 0, name: 'Иванова Айгуль Сериковна', confirmed: false },
+          }),
+        )
   const today = astanaToday(new Date(now))
   const members = await subjectMembers(payload, subject)
   const [groups, orders] = await Promise.all([
@@ -311,16 +325,29 @@ export async function loadCourses(
       const own = members
         .filter((member) => relId(member.group) === group.id)
         .map((member) => ({ ...accessOf(member, group, orders, today), member }))
-      const best = bestAccess(own)
-      if (!best || !seesCourse(best.access)) return []
-      const order = orders.get(relId(best.member.order) ?? 0)
-      const paysOther = Boolean(order) && normalizeEmail(order?.buyer.email) !== best.member.email
-      const diploma = own.find((item) => seesCourse(item.access) && item.member.certificate)
-      const view = courseView(group, best.access, best.until, now, {
-        paysOther,
-        certificate: diploma ? certificatePath(diploma.member.id) : null,
+      // Организация вписала всем сотрудникам одну почту — у каждого свой курс и свой сертификат.
+      const people = Map.groupBy(own, (item) => personKey(item.member.name))
+      return [...people.values()].flatMap((records) => {
+        const best = bestAccess(records)
+        if (!best || !seesCourse(best.access)) return []
+        const { member } = best
+        const order = orders.get(relId(member.order) ?? 0)
+        const payer = normalizeEmail(order?.buyer.email)
+        const mine = subject.kind === 'email' ? subject.emails : [member.email]
+        const diploma = records.find((item) => seesCourse(item.access) && item.member.certificate)
+        const view = courseView(group, best.access, best.until, now, {
+          id: people.size > 1 ? `${group.id}-${member.id}` : String(group.id),
+          person: people.size > 1 ? member.name : null,
+          nameCheck: {
+            member: member.id,
+            name: member.certificateName || (namelessSeat(member.name) ? '' : member.name),
+            confirmed: Boolean(member.nameConfirmedAt),
+          },
+          paysOther: Boolean(order) && !mine.includes(payer),
+          certificate: diploma ? certificatePath(diploma.member.id) : null,
+        })
+        return [{ start: group.start, view }]
       })
-      return [{ start: group.start, view }]
     })
     .sort((a, b) => a.start.localeCompare(b.start))
     .map(({ view }) => view)
@@ -350,4 +377,65 @@ export async function findCertificate(payload: Payload, subject: Subject, member
     ...options,
   })
   return file?.filename ? { file, course: group.title } : null
+}
+
+/** Курс и сертификат до нового сайта: их вписал сотрудник (students → «Прежнее обучение»). */
+export type DiplomaView = { key: string; title: string; note: string | null; href: string | null }
+
+/** Раздел «Сертификаты»: с курсов сайта и прежние. Без файла показываем только прежние курсы. */
+export function diplomas(courses: CourseView[], student: Student | null): DiplomaView[] {
+  return [
+    ...courses
+      .filter((course) => course.certificate)
+      .map((course) => ({
+        key: course.id,
+        title: course.title,
+        note: [course.person, course.period].filter(Boolean).join(' · '),
+        href: course.certificate,
+      })),
+    ...(student?.pastCourses ?? []).map((past) => ({
+      key: `past-${past.id}`,
+      title: past.title,
+      note: past.when ?? null,
+      href: past.certificate
+        ? `/api/cabinet/certificate?past=${encodeURIComponent(past.id ?? '')}`
+        : null,
+    })),
+  ]
+}
+
+/** Файл сертификата за прежнее обучение — только из записи самого ученика. */
+export async function findPastCertificate(payload: Payload, student: Student | null, row: string) {
+  const past = student?.pastCourses?.find((item) => item.id === row)
+  const id = relId(past?.certificate)
+  if (!past || !id) return null
+  const file = await payload.findByID({
+    collection: 'certificates',
+    id,
+    disableErrors: true,
+    ...options,
+  })
+  return file?.filename ? { file, course: past.title } : null
+}
+
+/**
+ * Ученик подтвердил ФИО для сертификата. Запись — только его собственная и пока сертификат не
+ * выдан: дальше исправляет сотрудник.
+ */
+export async function confirmName(
+  payload: Payload,
+  subject: Subject,
+  memberId: number,
+  name: string,
+) {
+  if (subject.kind === 'example') return false
+  const courses = await loadCourses(payload, subject)
+  if (!courses.some((course) => course.nameCheck?.member === memberId)) return false
+  await payload.update({
+    collection: 'group-members',
+    id: memberId,
+    data: { certificateName: name, nameConfirmedAt: new Date().toISOString() },
+    ...options,
+  })
+  return true
 }

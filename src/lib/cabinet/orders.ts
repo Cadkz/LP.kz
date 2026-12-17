@@ -119,18 +119,18 @@ function orderView(
   }
 }
 
-/** Условие «заказы этого покупателя»: по почте входа и только своего режима сайта. */
-const ownOrders = (email: string): Where => ({
-  and: [{ 'buyer.email': { equals: email } }, { mode: { equals: siteMode() } }],
+/** Условие «заказы этого покупателя»: по его почтам и только своего режима сайта. */
+const ownOrders = (emails: string[]): Where => ({
+  and: [{ 'buyer.email': { in: emails } }, { mode: { equals: siteMode() } }],
 })
 
 /** Есть ли заказы на эту почту: у слушателя, за которого платили другие, раздела «Мои заказы» нет. */
 export async function hasOrders(payload: Payload, subject: Subject) {
-  if (subject.kind === 'example') return true
+  if (subject.kind === 'example') return !subject.empty
   if (subject.kind !== 'email') return false
   const { totalDocs } = await payload.count({
     collection: 'orders',
-    where: ownOrders(subject.email),
+    where: ownOrders(subject.emails),
     overrideAccess: true,
   })
   return totalDocs > 0
@@ -138,11 +138,11 @@ export async function hasOrders(payload: Payload, subject: Subject) {
 
 /** Заказы покупателя, новые сверху. Номеров в адресе нет: чужой заказ открыть просто нечем. */
 export async function loadOrders(payload: Payload, { subject, preview }: Viewer) {
-  if (subject.kind === 'example') return exampleOrders(Date.now())
+  if (subject.kind === 'example') return subject.empty ? [] : exampleOrders(Date.now())
   if (subject.kind !== 'email') return []
   const { docs } = await payload.find({
     collection: 'orders',
-    where: ownOrders(subject.email),
+    where: ownOrders(subject.emails),
     sort: '-createdAt',
     pagination: false,
     ...options,

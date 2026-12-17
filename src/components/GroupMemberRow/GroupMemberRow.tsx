@@ -19,6 +19,9 @@ export function GroupMemberRow({ member, onSave }: { member: MemberRow; onSave: 
     <tr>
       <td>
         <Toggler className={styles.open}>{member.name}</Toggler>
+        {member.certificateName && (
+          <div className={styles.muted}>В сертификат: {member.certificateName}</div>
+        )}
         <Drawer onSave={done} onDelete={done} redirectAfterDelete={false} />
       </td>
       <td>

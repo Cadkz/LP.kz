@@ -1,26 +1,13 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { cabinetCall } from '@/lib/cabinetCall'
 import { Button } from '../Button/Button'
+import { CabinetTestCode } from '../CabinetForm/CabinetForm'
 import { requestFieldStyles as field, RequestField } from '../RequestField/RequestField'
 import styles from './CabinetLogin.module.css'
 
 const PAUSE_S = 60
-
-async function call(body: Record<string, string>) {
-  try {
-    const response = await fetch('/api/cabinet/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    if (response.ok) return null
-    const data = (await response.json().catch(() => ({}))) as { error?: string }
-    return data.error ?? 'Не получилось. Попробуйте ещё раз.'
-  } catch {
-    return 'Нет связи с сайтом. Проверьте интернет и попробуйте ещё раз.'
-  }
-}
 
 /** Секунды до нового письма: кнопка «Прислать ещё раз» ждёт минуту. */
 function usePause() {
@@ -33,12 +20,13 @@ function usePause() {
   return { left, start: () => setLeft(PAUSE_S) }
 }
 
-/** Вход в кабинет в два шага: почта → код из письма. Без паролей. */
+/** Вход и регистрация в два шага: почта → код из письма. Без паролей; новые дальше пишут ФИО. */
 export function CabinetLogin({ phone }: { phone: { label: string; href: string } | null }) {
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [testCode, setTestCode] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const pause = usePause()
   const codeInput = useRef<HTMLInputElement>(null)
@@ -50,10 +38,11 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
   async function run(body: Record<string, string>, done: () => void) {
     setBusy(true)
     setError(null)
-    const problem = await call(body)
+    const result = await cabinetCall('login', body)
     setBusy(false)
-    if (problem) setError(problem)
-    else done()
+    if (result.error) return setError(result.error)
+    setTestCode(result.testCode ?? null)
+    done()
   }
 
   const send = () =>
@@ -82,8 +71,8 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
       {step === 'email' ? (
         <>
           <p className={styles.sent}>
-            Впишите почту, которую указали при записи на курс. Пришлём код из 6 цифр, пароль не
-            нужен.
+            Впишите почту — пришлём код из 6 цифр, пароль не нужен. Уже записаны на курс? Впишите
+            почту, которую указали при записи.
           </p>
           <RequestField id="cabinet-email" label="Ваша почта">
             <input
@@ -108,6 +97,7 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
           <p className={styles.sent} role="status">
             Отправили код на <strong>{email.trim()}</strong>. Откройте письмо и впишите 6 цифр.
           </p>
+          <CabinetTestCode code={testCode} />
           <RequestField id="cabinet-code" label="Код из письма">
             <input
               ref={codeInput}
@@ -143,7 +133,7 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
             <p>Письма нет?</p>
             <ul>
               <li>Подождите пару минут и проверьте папку «Спам».</li>
-              <li>Проверьте, нет ли в адресе опечатки и та ли это почта, что в заказе.</li>
+              <li>Проверьте, нет ли в адресе опечатки.</li>
               {phone && (
                 <li>
                   Позвоните нам: <a href={phone.href}>{phone.label}</a> — проверим вашу почту.

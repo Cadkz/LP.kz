@@ -22,6 +22,9 @@ export function CabinetGuide() {
       </p>
       <div className={styles.row}>
         <AdminButton onClick={() => open('example=1')}>Посмотреть пример</AdminButton>
+        <AdminButton secondary onClick={() => open('example=empty')}>
+          Пример: новичок без курсов
+        </AdminButton>
         <label className={styles.field}>
           <span>или почта ученика</span>
           <input
@@ -47,6 +50,15 @@ export function CabinetGuide() {
           Посмотреть
         </AdminButton>
       </div>
+      <h3 className={styles.title}>Проверить вход и регистрацию</h3>
+      <p className={styles.note}>
+        Пока кабинет выключен, его видите только вы: откроется вход, как у обычного человека. На
+        тестовом сайте код показан на экране, поэтому почту можно выдумать. Проверочных людей потом
+        удалите: «Обучение» → <a href="/admin/collections/students">«Кто зарегистрировался»</a>.
+      </p>
+      <div className={styles.row}>
+        <AdminButton onClick={() => open('test=1')}>Проверить регистрацию</AdminButton>
+      </div>
       <h3 className={styles.title}>Как это работает</h3>
       <ul className={styles.list}>
         <li>
@@ -62,6 +74,12 @@ export function CabinetGuide() {
           Бронь открывает курс и занятия, записи — после полной оплаты. Срок — год, потом остаётся
           сертификат.
         </li>
+        <li>
+          Регистрируется любой. Не видит свой курс — добавляет вторую почту или пишет менеджеру
+          (придёт заявкой). Прежние курсы и сертификаты впишите в{' '}
+          <a href="/admin/collections/students">его записи</a>.
+        </li>
+        <li>ФИО для сертификата ученик подтверждает сам — оно видно в группе под именем.</li>
         <li>Отменили оплату, вернули деньги или закрыли заказ — доступ по нему закрывается сам.</li>
       </ul>
     </section>

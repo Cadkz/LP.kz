@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { CourseView } from '@/lib/cabinet/data'
 import { BackLink } from '../BackLink/BackLink'
 import { ButtonLink } from '../Button/Button'
+import { CabinetCertificateName } from '../CabinetCertificateName/CabinetCertificateName'
 import { CabinetLesson } from '../CabinetLesson/CabinetLesson'
 import { CabinetNote } from '../CabinetNote/CabinetNote'
 import { PageIntro } from '../PageIntro/PageIntro'
@@ -12,6 +13,8 @@ type Props = {
   course: CourseView
   address: string | null
   phone: { label: string; href: string } | null
+  /** Смотрит сотрудник: менять нельзя. */
+  preview: boolean
 }
 
 const ICON = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -52,7 +55,7 @@ function Facts({ course, address }: Pick<Props, 'course' | 'address'>) {
 }
 
 /** Курс в кабинете: даты, формат, тренер, программа и уроки по порядку. */
-export function CabinetCourse({ course, address, phone }: Props) {
+export function CabinetCourse({ course, address, phone, preview }: Props) {
   const locked = course.lessons.some((lesson) => lesson.slot === 'recording-locked')
   const call = phone && (
     <p>
@@ -61,7 +64,7 @@ export function CabinetCourse({ course, address, phone }: Props) {
   )
   return (
     <>
-      <PageIntro title={course.title} />
+      <PageIntro title={course.title} lead={course.person ? `Слушатель: ${course.person}` : null} />
       <div className={styles.course}>
         <Facts course={course} address={address} />
         {course.program && (
@@ -80,6 +83,9 @@ export function CabinetCourse({ course, address, phone }: Props) {
             <ButtonLink href={course.certificate} download>
               <Award {...ICON} />
               Скачать сертификат (PDF)
+            </ButtonLink>
+            <ButtonLink href="/cabinet/help?about=certificate" variant="text">
+              Нашли ошибку?
             </ButtonLink>
           </section>
         )}
@@ -126,6 +132,7 @@ export function CabinetCourse({ course, address, phone }: Props) {
             )}
           </section>
         )}
+        {course.nameCheck && <CabinetCertificateName {...course.nameCheck} disabled={preview} />}
         {course.phase === 'past' && !course.certificate && (
           <p className={styles.until}>Сертификат появится на этой странице, когда будет готов.</p>
         )}

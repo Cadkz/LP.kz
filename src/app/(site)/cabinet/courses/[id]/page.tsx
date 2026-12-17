@@ -2,11 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CabinetCourse } from '@/components/CabinetCourse/CabinetCourse'
 import { CabinetFrame } from '@/components/CabinetFrame/CabinetFrame'
-import { loadCourses } from '@/lib/cabinet/data'
-import { hasOrders } from '@/lib/cabinet/orders'
+import { coursesOf } from '@/lib/cabinet/sections'
 import { requireViewer } from '@/lib/cabinet/viewer'
 import { getContacts } from '@/lib/contacts'
-import { cms } from '@/lib/payload'
 
 export const metadata: Metadata = {
   title: 'Мой курс',
@@ -20,18 +18,14 @@ export const metadata: Metadata = {
 export default async function CabinetCoursePage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireViewer()
   const { id } = await params
-  const payload = await cms()
-  const [courses, orders] = await Promise.all([
-    loadCourses(payload, viewer.subject),
-    hasOrders(payload, viewer.subject),
-  ])
-  const course = courses.find((item) => String(item.id) === id)
+  const course = (await coursesOf(viewer.subject)).find((item) => item.id === id)
   if (!course) notFound()
   const contacts = await getContacts()
   return (
-    <CabinetFrame viewer={viewer} active="courses" orders={orders}>
+    <CabinetFrame viewer={viewer} active="courses">
       <CabinetCourse
         course={course}
+        preview={viewer.preview}
         address={contacts.address ?? null}
         phone={contacts.callPhone}
       />

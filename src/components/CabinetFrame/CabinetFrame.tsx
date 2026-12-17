@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { Viewer } from '@/lib/cabinet/viewer'
+import { cabinetSections } from '@/lib/cabinet/sections'
+import { cabinetTesting, type Viewer } from '@/lib/cabinet/viewer'
 import { CabinetNav, type CabinetSection } from '../CabinetNav/CabinetNav'
 import { Container } from '../Container/Container'
 import { PageShell } from '../PageShell/PageShell'
@@ -9,19 +10,26 @@ const who = ({ subject }: Viewer) =>
   subject.kind === 'email' ? subject.email : subject.kind === 'member' ? 'без почты' : 'пример'
 
 /** Рамка страниц кабинета: разделы, выход, а у сотрудника — полоса «вы смотрите как ученик». */
-export function CabinetFrame({
+export async function CabinetFrame({
   viewer,
   active,
-  orders,
   children,
 }: {
   viewer: Viewer
-  active: CabinetSection
-  orders: boolean
+  active: CabinetSection | null
   children: ReactNode
 }) {
+  const [sections, testing] = await Promise.all([cabinetSections(viewer), cabinetTesting()])
   return (
     <>
+      {testing && !viewer.preview && (
+        <div className={styles.preview} role="status">
+          <Container className={styles.row}>
+            <p>Проверка: кабинет выключен, его видите только вы, пока открыта админка.</p>
+            <a href="/admin/globals/cabinet-settings">В админку</a>
+          </Container>
+        </div>
+      )}
       {viewer.preview && (
         <div className={styles.preview} role="status">
           <Container className={styles.row}>
@@ -40,7 +48,7 @@ export function CabinetFrame({
           active={active}
           email={viewer.subject.kind === 'email' ? viewer.subject.email : null}
           exit={!viewer.preview}
-          orders={orders}
+          {...sections}
         />
         {children}
       </PageShell>

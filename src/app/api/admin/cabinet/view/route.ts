@@ -25,9 +25,9 @@ const cookie = (value: string, age: number) =>
 
 /** Чей кабинет открыть: ученик группы, почта или пример. */
 async function findSubject(payload: Payload, query: URLSearchParams): Promise<Subject | null> {
-  if (query.has('example')) return { kind: 'example' }
+  if (query.has('example')) return { kind: 'example', empty: query.get('example') === 'empty' }
   const email = normalizeEmail(query.get('email'))
-  if (email) return { kind: 'email', email }
+  if (email) return { kind: 'email', email, emails: [email] }
   const id = Number(query.get('member'))
   if (!Number.isSafeInteger(id) || id <= 0) return null
   const member = await payload.findByID({
@@ -38,7 +38,9 @@ async function findSubject(payload: Payload, query: URLSearchParams): Promise<Su
     depth: 0,
   })
   if (!member) return null
-  return member.email ? { kind: 'email', email: member.email } : { kind: 'member', id }
+  return member.email
+    ? { kind: 'email', email: member.email, emails: [member.email] }
+    : { kind: 'member', id }
 }
 
 /**
@@ -51,6 +53,8 @@ export async function GET(request: Request) {
   if (query.has('end')) return go('/admin/globals/cabinet-settings', cookie('', 0))
   const payload = await getPayload({ config })
   if (!(await cabinetStaff(payload, request.headers))) return go('/admin/login')
+  // Проверка входа и регистрации: просмотр чужого кабинета снимаем, дальше — как обычный человек.
+  if (query.has('test')) return go('/cabinet', cookie('', 0))
   const subject = await findSubject(payload, query)
   if (!subject) return new Response('Ученик не найден', { status: 404 })
   return go('/cabinet', cookie(previewValue(subject), PREVIEW_TTL_S))

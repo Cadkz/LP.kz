@@ -1,7 +1,7 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 import { certificateBody } from '@/lib/cabinet/certificateFile'
-import { findCertificate } from '@/lib/cabinet/data'
+import { findCertificate, findPastCertificate } from '@/lib/cabinet/data'
 import { getViewer } from '@/lib/cabinet/viewer'
 
 const plain = (text: string, status: number) =>
@@ -17,10 +17,15 @@ const plain = (text: string, status: number) =>
 export async function GET(request: Request) {
   const viewer = await getViewer()
   if (!viewer) return plain('Войдите в личный кабинет и откройте сертификат ещё раз.', 401)
-  const id = Number(new URL(request.url).searchParams.get('id'))
+  const query = new URL(request.url).searchParams
+  const id = Number(query.get('id'))
+  const past = query.get('past')
   const payload = await getPayload({ config })
-  const found =
-    Number.isSafeInteger(id) && id > 0 ? await findCertificate(payload, viewer.subject, id) : null
+  const found = past
+    ? await findPastCertificate(payload, viewer.student, past)
+    : Number.isSafeInteger(id) && id > 0
+      ? await findCertificate(payload, viewer.subject, id)
+      : null
   if (!found) return plain('Сертификат не найден.', 404)
   const body = await certificateBody(payload, found.file)
   if (!body) {

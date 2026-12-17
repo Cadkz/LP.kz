@@ -10,6 +10,8 @@ const options = { overrideAccess: true, depth: 0 } as const
 export type MemberRow = {
   id: number
   name: string
+  /** Подтвердил ученик — так печатать в сертификате. */
+  certificateName: string | null
   email: string | null
   phone: string | null
   access: AccessState
@@ -46,6 +48,7 @@ export async function groupRows(payload: Payload, groupId: number): Promise<Memb
     return {
       id: doc.id,
       name: doc.name,
+      certificateName: doc.nameConfirmedAt ? (doc.certificateName ?? null) : null,
       email: doc.email ?? null,
       phone: doc.phone ?? null,
       access,
