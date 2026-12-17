@@ -1,13 +1,14 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import type { CourseCard as Card, LaunchItem } from '@/lib/catalog'
 import type { getTrainer } from '@/lib/trainers'
 import { BackLink } from '../BackLink/BackLink'
-import { BodyText } from '../BodyText/BodyText'
+import { ButtonLink } from '../Button/Button'
 import { CardGrid } from '../CardGrid/CardGrid'
 import { CourseCard } from '../CourseCard/CourseCard'
 import { LaunchList } from '../LaunchList/LaunchList'
-import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
+import { TextRows } from '../TextRows/TextRows'
 import styles from './TrainerView.module.css'
 
 type Data = NonNullable<Awaited<ReturnType<typeof getTrainer>>>
@@ -21,44 +22,58 @@ type Props = {
 }
 
 /**
- * Резюме тренера: слева фото, справа ближайшие группы с «Записаться», квалификация и резюме;
- * ниже на всю ширину — курсы тренера карточками (аудит навигации 14.12.2026).
+ * Страница тренера (18.12.2026): тёмный первый экран — портрет, имя, должность, коротко о нём и
+ * ближайшая группа с записью; ниже все группы, резюме строками «раздел — текст» и курсы карточками.
  */
 export function TrainerView({ data, courses, launches }: Props) {
   const { trainer, card } = data
-  const lead = [trainer.position?.trim(), card.experience].filter(Boolean).join(' · ') || null
+  const lead = [trainer.position?.trim(), card.experience].filter(Boolean).join('. ') || null
+  const next = launches[0]
   return (
-    <PageShell>
-      <PageIntro title={trainer.title} lead={lead} />
-      <div className={styles.layout}>
-        <div>
-          {card.photo && (
-            <div className={styles.photo}>
-              <Image
-                src={card.photo.url}
-                alt={card.photo.alt}
-                fill
-                priority
-                sizes="(min-width: 960px) 280px, 100vw"
-              />
+    <PageShell band>
+      <header className={styles.hero}>
+        {card.photo && (
+          <div className={styles.photo}>
+            <Image
+              src={card.photo.url}
+              alt={card.photo.alt}
+              fill
+              priority
+              sizes="(min-width: 960px) 280px, 160px"
+            />
+          </div>
+        )}
+        <div className={styles.about}>
+          <Link href="/trainers" className={styles.back}>
+            Тренеры
+          </Link>
+          <h1 className={styles.name}>{trainer.title}</h1>
+          {lead && <p className={styles.lead}>{lead}</p>}
+          {trainer.qualification && <p className={styles.qualification}>{trainer.qualification}</p>}
+          {next?.course && (
+            <div className={styles.next}>
+              <p className={styles.nextText}>
+                Ближайшая группа: {next.period}
+                <span>{next.course.shortTitle}</span>
+              </p>
+              <ButtonLink href={`/courses/${next.course.slug}`}>Подробнее о курсе</ButtonLink>
             </div>
           )}
         </div>
-        <div className={styles.main}>
-          {launches.length > 0 && (
-            <section className={styles.block} aria-labelledby="trainer-launches">
-              <h2 id="trainer-launches" className={styles.title}>
-                Ближайшие группы
-              </h2>
-              <LaunchList launches={launches.slice(0, 5)} />
-            </section>
-          )}
-          {trainer.qualification && <p className={styles.qualification}>{trainer.qualification}</p>}
-          <BodyText markup={trainer.resume} />
-        </div>
+      </header>
+      {launches.length > 1 && (
+        <section className={styles.block} aria-labelledby="trainer-launches">
+          <h2 id="trainer-launches" className={styles.title}>
+            Ближайшие группы
+          </h2>
+          <LaunchList launches={launches.slice(0, 5)} showTrainer={false} />
+        </section>
+      )}
+      <div className={styles.resume}>
+        <TextRows markup={trainer.resume} />
       </div>
-      {courses.length > 0 && (
-        <section className={styles.courses} aria-labelledby="trainer-courses">
+      {(courses.length > 1 || launches.length === 0) && courses.length > 0 && (
+        <section className={styles.block} aria-labelledby="trainer-courses">
           <h2 id="trainer-courses" className={styles.title}>
             {courses.length > 1 ? 'Курсы тренера' : 'Курс тренера'}
           </h2>
@@ -69,7 +84,9 @@ export function TrainerView({ data, courses, launches }: Props) {
           </CardGrid>
         </section>
       )}
-      <BackLink href="/trainers">Все тренеры</BackLink>
+      <div className={styles.end}>
+        <BackLink href="/trainers">Все тренеры</BackLink>
+      </div>
     </PageShell>
   )
 }

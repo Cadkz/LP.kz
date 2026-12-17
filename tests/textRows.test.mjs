@@ -13,3 +13,11 @@ test('текст делится по «## », подзаголовки «### » 
   ])
   assert.deepEqual(textRows(null), [])
 })
+
+test('строки капсом со старого сайта — разделы обычным написанием', () => {
+  const rows = textRows('## ОБРАЗОВАНИЕ\n\nКарГТУ\n\nОПЫТ РАБОТЫ\n\n- ТОО\n\nBIM')
+  assert.deepEqual(rows, [
+    { title: 'Образование', body: 'КарГТУ' },
+    { title: 'Опыт работы', body: '- ТОО\n\nBIM' },
+  ])
+})

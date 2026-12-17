@@ -15,19 +15,28 @@ type Props = {
   children: ReactNode
   /** Для поиска, в том же порядке: имя, должность, опыт, что ведёт. */
   names: string[]
+  /** Программы каждого тренера, в том же порядке: для кнопок отбора. */
+  programs: string[][]
 }
 
 /**
- * Список тренеров: поиск по имени и курсам, сетка (на телефоне — две колонки), первые 12 и
+ * Список тренеров: поиск по имени и курсам, кнопки программ, сетка (на телефоне — две колонки), первые 12 и
  * «Показать ещё». Все карточки в разметке (их видят поисковики), скрываются только стилями и
  * поиском.
  */
-export function TrainerList({ children, names }: Props) {
+export function TrainerList({ children, names, programs }: Props) {
   const [query, setQuery] = useState('')
   const [all, setAll] = useState(false)
+  const [program, setProgram] = useState<string | null>(null)
   const cards = Children.toArray(children)
-  const found = cards.filter((_, i) => matchesSearch(query, [names[i] ?? '']))
-  const searching = query.trim().length > 0
+  const found = cards.filter(
+    (_, i) =>
+      matchesSearch(query, [names[i] ?? '']) && (!program || (programs[i] ?? []).includes(program)),
+  )
+  const searching = query.trim().length > 0 || program !== null
+  const tally = new Map<string, number>()
+  for (const name of programs.flat()) tally.set(name, (tally.get(name) ?? 0) + 1)
+  const options = [...tally].sort((a, b) => b[1] - a[1])
   const rest = cards.length - FIRST
   const limited = !all && !searching && rest > 0
   return (
@@ -45,7 +54,7 @@ export function TrainerList({ children, names }: Props) {
               aria-label="Найти тренера"
               enterKeyHint="search"
             />
-            {searching && (
+            {query && (
               <button
                 type="button"
                 className={styles.clear}
@@ -56,6 +65,19 @@ export function TrainerList({ children, names }: Props) {
               </button>
             )}
           </label>
+          <div className={styles.chips}>
+            {[null, ...options.map(([name]) => name)].map((name) => (
+              <button
+                key={name ?? 'all'}
+                type="button"
+                className={styles.chip}
+                aria-pressed={program === name}
+                onClick={() => setProgram(name)}
+              >
+                {name ?? 'Все'}
+              </button>
+            ))}
+          </div>
           {searching && (
             <p className={styles.note} aria-live="polite">
               {found.length

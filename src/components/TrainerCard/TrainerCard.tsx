@@ -1,4 +1,4 @@
-import { ArrowUpRight, UserRound } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, UserRound } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { type TrainerCardData, trainerName } from '@/lib/trainers'
@@ -52,10 +52,17 @@ export function TrainerCard({
           <h3 className={styles.name}>{trainerName(trainer.title)}</h3>
           {note && <p className={styles.position}>{note}</p>}
           {trainer.teaches && <p className={styles.teaches}>{trainer.teaches}</p>}
-          <span className={styles.more}>
-            Полное резюме
-            <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
-          </span>
+          {trainer.next ? (
+            <span className={styles.next}>
+              <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />
+              Группа {trainer.next}
+            </span>
+          ) : (
+            <span className={styles.more}>
+              Полное резюме
+              <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+          )}
         </div>
       </Link>
     </li>

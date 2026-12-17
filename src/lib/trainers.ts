@@ -1,5 +1,6 @@
 import type { Course } from '../../payload-types'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
+import { getCatalog, getLaunches } from './catalog'
 import { COURSE_LINK_FIELDS, type ListTrainer, TRAINER_FIELDS } from './listFields'
 import { cms } from './payload'
 import { toPicture } from './pictures'
@@ -22,6 +23,10 @@ export type TrainerCardData = {
   /** Что ведёт: короткие названия опубликованных курсов тренера (до трёх). */
   teaches: string | null
   photo: Photo | null
+  /** Программы, по которым ведёт курсы: Revit, AutoCAD… */
+  programs: string[]
+  /** Ближайшая группа тренера, на которую можно записаться: «11–26 января 2027». */
+  next: string | null
 }
 
 /** Короткие названия курсов тренера для карточки (нужна глубина, где курсы — объекты). */
@@ -46,12 +51,23 @@ export function trainerCard(trainer: ListTrainer): TrainerCardData {
     experience: trainer.experience?.trim() || null,
     teaches: teaches(trainer),
     photo: trainerPhoto(trainer),
+    programs: [],
+    next: null,
   }
 }
 
-/** Опубликованные тренеры по алфавиту. */
-export async function getTrainers() {
+/**
+ * Опубликованные тренеры: сначала те, у кого скоро группа (чья раньше — выше), затем остальные по
+ * алфавиту (18.12.2026). Программы — по курсам тренера.
+ */
+export async function getTrainers(): Promise<TrainerCardData[]> {
   const payload = await cms()
+  const [catalog, launches] = await Promise.all([
+    getCatalog(),
+    getLaunches({ trainer: { exists: true } }),
+  ])
+  const programOf = new Map(catalog.courses.map((course) => [course.id, course.program]))
+  const open = launches.filter((launch) => launch.state === 'sale' || launch.state === 'reserve')
   const { docs } = await payload.find({
     collection: 'trainers',
     where: { status: { equals: 'published' } },
@@ -61,7 +77,20 @@ export async function getTrainers() {
     select: TRAINER_FIELDS,
     populate: { courses: COURSE_LINK_FIELDS },
   })
-  return docs.map(trainerCard)
+  return docs
+    .map((doc) => {
+      const card = trainerCard(doc)
+      const launch = open.find((item) => item.trainer?.slug === card.slug)
+      const programs = (doc.courses ?? []).flatMap(
+        (course) => programOf.get(typeof course === 'object' ? course.id : course) ?? [],
+      )
+      return {
+        card: { ...card, programs: [...new Set(programs)], next: launch?.period ?? null },
+        start: launch?.start ?? '9999',
+      }
+    })
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map(({ card }) => card)
 }
 
 /** Тренер для страницы резюме с опубликованными курсами. */

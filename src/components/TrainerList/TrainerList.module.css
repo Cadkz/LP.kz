@@ -17,12 +17,45 @@
 .search {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  max-width: var(--measure);
+  gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
 
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  flex: none;
+  min-height: var(--touch-target);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--color-accent);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+}
+
 .field {
+  max-width: var(--header-search-max);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -99,6 +132,13 @@
 }
 
 @media (min-width: 960px) {
+  .chips {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

@@ -31,6 +31,7 @@ export default async function TrainersPage() {
           names={trainers.map((t) =>
             [t.title, t.position, t.experience, t.teaches].filter(Boolean).join(' '),
           )}
+          programs={trainers.map((t) => t.programs)}
         >
           {trainers.map((trainer) => (
             <TrainerCard key={trainer.slug} trainer={trainer} compact />

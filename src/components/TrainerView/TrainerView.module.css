@@ -1,13 +1,23 @@
-.layout {
+.hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
+  gap: var(--space-6);
+  padding-block: var(--space-6) var(--space-8);
+  color: var(--color-text-on-dark);
+}
+
+.hero::before {
+  position: absolute;
+  z-index: var(--z-below);
+  inset: 0 -100vw;
+  background: var(--color-ink);
+  content: "";
 }
 
 .photo {
   position: relative;
   overflow: hidden;
-  max-width: var(--sidebar);
+  width: var(--cart-thumb);
   aspect-ratio: var(--ratio-portrait);
   border-radius: var(--radius-lg);
   background: var(--color-sand-soft);
@@ -16,46 +26,95 @@
 .photo img {
   object-fit: cover;
   object-position: top center;
+  filter: var(--filter-portrait);
 }
 
-.main {
+.about {
   display: flex;
   flex-direction: column;
-  gap: var(--block-gap);
+  align-items: flex-start;
+  gap: var(--space-4);
   min-width: 0;
+}
+
+.back {
+  color: inherit;
+  font-size: var(--text-sm);
+  text-underline-offset: 3px;
+}
+
+.name {
+  color: var(--color-text-inverse);
+  letter-spacing: var(--tracking-tight);
+}
+
+.lead {
+  max-width: var(--measure);
+  margin: 0;
+  color: var(--color-text-inverse);
+  font-size: var(--text-lead);
+  line-height: var(--leading-normal);
 }
 
 .qualification {
   max-width: var(--measure);
-  padding: var(--space-4) var(--space-5);
-  border-left: 3px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  margin: 0;
   line-height: var(--leading-normal);
+  white-space: pre-line;
 }
 
-/* Заголовки блоков — как на странице курса: страница тренера — тоже «Чтение», не витрина. */
-.title {
-  font-size: var(--text-course-h2);
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  margin-top: var(--space-2);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-on-dark-line);
+}
+
+.nextText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.nextText span {
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-semibold);
 }
 
 .block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--title-gap);
+  margin-top: var(--section-gap);
 }
 
-.courses {
-  display: flex;
-  flex-direction: column;
-  gap: var(--title-gap);
-  margin-block: var(--section-gap) var(--space-8);
+.title {
+  margin-bottom: var(--title-gap);
+  font-size: var(--text-course-h2);
+}
+
+.resume {
+  margin-top: var(--space-4);
+}
+
+.resume section:first-child {
+  border-top: 0;
+}
+
+.end {
+  margin-top: var(--section-gap);
 }
 
 @media (min-width: 960px) {
-  .layout {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    align-items: start;
-    gap: var(--grid-gap);
+  .hero {
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    gap: var(--space-12);
+    align-items: center;
+    padding-block: var(--space-12);
+  }
+
+  .photo {
+    width: auto;
   }
 }

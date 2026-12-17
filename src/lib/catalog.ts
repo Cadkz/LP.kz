@@ -281,7 +281,8 @@ export function toCard(
     title: doc.title,
     shortTitle: shortCourseTitle(doc.title, doc.shortTitle),
     program: programLabel(doc.software?.[0], covers.programs),
-    summary: doc.summary ?? null,
+    // «Результат одной строкой» понятнее обрывка описания; нет его — описание.
+    summary: doc.outcome?.trim() || (doc.summary ?? null),
     duration: doc.duration ?? null,
     price,
     formats: [...formats],
@@ -379,6 +380,7 @@ export const getCatalog = cache(async () => {
 export type CatalogFilter = {
   topic?: string
   software?: string
+  level?: string
   format?: string
   /** Поиск по названию курса и программы. */
   q?: string
@@ -404,6 +406,7 @@ export function filterCourses(
       ])
     )
       return false
+    if (filter.level && course.level !== filter.level) return false
     if (filter.format === 'corporate') return course.action === 'corporate'
     if (filter.format === 'online' || filter.format === 'offline')
       return course.formats.includes(filter.format)

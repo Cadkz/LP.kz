@@ -8,7 +8,6 @@ import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { readSearch } from '@/domain/courseSearch.mjs'
-import { plural } from '@/domain/homeStats.mjs'
 import { type CatalogFilter as Filter, filterCourses, getCatalog } from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
 
@@ -26,7 +25,7 @@ const CATALOG_DESCRIPTION =
  * фильтров — тот же каталог, для поиска это каталог целиком.
  */
 function landing(catalog: Awaited<ReturnType<typeof getCatalog>>, filter: Filter) {
-  if (!filter.topic === !filter.software || filter.format || filter.q) return null
+  if (!filter.topic === !filter.software || filter.level || filter.format || filter.q) return null
   if (filter.topic) {
     const topic = catalog.topics.find((t) => t.slug === filter.topic)
     return topic
@@ -43,6 +42,7 @@ function readFilter(params: Awaited<Props['searchParams']>): Filter {
   return {
     topic: one(params.topic),
     software: one(params.software),
+    level: one(params.level),
     format: one(params.format),
     q: readSearch(params.q),
   }
@@ -71,13 +71,12 @@ export default async function CoursesPage({ searchParams }: Props) {
   return (
     <PageShell>
       <PageIntro
-        overline={`Каталог · ${catalog.courses.length} ${plural(catalog.courses.length, 'курс', 'курса', 'курсов')}`}
         title={landing(catalog, filter)?.title ?? 'Каталог курсов'}
         lead="Очно в Астане и онлайн в Zoom с тренером. Нет удобных дат — оставьте заявку."
       />
       <CatalogTopics topics={catalog.topics} value={filter} />
       <CatalogFilter
-        topics={catalog.topics}
+        key={JSON.stringify(filter)}
         software={catalog.software}
         value={filter}
         count={courses.length}

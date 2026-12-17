@@ -11,6 +11,8 @@ type Props = {
   launches: LaunchItem[]
   /** На странице курса название курса в строке не нужно. */
   showCourse?: boolean
+  /** На странице тренера его имя в строке не нужно. */
+  showTrainer?: boolean
   /** Сколько строк показать на телефоне (до 640 px), остальные — от 640 px. Пусто — все. */
   mobileLimit?: number
 }
@@ -24,7 +26,12 @@ const MONTH = new Intl.DateTimeFormat('ru', { month: 'short', timeZone: 'Asia/Al
  * цена за слушателя и спокойная белая кнопка «Записаться» / «В резерв» (решение 15.12.2026). В узком списке (телефон) число занятий и тренер скрыты — они
  * на странице курса (мобильный аудит 08.12.2026).
  */
-export function LaunchList({ launches, showCourse = true, mobileLimit }: Props) {
+export function LaunchList({
+  launches,
+  showCourse = true,
+  showTrainer = true,
+  mobileLimit,
+}: Props) {
   return (
     <ul className={styles.list}>
       {launches.map((launch, i) => (
@@ -64,7 +71,7 @@ export function LaunchList({ launches, showCourse = true, mobileLimit }: Props) 
               <li>{FORMAT_LABELS[launch.format]}</li>
               {launch.time && <li>{timeText(launch.time)}</li>}
               {launch.days && <li className={styles.wide}>занятий: {launch.days}</li>}
-              {launch.trainer ? (
+              {!showTrainer ? null : launch.trainer ? (
                 <li className={styles.wide}>
                   Тренер:{' '}
                   <Link href={`/trainers/${launch.trainer.slug}`} className={styles.trainer}>

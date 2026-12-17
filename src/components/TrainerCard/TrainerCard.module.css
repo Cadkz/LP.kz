@@ -138,10 +138,6 @@
     padding: var(--space-4);
   }
 
-  .compact .photo {
-    aspect-ratio: var(--ratio-portrait);
-  }
-
   .compact .name {
     font-size: var(--text-h3);
   }
@@ -192,4 +188,22 @@
   .row .name {
     font-size: var(--text-h3);
   }
+}
+
+/* Ближайшая группа тренера: на странице «Тренеры» вместо «Полное резюме», видна и на телефоне. */
+.next {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  color: var(--color-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.next svg {
+  flex: none;
+  color: var(--color-link);
 }

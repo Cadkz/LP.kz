@@ -18,6 +18,7 @@ export const COURSE_FIELDS = {
   level: true,
   cover: true,
   summary: true,
+  outcome: true,
   duration: true,
   formats: true,
   price: true,

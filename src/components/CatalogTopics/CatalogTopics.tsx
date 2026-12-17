@@ -12,7 +12,7 @@ type Topic = { slug: string; title: string }
  */
 export function CatalogTopics({ topics, value }: { topics: Topic[]; value: CatalogFilter }) {
   if (topics.length < 2) return null
-  const all = !value.topic && !value.software && !value.format && !value.q
+  const all = !value.topic
   const ordered = [
     ...topics.filter((t) => t.slug === value.topic),
     ...topics.filter((t) => t.slug !== value.topic),
