@@ -82,6 +82,10 @@
 }
 
 .title a {
+  /* Строка 20 px — мало для пальца: зона нажатия 28 px, соседи на месте. */
+  display: inline-block;
+  margin-block: calc(var(--space-1) * -1);
+  padding-block: var(--space-1);
   color: var(--color-heading);
 }
 
