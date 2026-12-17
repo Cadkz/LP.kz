@@ -32,6 +32,7 @@ import * as migration_20261215_133128_order_money from './20261215_133128_order_
 import * as migration_20261216_185214_student_cabinet from './20261216_185214_student_cabinet'
 import * as migration_20261216_190540_certificates from './20261216_190540_certificates'
 import * as migration_20261217_115803_students from './20261217_115803_students'
+import * as migration_20261217_122503_payload_locale_indexes from './20261217_122503_payload_locale_indexes'
 
 export const migrations = [
   {
@@ -203,5 +204,10 @@ export const migrations = [
     up: migration_20261217_115803_students.up,
     down: migration_20261217_115803_students.down,
     name: '20261217_115803_students',
+  },
+  {
+    up: migration_20261217_122503_payload_locale_indexes.up,
+    down: migration_20261217_122503_payload_locale_indexes.down,
+    name: '20261217_122503_payload_locale_indexes',
   },
 ]
