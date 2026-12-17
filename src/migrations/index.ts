@@ -34,6 +34,7 @@ import * as migration_20261216_190540_certificates from './20261216_190540_certi
 import * as migration_20261217_115803_students from './20261217_115803_students'
 import * as migration_20261217_122503_payload_locale_indexes from './20261217_122503_payload_locale_indexes'
 import * as migration_20261217_140000_broken_links from './20261217_140000_broken_links'
+import * as migration_20261217_150000_latin_lookalikes from './20261217_150000_latin_lookalikes'
 
 export const migrations = [
   {
@@ -215,5 +216,10 @@ export const migrations = [
     up: migration_20261217_140000_broken_links.up,
     down: migration_20261217_140000_broken_links.down,
     name: '20261217_140000_broken_links',
+  },
+  {
+    up: migration_20261217_150000_latin_lookalikes.up,
+    down: migration_20261217_150000_latin_lookalikes.down,
+    name: '20261217_150000_latin_lookalikes',
   },
 ]
