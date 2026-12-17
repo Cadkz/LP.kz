@@ -65,7 +65,16 @@ try {
   const programs = []
   for (const title of SOFTWARE) programs.push(await create('software', { title }))
   const trainers = []
-  for (const title of ['Примеров Пётр', 'Образцова Анна', 'Стендов Игорь'])
+  // Больше шести: иначе на странице «Тренеры» нет поиска и кнопок программ.
+  for (const title of [
+    'Примеров Пётр',
+    'Образцова Анна',
+    'Стендов Игорь',
+    'Пробный Олег',
+    'Тестова Ирина',
+    'Проверкин Лев',
+    'Учебная Вера',
+  ])
     trainers.push(
       await create('trainers', {
         title,
@@ -127,6 +136,20 @@ try {
         received: 2026,
       })
   }
+  // Тренеры ведут курсы разных программ: на «Тренерах» есть из чего выбирать.
+  const { docs: some } = await payload.find({
+    collection: 'courses',
+    limit: 6,
+    sort: 'id',
+    depth: 0,
+  })
+  for (const [i, trainer] of trainers.entries())
+    await payload.update({
+      collection: 'trainers',
+      id: trainer.id,
+      data: { courses: [some[i % 6].id] },
+      overrideAccess: true,
+    })
   for (const [slug, title] of [
     ['about', 'О центре'],
     ['oferta', 'Договор-оферта'],

@@ -1,0 +1,25 @@
+/*
+ * Вид админки (18.12.2026): фирменный акцент поверх переменных Payload. Цвета — те же, что в
+ * tokens.css: сам файл в админке не подключён, его правила поменяли бы её вёрстку.
+ */
+:root {
+  --admin-accent: #c62f32;
+  --admin-accent-hover: #a8272a;
+  --admin-accent-soft: #fbf0ee;
+}
+
+html[data-theme="dark"] {
+  --admin-accent: #f27a72;
+  --admin-accent-hover: #ff9d95;
+  --admin-accent-soft: #332423;
+}
+
+html[data-theme="light"] .btn--style-primary:not(.btn--disabled) {
+  --bg-color: var(--admin-accent);
+  --hover-bg: var(--admin-accent-hover);
+}
+
+/* Подсказка под полем читается без усилия. */
+.field-description {
+  color: var(--theme-elevation-600);
+}

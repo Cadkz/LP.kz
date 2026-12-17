@@ -9,6 +9,7 @@ import {
   textField,
   translated,
 } from '../fields'
+import { onSite } from '../hooks/onSite'
 import { slugDefaults } from '../hooks/slugDefaults'
 
 const BODY_HINT = 'Разделы (H2) попадают в оглавление — не больше пяти.'
@@ -21,6 +22,7 @@ export const publications: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'kind', 'publishedAt', 'status'],
+    preview: onSite('/news'),
   },
   hooks: { beforeValidate: [slugDefaults('publications', 'novost')] },
   fields: [
@@ -94,7 +96,7 @@ export const publications: CollectionConfig = {
           ],
         },
         { label: 'Текст', fields: [bodyField(BODY_HINT)] },
-        { label: 'SEO', fields: [seoField(), legacyCollapsed] },
+        { label: 'Поисковики', fields: [seoField(), legacyCollapsed] },
       ],
     },
   ],
@@ -133,7 +135,7 @@ export const pages: CollectionConfig = {
             bodyField(BODY_HINT),
           ],
         },
-        { label: 'SEO', fields: [seoField(), legacyCollapsed] },
+        { label: 'Поисковики', fields: [seoField(), legacyCollapsed] },
       ],
     },
   ],

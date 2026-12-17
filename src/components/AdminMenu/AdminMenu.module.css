@@ -1,0 +1,84 @@
+/* Живёт в меню админки Payload: переменные самой админки. */
+.menu {
+  display: grid;
+  gap: calc(var(--base) * 0.75);
+  width: 100%;
+  padding-bottom: calc(var(--base) * 2);
+}
+
+.title {
+  margin: 0 0 calc(var(--base) * 0.25);
+  padding-left: calc(var(--base) * 0.5);
+  color: var(--theme-elevation-500);
+}
+
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--base) * 0.5);
+  padding: calc(var(--base) * 0.35) calc(var(--base) * 0.5);
+  border-radius: var(--style-radius-m);
+  color: var(--theme-elevation-800);
+  text-decoration: none;
+}
+
+.link svg {
+  flex: none;
+}
+
+.link:hover {
+  background: var(--theme-elevation-100);
+}
+
+.link[aria-current="page"] {
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent);
+}
+
+.link:focus-visible,
+.summary:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 1px;
+}
+
+.more {
+  display: grid;
+  gap: 2px;
+  padding-top: calc(var(--base) * 0.75);
+  border-top: 1px solid var(--theme-elevation-150);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--base) * 0.35) calc(var(--base) * 0.5);
+  border-radius: var(--style-radius-m);
+  color: var(--theme-elevation-600);
+  cursor: pointer;
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:hover {
+  background: var(--theme-elevation-100);
+}
+
+.group[open] .summary svg {
+  transform: rotate(180deg);
+}
+
+.group .list {
+  padding: calc(var(--base) * 0.15) 0 calc(var(--base) * 0.5) calc(var(--base) * 0.5);
+}

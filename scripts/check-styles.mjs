@@ -9,7 +9,11 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SRC = join(ROOT, 'src')
 
 // Файлы, где сырые значения разрешены по определению.
-const TOKEN_FILES = new Set(['src/styles/tokens.css', 'src/styles/fonts.css'])
+const TOKEN_FILES = new Set([
+  'src/styles/tokens.css',
+  'src/styles/fonts.css',
+  'src/styles/admin.css',
+])
 
 // Старая вёрстка прототипа. Удалить из списка вместе с файлом при переносе страницы на макет.
 const LEGACY_FILES = new Set([])
@@ -67,6 +71,27 @@ function checkFile(path, rules, problems) {
 }
 
 const problems = []
+
+// Переменная, которой нигде нет: браузер молча отбрасывает правило, и вёрстка ломается незаметно
+// (18.12.2026: --badge-size не перенесли с cad.kz — номера тем налезали на текст).
+const PAYLOAD_VARS = /^--(theme-|style-radius|base$|gutter-h$|spacing-field$|font-mono$|font-size-)/
+const sources = walk(SRC).filter((path) => /\.(css|tsx?|mjs)$/.test(path))
+const defined = new Set(
+  sources.flatMap((path) =>
+    [
+      ...readFileSync(path, 'utf8').matchAll(/(--[\w-]+)['"]?\s*[:,]|@property\s+(--[\w-]+)/g),
+    ].flatMap((match) => match[1] ?? match[2] ?? []),
+  ),
+)
+for (const path of sources.filter((file) => file.endsWith('.css'))) {
+  const text = readFileSync(path, 'utf8')
+  for (const match of text.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
+    const name = match[1] ?? ''
+    if (!defined.has(name) && !PAYLOAD_VARS.test(name))
+      problems.push(`${relative(ROOT, path)}:${lineOf(text, match.index)}  нет переменной ${name}`)
+  }
+}
+
 for (const path of walk(SRC)) {
   const file = relative(ROOT, path).replaceAll('\\', '/')
   if (TOKEN_FILES.has(file) || LEGACY_FILES.has(file)) continue

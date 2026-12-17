@@ -1,0 +1,24 @@
+import {
+  CalendarDays,
+  GraduationCap,
+  House,
+  Inbox,
+  MessageSquareQuote,
+  Newspaper,
+  Phone,
+  ShoppingBag,
+  UserRound,
+} from 'lucide-react'
+
+/** Значки частых разделов админки: одни и те же в меню и на рабочем столе. */
+export const ADMIN_ICONS = {
+  orders: ShoppingBag,
+  requests: Inbox,
+  courses: GraduationCap,
+  dates: CalendarDays,
+  trainers: UserRound,
+  reviews: MessageSquareQuote,
+  news: Newspaper,
+  home: House,
+  contacts: Phone,
+} as const

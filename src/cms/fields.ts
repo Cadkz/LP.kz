@@ -114,7 +114,10 @@ export function activityField(what: string): SelectField {
       { label: 'Нет', value: 'draft' },
       { label: 'Да', value: 'published' },
     ],
-    admin: { position: 'sidebar', description: `Нет — ${what} скрыта с сайта (черновик).` },
+    admin: {
+      position: 'sidebar',
+      description: `Нет — ${what} не показывается на сайте (черновик).`,
+    },
   }
 }
 

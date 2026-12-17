@@ -210,7 +210,7 @@
 
   .tabs {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: auto;
     grid-auto-flow: column;
     gap: 0;
     margin-inline: 0;

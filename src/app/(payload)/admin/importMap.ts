@@ -8,7 +8,10 @@ import { LessonRowLabel as LessonRowLabel_3dcf4e00f65c6fcdb9d886fd061b7693 } fro
 import { ConversationView as ConversationView_2beb873ccd0835cf02a09c4f8591ed28 } from '../../../components/ConversationView/ConversationView'
 import { ConversationStateCell as ConversationStateCell_ca18e566d73284a204cf83bdb5545466 } from '../../../components/ConversationState/ConversationState'
 import { CabinetGuide as CabinetGuide_ccfee1eb8b480dc8b6c36d54f8d99bb5 } from '../../../components/CabinetGuide/CabinetGuide'
-import { AdminNavLinks as AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9 } from '../../../components/AdminNavLinks/AdminNavLinks'
+import { AdminIcon as AdminIcon_03be4e50e5c87021ce2c5b736a293469 } from '../../../components/AdminBrand/AdminBrand'
+import { AdminLogo as AdminLogo_03be4e50e5c87021ce2c5b736a293469 } from '../../../components/AdminBrand/AdminBrand'
+import { AdminNav as AdminNav_1700a30c0da522fbec43e88d69b3a23c } from '../../../components/AdminMenu/AdminNav'
+import { AdminHome as AdminHome_d6cd5d3bc8e724441d928f41cd54e087 } from '../../../components/AdminHome/AdminHome'
 import { ScheduleView as ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1 } from '../../../components/ScheduleView/ScheduleView'
 import { Bitrix24View as Bitrix24View_d620f679068953f3cd8065dee816312d } from '../../../components/Bitrix24View/Bitrix24View'
 import { TelegramView as TelegramView_734af6cc94d7cdc48808ba763b18d46f } from '../../../components/TelegramView/TelegramView'
@@ -32,7 +35,10 @@ export const importMap = {
   "/components/ConversationView/ConversationView#ConversationView": ConversationView_2beb873ccd0835cf02a09c4f8591ed28,
   "/components/ConversationState/ConversationState#ConversationStateCell": ConversationStateCell_ca18e566d73284a204cf83bdb5545466,
   "/components/CabinetGuide/CabinetGuide#CabinetGuide": CabinetGuide_ccfee1eb8b480dc8b6c36d54f8d99bb5,
-  "/components/AdminNavLinks/AdminNavLinks#AdminNavLinks": AdminNavLinks_2542da345d3329fa2f678393ddb9cdc9,
+  "/components/AdminBrand/AdminBrand#AdminIcon": AdminIcon_03be4e50e5c87021ce2c5b736a293469,
+  "/components/AdminBrand/AdminBrand#AdminLogo": AdminLogo_03be4e50e5c87021ce2c5b736a293469,
+  "/components/AdminMenu/AdminNav#AdminNav": AdminNav_1700a30c0da522fbec43e88d69b3a23c,
+  "/components/AdminHome/AdminHome#AdminHome": AdminHome_d6cd5d3bc8e724441d928f41cd54e087,
   "/components/ScheduleView/ScheduleView#ScheduleView": ScheduleView_b5ef40f2118dba0e5e0e1d728607bdc1,
   "/components/Bitrix24View/Bitrix24View#Bitrix24View": Bitrix24View_d620f679068953f3cd8065dee816312d,
   "/components/TelegramView/TelegramView#TelegramView": TelegramView_734af6cc94d7cdc48808ba763b18d46f,

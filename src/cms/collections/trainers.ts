@@ -9,6 +9,7 @@ import {
   textField,
   translated,
 } from '../fields'
+import { onSite } from '../hooks/onSite'
 import { slugDefaults } from '../hooks/slugDefaults'
 
 /** Тренеры (эксперты): фото, резюме, курсы. Запуск из таблицы узнаёт тренера по имени. */
@@ -19,6 +20,7 @@ export const trainers: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'position', 'status', 'updatedAt'],
+    preview: onSite('/trainers'),
   },
   defaultSort: 'title',
   hooks: { beforeValidate: [slugDefaults('trainers', 'trener')] },

@@ -341,7 +341,7 @@ export interface Course {
    */
   shortTitle?: string | null;
   /**
-   * Нет — курс скрыта с сайта (черновик).
+   * Нет — курс не показывается на сайте (черновик).
    */
   status: 'draft' | 'published';
   /**
@@ -471,7 +471,7 @@ export interface CourseTopic {
   id: number;
   title: string;
   /**
-   * Нет — запись скрыта с сайта (черновик).
+   * Нет — запись не показывается на сайте (черновик).
    */
   status: 'draft' | 'published';
   /**
@@ -520,7 +520,7 @@ export interface Software {
   id: number;
   title: string;
   /**
-   * Нет — запись скрыта с сайта (черновик).
+   * Нет — запись не показывается на сайте (черновик).
    */
   status: 'draft' | 'published';
   /**
@@ -641,7 +641,7 @@ export interface Trainer {
   id: number;
   title: string;
   /**
-   * Нет — карточка тренера скрыта с сайта (черновик).
+   * Нет — карточка тренера не показывается на сайте (черновик).
    */
   status: 'draft' | 'published';
   /**
@@ -1090,7 +1090,7 @@ export interface Review {
   id: number;
   name: string;
   /**
-   * Нет — отзыв скрыта с сайта (черновик).
+   * Нет — отзыв не показывается на сайте (черновик).
    */
   status: 'draft' | 'published';
   position?: string | null;
@@ -1117,7 +1117,7 @@ export interface Publication {
   id: number;
   title: string;
   /**
-   * Нет — новость скрыта с сайта (черновик).
+   * Нет — новость не показывается на сайте (черновик).
    */
   status: 'draft' | 'published';
   kind: 'news' | 'promotion' | 'article';
@@ -1165,7 +1165,7 @@ export interface Page {
   id: number;
   title: string;
   /**
-   * Нет — страница скрыта с сайта (черновик).
+   * Нет — страница не показывается на сайте (черновик).
    */
   status: 'draft' | 'published';
   /**

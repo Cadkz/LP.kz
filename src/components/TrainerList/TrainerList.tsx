@@ -65,19 +65,21 @@ export function TrainerList({ children, names, programs }: Props) {
               </button>
             )}
           </label>
-          <div className={styles.chips}>
-            {[null, ...options.map(([name]) => name)].map((name) => (
-              <button
-                key={name ?? 'all'}
-                type="button"
-                className={styles.chip}
-                aria-pressed={program === name}
-                onClick={() => setProgram(name)}
-              >
-                {name ?? 'Все'}
-              </button>
-            ))}
-          </div>
+          {options.length > 1 && (
+            <div className={styles.chips}>
+              {[null, ...options.map(([name]) => name)].map((name) => (
+                <button
+                  key={name ?? 'all'}
+                  type="button"
+                  className={styles.chip}
+                  aria-pressed={program === name}
+                  onClick={() => setProgram(name)}
+                >
+                  {name ?? 'Все'}
+                </button>
+              ))}
+            </div>
+          )}
           {searching && (
             <p className={styles.note} aria-live="polite">
               {found.length

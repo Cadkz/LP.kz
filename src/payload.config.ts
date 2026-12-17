@@ -64,10 +64,13 @@ const FOR_MANAGER = new Set(['orders', 'order-payments', 'payments', 'course-req
 const fromManager = ({ user }: { user: unknown }) =>
   (user as { role?: string } | null)?.role === 'manager'
 
-/** Группа в меню админки; вкладка «API» скрыта — она для разработчика. */
-function inGroup(group: string, collection: CollectionConfig): CollectionConfig {
+/**
+ * Раздел нашего меню (src/lib/adminMenu.ts): в списке таблиц самой Payload его нет (group: false),
+ * страницы работают как обычно. Вкладка «API» скрыта — она для разработчика.
+ */
+function inMenu(collection: CollectionConfig): CollectionConfig {
   const hidden = FOR_MANAGER.has(collection.slug) ? collection.admin?.hidden : fromManager
-  return { ...collection, admin: { ...collection.admin, group, hideAPIURL: true, hidden } }
+  return { ...collection, admin: { ...collection.admin, group: false, hideAPIURL: true, hidden } }
 }
 
 export default buildConfig({
@@ -102,8 +105,13 @@ export default buildConfig({
     // Свои страницы админки (пути к компонентам — от src): расписание, Битрикс24, Telegram, перенос со старого
     // сайта, интерес к курсам, проверка старых адресов и проверка ответов Лайни.
     components: {
-      afterNavLinks: ['/components/AdminNavLinks/AdminNavLinks#AdminNavLinks'],
+      beforeNavLinks: ['/components/AdminMenu/AdminNav#AdminNav'],
+      graphics: {
+        Icon: '/components/AdminBrand/AdminBrand#AdminIcon',
+        Logo: '/components/AdminBrand/AdminBrand#AdminLogo',
+      },
       views: {
+        dashboard: { Component: '/components/AdminHome/AdminHome#AdminHome' },
         schedule: {
           Component: '/components/ScheduleView/ScheduleView#ScheduleView',
           path: '/schedule',
@@ -147,35 +155,41 @@ export default buildConfig({
     fallbackLanguage: 'ru',
     translations: {
       ru: {
-        general: { true: 'Да', false: 'Нет', noLabel: '—' },
+        general: {
+          true: 'Да',
+          false: 'Нет',
+          noLabel: '—',
+          dashboard: 'Рабочий стол',
+          locale: 'Язык',
+        },
         fields: { toggleBlock: 'Свернуть или развернуть' },
       },
     },
   },
   collections: [
-    inGroup('Заказы и заявки', orders),
-    inGroup('Заказы и заявки', orderPayments),
-    inGroup('Заказы и заявки', payments),
-    inGroup('Заказы и заявки', courseRequests),
-    inGroup('Заказы и заявки', courseSubscriptions),
-    inGroup('Заказы и заявки', cartDrafts),
-    inGroup('Заказы и заявки', promoCodes),
-    inGroup('Обучение', courses),
-    inGroup('Обучение', launches),
-    inGroup('Обучение', studyGroups),
-    inGroup('Обучение', groupMembers),
-    inGroup('Обучение', students),
-    inGroup('Обучение', trainers),
-    inGroup('Обучение', reviews),
-    inGroup('Обучение', courseTopics),
-    inGroup('Обучение', software),
-    inGroup('Контент', publications),
-    inGroup('Контент', pages),
-    inGroup('Контент', media),
-    inGroup('Контент', redirects),
-    inGroup('ИИ-консультант Лайни', conversations),
-    inGroup('ИИ-консультант Лайни', assistantKnowledge),
-    inGroup('Настройки', users),
+    inMenu(orders),
+    inMenu(orderPayments),
+    inMenu(payments),
+    inMenu(courseRequests),
+    inMenu(courseSubscriptions),
+    inMenu(cartDrafts),
+    inMenu(promoCodes),
+    inMenu(courses),
+    inMenu(launches),
+    inMenu(studyGroups),
+    inMenu(groupMembers),
+    inMenu(students),
+    inMenu(trainers),
+    inMenu(reviews),
+    inMenu(courseTopics),
+    inMenu(software),
+    inMenu(publications),
+    inMenu(pages),
+    inMenu(media),
+    inMenu(redirects),
+    inMenu(conversations),
+    inMenu(assistantKnowledge),
+    inMenu(users),
     integrations,
     crmDeliveries,
     telegramMessages,
@@ -187,30 +201,30 @@ export default buildConfig({
   globals: [
     {
       ...siteSettings,
-      admin: { ...siteSettings.admin, group: 'Контент', hideAPIURL: true, hidden: fromManager },
+      admin: { ...siteSettings.admin, group: false, hideAPIURL: true, hidden: fromManager },
     },
     {
       ...homePage,
-      admin: { ...homePage.admin, group: 'Контент', hideAPIURL: true, hidden: fromManager },
+      admin: { ...homePage.admin, group: false, hideAPIURL: true, hidden: fromManager },
     },
     {
       ...cabinetSettings,
       admin: {
         ...cabinetSettings.admin,
-        group: 'Обучение',
+        group: false,
         hideAPIURL: true,
         hidden: fromManager,
       },
     },
     {
       ...coursePage,
-      admin: { ...coursePage.admin, group: 'Обучение', hideAPIURL: true, hidden: fromManager },
+      admin: { ...coursePage.admin, group: false, hideAPIURL: true, hidden: fromManager },
     },
     {
       ...paymentSettings,
       admin: {
         ...paymentSettings.admin,
-        group: 'Заказы и заявки',
+        group: false,
         hideAPIURL: true,
         hidden: fromManager,
       },
@@ -219,7 +233,7 @@ export default buildConfig({
       ...invoiceSettings,
       admin: {
         ...invoiceSettings.admin,
-        group: 'Заказы и заявки',
+        group: false,
         hideAPIURL: true,
         hidden: fromManager,
       },
@@ -228,7 +242,7 @@ export default buildConfig({
       ...salesSettings,
       admin: {
         ...salesSettings.admin,
-        group: 'Заказы и заявки',
+        group: false,
         hideAPIURL: true,
         hidden: fromManager,
       },

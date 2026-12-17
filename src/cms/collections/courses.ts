@@ -11,6 +11,7 @@ import {
   translated,
 } from '../fields'
 import { faqField } from '../globals/coursePage'
+import { onSite } from '../hooks/onSite'
 import { slugDefaults } from '../hooks/slugDefaults'
 
 /** Порядок в списках: меньше — выше. */
@@ -102,6 +103,7 @@ export const courses: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'price', 'payNow', 'featured', 'status', 'updatedAt'],
     listSearchableFields: ['title', 'aliases'],
+    preview: onSite('/courses'),
   },
   hooks: { beforeValidate: [slugDefaults('courses', 'kurs')] },
   fields: [
@@ -302,7 +304,7 @@ export const courses: CollectionConfig = {
             },
           ],
         },
-        { label: 'SEO', fields: [seoField(), legacyCollapsed] },
+        { label: 'Поисковики', fields: [seoField(), legacyCollapsed] },
       ],
     },
   ],
