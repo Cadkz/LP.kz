@@ -135,3 +135,11 @@ export async function useBank(page: Page, options: { amount?: number; pays?: boo
 }
 
 export { SITE_URL }
+
+/** Нажимает, пока не появится ожидаемое: первое нажатие может прийтись на ещё не загруженную страницу. */
+export async function pressUntil(press: () => Promise<void>, appeared: () => Promise<void>) {
+  await expect(async () => {
+    await press()
+    await appeared()
+  }).toPass({ timeout: 15_000 })
+}

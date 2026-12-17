@@ -118,9 +118,10 @@ function useRestore(setPromo: (code: string) => void) {
 export function CartView(props: Props) {
   const store = useCartStore()
   const [done, setDone] = useState<CartDoneResult | null>(null)
-  const empty = store.ready && !store.entries.length
+  const adding = useSearchParams().has('add')
+  const empty = store.ready && !store.entries.length && !adding
   return (
-    <>
+    <div className={styles.screen}>
       {done ? (
         <PageIntro title="Заказ принят" />
       ) : empty ? (
@@ -132,7 +133,7 @@ export function CartView(props: Props) {
         />
       )}
       <CartContent {...props} done={done} setDone={setDone} />
-    </>
+    </div>
   )
 }
 
@@ -150,6 +151,8 @@ function CartContent({
   const store = useCartStore()
   const { promo, setPromo } = usePromo()
   const restored = useRestore(setPromo)
+  // Ссылка ?add=…: курс вот-вот ляжет в корзину — «пусто» не показываем.
+  const adding = useSearchParams().has('add')
   const { quote, error, refresh } = useCartQuote(store.entries, store.ready, promo)
   const [notices, setNotices] = useState<string[]>([])
   useAddFromAddress()
@@ -187,7 +190,7 @@ function CartContent({
 
   if (done) return <CartDone result={done} />
   if (restored.busy) return <p className={styles.loading}>Возвращаем вашу корзину…</p>
-  if (store.ready && !store.entries.length)
+  if (store.ready && !store.entries.length && !adding)
     return (
       <EmptyState
         mascot="empty-cart"

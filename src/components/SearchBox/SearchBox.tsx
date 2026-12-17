@@ -3,6 +3,7 @@
 import { Search, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import {
+  type FocusEvent,
   type FormEvent,
   type KeyboardEvent,
   useEffect,
@@ -85,6 +86,12 @@ export function SearchBox({ variant, hints, initial = '', autoFocus, onNavigate,
     return () => document.removeEventListener('pointerdown', onDown)
   }, [open])
 
+  // Ушли клавишей Tab дальше по странице — подсказки закрываются и не закрывают меню под полем.
+  function onBlur(event: FocusEvent<HTMLFormElement>) {
+    const next = event.relatedTarget
+    if (next instanceof Node && !event.currentTarget.contains(next)) setOpen(false)
+  }
+
   function go(href: string) {
     setOpen(false)
     onNavigate?.()
@@ -100,7 +107,7 @@ export function SearchBox({ variant, hints, initial = '', autoFocus, onNavigate,
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Escape') {
-      if (open && state.status !== 'idle') setOpen(false)
+      if (open && (state.status !== 'idle' || hints?.length)) setOpen(false)
       else if (value) setValue('')
       else onClose?.()
       return
@@ -131,6 +138,7 @@ export function SearchBox({ variant, hints, initial = '', autoFocus, onNavigate,
       method="get"
       className={`${styles.form} ${styles[variant]}`}
       onSubmit={onSubmit}
+      onBlur={onBlur}
     >
       <div className={styles.field}>
         <Search size={20} strokeWidth={1.75} aria-hidden="true" className={styles.icon} />

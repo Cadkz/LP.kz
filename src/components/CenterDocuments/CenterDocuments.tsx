@@ -32,7 +32,7 @@ export function CenterDocuments() {
         Документы центра
       </h2>
       <ul className={styles.grid}>
-        {DOCUMENTS.map((doc) => (
+        {DOCUMENTS.map((doc, index) => (
           <li key={doc.src} className={styles.card} data-reveal="">
             <a
               href={doc.src}
@@ -47,6 +47,8 @@ export function CenterDocuments() {
                 width={doc.width}
                 height={doc.height}
                 sizes="(min-width: 640px) 600px, 92vw"
+                // Первый документ виден сразу при открытии страницы.
+                priority={index === 0}
                 className={styles.image}
               />
             </a>

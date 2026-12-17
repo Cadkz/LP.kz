@@ -45,8 +45,10 @@
   /* ---------- Шрифты ---------- */
   /* Заголовки — Comfortaa, текст — Golos Text (15.12.2026), оба локальные (public/fonts, OFL).
      Тенге — из «LP Tenge». */
-  --font-heading: "LP Tenge", Comfortaa, "Golos Text", Arial, sans-serif;
-  --font-body: "LP Tenge", "Golos Text", system-ui, Arial, sans-serif;
+  --font-heading:
+    "LP Tenge", Comfortaa, "Comfortaa Arial", "Comfortaa Roboto", "Golos Text", Arial, sans-serif;
+  --font-body:
+    "LP Tenge", "Golos Text", "Golos Arial", "Golos Roboto", system-ui, Arial, sans-serif;
 
   --weight-regular: 400;
   --weight-medium: 500;

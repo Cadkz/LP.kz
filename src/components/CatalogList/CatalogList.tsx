@@ -17,6 +17,7 @@ export function CatalogList({ children, total }: { children: ReactNode; total: n
   const rest = total - FIRST
   return (
     <>
+      <h2 className="visually-hidden">Список курсов</h2>
       <ul className={styles.grid} data-limited={all || rest <= 0 ? undefined : ''}>
         {children}
       </ul>

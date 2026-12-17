@@ -43,6 +43,7 @@
 
 .consent a {
   color: var(--color-link);
+  text-decoration: underline;
 }
 
 .consent a:hover {

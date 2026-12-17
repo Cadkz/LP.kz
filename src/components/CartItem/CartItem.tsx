@@ -86,9 +86,9 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
             Убрать
           </button>
         </div>
-        <h3 className={styles.title}>
+        <h2 className={styles.title}>
           <Link href={`/courses/${line.slug}`}>{line.title}</Link>
-        </h3>
+        </h2>
         <p className={styles.meta}>{meta.join(' · ')}</p>
         <p className={styles.note}>{text.note}</p>
         <div className={styles.foot}>

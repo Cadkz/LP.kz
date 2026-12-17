@@ -36,7 +36,8 @@
 
 .paid {
   background: var(--color-success-soft);
-  color: var(--color-success);
+  /* Зелёный текст на светло-зелёном не дотягивает до нормы контраста (4,44 из 4,5). */
+  color: var(--color-heading);
 }
 
 .courses {

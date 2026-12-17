@@ -12,6 +12,12 @@ html {
   scroll-padding-top: calc(var(--header-height) + var(--space-4));
 }
 
+/* На телефоне внизу страницы курса и корзины полоса с ценой: поле или ссылка, куда пришли клавишей
+   «дальше» или Tab, не прячется под ней. */
+html:has([data-bottom-bar]) {
+  scroll-padding-bottom: calc(var(--header-height) + var(--space-8));
+}
+
 /* Открыта выдвижная панель: страница под ней не прокручивается. */
 html[data-scroll-locked] {
   overflow: hidden;
@@ -115,6 +121,31 @@ button {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Первый Tab на странице: мимо шапки и меню сразу к содержанию. Виден, только пока в фокусе. */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-drawer);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-link);
+  font-weight: var(--weight-semibold);
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#content:focus {
+  outline: none;
 }
 
 /* Смена темы (src/lib/themeSwitch.ts): браузер делает снимок страницы до и после, новая тема

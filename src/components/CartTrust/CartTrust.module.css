@@ -23,6 +23,7 @@
 }
 
 .link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -38,6 +39,16 @@ button.link {
   font: inherit;
   font-weight: var(--weight-semibold);
   cursor: pointer;
+}
+
+/* Зона нажатия пальцем 44 px по высоте без сдвига вёрстки. */
+.link::after {
+  position: absolute;
+  top: calc(50% - var(--touch-target) / 2);
+  right: 0;
+  bottom: calc(50% - var(--touch-target) / 2);
+  left: 0;
+  content: "";
 }
 
 .link:hover {

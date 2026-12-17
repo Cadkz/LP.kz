@@ -47,12 +47,12 @@ const MAIN = [
   { slug: 'stend-reserve', title: 'Civil 3D. Резерв стенда', price: 180_000, launch: 150 },
   { slug: 'stend-no-date', title: 'Сметы АВС-KZ. Без даты', price: 90_000, launch: null },
 ]
-const MORE = Array.from({ length: 32 }, (_, i) => ({
+const MORE = Array.from({ length: Number(process.env.E2E_COURSES) || 32 }, (_, i) => ({
   slug: `stend-kurs-${i + 1}`,
   title: `${SOFTWARE[i % 6]}. Учебный курс стенда № ${i + 1}`,
   price: 80_000 + i * 5000,
   payNow: i % 2 === 0,
-  launch: i % 3 === 2 ? null : 5 + i * 3,
+  launch: i % 3 === 2 ? null : 5 + (i % 27) * 3,
 }))
 
 const payload = await getPayload({ config })

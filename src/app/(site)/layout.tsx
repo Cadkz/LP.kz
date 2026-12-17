@@ -7,6 +7,7 @@ import { RevealObserver } from '@/components/RevealObserver/RevealObserver'
 import { SiteFooter } from '@/components/SiteFooter/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader/SiteHeader'
 import { WhatsappFab } from '@/components/WhatsappFab/WhatsappFab'
+import { EARLY_SUBMIT_SCRIPT } from '@/domain/earlySubmit.mjs'
 import { THEME_INIT_SCRIPT } from '@/domain/siteTheme.mjs'
 import { getContacts } from '@/lib/contacts'
 import { isProduction, SITE_NAME, siteUrl } from '@/lib/seo'
@@ -45,10 +46,16 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: статический скрипт без данных посетителя, нужен до первого кадра, чтобы не мигала светлая тема */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: статический скрипт без данных посетителя, нужен раньше первой формы */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SUBMIT_SCRIPT }} />
       </head>
       <body>
+        <a href="#content" className="skip-link">
+          Перейти к содержанию
+        </a>
         <CartProvider>
           <SiteHeader />
+          <div id="content" tabIndex={-1} />
           {children}
           <SiteFooter />
         </CartProvider>

@@ -65,6 +65,7 @@ export function TrainerList({ children, names }: Props) {
           )}
         </div>
       )}
+      <h2 className="visually-hidden">Список тренеров</h2>
       <ul className={styles.grid} data-limited={limited ? '' : undefined}>
         {found}
       </ul>

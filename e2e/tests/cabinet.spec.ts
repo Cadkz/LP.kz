@@ -1,10 +1,13 @@
 import type { Page } from '@playwright/test'
-import { expect, letterTo, noSideScroll, open, test } from './stand'
+import { expect, letterTo, noSideScroll, open, pressUntil, test } from './stand'
 
 async function enter(page: Page, email: string) {
   await open(page, '/cabinet')
   await page.locator('#cabinet-email').fill(email)
-  await page.getByRole('button', { name: 'Получить код' }).click()
+  await pressUntil(
+    () => page.getByRole('button', { name: 'Получить код' }).click(),
+    () => expect(page.locator('#cabinet-code')).toBeVisible({ timeout: 1500 }),
+  )
   const { subject } = await letterTo(email, /код для входа/)
   const code = subject.slice(0, 6)
   expect(code).toMatch(/^\d{6}$/)
@@ -21,8 +24,13 @@ test('регистрация: код из письма, ФИО, согласие
   await page.getByRole('button', { name: 'Войти' }).click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
-  await page.getByRole('button', { name: 'Открыть кабинет' }).click()
-  await expect(page.locator('input[name="name"]')).toHaveAttribute('aria-invalid', 'true')
+  await pressUntil(
+    () => page.getByRole('button', { name: 'Открыть кабинет' }).click(),
+    () =>
+      expect(page.locator('input[name="name"]')).toHaveAttribute('aria-invalid', 'true', {
+        timeout: 1000,
+      }),
+  )
   await page.locator('input[name="name"]').fill(person.name)
   await page.locator('input[name="consent"]').check()
   await page.getByRole('button', { name: 'Открыть кабинет' }).click()
@@ -52,6 +60,8 @@ test('регистрация: код из письма, ФИО, согласие
 test('неверная почта: понятная ошибка, письма нет', async ({ page }) => {
   await open(page, '/cabinet')
   await page.locator('#cabinet-email').fill('не почта')
-  await page.getByRole('button', { name: 'Получить код' }).click()
-  await expect(page.locator('main')).toContainText('Проверьте почту')
+  await pressUntil(
+    () => page.getByRole('button', { name: 'Получить код' }).click(),
+    () => expect(page.locator('main')).toContainText('Проверьте почту', { timeout: 1000 }),
+  )
 })

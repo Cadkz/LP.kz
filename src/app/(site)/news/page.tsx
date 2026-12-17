@@ -20,7 +20,10 @@ export default async function NewsPage() {
     <PageShell>
       <PageIntro title="Новости" lead="Новости, акции и события учебного центра." />
       {news.length ? (
-        <NewsGrid items={news} />
+        <>
+          <h2 className="visually-hidden">Все новости</h2>
+          <NewsGrid items={news} />
+        </>
       ) : (
         <EmptyState
           text="Новостей пока нет."

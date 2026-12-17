@@ -21,9 +21,15 @@ const keyed = <T,>(items: T[], name: (item: T) => string) => {
  * таблица прокручивается вбок внутри своей рамки, страница вбок не едет.
  */
 export function ArticleTable({ head, rows }: Props) {
+  // Первые ячейки — чтобы две таблицы на странице назывались по-разному (для чтения с экрана).
+  const about = [head?.[0]?.[0], rows[0]?.[0]].filter(Boolean).join(', ')
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: рамку широкой таблицы прокручивают с клавиатуры
-    <section className={styles.frame} tabIndex={0} aria-label="Таблица">
+    <section
+      className={styles.frame}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: рамку широкой таблицы прокручивают с клавиатуры
+      tabIndex={0}
+      aria-label={about ? `Таблица: ${about}` : 'Таблица'}
+    >
       <table className={styles.table}>
         {head && (
           <thead>
