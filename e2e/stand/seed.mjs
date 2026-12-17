@@ -170,6 +170,19 @@ try {
       excerpt: 'Выдуманная новость для автопроверки.',
       body: 'Первый абзац новости.\n\n## Раздел\n\nВторой абзац новости.',
     })
+  await payload.updateGlobal({
+    slug: 'site-settings',
+    data: {
+      phones: [
+        { label: '8 (7172) 00-00-00', tel: '+77172000000' },
+        { label: '8 (701) 000-00-00', tel: '+77010000000' },
+      ],
+      whatsapp: '+77010000000',
+      address: 'г. Астана, ул. Выдуманная, 1',
+      hours: 'Пн–Пт, 9:00–18:00',
+    },
+    overrideAccess: true,
+  })
   // Кабинет включён только здесь, в базе стенда, которая стирается при следующем запуске.
   await payload.updateGlobal({
     slug: 'cabinet-settings',

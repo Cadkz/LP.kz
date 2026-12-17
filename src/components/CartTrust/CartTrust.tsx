@@ -61,13 +61,18 @@ export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: P
           <span>
             Сомневаетесь — позвоните{' '}
             {phone && (
-              <a href={phone.href} className={styles.link}>
+              <a href={phone.href} className={`${styles.link} ${styles.up}`}>
                 {phone.label}
               </a>
             )}
             {phone && whatsappHref && ' или '}
             {whatsappHref && (
-              <a href={whatsappHref} target="_blank" rel="noopener" className={styles.link}>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener"
+                className={`${styles.link} ${styles.down}`}
+              >
                 <WhatsappIcon size={16} aria-hidden /> напишите в WhatsApp
               </a>
             )}

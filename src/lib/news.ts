@@ -8,6 +8,7 @@ export type NewsItem = {
   excerpt: string | null
   date: string | null
   dateIso: string | null
+  kind: Publication['kind']
   kindLabel: string
   cover: { url: string; alt: string } | null
 }
@@ -45,6 +46,7 @@ function toItem(doc: Publication): NewsItem {
     excerpt: doc.excerpt ?? null,
     date: formatDate(doc.publishedAt),
     dateIso: doc.publishedAt ?? null,
+    kind: doc.kind,
     kindLabel: KIND_LABELS[doc.kind],
     cover: coverOf(doc),
   }
@@ -69,6 +71,23 @@ export async function getNews(limit = 24): Promise<NewsItem[]> {
     depth: 1,
   })
   return docs.map(toItem)
+}
+
+/** Новостей в списке сразу (первая — крупно, остальные по три в ряд) и по «Показать ещё». */
+export const NEWS_FIRST = 13
+export const NEWS_STEP = 12
+
+/** Список новостей страницы «Новости» и сколько их всего. */
+export async function getNewsPage(show: number) {
+  const payload = await cms()
+  const { docs, totalDocs } = await payload.find({
+    collection: 'publications',
+    where: { and: visibleNow() },
+    sort: '-publishedAt',
+    limit: show,
+    depth: 1,
+  })
+  return { items: docs.map(toItem), total: totalDocs }
 }
 
 /** Новость по адресу; черновик и будущая — как не найденная. */

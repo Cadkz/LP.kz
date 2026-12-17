@@ -1,14 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { BackLink } from '@/components/BackLink/BackLink'
-import { BodyText } from '@/components/BodyText/BodyText'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
-import { NewsCourses } from '@/components/NewsCourses/NewsCourses'
-import { PageIntro } from '@/components/PageIntro/PageIntro'
-import { PageShell } from '@/components/PageShell/PageShell'
+import { NewsView } from '@/components/NewsView/NewsView'
 import { mentionedCourses } from '@/domain/newsCourses.mjs'
 import { getCatalog } from '@/lib/catalog'
-import { getNewsItem } from '@/lib/news'
+import { getNews, getNewsItem } from '@/lib/news'
 import {
   absoluteUrl,
   bodyIntro,
@@ -53,17 +49,23 @@ function newsJsonLd(item: Item) {
   }
 }
 
+/** Сколько ближайших стартов показать рядом с новостью не о курсе. */
+const NEAREST = 4
+
 export default async function NewsItemPage({ params }: Props) {
   const { slug } = await params
   const item = await getNewsItem(slug)
   if (!item) notFound()
-  const catalog = await getCatalog()
+  const [catalog, news] = await Promise.all([getCatalog(), getNews(4)])
   const courses = mentionedCourses(
     [item.title, item.excerpt ?? '', item.body ?? ''],
     catalog.courses,
   )
+  const nearest = catalog.courses
+    .filter((course) => course.next?.state === 'sale')
+    .sort((a, b) => (a.next?.start ?? '').localeCompare(b.next?.start ?? ''))
   return (
-    <PageShell>
+    <>
       <JsonLd data={newsJsonLd(item)} />
       <JsonLd
         data={breadcrumbsJsonLd([
@@ -71,14 +73,12 @@ export default async function NewsItemPage({ params }: Props) {
           { name: item.title, path: `/news/${item.slug}` },
         ])}
       />
-      <PageIntro
-        title={item.title}
-        lead={item.excerpt}
-        meta={item.date && <time dateTime={item.dateIso ?? undefined}>{item.date}</time>}
+      <NewsView
+        item={item}
+        courses={courses}
+        nearest={nearest.slice(0, NEAREST)}
+        more={news.filter((other) => other.slug !== item.slug).slice(0, 3)}
       />
-      <BodyText markup={item.body} />
-      <NewsCourses courses={courses} />
-      <BackLink href="/news">Все новости</BackLink>
-    </PageShell>
+    </>
   )
 }

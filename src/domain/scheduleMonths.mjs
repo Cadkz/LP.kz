@@ -39,3 +39,22 @@ export function scheduleMonths(launches, param) {
   const rest = phoneFirstOnly ? months.slice(1).reduce((sum, m) => sum + m.count, 0) : 0
   return { months, shown: all, selected: null, phoneFirstOnly, rest }
 }
+
+/**
+ * Две части расписания (18.12.2026): куда можно записаться сейчас и резерв (старт позже трёх
+ * месяцев). Месяц, в котором есть и то, и другое, попадает в обе.
+ * @template {{ start: string, state: string }} T
+ * @param {Map<string, T[]>} shown запуски по месяцам
+ * @returns {{ key: 'open' | 'reserve', count: number, months: [string, T[]][] }[]}
+ */
+export function scheduleParts(shown) {
+  return /** @type {const} */ (['open', 'reserve']).flatMap((key) => {
+    /** @type {[string, T[]][]} */
+    const months = [...shown].flatMap(([month, list]) => {
+      const own = list.filter((launch) => (launch.state === 'reserve') === (key === 'reserve'))
+      return own.length ? [/** @type {[string, T[]]} */ ([month, own])] : []
+    })
+    const count = months.reduce((sum, [, list]) => sum + list.length, 0)
+    return count ? [{ key, count, months }] : []
+  })
+}

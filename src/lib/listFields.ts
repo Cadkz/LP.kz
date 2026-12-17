@@ -51,6 +51,14 @@ export const TRAINER_FIELDS = {
   courses: true,
 } as const
 
+/** Фото тренера в строке расписания. */
+export const TRAINER_PHOTO_FIELDS = {
+  title: true,
+  slug: true,
+  photo: true,
+  photoUrl: true,
+} as const
+
 /** Курс и тренер в списке: только эти поля и есть. */
 export type ListCourse = Pick<Course, 'id' | keyof typeof COURSE_FIELDS>
 export type ListTrainer = Pick<Trainer, 'id' | keyof typeof TRAINER_FIELDS>

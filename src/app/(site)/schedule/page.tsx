@@ -4,16 +4,16 @@ import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { ScheduleCalendar } from '@/components/ScheduleCalendar/ScheduleCalendar'
+import { ScheduleFilter } from '@/components/ScheduleFilter/ScheduleFilter'
 import { ScheduleList } from '@/components/ScheduleList/ScheduleList'
-import { ScheduleMonths } from '@/components/ScheduleMonths/ScheduleMonths'
-import { SchedulePrograms } from '@/components/SchedulePrograms/SchedulePrograms'
-import { ViewTabs } from '@/components/ViewTabs/ViewTabs'
-import { parseMonth } from '@/domain/calendar.mjs'
+import { parseMonth, shiftMonth } from '@/domain/calendar.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
-import { scheduleMonths } from '@/domain/scheduleMonths.mjs'
+import { scheduleFilter, scheduleHref, scheduleOptions } from '@/domain/scheduleFilter.mjs'
+import { scheduleMonths, scheduleParts } from '@/domain/scheduleMonths.mjs'
 import { schedulePrograms } from '@/domain/schedulePrograms.mjs'
-import { getCatalog, getLaunches, type LaunchItem } from '@/lib/catalog'
+import { getCatalog, getLaunches } from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
+import { getTrainerPhotos } from '@/lib/trainers'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Расписание курсов',
@@ -22,73 +22,81 @@ export const metadata: Metadata = pageMetadata({
   path: '/schedule',
 })
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+type Params = Record<string, string | string[] | undefined>
+type Props = { searchParams: Promise<Params> }
 
-/** Запуски по месяцам старта. */
-function byMonth(launches: LaunchItem[]) {
-  const months = new Map<string, LaunchItem[]>()
-  for (const launch of launches) {
-    const month = launch.start.slice(0, 7)
-    months.set(month, [...(months.get(month) ?? []), launch])
+/** Запуски по выбранной программе, времени и формату и варианты для отбора. */
+async function scheduleData(params: Params) {
+  const [all, catalog, photos] = await Promise.all([
+    getLaunches({ course: { exists: true } }),
+    getCatalog(),
+    getTrainerPhotos(),
+  ])
+  const launches = all.filter((launch) => launch.course)
+  const software = new Map(catalog.courses.map((course) => [course.id, course.software]))
+  const filter = scheduleFilter(launches, params)
+  const found = schedulePrograms(filter.launches, software, catalog.software, params.program)
+  const ofProgram = schedulePrograms(launches, software, catalog.software, found.selected)
+  return {
+    photos,
+    launches: found.launches,
+    choice: { program: found.selected, time: filter.time, format: filter.format },
+    options: {
+      programs: found.programs,
+      total: filter.launches.filter((launch) => launch.state !== 'running').length,
+      ...scheduleOptions(ofProgram.launches, filter),
+    },
   }
-  return months
 }
 
 /**
- * Расписание: списком по месяцам или календарём (своим кодом). Списком — только группы, на
- * которые можно записаться, с выбором месяца; на телефоне без выбора — ближайший месяц
- * (мобильный аудит 08.12.2026) и выбором программы (аудит навигации 14.12.2026). Календарь
- * показывает и уже идущие группы.
+ * Расписание (18.12.2026): один отбор на оба вида — программа кнопками; месяц, время дня и формат
+ * списками. Списком — только группы, на которые можно записаться: сначала открытая запись, ниже
+ * резерв. Календарь показывает и уже идущие группы, открывается на первом месяце со стартом.
  */
 export default async function SchedulePage({ searchParams }: Props) {
   const params = await searchParams
   const view = params.view === 'calendar' ? 'calendar' : 'list'
   const today = astanaToday()
-  const [allLaunches, catalog] = await Promise.all([
-    getLaunches({ course: { exists: true } }),
-    getCatalog(),
-  ])
-  const launches = allLaunches.filter((l) => l.course)
-  const months = byMonth(launches)
-  const programs = schedulePrograms(
-    launches,
-    new Map(catalog.courses.map((course) => [course.id, course.software])),
-    catalog.software,
-    params.program,
-  )
-  const first = today.slice(0, 7)
-  const last = [...months.keys()].at(-1) ?? first
-  const month = parseMonth(params.month) ?? first
-  const list = scheduleMonths(programs.launches, params.month)
+  const { launches, photos, choice, options } = await scheduleData(params)
+  const list = scheduleMonths(launches, params.month)
+  const firstMonth = list.months[0]?.key ?? today.slice(0, 7)
+  // Календарь назад — только если там есть уже идущие группы, вперёд — до последнего старта.
+  const earliest = launches.find((launch) => launch.start >= today.slice(0, 7))?.start ?? today
+  const lastMonth = list.months.at(-1)?.key ?? firstMonth
+  const month = parseMonth(params.month) ?? firstMonth
+  const monthHref = (to: string) => scheduleHref({ ...choice, view: 'calendar', month: to })
   return (
     <PageShell>
       <PageIntro
         title="Расписание курсов"
-        lead="Даты стартов на ближайшие месяцы. Старт позже трёх месяцев — запись в резерв: сообщим, когда откроется запись."
+        lead="Выберите программу и удобное время, запишитесь онлайн. Время занятий — по Астане."
       />
-      <ViewTabs view={view} />
-      {view === 'calendar' ? (
-        <ScheduleCalendar
-          month={month}
-          today={today}
-          launches={months.get(month) ?? []}
-          hasPrev={month > first}
-          hasNext={month < last}
-        />
-      ) : list.months.length ? (
+      {list.months.length ? (
         <>
-          <SchedulePrograms programs={programs.programs} selected={programs.selected} />
-          <ScheduleMonths
+          <ScheduleFilter
+            value={{ ...choice, view, month: list.selected }}
             months={list.months}
-            selected={list.selected}
-            program={programs.selected}
+            {...options}
           />
-          <ScheduleList
-            months={list.shown}
-            phoneFirstOnly={list.phoneFirstOnly}
-            rest={list.rest}
-            program={programs.selected}
-          />
+          {view === 'calendar' ? (
+            <ScheduleCalendar
+              month={month}
+              today={today}
+              photos={photos}
+              launches={launches.filter((launch) => launch.start.startsWith(month))}
+              prevHref={month > earliest.slice(0, 7) ? monthHref(shiftMonth(month, -1)) : null}
+              nextHref={month < lastMonth ? monthHref(shiftMonth(month, 1)) : null}
+            />
+          ) : (
+            <ScheduleList
+              parts={scheduleParts(list.shown)}
+              photos={photos}
+              phoneMonth={list.phoneFirstOnly ? firstMonth : null}
+              rest={list.rest}
+              allHref={scheduleHref({ ...choice, month: 'all' })}
+            />
+          )}
         </>
       ) : (
         <EmptyState

@@ -1,14 +1,21 @@
 import type { Course } from '../../payload-types'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { getCatalog, getLaunches } from './catalog'
-import { COURSE_LINK_FIELDS, type ListTrainer, TRAINER_FIELDS } from './listFields'
+import {
+  COURSE_LINK_FIELDS,
+  type ListTrainer,
+  TRAINER_FIELDS,
+  TRAINER_PHOTO_FIELDS,
+} from './listFields'
 import { cms } from './payload'
 import { toPicture } from './pictures'
 
 /** Фото тренера: своё из «Медиа», иначе со старого сайта (пока картинки не переехали). */
 export type Photo = { url: string; alt: string }
 
-export function trainerPhoto(trainer: ListTrainer): Photo | null {
+export function trainerPhoto(
+  trainer: Pick<ListTrainer, 'title' | 'photo' | 'photoUrl'>,
+): Photo | null {
   const own = toPicture(trainer.photo, trainer.title)
   if (own) return { url: own.url, alt: own.alt }
   return trainer.photoUrl ? { url: trainer.photoUrl, alt: trainer.title } : null
@@ -54,6 +61,24 @@ export function trainerCard(trainer: ListTrainer): TrainerCardData {
     programs: [],
     next: null,
   }
+}
+
+/** Фото тренеров по адресу — для строк расписания (18.12.2026); без резюме и курсов. */
+export async function getTrainerPhotos(): Promise<Map<string, Photo>> {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'trainers',
+    where: { status: { equals: 'published' } },
+    pagination: false,
+    depth: 1,
+    select: TRAINER_PHOTO_FIELDS,
+  })
+  return new Map(
+    docs.flatMap((doc) => {
+      const photo = doc.slug ? trainerPhoto(doc) : null
+      return doc.slug && photo ? [[doc.slug, photo] as const] : []
+    }),
+  )
 }
 
 /**

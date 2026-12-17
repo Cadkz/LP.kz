@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { scheduleMonths } from '../src/domain/scheduleMonths.mjs'
+import { scheduleMonths, scheduleParts } from '../src/domain/scheduleMonths.mjs'
 
 const L = [
   { start: '2026-12-01T00:00', state: 'running' },
@@ -42,4 +42,16 @@ test('месяц без групп в адресе — как без выбор�
 
 test('один месяц — кнопка не нужна', () => {
   assert.equal(scheduleMonths(L.slice(0, 2), undefined).phoneFirstOnly, false)
+})
+
+test('две части: запись открыта и резерв, общий месяц — в обеих', () => {
+  const parts = scheduleParts(scheduleMonths(L, undefined).shown)
+  assert.deepEqual(
+    parts.map((part) => [part.key, part.count, part.months.map(([key]) => key)]),
+    [
+      ['open', 2, ['2026-12', '2027-01']],
+      ['reserve', 2, ['2027-01', '2027-03']],
+    ],
+  )
+  assert.equal(scheduleParts(scheduleMonths(L, '2026-12').shown).length, 1)
 })

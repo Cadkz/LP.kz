@@ -51,3 +51,53 @@ test('тренеры: кнопка программы оставляет тол�
   await page.getByRole('button', { name: 'Все', exact: true }).click()
   await expect(cards).toHaveCount(7)
 })
+
+test('расписание: программа, время и вид не сбрасывают друг друга', async ({ page }) => {
+  await page.goto('/schedule')
+  await expect(page.getByRole('heading', { name: 'Запись открыта' })).toBeVisible()
+  const groups = page.locator('main li[id^="g-"]')
+  const all = await groups.count()
+  await page.getByRole('combobox', { name: 'Формат' }).selectOption({ index: 1 })
+  await expect(page).toHaveURL(/format=/)
+  await page.getByRole('navigation', { name: 'Программа' }).getByRole('link').nth(1).click()
+  await expect(page).toHaveURL(/program=.*format=/)
+  expect(await groups.count()).toBeLessThan(all)
+  await page.getByRole('link', { name: 'Календарём' }).click()
+  await expect(page).toHaveURL(/view=calendar.*program=.*format=/)
+  // Календарь открывается на месяце, где есть старт, и под сеткой можно записаться.
+  await expect(groups.first().getByRole('button')).toBeVisible()
+})
+
+test('расписание: резерв — отдельной частью ниже открытой записи', async ({ page }) => {
+  await page.goto('/schedule?month=all')
+  const titles = await page.locator('main h2').allInnerTexts()
+  expect(titles).toEqual(['Запись открыта', 'Запись в резерв'])
+  await expect(page.getByRole('button', { name: 'В резерв' }).first()).toBeVisible()
+})
+
+test('календарь на телефоне: день со стартом ведёт к своей группе', async ({ page }, info) => {
+  test.skip(info.project.name !== '390', 'сетка с числами-кнопками — только на телефоне')
+  await page.goto('/schedule?view=calendar')
+  const day = page.locator('main ol a[href^="#g-"]').last()
+  const target = await day.getAttribute('href')
+  await day.click()
+  await expect(page.locator(target ?? '')).toBeInViewport()
+})
+
+test('новость: обложки нет — заголовок, текст, ближайшие старты и другие новости', async ({
+  page,
+}) => {
+  await page.goto('/news')
+  await page.locator('main a[href^="/news/"]').first().click()
+  await expect(page).toHaveURL(/\/news\/.+/)
+  await expect(page.locator('h1')).toContainText('Новость стенда')
+  await expect(page.getByRole('heading', { name: 'Ближайшие старты' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Другие новости' })).toBeVisible()
+})
+
+test('контакты: номер, карта и вопрос', async ({ page }) => {
+  await page.goto('/contacts')
+  await expect(page.locator('main a[href^="tel:"]').first()).toBeVisible()
+  await expect(page.locator('main iframe')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Отправить вопрос' })).toBeVisible()
+})

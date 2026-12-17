@@ -20,14 +20,16 @@ export function WhatsappFab({ href }: { href: string }) {
   const pathname = usePathname()
   if (HIDDEN.test(pathname)) return null
   return (
-    <a
-      href={href}
-      className={styles.fab}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="Написать в WhatsApp"
-    >
-      <WhatsappIcon size={24} />
-    </a>
+    <aside aria-label="Быстрая связь">
+      <a
+        href={href}
+        className={styles.fab}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Написать в WhatsApp"
+      >
+        <WhatsappIcon size={24} />
+      </a>
+    </aside>
   )
 }

@@ -14,7 +14,7 @@ export function SubNav({ contacts }: { contacts: Contacts }) {
     <div className={styles.subnav}>
       <Container className={styles.row}>
         <NavLinks />
-        <div className={styles.contacts}>
+        <section className={styles.contacts} aria-label="Адрес и телефоны">
           {contacts.address && (
             <span className={styles.address}>
               <MapPin size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -27,7 +27,7 @@ export function SubNav({ contacts }: { contacts: Contacts }) {
               {phone.label}
             </a>
           ))}
-        </div>
+        </section>
       </Container>
     </div>
   )

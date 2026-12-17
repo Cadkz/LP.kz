@@ -1,15 +1,18 @@
 .calendar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.title {
+  font-size: var(--text-course-h2);
 }
 
 .nav {
@@ -30,112 +33,156 @@
 }
 
 .arrow:hover {
-  background: var(--color-sand-soft);
+  border-color: var(--color-accent);
 }
 
 .weekdays {
-  display: none;
-}
-
-.grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-}
-
-/* На телефоне календарь — список дней со стартами: пустые дни не показываем. */
-.quiet,
-.outside {
-  display: none;
-}
-
-.date {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-bottom: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  text-align: center;
 }
 
-.today .date {
-  color: var(--color-link);
-  font-weight: var(--weight-semibold);
-}
-
-.weekday {
-  margin-left: var(--space-1);
-}
-
-.starts {
-  display: flex;
-  flex-direction: column;
+/* Телефон и планшет: сетка месяца целиком, дни со стартом — тёмные квадраты под палец. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.start {
-  display: block;
-  padding: var(--space-1) var(--space-2);
-  border-left: 3px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  background: var(--color-sand-soft);
-  color: var(--color-heading);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
+.cell {
+  display: grid;
+  min-width: 0;
+  min-height: var(--touch-target);
+  place-items: center;
+  border-radius: var(--radius-md);
 }
 
-.start:hover {
-  background: var(--color-sand);
+.date {
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
 }
 
-.reserve {
-  border-left-color: var(--color-border-strong);
+.past .date {
+  opacity: 0.8;
+  text-decoration: line-through;
+}
+
+.today .date {
+  color: var(--color-link);
+  font-weight: var(--weight-bold);
+}
+
+.jump {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+
+.jump:focus-visible,
+.arrow:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.wide,
+.starts {
+  display: none;
+}
+
+.groups {
+  margin-top: var(--space-5);
+}
+
+.subtitle {
+  margin-bottom: var(--space-5);
+  font-size: var(--text-h3);
 }
 
 .empty {
   color: var(--color-text-muted);
 }
 
-@media (min-width: 640px) {
+/* От 1200 px (уже — слова в клетках рвутся) — сетка с линиями: дни без старта пустые, в днях со стартом — курсы. */
+@media (min-width: 1200px) {
   .weekdays {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--space-2);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    text-align: center;
+    padding-inline: var(--space-3);
+    text-align: left;
   }
 
   .grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--color-border);
+    border-left: 1px solid var(--color-border);
   }
 
   .cell,
-  .quiet {
-    display: flex;
-    min-height: var(--calendar-cell);
-    padding: var(--space-2);
-  }
-
   .outside {
-    display: block;
-    border: 0;
-    background: transparent;
+    border-right: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
   }
 
-  .weekday {
+  .cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-height: var(--calendar-cell);
+    padding: var(--space-3);
+  }
+
+  .start {
+    background: var(--color-surface);
+  }
+
+  .date {
+    font-size: var(--text-sm);
+  }
+
+  .wide {
+    display: inline;
+    color: var(--color-heading);
+    font-weight: var(--weight-bold);
+  }
+
+  .jump {
     display: none;
+  }
+
+  .starts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .course {
+    display: block;
+    padding-left: var(--space-2);
+    border-left: 3px solid var(--color-brand);
+    color: var(--color-heading);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  .course:hover {
+    color: var(--color-link);
   }
 }

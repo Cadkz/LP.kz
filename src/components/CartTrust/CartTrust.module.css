@@ -51,6 +51,18 @@ button.link {
   content: "";
 }
 
+/* Телефон и WhatsApp в соседних строках: зона телефона — вверх, WhatsApp — вниз. Раньше они
+   перекрывались, и нажатие на номер открывало WhatsApp. */
+.up::after {
+  top: calc(100% - var(--touch-target));
+  bottom: 0;
+}
+
+.down::after {
+  top: 0;
+  bottom: calc(100% - var(--touch-target));
+}
+
 .link:hover {
   color: var(--color-link-hover);
 }

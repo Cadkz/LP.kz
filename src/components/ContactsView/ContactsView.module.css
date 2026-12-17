@@ -1,132 +1,199 @@
-/* Три карточки: на телефоне столбиком, от 960 px — в ряд по 4 колонки сетки. */
-.cards {
+.hero {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--grid-gap);
+  gap: var(--space-8) var(--space-12);
+  padding-block: var(--space-8);
+  color: var(--color-text-on-dark);
 }
 
-@media (min-width: 960px) {
-  .cards {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.hero::before {
+  position: absolute;
+  z-index: var(--z-below);
+  inset: 0 -100vw;
+  background: var(--color-ink);
+  content: "";
 }
 
-.card {
+.intro,
+.channels {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
-  height: 100%;
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  gap: var(--space-5);
+  min-width: 0;
 }
 
 .title {
-  font-size: var(--text-h3);
-  line-height: var(--leading-snug);
+  color: var(--color-text-inverse);
+  letter-spacing: var(--tracking-tight);
+}
+
+.lead {
+  max-width: var(--measure);
+  margin: 0;
+  font-size: var(--text-lead);
+  line-height: var(--leading-normal);
+}
+
+.phone {
+  color: var(--color-text-inverse);
+  font-family: var(--font-heading);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.phone:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.phone:focus-visible,
+.line:focus-visible {
+  outline: 2px solid var(--color-text-inverse);
+  outline-offset: 2px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.buttons:empty {
+  display: none;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .line {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--text-body);
-  line-height: var(--leading-normal);
-}
-
-.line svg {
-  flex-shrink: 0;
-  margin-top: var(--space-1);
-  color: var(--color-link);
-}
-
-.address {
-  white-space: pre-line;
-}
-
-.muted {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.links {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-3);
-}
-
-.more {
-  display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  color: var(--color-link);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  color: var(--color-text-inverse);
+  text-decoration: none;
 }
 
-.more:hover {
-  color: var(--color-link-hover);
+.line svg,
+.address svg {
+  flex: none;
+  color: var(--color-text-on-dark);
 }
 
-.contact {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-2);
-  color: var(--color-text);
-  font-size: var(--text-body);
-  line-height: var(--leading-normal);
-}
-
-.contact svg {
-  flex-shrink: 0;
-  align-self: flex-start;
-  margin-top: var(--space-1);
-  color: var(--color-link);
-}
-
-.contact:hover .value {
-  color: var(--color-link-hover);
-}
-
-.value {
-  font-weight: var(--weight-semibold);
+a.line:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .note {
-  color: var(--color-text-muted);
+  color: var(--color-text-on-dark);
   font-size: var(--text-sm);
 }
 
-/* Карта на всю ширину под карточками: высота — в высотах кнопки, на телефоне ниже. */
-.map {
-  height: calc(var(--control-height) * 7);
-  margin-top: var(--grid-gap);
+.office {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-@media (min-width: 960px) {
-  .map {
-    height: calc(var(--control-height) * 10);
+.map {
+  height: calc(var(--control-height) * 6);
+}
+
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.address {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-text-inverse);
+  line-height: var(--leading-normal);
+  white-space: pre-line;
+}
+
+.address svg {
+  margin-top: var(--space-1);
+}
+
+.row {
+  display: grid;
+  gap: var(--space-5) var(--grid-gap);
+  padding-block: var(--space-8);
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.heading {
+  font-size: var(--text-course-h2);
+  line-height: var(--leading-tight);
+}
+
+.about,
+.papers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.text {
+  max-width: var(--measure);
+  margin: 0;
+  line-height: var(--leading-normal);
+}
+
+.about .text {
+  color: var(--color-text-muted);
+}
+
+.form {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+@media (min-width: 640px) {
+  .form {
+    padding: var(--space-8);
   }
 }
 
-.ask {
-  display: flex;
-  flex-direction: column;
-  gap: var(--title-gap);
-  max-width: var(--measure);
-  margin-top: var(--section-gap);
-}
+@media (min-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    padding-block: var(--space-12);
+  }
 
-.lead {
-  margin: 0;
-  color: var(--color-text-muted);
+  .map {
+    flex: 1;
+    height: auto;
+    min-height: calc(var(--control-height) * 8);
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    padding-block: var(--space-12);
+  }
 }
