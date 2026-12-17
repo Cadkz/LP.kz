@@ -19,7 +19,7 @@ type Props = {
   months: { key: string; count: number }[]
 }
 
-const TIMES: Record<string, string> = { evening: 'Вечером, после 17:00', day: 'Днём' }
+const TIMES: Record<string, string> = { evening: 'Вечером', day: 'Днём' }
 const FORMATS: Record<string, string> = { online: 'Онлайн в Zoom', offline: 'Очно в Астане' }
 const VIEWS = [
   { key: 'list', label: 'Списком', Icon: List },
@@ -59,7 +59,12 @@ export function ScheduleFilter({ value, programs, total, times, formats, months 
         ))}
       </select>
     )
-  const chips = [{ slug: null, title: 'Все программы', count: total }, ...programs]
+  // Выбранная — сразу после «Все программы»: на телефоне строка листается вбок (как в каталоге).
+  const chips = [
+    { slug: null, title: 'Все программы', count: total },
+    ...programs.filter((item) => item.slug === value.program),
+    ...programs.filter((item) => item.slug !== value.program),
+  ]
   return (
     <div className={styles.bar}>
       {programs.length > 1 && (
