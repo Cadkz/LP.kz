@@ -77,7 +77,7 @@
   },
   "overrides": [
     {
-      "includes": ["scripts/**"],
+      "includes": ["scripts/**", "e2e/stand/**"],
       "linter": {
         "rules": {
           "suspicious": {

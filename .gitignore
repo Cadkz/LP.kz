@@ -8,3 +8,5 @@ media/
 coverage/
 *.tsbuildinfo
 *.log
+test-results/
+playwright-report/

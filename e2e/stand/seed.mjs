@@ -1,0 +1,163 @@
+// Данные стенда: выдуманные курсы, даты, тренеры, отзывы и люди. Запускает e2e/stand/run.mjs.
+// Адреса первых курсов известны тестам (e2e/tests/stand.ts) — их не менять.
+
+import config from '@payload-config'
+import { getPayload } from 'payload'
+import { ADMIN } from './settings.mjs'
+
+/** День от сегодня, полдень UTC — так дату хранит сайт. */
+const day = (shift) => {
+  const date = new Date(Date.now() + shift * 86_400_000)
+  return `${date.toISOString().slice(0, 10)}T12:00:00.000Z`
+}
+
+const PROGRAM = [
+  'Выдуманный курс для автопроверки сайта. Учим работать в программе на одном сквозном примере.',
+  '',
+  '## Программа курса',
+  '',
+  ...[1, 2, 3, 4].flatMap((n) => [
+    `### День ${n}`,
+    '',
+    `Тема дня ${n}`,
+    '',
+    '- Первый шаг примера',
+    '- Второй шаг примера',
+    '- Разбор ошибок',
+    '',
+  ]),
+  '## Документ',
+  '',
+  'Сертификат учебного центра.',
+].join('\n')
+
+const TOPICS = ['Архитектура', 'Конструкции', 'Инженерные сети', 'Дороги', 'Сметы', '1С']
+const SOFTWARE = ['AutoCAD', 'Revit', 'Civil 3D', 'LIRA-FEM', 'АВС-KZ', '1С']
+
+/** Курсы, с которыми работают тесты. */
+const MAIN = [
+  {
+    slug: 'stend-autocad',
+    title: 'AutoCAD. Курс стенда',
+    price: 100_000,
+    payNow: true,
+    launch: 30,
+  },
+  { slug: 'stend-revit', title: 'Revit. Курс стенда', price: 150_000, payNow: true, launch: 25 },
+  { slug: 'stend-reserve', title: 'Civil 3D. Резерв стенда', price: 180_000, launch: 150 },
+  { slug: 'stend-no-date', title: 'Сметы АВС-KZ. Без даты', price: 90_000, launch: null },
+]
+const MORE = Array.from({ length: 32 }, (_, i) => ({
+  slug: `stend-kurs-${i + 1}`,
+  title: `${SOFTWARE[i % 6]}. Учебный курс стенда № ${i + 1}`,
+  price: 80_000 + i * 5000,
+  payNow: i % 2 === 0,
+  launch: i % 3 === 2 ? null : 5 + i * 3,
+}))
+
+const payload = await getPayload({ config })
+const create = (collection, data) => payload.create({ collection, data, overrideAccess: true })
+
+try {
+  await create('users', { ...ADMIN, role: 'admin' })
+  const topics = []
+  for (const title of TOPICS) topics.push(await create('course-topics', { title }))
+  const programs = []
+  for (const title of SOFTWARE) programs.push(await create('software', { title }))
+  const trainers = []
+  for (const title of ['Примеров Пётр', 'Образцова Анна', 'Стендов Игорь'])
+    trainers.push(
+      await create('trainers', {
+        title,
+        status: 'published',
+        position: 'Тренер стенда',
+        experience: '10 лет в проектировании',
+        qualification: 'Выдуманный тренер для автопроверки.',
+      }),
+    )
+
+  for (const [i, item] of [...MAIN, ...MORE].entries()) {
+    const course = await create('courses', {
+      title: item.title,
+      slug: item.slug,
+      status: 'published',
+      featured: i < 8,
+      payNow: item.payNow ?? false,
+      level: i % 2 ? 'working' : 'start',
+      summary:
+        'Короткое описание выдуманного курса: что делаем на занятиях и что получится в конце.',
+      description: PROGRAM,
+      outcome: 'Соберёте учебный пример от начала до печати.',
+      audience: [
+        { title: 'Новичок', text: 'Начнёте с нуля и дойдёте до готового примера.' },
+        { title: 'Практик', text: 'Наведёте порядок в том, что уже умеете.' },
+      ],
+      skills: [{ text: 'Создавать пример' }, { text: 'Проверять пример' }, { text: 'Печатать' }],
+      formats: i % 2 ? ['online'] : ['online', 'offline'],
+      duration: '40 ак. часов',
+      price: item.price,
+      topics: [topics[i % topics.length].id],
+      software: [programs[i % programs.length].id],
+    })
+    if (item.launch === null) continue
+    await create('launches', {
+      status: 'open',
+      source: 'admin',
+      code: `СТ-${i + 1}`,
+      course: course.id,
+      start: day(item.launch),
+      end: day(item.launch + 10),
+      days: 6,
+      time: '18:30–21:00',
+      format: i % 2 ? 'online' : 'offline',
+      trainer: trainers[i % trainers.length].id,
+      price: item.price,
+      seatsMin: 4,
+      seatsMax: 12,
+      seatsFree: 10,
+    })
+    if (i < 6)
+      await create('reviews', {
+        name: `Слушатель ${i + 1}`,
+        status: 'published',
+        position: 'Инженер',
+        company: 'Выдуманная компания',
+        course: course.id,
+        text: 'Выдуманный отзыв для автопроверки: занятия понятные, тренер отвечал на вопросы.',
+        received: 2026,
+      })
+  }
+  for (const [slug, title] of [
+    ['about', 'О центре'],
+    ['oferta', 'Договор-оферта'],
+    ['requisites', 'Реквизиты'],
+  ])
+    await create('pages', {
+      slug,
+      title,
+      status: 'published',
+      body: 'Выдуманный текст страницы.\n\n## Раздел\n\n- Первый пункт\n- Второй пункт',
+    })
+  for (let i = 1; i <= 4; i++)
+    await create('publications', {
+      title: `Новость стенда № ${i}`,
+      kind: i % 2 ? 'news' : 'article',
+      status: 'published',
+      publishedAt: day(-i * 5),
+      excerpt: 'Выдуманная новость для автопроверки.',
+      body: 'Первый абзац новости.\n\n## Раздел\n\nВторой абзац новости.',
+    })
+  // Кабинет включён только здесь, в базе стенда, которая стирается при следующем запуске.
+  await payload.updateGlobal({
+    slug: 'cabinet-settings',
+    data: { enabled: true },
+    overrideAccess: true,
+  })
+  console.log(`Стенд заполнен: ${MAIN.length + MORE.length} курсов.`)
+} catch (error) {
+  console.error(error)
+  process.exitCode = 1
+} finally {
+  await payload.destroy()
+  process.exit(process.exitCode ?? 0)
+}
