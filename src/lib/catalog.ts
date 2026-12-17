@@ -16,6 +16,12 @@ import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { launchPrice, seatsLeft } from '../domain/launchOffer.mjs'
 import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
+import {
+  COURSE_FIELDS,
+  COURSE_LINK_FIELDS,
+  type ListCourse,
+  TRAINER_LINK_FIELDS,
+} from './listFields'
 import { cms } from './payload'
 import { loadPaymentSettings, type PaymentSettings } from './paymentSettings'
 
@@ -230,6 +236,7 @@ export async function getLaunches(where: Where = {}) {
       sort: 'start',
       pagination: false,
       depth: 1,
+      populate: { courses: COURSE_LINK_FIELDS, trainers: TRAINER_LINK_FIELDS },
     }),
     loadPricing(payload),
   ])
@@ -249,7 +256,7 @@ export function nextLaunch(launches: LaunchItem[]) {
 }
 
 export function toCard(
-  doc: Course,
+  doc: ListCourse,
   launches: LaunchItem[],
   covers: CoverLookup = NO_COVERS,
 ): CourseCard {
@@ -299,8 +306,11 @@ function byCourse(launches: LaunchItem[]) {
   return map
 }
 
-/** Каталог: опубликованные курсы с ближайшими запусками; темы и программы для фильтра. */
-export async function getCatalog() {
+/**
+ * Каталог: опубликованные курсы с ближайшими запусками; темы и программы для фильтра. За один
+ * просмотр страницы читается один раз: его берут и шапка (поиск), и сама страница.
+ */
+export const getCatalog = cache(async () => {
   const payload = await cms()
   const today = astanaToday()
   const [courses, launchDocs, topics, software, pricing] = await Promise.all([
@@ -310,6 +320,7 @@ export async function getCatalog() {
       sort: 'title',
       pagination: false,
       depth: 0,
+      select: COURSE_FIELDS,
     }),
     payload.find({
       collection: 'launches',
@@ -324,6 +335,7 @@ export async function getCatalog() {
       sort: 'start',
       pagination: false,
       depth: 1,
+      populate: { courses: COURSE_LINK_FIELDS, trainers: TRAINER_LINK_FIELDS },
     }),
     payload.find({
       collection: 'course-topics',
@@ -362,7 +374,7 @@ export async function getCatalog() {
   const filter = (list: (CourseTopic | Software)[]) =>
     list.map((item) => ({ id: item.id, slug: item.slug ?? String(item.id), title: item.title }))
   return { courses: cards, topics: filter(topics.docs), software: filter(software.docs) }
-}
+})
 
 export type CatalogFilter = {
   topic?: string
@@ -417,6 +429,7 @@ export async function getCourse(slug: string) {
     where: { and: [{ courses: { in: [doc.id] } }, { status: { equals: 'published' } }] },
     pagination: false,
     depth: 1,
+    populate: { courses: COURSE_LINK_FIELDS },
   })
   const trainers = new Map<string, Trainer>()
   for (const trainer of own) if (trainer.slug) trainers.set(trainer.slug, trainer)
@@ -428,6 +441,7 @@ export async function getCourse(slug: string) {
       where: { and: [{ slug: { in: missing } }, { status: { equals: 'published' } }] },
       pagination: false,
       depth: 1,
+      populate: { courses: COURSE_LINK_FIELDS },
     })
     for (const trainer of more) if (trainer.slug) trainers.set(trainer.slug, trainer)
   }

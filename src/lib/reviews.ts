@@ -1,5 +1,6 @@
 import { reviewCourses } from '../domain/reviewCourses.mjs'
 import { type HomeReview, toReview } from './homePage'
+import { COURSE_LINK_FIELDS } from './listFields'
 import { cms } from './payload'
 
 /** Больше отзывов на старом сайте не было (~100); запас, чтобы страница не стала бесконечной. */
@@ -17,6 +18,7 @@ export async function getReviewsPage(courseSlug?: string) {
     sort: '-received',
     limit: LIMIT,
     depth: 1,
+    populate: { courses: COURSE_LINK_FIELDS },
   })
   const all: HomeReview[] = docs.map(toReview)
   const courses = reviewCourses(all)

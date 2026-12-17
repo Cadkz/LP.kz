@@ -3,6 +3,7 @@ import { coverSrc, isCover, pickCover } from '../domain/courseCover.mjs'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { defaultStats } from '../domain/homeStats.mjs'
 import type { getCatalog } from './catalog'
+import { COURSE_LINK_FIELDS, TRAINER_FIELDS } from './listFields'
 import { cms } from './payload'
 import { type TrainerCardData, trainerCard, trainerPhoto } from './trainers'
 
@@ -116,6 +117,8 @@ async function homeTrainers(chosen: (number | Trainer)[]): Promise<TrainerCardDa
     sort: 'title',
     pagination: false,
     depth: 1,
+    select: TRAINER_FIELDS,
+    populate: { courses: COURSE_LINK_FIELDS },
   })
   const withPhoto = docs.filter((doc) => trainerPhoto(doc))
   return (withPhoto.length ? withPhoto : docs).slice(0, TRAINERS_DEFAULT).map(trainerCard)
@@ -153,6 +156,7 @@ async function homeReviews(chosen: (number | Review)[]): Promise<HomeReview[]> {
     sort: '-received',
     limit: REVIEWS_DEFAULT,
     depth: 1,
+    populate: { courses: COURSE_LINK_FIELDS },
   })
   return docs.map(toReview)
 }
@@ -160,7 +164,11 @@ async function homeReviews(chosen: (number | Review)[]): Promise<HomeReview[]> {
 /** Блоки главной из админки «Главная страница»: первый экран, обучение сотрудников, тренеры, отзывы. */
 export async function getHomeBlocks() {
   const payload = await cms()
-  const doc = await payload.findGlobal({ slug: 'home-page', depth: 2 })
+  const doc = await payload.findGlobal({
+    slug: 'home-page',
+    depth: 2,
+    populate: { courses: COURSE_LINK_FIELDS, trainers: TRAINER_FIELDS },
+  })
   const points = (doc.corporatePoints ?? []).flatMap((point) => nonEmpty(point.text) ?? [])
   const [trainers, reviews, stats] = await Promise.all([
     homeTrainers(doc.trainers ?? []),

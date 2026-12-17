@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { cache } from 'react'
 import { ButtonLink } from '@/components/Button/Button'
 import { CatalogFilter } from '@/components/CatalogFilter/CatalogFilter'
 import { CatalogList } from '@/components/CatalogList/CatalogList'
@@ -20,9 +19,6 @@ const one = (value: string | string[] | undefined) =>
 
 const CATALOG_DESCRIPTION =
   'Курсы для проектировщиков, инженеров и бухгалтеров: AutoCAD, Revit, Civil 3D, ЛИРА, SCAD, 1С — очно в Астане и онлайн в Zoom.'
-
-/** Каталог один раз на запрос: и для метаданных, и для страницы. */
-const loadCatalog = cache(getCatalog)
 
 /**
  * Каталог по одной теме или одной программе («Курсы Revit») — своя страница в поиске со своим
@@ -53,7 +49,7 @@ function readFilter(params: Awaited<Props['searchParams']>): Filter {
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const page = landing(await loadCatalog(), readFilter(await searchParams))
+  const page = landing(await getCatalog(), readFilter(await searchParams))
   if (!page)
     return pageMetadata({
       title: 'Каталог курсов',
@@ -70,7 +66,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** Каталог курсов с фильтром по теме, программе и формату; на телефоне — строки, первые 12 курсов. */
 export default async function CoursesPage({ searchParams }: Props) {
   const filter = readFilter(await searchParams)
-  const catalog = await loadCatalog()
+  const catalog = await getCatalog()
   const courses = filterCourses(catalog, filter)
   return (
     <PageShell>
