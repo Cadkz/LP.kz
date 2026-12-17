@@ -34,6 +34,8 @@ function Heading({ module }: { module: Module }) {
  */
 /** Сколько модулей видно сразу; остальные — под «Показать все модули» (мобильный аудит 08.12.2026). */
 const FIRST = 5
+/** В компактном списке тем — шесть строк в две колонки. */
+const FIRST_FLAT = 12
 
 export function CourseProgram({ program, action }: { program: Program; action?: ReactNode }) {
   const firstOpen = program.modules.findIndex((module) => module.body)
@@ -70,7 +72,8 @@ export function CourseProgram({ program, action }: { program: Program; action?: 
     </li>
   )
   // Хвост прячем, только если он не из одного модуля (кнопка «ещё 1» длиннее самого модуля).
-  const cut = program.modules.length > FIRST + 1 ? FIRST : program.modules.length
+  const first = program.flat ? FIRST_FLAT : FIRST
+  const cut = program.modules.length > first + 1 ? first : program.modules.length
   const head = program.modules.slice(0, cut)
   const tail = program.modules.slice(cut)
   const list = (modules: Module[], offset: number) =>
@@ -81,12 +84,11 @@ export function CourseProgram({ program, action }: { program: Program; action?: 
     )
   return (
     <CourseSection id="program" title={program.title} action={action}>
-      {program.lead && <BodyText markup={program.lead} />}
       {list(head, 0)}
       {tail.length > 0 && (
         <details className={styles.rest}>
           <summary className={styles.restSummary}>
-            <span className={styles.restOpen}>Показать все модули · ещё {tail.length}</span>
+            <span className={styles.restOpen}>Вся программа, ещё {tail.length}</span>
             <span className={styles.restClose}>Свернуть программу</span>
             <ChevronDown size={20} strokeWidth={1.75} aria-hidden className={styles.chevron} />
           </summary>

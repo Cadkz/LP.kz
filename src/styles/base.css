@@ -151,6 +151,13 @@ button {
 /* Смена темы (src/lib/themeSwitch.ts): браузер делает снимок страницы до и после, новая тема
    растекается поверх старой кругом с мягким краем из центра кнопки (выбор владельца 06.12.2026).
    Атрибут data-theme-fx стоит на <html> только на время перехода. */
+/* Граница чертежа и модели на первом экране (HeroStage): зарегистрирована, чтобы двигалась плавно. */
+@property --split {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 38%;
+}
+
 @property --fx-size {
   syntax: "<length>";
   inherits: false;

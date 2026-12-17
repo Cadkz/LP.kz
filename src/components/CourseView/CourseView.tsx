@@ -41,11 +41,12 @@ function navItems({ doc, trainers }: Data, blocks: CourseBlocks, about: boolean)
 
 /**
  * Страница курса (порядок — дизайн-аудит 15.12.2026, docs/AUDIT-DESIGN.md): понять предложение →
- * проверить содержание → выбрать группу → убедиться в качестве → записаться. Верхняя часть в две
- * колонки: первый экран, оглавление, обложка, «Для кого», «Чему научитесь», «О курсе»,
- * программа, даты; справа закреплена карточка записи. Ниже — на всю ширину: тренер, как проходит
- * обучение и сертификат, отзывы, вопросы, похожие курсы. На телефоне обложки нет, карточка записи —
- * сразу под первым экраном, внизу экрана — полоса с ценой. Выбранная группа общая для всех
+ * проверить содержание → выбрать группу → убедиться в качестве → записаться. Сверху тёмный первый
+ * экран во всю ширину (18.12.2026): слева название и факты, справа модель курса стоит прямо на
+ * карточке записи. Ниже оглавление, «Чему научитесь», «Для кого», программа, о курсе, даты; карточка
+ * записи едет рядом. Дальше — на всю ширину: тренер, как проходит обучение и сертификат, отзывы,
+ * вопросы, похожие курсы. На телефоне модели нет, карточка записи — сразу под первым экраном, внизу
+ * экрана — полоса с ценой. Выбранная группа общая для всех
  * частей (CourseGroups).
  */
 export function CourseView({
@@ -63,7 +64,7 @@ export function CourseView({
   const about = Boolean(blocks.audience.length || blocks.skills.length || program?.intro)
   const running = launches.flatMap((launch) => (launch.state === 'running' ? [launch.period] : []))
   return (
-    <PageShell>
+    <PageShell band>
       <CourseGroups groups={groups} initial={card.next?.id ?? null}>
         <div className={styles.layout}>
           <div className={styles.hero}>
@@ -78,19 +79,9 @@ export function CourseView({
           </div>
           <div className={styles.main}>
             <CourseNav items={navItems(data, blocks, about)} />
-            <div className={styles.cover}>
-              <Image
-                src={card.image}
-                alt=""
-                fill
-                quality={90}
-                preload
-                sizes="(min-width: 1200px) 792px, (min-width: 960px) 64vw, 92vw"
-              />
-            </div>
             {about && <div id="about" className={styles.anchor} />}
-            <CourseAudience items={blocks.audience} />
             <CourseSkills items={blocks.skills} />
+            <CourseAudience items={blocks.audience} />
             {description && (
               <CourseDescription
                 markup={description}
@@ -101,7 +92,19 @@ export function CourseView({
             <CourseLaunches running={running} course={card.slug} whatsapp={blocks.whatsapp} />
           </div>
           <div className={styles.aside}>
-            <CourseConditions card={card} whatsapp={blocks.whatsapp} />
+            <div className={styles.cover}>
+              <Image
+                src={card.image}
+                alt=""
+                fill
+                quality={90}
+                preload
+                sizes="(min-width: 1200px) 600px, (min-width: 960px) 48vw, 10px"
+              />
+            </div>
+            <div className={styles.buy}>
+              <CourseConditions card={card} whatsapp={blocks.whatsapp} />
+            </div>
           </div>
         </div>
         <div className={styles.wide}>
@@ -112,7 +115,7 @@ export function CourseView({
               <CourseCertificate certificate={blocks.certificate} />
             </div>
           )}
-          <CourseReviews reviews={blocks.reviews} total={blocks.reviewsTotal} />
+          <CourseReviews reviews={blocks.reviews} total={blocks.reviewsTotal} course={card.slug} />
           <CourseFaq items={blocks.faq} />
         </div>
         <CourseSimilar courses={similar} />

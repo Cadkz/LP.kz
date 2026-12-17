@@ -1,0 +1,269 @@
+/* Сцена первого экрана: картинка лежит прямо на тёмном фоне экрана — он ровно --color-ink, как и
+   фон обложек, поэтому рамки у модели не видно. */
+.root {
+  display: contents;
+}
+
+.scene {
+  --split: 38%;
+
+  position: relative;
+  grid-area: scene;
+  align-self: center;
+  aspect-ratio: var(--ratio-stage);
+  margin-inline: calc(-1 * var(--gutter));
+  transition: --split var(--duration-fast) linear;
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+}
+
+.frame img,
+.preload img {
+  object-fit: cover;
+  user-select: none;
+}
+
+.blueprint {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+
+.frame[data-split] .model {
+  clip-path: inset(0 0 0 var(--split));
+}
+
+/* Линия «сканера» на границе чертежа и модели. */
+.frame[data-split]::after {
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  left: var(--split);
+  width: 2px;
+  background: linear-gradient(transparent, var(--color-brand) 18% 82%, transparent);
+  content: "";
+}
+
+.preload {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  /* Вертикальная прокрутка пальцем по картинке остаётся прокруткой страницы. */
+  touch-action: pan-y;
+}
+
+.handle {
+  position: absolute;
+  bottom: 6%;
+  left: var(--split);
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.range:hover ~ .handle,
+.range:active ~ .handle {
+  transform: translateX(-50%) scale(1.12);
+}
+
+.range:focus-visible ~ .handle {
+  outline: 2px solid var(--color-text-inverse);
+  outline-offset: 3px;
+}
+
+/* Направления: на телефоне — лента, от 960 px — ряд во всю ширину. */
+.tabs {
+  display: flex;
+  grid-area: tabs;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  flex: none;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-on-dark-soft);
+  color: var(--color-text-on-dark);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease);
+}
+
+.tab:hover {
+  color: var(--color-text-inverse);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--color-text-inverse);
+  color: var(--color-ink);
+}
+
+.tab:focus-visible,
+.all:focus-visible,
+.next:focus-visible {
+  outline: 2px solid var(--color-text-inverse);
+  outline-offset: 2px;
+}
+
+.panel {
+  display: grid;
+  grid-area: panel;
+  gap: var(--space-3) var(--space-8);
+  color: var(--color-text-on-dark);
+}
+
+.programs {
+  margin: 0;
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-semibold);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.nextLabel {
+  font-size: var(--text-sm);
+}
+
+.nextTitle {
+  overflow: hidden;
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  text-decoration: underline;
+  text-decoration-color: var(--color-on-dark-line);
+  text-underline-offset: 4px;
+}
+
+.next:hover .nextTitle {
+  text-decoration-color: currentcolor;
+}
+
+.all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.all svg {
+  transition: transform var(--duration-fast) var(--ease);
+}
+
+.all:hover svg {
+  transform: translateX(4px);
+}
+
+@media (min-width: 640px) {
+  .panel {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+@media (min-width: 960px) {
+  /* Сцена выходит за рамку вправо, до края экрана, — модель крупная. */
+  .scene {
+    margin-inline: 0 calc(-1 * var(--space-16));
+  }
+
+  .tabs {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0;
+    margin-inline: 0;
+    padding-inline: 0;
+    border-top: 1px solid var(--color-on-dark-line);
+    overflow: visible;
+  }
+
+  .tab {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    padding: var(--space-4) var(--space-4) var(--space-4) 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .tab[aria-selected="true"] {
+    background: none;
+    color: var(--color-text-inverse);
+  }
+
+  .tab::before {
+    position: absolute;
+    top: -2px;
+    right: var(--space-4);
+    left: 0;
+    height: 3px;
+    background: var(--color-brand);
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-base) var(--ease);
+  }
+
+  .tab:hover::before {
+    transform: scaleX(0.25);
+  }
+
+  .tab[aria-selected="true"]::before {
+    transform: scaleX(1);
+  }
+}
+
+/* Новая модель «проявляется» из чертежа: граница идёт справа налево. */
+@media (prefers-reduced-motion: no-preference) {
+  .frame[data-split] {
+    animation: scan var(--duration-scan) var(--ease-reveal) both;
+  }
+}
+
+@keyframes scan {
+  from {
+    --split: 100%;
+  }
+}

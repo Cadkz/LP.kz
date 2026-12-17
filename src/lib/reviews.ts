@@ -1,32 +1,56 @@
-import { reviewCourses } from '../domain/reviewCourses.mjs'
+import { pickReviews, reviewFilters } from '../domain/reviewCourses.mjs'
+import { getCatalog } from './catalog'
 import { type HomeReview, toReview } from './homePage'
 import { COURSE_LINK_FIELDS } from './listFields'
 import { cms } from './payload'
 
-/** Больше отзывов на старом сайте не было (~100); запас, чтобы страница не стала бесконечной. */
-const LIMIT = 500
+/** Запас, чтобы страница не стала бесконечной: сейчас отзывов 468. */
+const LIMIT = 1000
+
+/** Отзывов на экране сразу и по каждому «Показать ещё». */
+export const REVIEWS_STEP = 18
+
+export type ReviewSort = 'new' | 'long'
+export type ReviewQuery = {
+  program?: string
+  course?: string
+  sort: ReviewSort
+  show: number
+}
 
 /**
- * Страница «Отзывы»: все опубликованные отзывы (новые выше) и курсы, о которых они написаны.
- * Выбран курс — только его отзывы; строка курсов остаётся полной.
+ * Страница «Отзывы»: отбор по программе, внутри неё — по курсу, порядок «сначала новые» или
+ * «сначала подробные», по 18 отзывов за раз (18.12.2026: раньше — 45 кнопок курсов и все отзывы
+ * сразу). Списки программ и курсов считаются по всем отзывам и от отбора не зависят.
  */
-export async function getReviewsPage(courseSlug?: string) {
+export async function getReviewsPage(query: ReviewQuery) {
   const payload = await cms()
-  const { docs } = await payload.find({
-    collection: 'reviews',
-    where: { status: { equals: 'published' } },
-    sort: '-received',
-    limit: LIMIT,
-    depth: 1,
-    populate: { courses: COURSE_LINK_FIELDS },
+  const [{ docs }, catalog] = await Promise.all([
+    payload.find({
+      collection: 'reviews',
+      where: { status: { equals: 'published' } },
+      sort: '-received',
+      limit: LIMIT,
+      depth: 1,
+      populate: { courses: COURSE_LINK_FIELDS },
+    }),
+    getCatalog(),
+  ])
+  const programOf = new Map(catalog.courses.map((course) => [course.slug, course.program]))
+  const all = docs.map((doc) => {
+    const review: HomeReview = toReview(doc)
+    return {
+      ...review,
+      program: review.course ? (programOf.get(review.course.slug) ?? null) : null,
+    }
   })
-  const all: HomeReview[] = docs.map(toReview)
-  const courses = reviewCourses(all)
-  const current = courses.find((course) => course.slug === courseSlug) ?? null
+  const filters = reviewFilters(all, query)
+  const found = pickReviews(all, filters, query.sort)
   return {
+    ...filters,
+    sort: query.sort,
     total: all.length,
-    courses,
-    current,
-    reviews: current ? all.filter((review) => review.course?.slug === current.slug) : all,
+    found: found.length,
+    reviews: found.slice(0, query.show),
   }
 }

@@ -106,3 +106,16 @@
     display: block;
   }
 }
+
+/* Два тренера — рядом, фото поменьше. */
+@media (min-width: 960px) {
+  .list:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list:has(> :nth-child(2)) .card {
+    grid-template-columns: var(--cart-thumb) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+}

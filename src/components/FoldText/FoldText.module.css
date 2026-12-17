@@ -1,0 +1,46 @@
+.text {
+  overflow: hidden;
+  max-height: var(--fold-height);
+  mask-image: linear-gradient(var(--color-mask) 55%, transparent);
+}
+
+.box:has(.check:checked) .text {
+  max-height: none;
+  mask-image: none;
+}
+
+.toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-link);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--color-link-hover);
+}
+
+.check {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.toggle:has(.check:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.check:checked ~ .more,
+.less {
+  display: none;
+}
+
+.check:checked ~ .less {
+  display: inline;
+}

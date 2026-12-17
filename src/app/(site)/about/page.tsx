@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { InfoPage } from '@/components/InfoPage/InfoPage'
+import { AboutView } from '@/components/AboutView/AboutView'
+import { getContacts } from '@/lib/contacts'
+import { getHomeBlocks } from '@/lib/homePage'
 import { getPage } from '@/lib/pages'
 import { bodyIntro, firstText, pageMetadata } from '@/lib/seo'
 
@@ -15,19 +17,25 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-/** «О центре» — страница с кодом about в «Страницах сайта»; в конце — каталог, отзывы и заявка. */
+/** «О центре» — страница с кодом about в «Страницах сайта»; цифры и тренеры — как на главной. */
 export default async function AboutPage() {
-  const page = await getPage('about')
+  const [page, blocks, contacts] = await Promise.all([
+    getPage('about'),
+    getHomeBlocks(),
+    getContacts(),
+  ])
   if (!page) notFound()
   return (
-    <InfoPage
+    <AboutView
       page={page}
+      stats={blocks.stats}
+      trainers={blocks.trainers}
+      contacts={contacts}
       cta={{
         title: 'Подберём курс под вашу задачу',
         text: 'Курсы с тренером очно в Астане и онлайн в Zoom, сертификат по окончании. Для компании от 5 человек соберём отдельную группу.',
         links: [
           { label: 'Выбрать курс', href: '/courses' },
-          { label: 'Отзывы и документы', href: '/reviews' },
           { label: 'Обучение сотрудников', href: '/request?kind=corporate' },
         ],
       }}

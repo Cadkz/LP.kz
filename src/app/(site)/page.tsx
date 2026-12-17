@@ -3,7 +3,6 @@ import { ButtonLink } from '@/components/Button/Button'
 import { CardSlider } from '@/components/CardSlider/CardSlider'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { HomeCorporate } from '@/components/HomeCorporate/HomeCorporate'
-import { HomeDirections } from '@/components/HomeDirections/HomeDirections'
 import { HomeHero } from '@/components/HomeHero/HomeHero'
 import { HomePrograms } from '@/components/HomePrograms/HomePrograms'
 import { HomeReviews } from '@/components/HomeReviews/HomeReviews'
@@ -89,21 +88,8 @@ export default async function HomePage() {
   return (
     <main>
       <JsonLd data={organization} />
-      <HomeHero
-        {...blocks.hero}
-        next={upcoming.find((launch) => launch.state === 'sale') ?? upcoming[0] ?? null}
-      />
+      <HomeHero {...blocks.hero} directions={directions} />
       <HomeStats stats={blocks.stats} />
-      {programs.length > 1 && (
-        <Section title="По какой программе хотите учиться?">
-          <HomePrograms programs={programs} total={catalog.courses.length} />
-        </Section>
-      )}
-      {directions.length > 0 && (
-        <Section title="Выберите направление">
-          <HomeDirections directions={directions} />
-        </Section>
-      )}
       {upcoming.length > 0 && (
         <Section
           title="Ближайшие запуски"
@@ -114,6 +100,11 @@ export default async function HomePage() {
           }
         >
           <LaunchList launches={upcoming} mobileLimit={3} />
+        </Section>
+      )}
+      {programs.length > 1 && (
+        <Section title="По какой программе хотите учиться?">
+          <HomePrograms programs={programs} total={catalog.courses.length} />
         </Section>
       )}
       {popular.length > 0 && (

@@ -1,61 +1,38 @@
-/* Первый экран главной (арт-дирекшн 08.12.2026). Без баннера-плашки: композиция прямо на фоне
-   страницы, под ней — инженерная сетка 1 px (гаснет к краям). Телефон: надзаголовок, заголовок,
-   текст, кнопки и знак Autodesk, без картинки; 640–960 px — под текстом картинка 16 : 9 и карточка старта. От 960 px: текст — 7 колонок,
-   картинка — 5. В тёмной теме сайта линии сетки и фон сами становятся тёмными (токены). */
+/* Первый экран главной (18.12.2026): --color-ink во всю ширину окна в обеих темах. Телефон: текст,
+   сцена, направления, ближайший старт. От 960 px — текст слева, сцена справа, направления рядом
+   во всю рамку под ними. */
 .hero {
   position: relative;
-  padding-top: var(--page-top);
-  padding-bottom: var(--space-4);
-}
-
-/* Инженерная сетка: тонкие линии с шагом --grid-step, к краям и вниз растворяются. */
-.hero::before {
-  position: absolute;
-  z-index: var(--z-below);
-  inset: 0;
-  background-image:
-    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
-  background-size: var(--grid-step) var(--grid-step);
-  background-position: center top;
-  content: "";
-  mask-image: radial-gradient(ellipse at 70% 40%, var(--color-mask) 30%, transparent 75%);
+  overflow: hidden;
+  padding-block: var(--space-8);
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
 }
 
 .inner {
-  position: relative;
   display: grid;
-  gap: var(--space-10);
+  grid-template-areas:
+    "text"
+    "scene"
+    "tabs"
+    "panel";
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
 }
 
 .text {
+  position: relative;
+  z-index: var(--z-raised);
   display: flex;
   flex-direction: column;
+  grid-area: text;
   align-items: flex-start;
   gap: var(--space-5);
   min-width: 0;
 }
 
-/* «УЧЕБНЫЙ ЦЕНТР · С 2006 ГОДА» с красной чертой — отсылка к росчерку логотипа. */
-.overline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--text-overline);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-overline);
-  text-transform: uppercase;
-}
-
-.overline::before {
-  width: var(--accent-line);
-  height: 2px;
-  background: var(--color-brand);
-  content: "";
-}
-
 .title {
+  color: var(--color-text-inverse);
   font-size: var(--text-hero);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-tight);
@@ -63,9 +40,9 @@
 }
 
 .lead {
-  max-width: 34em;
+  max-width: 30em;
   margin: 0;
-  color: var(--color-text);
+  color: var(--color-text-on-dark);
   font-size: var(--text-lead);
   line-height: var(--leading-normal);
 }
@@ -74,142 +51,35 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-
-.corporate {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  min-height: var(--touch-target);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.corporate span,
-.corporate svg {
-  flex: none;
-}
-
-/* Стрелка не отрывается от ссылки: на узком экране переносятся вместе. */
-.corporate span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-link);
-  font-weight: var(--weight-bold);
-}
-
-.corporate:hover span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.corporate svg {
-  color: var(--color-link);
 }
 
 .partner {
+  display: none;
   width: auto;
   height: var(--partner-height);
-  margin-top: var(--space-2);
-  /* Белый знак на светлом фоне — тёмным (в тёмной теме фон сам становится тёмным). */
-  filter: brightness(0);
-  opacity: 0.85;
-}
-
-:global(html[data-site-theme="dark"]) .partner {
-  filter: none;
-}
-
-/* Картинка и карточка старта. На телефоне их нет (мобильный аудит 08.12.2026): первый экран —
-   текст и кнопки, ближайшие даты — ниже в «Ближайших запусках». */
-.visual {
-  position: relative;
-  display: none;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.picture {
-  position: relative;
-  aspect-ratio: var(--ratio-hero-mobile);
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--color-ink);
-}
-
-.picture img {
-  object-fit: cover;
-}
-
-.card {
-  position: relative;
-}
-
-/* Появление при загрузке: картинка чуть «приближается», карточка поднимается. Текст не
-   анимируется — его человек видит сразу (и заголовок — самое крупное на экране). */
-@media (prefers-reduced-motion: no-preference) {
-  .picture img {
-    animation: settle var(--duration-reveal) var(--ease-reveal) both;
-  }
-
-  .card {
-    animation: rise var(--duration-reveal) var(--ease-reveal) var(--duration-base) both;
-  }
-}
-
-@keyframes settle {
-  from {
-    transform: scale(1.04);
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--shift-reveal));
-  }
-}
-
-@media (min-width: 640px) {
-  .hero {
-    padding-top: var(--space-12);
-  }
-
-  .visual {
-    display: flex;
-  }
 }
 
 @media (min-width: 960px) {
   .hero {
-    padding-top: var(--space-16);
+    padding-block: var(--space-10) var(--space-6);
   }
 
   .inner {
-    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
-    align-items: center;
-    column-gap: var(--grid-gap);
+    grid-template-areas:
+      "text scene"
+      "tabs tabs"
+      "panel panel";
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-6) 0;
   }
 
   .text {
-    grid-column: span 7;
+    align-self: center;
     gap: var(--space-6);
   }
 
-  .visual {
-    grid-column: span 5;
-  }
-
   .partner {
-    height: var(--partner-height-lg);
-  }
-
-  .picture {
-    aspect-ratio: var(--ratio-hero);
+    display: block;
+    margin-top: var(--space-2);
   }
 }

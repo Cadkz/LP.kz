@@ -13,6 +13,9 @@
 // - «### ПРОГРАММА КУРСА» в середине — всё до него вступление программы;
 // - почти все модули пустые (каждая тема — свой заголовок) — `flat`: компактный нумерованный
 //   список, редкое содержимое — мелким текстом под пунктом.
+// - «Урок 2. (4 ак.часа)» — урок с часами: его темы «### 1. …» — пункты (18.12.2026);
+// - заголовков модулей нет, но вся программа — один сквозной список «1. … 57. …» — он и есть
+//   программа, компактным списком (18.12.2026).
 // Нет хотя бы двух модулей — null, страница показывает текст целиком, как раньше.
 
 const H2 = /^##\s+(.+?)\s*$/
@@ -30,6 +33,10 @@ const NUMBERED = /^(\d+)\s*[.)]\s*(?!\d)(.+)$/u
 const SUB_TOPIC = new RegExp(`^(?:${KIND}\\s*)?\\d+\\s*\\.\\s*\\d+\\.?\\s*(.*)$`, 'iu')
 /** Пустых модулей не меньше этой доли — программа компактным списком (Advance Steel: 86 из 94). */
 const FLAT_SHARE = 0.6
+/** Вместо названия урока — его длительность: «(4 ак.часа)». */
+const HOURS_ONLY = /^(\d+)\s*(?:ак\.?\s*)?ч(?:ас(?:а|ов)?)?\.?\)?\.?$/iu
+/** Сквозной список без заголовков считаем программой, если пунктов не меньше. */
+const PLAIN_LIST_MIN = 8
 const PROGRAM_WORDS =
   /^(?:программа( курса| обучения| семинара)?|план курса|(?:краткое )?содержание курса)[:.]?$/iu
 
@@ -50,6 +57,15 @@ function parseHeading(text) {
   const kind = KIND_HEADING.exec(text) ?? NTH_DAY.exec(text)
   if (kind) {
     const rest = (kind[2] ?? '').trim()
+    const hours = HOURS_ONLY.exec(rest)
+    if (hours) {
+      const name = /^\p{L}+/u.exec(text)?.[0] ?? 'Урок'
+      return {
+        number: Number(kind[1]),
+        title: `${name} ${kind[1]} (${hours[1]} ак. ч)`,
+        generic: true,
+      }
+    }
     // «Раздел 2 и 3», «День 10, 11, 12» — несколько номеров, а не название.
     return rest && !MORE_NUMBERS.test(rest)
       ? { number: Number(kind[1]), title: rest, generic: false }
@@ -143,13 +159,30 @@ function classify(line) {
 }
 
 /**
+ * На старом сайте «Урок 1» иногда стоит над заголовком «Программа курса», а остальные уроки —
+ * под ним: переносим его внутрь, иначе темы первого урока остаются без урока.
+ * @param {string[]} lines
+ */
+function firstLessonInside(lines) {
+  const heading = lines.findIndex((line) => /программ/iu.test(H2.exec(line)?.[1] ?? ''))
+  if (heading < 1) return lines
+  const before = lines.slice(0, heading).findLastIndex((line) => line.trim())
+  const lesson = lines[before]
+  if (!lesson || LIST_ITEM.test(lesson) || lesson.startsWith('#') || !plainModule(lesson))
+    return lines
+  return [...lines.slice(0, before), lines[heading] ?? '', '', lesson, ...lines.slice(heading + 1)]
+}
+
+/**
  * @param {string | null | undefined} markup описание курса (разметка сайта)
  * @returns {Program | null}
  */
 export function splitProgram(markup) {
-  const lines = String(markup ?? '')
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
+  const lines = firstLessonInside(
+    String(markup ?? '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n'),
+  )
   const programHeadings = lines.flatMap((line, i) =>
     /программ/iu.test(H2.exec(line)?.[1] ?? '') ? [i] : [],
   )
@@ -196,7 +229,7 @@ export function splitProgram(markup) {
   }
   if (heading !== null) drafts.push(toModule(body, drafts.length, heading))
   const modules = renumber(groupEmpty(nestDays(drafts)), drafts)
-  if (modules.length < 2) return null
+  if (modules.length < 2) return plainList(lines, start, title, programHeadings)
   // Первый «## Программа курса» из двух (цели курса и т. п.) — во вступлении без заголовка.
   const intro = lines.slice(0, Math.max(0, start)).filter((line, i) => !programHeadings.includes(i))
   return {
@@ -206,6 +239,56 @@ export function splitProgram(markup) {
     modules,
     outro: lines.slice(end).join('\n').trim(),
     flat: modules.filter((module) => !module.body).length >= modules.length * FLAT_SHARE,
+  }
+}
+
+/**
+ * Программа одним сквозным списком «1. … 2. …» без заголовков: каждый пункт — тема. Номера должны
+ * идти подряд с единицы, иначе это перечисления внутри текста — тогда показываем текст целиком.
+ * @param {string[]} lines
+ * @param {number} start строка «## Программа курса» (или -1)
+ * @param {string} title
+ * @param {number[]} programHeadings
+ * @returns {Program | null}
+ */
+function plainList(lines, start, title, programHeadings) {
+  const items = lines.flatMap((line, i) => {
+    const match = /^(\d+)[.)]\s+(.+?)\s*$/u.exec(line)
+    return match ? [{ i, number: Number(match[1]), title: (match[2] ?? '').trim() }] : []
+  })
+  if (items.length < PLAIN_LIST_MIN || items.some((item, n) => item.number !== n + 1)) return null
+  const first = items[0]?.i ?? 0
+  const last = items.at(-1)?.i ?? 0
+  const inside = lines.slice(first, last).filter((line) => line.trim())
+  if (first < start || inside.length !== items.length - 1) return null
+  const notProgram = (/** @type {string} */ line) => {
+    const h3 = H3.exec(line)
+    return !h3 || !PROGRAM_WORDS.test(clean(h3[1] ?? ''))
+  }
+  return {
+    intro: lines
+      .slice(0, Math.max(0, start))
+      .filter((_, i) => !programHeadings.includes(i))
+      .join('\n')
+      .trim(),
+    title,
+    lead: lines
+      .slice(Math.max(0, start + 1), first)
+      .filter(notProgram)
+      .join('\n')
+      .trim(),
+    modules: items.map((item) => ({
+      number: item.number,
+      title: item.title,
+      subtitle: null,
+      body: '',
+      topics: 0,
+    })),
+    outro: lines
+      .slice(last + 1)
+      .join('\n')
+      .trim(),
+    flat: true,
   }
 }
 

@@ -36,6 +36,7 @@ import * as migration_20261217_122503_payload_locale_indexes from './20261217_12
 import * as migration_20261217_140000_broken_links from './20261217_140000_broken_links'
 import * as migration_20261217_150000_latin_lookalikes from './20261217_150000_latin_lookalikes'
 import * as migration_20261218_000000_course_audience_texts_2 from './20261218_000000_course_audience_texts_2'
+import * as migration_20261218_010000_course_program_groups from './20261218_010000_course_program_groups'
 
 export const migrations = [
   {
@@ -227,5 +228,10 @@ export const migrations = [
     up: migration_20261218_000000_course_audience_texts_2.up,
     down: migration_20261218_000000_course_audience_texts_2.down,
     name: '20261218_000000_course_audience_texts_2',
+  },
+  {
+    up: migration_20261218_010000_course_program_groups.up,
+    down: migration_20261218_010000_course_program_groups.down,
+    name: '20261218_010000_course_program_groups',
   },
 ]

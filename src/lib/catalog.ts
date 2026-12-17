@@ -445,12 +445,17 @@ export async function getCourse(slug: string) {
     })
     for (const trainer of more) if (trainer.slug) trainers.set(trainer.slug, trainer)
   }
+  // Первым — тот, кто ведёт ближайшую группу: его и показываем в первом экране и крупным блоком.
+  const turn = (trainer: Trainer) => {
+    const at = fromLaunches.indexOf(trainer.slug ?? '')
+    return at < 0 ? fromLaunches.length : at
+  }
   const settings = await loadPaymentSettings(payload)
   return {
     doc,
     card,
     launches,
-    trainers: [...trainers.values()],
+    trainers: [...trainers.values()].sort((a, b) => turn(a) - turn(b)),
     topics: (doc.topics ?? []).flatMap((t) => (typeof t === 'object' ? [t] : [])),
     software: (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s] : [])),
     offer: courseOffer(doc, card.next, settings),

@@ -1,48 +1,36 @@
-import { ArrowRight } from 'lucide-react'
 import Image from 'next/image'
-import Link from 'next/link'
-import type { LaunchItem } from '@/lib/catalog'
+import type { Direction } from '@/lib/homePage'
 import autodesk from '../../../public/images/brand/autodesk-training-center-white.png'
 import { ButtonLink } from '../Button/Button'
 import { Container } from '../Container/Container'
-import { HeroNextStart } from '../HeroNextStart/HeroNextStart'
+import { HeroStage } from '../HeroStage/HeroStage'
 import styles from './HomeHero.module.css'
 
 type Props = {
   /** Заголовок и текст — админка «Главная страница» (пусто — по умолчанию, src/lib/homePage.ts). */
   title: string
   lead: string
-  /** Ближайший запуск — карточка под картинкой. Нет — картинка без карточки. */
-  next: LaunchItem | null
+  directions: Direction[]
 }
 
 /**
- * Первый экран главной (арт-дирекшн 08.12.2026): композиция 7 / 5 колонок на инженерной
- * сетке. Слева — надзаголовок с красной чертой, крупный короткий заголовок, текст и две
- * кнопки, ниже знак Autodesk; справа — одна крупная изометрия на тёмной плашке
- * и карточка ближайшего старта. Поиск — в шапке.
+ * Первый экран главной (18.12.2026): тёмный экран во всю ширину, на нём — заголовок и крупная
+ * модель, половина которой ещё чертёж. Здесь же выбор направления: отдельного блока плиток на
+ * главной больше нет. Поиск — в шапке.
  */
-export function HomeHero({ title, lead, next }: Props) {
+export function HomeHero({ title, lead, directions }: Props) {
   return (
     <section className={styles.hero}>
       <Container className={styles.inner}>
         <div className={styles.text}>
-          <p className={styles.overline}>Учебный центр · с 2006 года</p>
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.lead}>{lead}</p>
           <div className={styles.actions}>
             <ButtonLink href="/courses">Выбрать курс</ButtonLink>
-            <ButtonLink href="/schedule" variant="outline">
+            <ButtonLink href="/schedule" variant="ghostDark">
               Расписание
             </ButtonLink>
           </div>
-          <Link href="/request?kind=corporate" className={styles.corporate}>
-            Нужно обучить команду?
-            <span>
-              Обучение сотрудников
-              <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </Link>
           <Image
             src={autodesk}
             alt="Autodesk Authorized Training Center"
@@ -50,23 +38,7 @@ export function HomeHero({ title, lead, next }: Props) {
             sizes="200px"
           />
         </div>
-        <div className={styles.visual}>
-          <div className={styles.picture}>
-            <Image
-              src="/images/hero/bim.webp"
-              alt=""
-              fill
-              priority
-              quality={90}
-              sizes="(min-width: 1200px) 488px, (min-width: 960px) 40vw, 92vw"
-            />
-          </div>
-          {next && (
-            <div className={styles.card}>
-              <HeroNextStart launch={next} />
-            </div>
-          )}
-        </div>
+        <HeroStage directions={directions} />
       </Container>
     </section>
   )

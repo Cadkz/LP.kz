@@ -1,27 +1,23 @@
-/* Первый экран курса: надпись-путь с красной чертой, крупный заголовок, результат, факты и
-   тренер — на инженерной сетке 1 px (как первый экран главной), сетка гаснет к краям. */
+/* Первый экран курса (18.12.2026): --color-ink от края до края окна в обеих темах, текст белый. */
 .hero {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-4);
-  padding-block: var(--space-2) var(--space-4);
+  padding-block: var(--space-6) var(--space-8);
+  color: var(--color-text-on-dark);
 }
 
 .hero::before {
   position: absolute;
   z-index: var(--z-below);
-  inset: calc(-1 * var(--space-8)) 0 0;
-  background-image:
-    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
-  background-size: var(--grid-step) var(--grid-step);
+  inset: 0 -100vw;
+  background: var(--color-ink);
   content: "";
-  mask-image: radial-gradient(ellipse at 30% 40%, var(--color-mask) 25%, transparent 75%);
 }
 
-/* «КАТАЛОГ / AUTOCAD / С НУЛЯ» — служебная строка капсом с красной чертой. */
+/* Путь: «Каталог / AutoCAD / С нуля». */
 .path {
   display: flex;
   flex-wrap: wrap;
@@ -29,20 +25,8 @@
   gap: var(--space-1) var(--space-2);
   margin: 0;
   padding: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-overline);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-overline);
+  font-size: var(--text-sm);
   list-style: none;
-  text-transform: uppercase;
-}
-
-.path::before {
-  width: var(--accent-line);
-  height: 2px;
-  margin-right: var(--space-1);
-  background: var(--color-brand);
-  content: "";
 }
 
 .path li + li::before {
@@ -56,10 +40,13 @@
 }
 
 .path a:hover {
-  color: var(--color-link);
+  color: var(--color-text-inverse);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .title {
+  color: var(--color-text-inverse);
   max-width: var(--measure-title);
   font-size: var(--text-course-title);
   line-height: var(--leading-tight);
@@ -70,7 +57,6 @@
 .full {
   max-width: var(--measure-title);
   margin-top: calc(-1 * var(--space-2));
-  color: var(--color-text-muted);
   font-family: var(--font-heading);
   font-size: var(--text-h4);
   line-height: var(--leading-snug);
@@ -78,17 +64,13 @@
 
 .lead {
   max-width: var(--measure);
-  color: var(--color-text);
+  color: var(--color-text-inverse);
   font-size: var(--text-lead);
   line-height: var(--leading-normal);
 }
 
-.trainer {
-  color: var(--color-text-muted);
-}
-
 .trainer a {
-  color: var(--color-heading);
+  color: var(--color-text-inverse);
   font-weight: var(--weight-bold);
   text-decoration: underline;
   text-decoration-color: var(--color-brand);
@@ -96,11 +78,12 @@
 }
 
 .trainer a:hover {
-  color: var(--color-link);
+  text-decoration-color: currentcolor;
 }
 
 @media (min-width: 960px) {
   .hero {
     gap: var(--space-5);
+    padding-block: var(--space-8) var(--space-10);
   }
 }

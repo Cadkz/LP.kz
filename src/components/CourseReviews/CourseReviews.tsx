@@ -24,7 +24,15 @@ function ReviewCard({ review }: { review: Review }) {
  * Отзывы слушателей этого курса: сначала кто написал, потом текст до шести строк (аудит
  * 15.12.2026); видны первые 3, остальные раскрываются без скриптов.
  */
-export function CourseReviews({ reviews, total }: { reviews: Review[]; total: number }) {
+export function CourseReviews({
+  reviews,
+  total,
+  course,
+}: {
+  reviews: Review[]
+  total: number
+  course: string
+}) {
   if (!reviews.length) return null
   const rest = reviews.slice(FIRST)
   return (
@@ -32,8 +40,8 @@ export function CourseReviews({ reviews, total }: { reviews: Review[]; total: nu
       id="reviews"
       title={`Отзывы слушателей (${total})`}
       action={
-        <ButtonLink href="/reviews" variant="text">
-          Все отзывы центра
+        <ButtonLink href={`/reviews?course=${course}`} variant="text">
+          Все отзывы о курсе
         </ButtonLink>
       }
     >

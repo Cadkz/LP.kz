@@ -1,6 +1,6 @@
 /* Документы центра: на телефоне друг под другом, от 640 px — две карточки в ряд. */
 .section {
-  margin-bottom: var(--section-gap);
+  margin-top: var(--section-gap);
 }
 
 .title {

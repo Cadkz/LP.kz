@@ -1,0 +1,85 @@
+import type { Contacts } from '@/lib/contacts'
+import type { HomeStat } from '@/lib/homePage'
+import type { TrainerCardData } from '@/lib/trainers'
+import type { Page } from '../../../payload-types'
+import { ButtonLink } from '../Button/Button'
+import { CenterDocuments } from '../CenterDocuments/CenterDocuments'
+import { HomeTrainers } from '../HomeTrainers/HomeTrainers'
+import { mapLinks, OfficeMap } from '../OfficeMap/OfficeMap'
+import { PageCta, type PageCtaData } from '../PageCta/PageCta'
+import { PageShell } from '../PageShell/PageShell'
+import { TextRows } from '../TextRows/TextRows'
+import styles from './AboutView.module.css'
+
+type Props = {
+  page: Page
+  stats: HomeStat[]
+  trainers: TrainerCardData[]
+  contacts: Contacts
+  cta: PageCtaData
+}
+
+/**
+ * «О центре» (18.12.2026): тёмный первый экран — кто мы и цифры, текст из админки строками, тренеры,
+ * документы, где находимся. Текст и цифры — админка («Страницы сайта», «Главная страница»), тренеры —
+ * те же, что на главной.
+ */
+export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
+  const links = contacts.address ? mapLinks(contacts.address, contacts.mapUrl) : null
+  return (
+    <PageShell band>
+      <header className={styles.hero}>
+        <div className={styles.intro}>
+          <h1 className={styles.title}>{page.title}</h1>
+          {page.lead && <p className={styles.lead}>{page.lead}</p>}
+        </div>
+        <ul className={styles.stats}>
+          {stats.map((stat) => (
+            <li key={stat.label} className={styles.stat}>
+              <span className={styles.value}>{stat.value}</span>
+              <span className={styles.label}>{stat.label}</span>
+            </li>
+          ))}
+        </ul>
+      </header>
+      <div className={styles.text}>
+        <TextRows markup={page.body} />
+      </div>
+      {trainers.length > 0 && (
+        <section className={styles.block} aria-labelledby="about-trainers">
+          <div className={styles.head}>
+            <h2 id="about-trainers" className={styles.heading}>
+              Кто учит
+            </h2>
+            <ButtonLink href="/trainers" variant="text">
+              Все тренеры
+            </ButtonLink>
+          </div>
+          <HomeTrainers trainers={trainers} />
+        </section>
+      )}
+      <CenterDocuments />
+      {contacts.address && links && (
+        <section className={`${styles.block} ${styles.office}`} aria-labelledby="about-office">
+          <div className={styles.address}>
+            <h2 id="about-office" className={styles.heading}>
+              Где мы
+            </h2>
+            <p className={styles.line}>{contacts.address}</p>
+            {contacts.hours && <p className={styles.line}>{contacts.hours}</p>}
+            <div className={styles.links}>
+              <ButtonLink href={links.twoGis} variant="outline">
+                Открыть в 2ГИС
+              </ButtonLink>
+              <ButtonLink href="/contacts" variant="text">
+                Все контакты
+              </ButtonLink>
+            </div>
+          </div>
+          <OfficeMap address={contacts.address} title="Учебный центр на карте" />
+        </section>
+      )}
+      <PageCta {...cta} />
+    </PageShell>
+  )
+}

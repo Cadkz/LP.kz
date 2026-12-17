@@ -37,7 +37,15 @@ export function ButtonLink({
   children,
   external,
   download,
-}: Common & { href: string; className?: string; external?: boolean; download?: boolean }) {
+  scroll,
+}: Common & {
+  href: string
+  className?: string
+  external?: boolean
+  download?: boolean
+  /** false — страница после перехода не прыгает наверх («Показать ещё»). */
+  scroll?: boolean
+}) {
   const cls = classes({ variant, size, block }, className)
   if (download)
     return (
@@ -52,7 +60,7 @@ export function ButtonLink({
       </a>
     )
   return (
-    <Link href={href} className={cls}>
+    <Link href={href} className={cls} scroll={scroll}>
       {children}
     </Link>
   )

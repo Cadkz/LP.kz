@@ -47,13 +47,21 @@
 }
 
 .toggle {
-  align-self: flex-start;
-  color: var(--color-link);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
 .toggle:hover {
-  color: var(--color-link-hover);
+  border-color: var(--color-border-strong);
+  background: var(--color-sand-soft);
 }
 
 .more[open] > .toggle {

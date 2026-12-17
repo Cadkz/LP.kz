@@ -26,18 +26,10 @@
   grid-area: aside;
 }
 
-/* Обложка курса: широкая полоса, фон картинки = --color-ink. На телефоне её нет. */
+/* Модель курса: фон картинки = --color-ink, поэтому на тёмном первом экране рамки не видно и
+   модель стоит на карточке записи. На телефоне её нет. */
 .cover {
-  position: relative;
   display: none;
-  overflow: hidden;
-  aspect-ratio: var(--ratio-cover);
-  border-radius: var(--radius-lg);
-  background: var(--color-ink);
-}
-
-.cover img {
-  object-fit: cover;
 }
 
 /* Точка «О курсе» для оглавления: первый блок раздела у курсов разный. Места не занимает. */
@@ -69,12 +61,6 @@
   margin-top: var(--section-gap);
 }
 
-@media (min-width: 640px) {
-  .cover {
-    display: block;
-  }
-}
-
 @media (min-width: 960px) {
   .layout {
     grid-template-areas:
@@ -83,7 +69,23 @@
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     grid-template-rows: auto 1fr;
     align-items: start;
-    gap: var(--space-4) var(--grid-gap);
+    gap: var(--space-6) var(--grid-gap);
+  }
+
+  .aside {
+    align-self: stretch;
+  }
+
+  .cover {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: var(--ratio-hero-mobile);
+    margin-top: var(--space-4);
+  }
+
+  .cover img {
+    object-fit: cover;
   }
 
   .anchor {
@@ -98,7 +100,7 @@
 
 /* Карточка записи едет вместе со страницей, только если целиком помещается в окно. */
 @media (min-width: 960px) and (min-height: 700px) {
-  .aside {
+  .buy {
     position: sticky;
     top: calc(var(--header-height) + var(--subnav-height) + var(--space-5));
   }

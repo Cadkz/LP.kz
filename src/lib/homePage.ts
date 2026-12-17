@@ -36,6 +36,10 @@ export type Direction = {
   image: string
   /** Программы темы (по числу курсов, до трёх): «Revit · AutoCAD · nanoCAD». */
   programs: string[]
+  /** Чертёж того же кадра (scripts/blueprint-images.py); null — у картинки чертежа нет. */
+  blueprint: string | null
+  /** Ближайший старт по направлению, на который можно записаться. */
+  next: { title: string; period: string; href: string } | null
 }
 
 export type HomeReview = {
@@ -67,6 +71,10 @@ export async function getDirections(catalog: Awaited<ReturnType<typeof getCatalo
     const image = isCover(topic.cover)
       ? coverSrc(pickCover({ cover: topic.cover, title: topic.title }))
       : (courses[0]?.image ?? coverSrc(pickCover({ title: topic.title })))
+    // Даты — строки ГГГГ-ММ-ДД…, сравниваются как текст.
+    const next = courses
+      .flatMap((course) => (course.next ? [{ course, launch: course.next }] : []))
+      .sort((a, b) => a.launch.start.localeCompare(b.launch.start))[0]
     const tally = new Map<string, number>()
     for (const course of courses) {
       if (course.program) tally.set(course.program, (tally.get(course.program) ?? 0) + 1)
@@ -81,7 +89,17 @@ export async function getDirections(catalog: Awaited<ReturnType<typeof getCatalo
         title: topic.title,
         count: courses.length,
         image,
+        blueprint: /^\/images\/covers\/[^/]+$/.test(image)
+          ? image.replace('/covers/', '/blueprint/')
+          : null,
         programs,
+        next: next
+          ? {
+              title: next.course.shortTitle,
+              period: next.launch.period,
+              href: `/courses/${next.course.slug}`,
+            }
+          : null,
       },
     ]
   })
