@@ -6,6 +6,7 @@ import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { getCourse, getSimilarCourses } from '@/lib/catalog'
 import { getCourseBlocks } from '@/lib/coursePage'
 import { courseJsonLd, courseMetadata } from '@/lib/courseSeo'
+import { breadcrumbsJsonLd } from '@/lib/seo'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -28,6 +29,12 @@ export default async function CoursePage({ params }: Props) {
   return (
     <>
       <JsonLd data={courseJsonLd(data)} />
+      <JsonLd
+        data={breadcrumbsJsonLd([
+          { name: 'Каталог курсов', path: '/courses' },
+          { name: data.card.shortTitle, path: `/courses/${data.card.slug}` },
+        ])}
+      />
       <CourseView data={data} blocks={blocks} similar={similar} />
     </>
   )

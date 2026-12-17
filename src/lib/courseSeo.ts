@@ -1,7 +1,16 @@
 import type { Metadata } from 'next'
+import { courseTitle } from '@/domain/seoTitle.mjs'
 import type { getCourse } from './catalog'
 import { dayLabel, type Format } from './catalog'
-import { bodyIntro, firstText, pageMetadata, SITE_NAME, siteUrl } from './seo'
+import {
+  absoluteUrl,
+  bodyIntro,
+  firstText,
+  pageMetadata,
+  SITE_NAME,
+  shareImage,
+  siteUrl,
+} from './seo'
 
 type CourseData = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
@@ -32,14 +41,17 @@ export function courseMetadata(data: CourseData): Metadata {
   return pageMetadata({
     seo: data.doc.seo,
     title: data.doc.title,
+    fullTitle: courseTitle(data.doc.title, data.doc.shortTitle, data.card.formats),
     description: courseDescription(data),
     path: `/courses/${data.card.slug}`,
+    image: shareImage(data.card.image),
   })
 }
 
 /**
  * Разметка курса для поисковиков (schema.org Course): название, описание, учебный центр, запуски
- * с датами, форматом и тренером, цена. Google может показать курс с датами и ценой в выдаче.
+ * с датами, форматом и тренером, цена. С июня 2025 Google даты и цены курсов в выдаче не показывает
+ * (Course Info убрали), но разметку по-прежнему читают поисковики и ИИ-помощники.
  */
 export function courseJsonLd({ card, doc, launches, trainers, offer }: CourseData) {
   // Цена на странице — с наценкой рассрочки (решение 08.12); поисковикам — та же, что видит человек.
@@ -62,6 +74,7 @@ export function courseJsonLd({ card, doc, launches, trainers, offer }: CourseDat
         ? {
             offers: {
               '@type': 'Offer',
+              category: 'Paid',
               price: listPrice(launch.price),
               priceCurrency: 'KZT',
               url,
@@ -86,6 +99,7 @@ export function courseJsonLd({ card, doc, launches, trainers, offer }: CourseDat
     description: firstText(doc.seo?.description, courseDescription({ card, doc })),
     url,
     inLanguage: 'ru',
+    image: absoluteUrl(shareImage(card.image)),
     provider,
     ...(card.price
       ? {

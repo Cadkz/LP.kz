@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageTitle } from '@/domain/seoTitle.mjs'
 import { type Block, parseBody, parseInline } from './richText'
 
 /** Название сайта во вкладке и в карточке ссылки. */
@@ -66,24 +67,71 @@ export function firstText(...values: (string | null | undefined)[]): string | un
   return values.find((value) => typeof value === 'string' && value.trim())?.trim()
 }
 
+/** Картинка ссылки в мессенджерах и соцсетях по умолчанию (scripts/og-images.mjs). */
+export const SHARE_IMAGE = '/images/og/default.jpg'
+
+/** Обложка курса → та же картинка для ссылки: /images/covers/8.webp → /images/og/8.jpg. */
+export const shareImage = (cover: string) =>
+  /^\/images\/covers\/.+\.webp$/.test(cover)
+    ? cover.replace('/covers/', '/og/').replace(/\.webp$/, '.jpg')
+    : SHARE_IMAGE
+
+/** Описание из CMS короче — почти всегда обрывок со старого сайта («40 ак.часов.»): берём своё. */
+const MIN_OWN_DESCRIPTION = 50
+
 /** Метаданные страницы: «Для поисковиков» из CMS, если заполнены, иначе название и анонс. */
 export function pageMetadata({
   seo,
   title,
+  fullTitle,
   description,
   path,
+  image = SHARE_IMAGE,
 }: {
   seo?: Seo
   title: string
+  /** Готовый заголовок вместо «название — учебный центр» (у курсов свой, src/domain/seoTitle.mjs). */
+  fullTitle?: string
   description?: string | null
   path: string
+  image?: string
 }): Metadata {
-  const finalTitle = seo?.title?.trim() || `${title} — ${SITE_NAME}`
-  const finalDescription = shortDescription(seo?.description || description)
+  const finalTitle = seo?.title?.trim() || fullTitle || pageTitle(title)
+  const own = seo?.description?.trim() ?? ''
+  const finalDescription = shortDescription(
+    own.length >= MIN_OWN_DESCRIPTION || !description ? own || description : description,
+  )
   return {
     title: { absolute: finalTitle },
     description: finalDescription,
     alternates: { canonical: path },
-    openGraph: { title: finalTitle, description: finalDescription, url: path, siteName: SITE_NAME },
+    openGraph: {
+      title: finalTitle,
+      description: finalDescription,
+      url: path,
+      siteName: SITE_NAME,
+      locale: 'ru_RU',
+      type: 'website',
+      images: [image],
+    },
+    // Большая картинка над ссылкой, а не маленький квадрат сбоку.
+    twitter: { card: 'summary_large_image' },
   }
 }
+
+/** «Каталог → курс» для поисковиков (schema.org BreadcrumbList): путь вместо адреса в выдаче. */
+export function breadcrumbsJsonLd(items: { name: string; path: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [{ name: 'Главная', path: '/' }, ...items].map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: `${siteUrl()}${item.path}`,
+    })),
+  }
+}
+
+/** Адрес картинки целиком: картинки сайта — от адреса сайта, чужие — как есть. */
+export const absoluteUrl = (url: string) => new URL(url, siteUrl()).toString()

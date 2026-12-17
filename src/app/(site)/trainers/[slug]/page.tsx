@@ -1,9 +1,18 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { TrainerView } from '@/components/TrainerView/TrainerView'
 import { getCatalog, getLaunches } from '@/lib/catalog'
-import { bodyIntro, firstText, pageMetadata } from '@/lib/seo'
+import {
+  absoluteUrl,
+  bodyIntro,
+  breadcrumbsJsonLd,
+  firstText,
+  pageMetadata,
+  SITE_NAME,
+  siteUrl,
+} from '@/lib/seo'
 import { getTrainer } from '@/lib/trainers'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -20,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return {}
   const { trainer, courses } = data
   const facts = [trainer.position, trainer.qualification]
-    .map((text) => text?.trim().replace(/[.\s]+$/, ''))
+    .map((text) => text?.trim().replace(/[.:;,\s]+$/, ''))
     .filter(Boolean)
   const taught = courses.length
     ? `Ведёт курсы: ${courses.map((course) => course.title).join(', ')}.`
@@ -34,6 +43,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: firstText(description, bodyIntro(trainer.resume)),
     path: `/trainers/${data.card.slug}`,
   })
+}
+
+type Data = NonNullable<Awaited<ReturnType<typeof getTrainer>>>
+
+/** Тренер для поисковиков (schema.org Person): имя, должность, фото, где работает. */
+function trainerJsonLd({ trainer, card }: Data) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: card.title,
+    url: `${siteUrl()}/trainers/${card.slug}`,
+    ...(trainer.position ? { jobTitle: trainer.position } : {}),
+    ...(card.photo ? { image: absoluteUrl(card.photo.url) } : {}),
+    worksFor: { '@type': 'EducationalOrganization', name: SITE_NAME, url: siteUrl() },
+  }
 }
 
 /**
@@ -54,10 +78,19 @@ export default async function TrainerPage({ params }: Props) {
     // Сначала курсы с ближайшей датой, затем остальные — по алфавиту, как в каталоге.
     .sort((a, b) => (a.next?.start ?? '9999').localeCompare(b.next?.start ?? '9999'))
   return (
-    <TrainerView
-      data={data}
-      courses={cards}
-      launches={launches.filter((launch) => launch.course && launch.state !== 'running')}
-    />
+    <>
+      <JsonLd data={trainerJsonLd(data)} />
+      <JsonLd
+        data={breadcrumbsJsonLd([
+          { name: 'Тренеры', path: '/trainers' },
+          { name: data.card.title, path: `/trainers/${data.card.slug}` },
+        ])}
+      />
+      <TrainerView
+        data={data}
+        courses={cards}
+        launches={launches.filter((launch) => launch.course && launch.state !== 'running')}
+      />
+    </>
   )
 }

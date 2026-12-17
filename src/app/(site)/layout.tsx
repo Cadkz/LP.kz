@@ -10,7 +10,7 @@ import { WhatsappFab } from '@/components/WhatsappFab/WhatsappFab'
 import { EARLY_SUBMIT_SCRIPT } from '@/domain/earlySubmit.mjs'
 import { THEME_INIT_SCRIPT } from '@/domain/siteTheme.mjs'
 import { getContacts } from '@/lib/contacts'
-import { isProduction, SITE_NAME, siteUrl } from '@/lib/seo'
+import { isProduction, SHARE_IMAGE, SITE_NAME, siteUrl } from '@/lib/seo'
 import '@/styles/fonts.css'
 import '@/styles/tokens.css'
 import '@/styles/base.css'
@@ -24,7 +24,8 @@ export function generateMetadata(): Metadata {
     metadataBase: new URL(siteUrl()),
     title: { default: SITE_NAME, template: `%s — ${SITE_NAME}` },
     description: DESCRIPTION,
-    openGraph: { siteName: SITE_NAME, locale: 'ru_RU', type: 'website' },
+    openGraph: { siteName: SITE_NAME, locale: 'ru_RU', type: 'website', images: [SHARE_IMAGE] },
+    twitter: { card: 'summary_large_image' },
     robots: isProduction() ? { index: true, follow: true } : { index: false, follow: false },
   }
 }

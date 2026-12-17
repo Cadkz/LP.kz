@@ -48,7 +48,7 @@ async function organizationJsonLd() {
     alternateName: 'Лайн-Практик',
     url: base,
     logo: `${base}/images/brand/lp-logo-red.png`,
-    ...(contacts.callPhone ? { telephone: contacts.callPhone.label } : {}),
+    ...(contacts.callPhone ? { telephone: contacts.callPhone.href.replace('tel:', '') } : {}),
     ...(contacts.email ? { email: contacts.email } : {}),
     address: {
       '@type': 'PostalAddress',

@@ -2,13 +2,23 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { BackLink } from '@/components/BackLink/BackLink'
 import { BodyText } from '@/components/BodyText/BodyText'
+import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { NewsCourses } from '@/components/NewsCourses/NewsCourses'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { mentionedCourses } from '@/domain/newsCourses.mjs'
 import { getCatalog } from '@/lib/catalog'
 import { getNewsItem } from '@/lib/news'
-import { bodyIntro, firstText, pageMetadata } from '@/lib/seo'
+import {
+  absoluteUrl,
+  bodyIntro,
+  breadcrumbsJsonLd,
+  firstText,
+  pageMetadata,
+  SHARE_IMAGE,
+  SITE_NAME,
+  siteUrl,
+} from '@/lib/seo'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -21,7 +31,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: item.title,
     description: firstText(item.excerpt, bodyIntro(item.body)),
     path: `/news/${item.slug}`,
+    image: item.cover?.url,
   })
+}
+
+type Item = NonNullable<Awaited<ReturnType<typeof getNewsItem>>>
+
+/** Новость для поисковиков (schema.org NewsArticle): заголовок, дата, обложка, кто опубликовал. */
+function newsJsonLd(item: Item) {
+  const center = { '@type': 'EducationalOrganization', name: SITE_NAME, url: siteUrl() }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: item.title,
+    url: `${siteUrl()}/news/${item.slug}`,
+    image: absoluteUrl(item.cover?.url ?? SHARE_IMAGE),
+    inLanguage: 'ru',
+    ...(item.dateIso ? { datePublished: item.dateIso } : {}),
+    author: center,
+    publisher: center,
+  }
 }
 
 export default async function NewsItemPage({ params }: Props) {
@@ -35,6 +64,13 @@ export default async function NewsItemPage({ params }: Props) {
   )
   return (
     <PageShell>
+      <JsonLd data={newsJsonLd(item)} />
+      <JsonLd
+        data={breadcrumbsJsonLd([
+          { name: 'Новости', path: '/news' },
+          { name: item.title, path: `/news/${item.slug}` },
+        ])}
+      />
       <PageIntro
         title={item.title}
         lead={item.excerpt}
