@@ -23,3 +23,9 @@ html[data-theme="light"] .btn--style-primary:not(.btn--disabled) {
 .field-description {
   color: var(--theme-elevation-600);
 }
+
+/* Язык в админке один — русский (payload.config.ts, filterAvailableLocales): выбор не показываем. */
+.app-header__localizer,
+.app-header__localizer-spacing {
+  display: none;
+}
