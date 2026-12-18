@@ -71,12 +71,28 @@ export function LainiStage() {
       { rootMargin: ROOT_MARGIN },
     )
 
+    // В экране ли Лайни прямо сейчас (с тем же запасом снизу, что у наблюдателя). Наблюдатель
+    // сообщает о новой Лайни не сразу, а в фоновой или неотрисованной вкладке может не сообщить
+    // вовсе — тогда страничная оставалась спрятанной, а угловая на месте (18.12.2026).
+    const inViewNow = (el: HTMLElement) => {
+      const box = el.getBoundingClientRect()
+      return (
+        box.width > 0 &&
+        box.height > 0 &&
+        box.bottom > 0 &&
+        box.right > 0 &&
+        box.left < window.innerWidth &&
+        box.top < window.innerHeight * 1.2
+      )
+    }
+
     const register = (el: Element, later: boolean) => {
       if (!(el instanceof HTMLElement) || tracked.has(el)) return
       tracked.add(el)
-      // Появился после загрузки (пустая корзина, поиск) — прячем до расчёта, чтобы не мелькнул
-      // вторым. Бывшие на странице с самого начала не трогаем: на первом кадре ничего не мигает.
+      // Появилась после загрузки (пустая корзина, поиск) — прячем до расчёта, чтобы не мелькнула
+      // второй. Бывшие на странице с самого начала не трогаем: на первом кадре ничего не мигает.
       if (later) el.dataset.lainiShown = 'false'
+      if (inViewNow(el)) visible.add(el)
       io.observe(el)
     }
 
@@ -99,8 +115,8 @@ export function LainiStage() {
     }
 
     scan(document, false)
-    // Лайни на странице нет — наблюдатель ничего не сообщит, угловой можно показывать сразу.
-    if (tracked.size === 0) update()
+    // Первый расчёт сразу, не дожидаясь наблюдателя: он дальше уточняет при прокрутке.
+    update()
 
     const mo = new MutationObserver((records) => {
       for (const record of records) {
@@ -109,6 +125,7 @@ export function LainiStage() {
         }
       }
       if (records.some((record) => record.removedNodes.length > 0)) forget()
+      else if (records.some((record) => record.addedNodes.length > 0)) update()
     })
     mo.observe(document.body, { childList: true, subtree: true })
 
