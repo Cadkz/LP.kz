@@ -60,17 +60,68 @@ export function checkStudentName(value, errors) {
   return name
 }
 
+/** Пароль кабинета (18.12.2026): не короче 8 знаков — без требований к цифрам и регистру. */
+export const PASSWORD_MIN = 8
+export const PASSWORD_MAX = 128
+/** Самые частые пароли — их подбирают первыми. */
+const WEAK = new Set([
+  '12345678',
+  '123456789',
+  '1234567890',
+  '87654321',
+  '11111111',
+  '00000000',
+  'password',
+  'qwertyui',
+  'qwerty123',
+  'qwerty12',
+  '1q2w3e4r',
+  'йцукенгш',
+  'пароль123',
+])
+
 /**
- * Регистрация: ФИО и согласие. Новости — только если человек сам поставил галочку.
- * @param {unknown} raw
+ * Пароль: пробелы по краям — не ошибка, а часть пароля (их не обрезаем).
+ * @param {unknown} value
+ * @param {string} email
+ * @param {Record<string, string>} errors
+ * @param {string} [key] имя поля для ошибки
  */
-export function checkSignup(raw) {
+export function checkPassword(value, email, errors, key = 'password') {
+  const password = typeof value === 'string' ? value : ''
+  if (password.length < PASSWORD_MIN) errors[key] = `Пароль — не короче ${PASSWORD_MIN} знаков`
+  else if (password.length > PASSWORD_MAX) errors[key] = `Не длиннее ${PASSWORD_MAX} знаков`
+  else if (hasControl(password)) errors[key] = 'В пароле есть недопустимые знаки'
+  else if (WEAK.has(password.toLowerCase()) || /^(.)\1+$/.test(password))
+    errors[key] = 'Такой пароль легко подобрать. Придумайте другой'
+  else if (password.toLowerCase() === email.toLowerCase() || password === email.split('@')[0])
+    errors[key] = 'Пароль не должен совпадать с почтой'
+  return password
+}
+
+/**
+ * Регистрация: ФИО, пароль и согласие. Новости — только если человек сам поставил галочку.
+ * @param {unknown} raw
+ * @param {string} email
+ */
+export function checkSignup(raw, email) {
   const input = asObject(raw)
   /** @type {Record<string, string>} */
   const errors = {}
   const name = checkStudentName(input.name, errors)
+  const password = checkPassword(input.password, email, errors)
   if (input.consent !== true) errors.consent = 'Без согласия кабинет создать нельзя'
-  return { errors, value: { name, news: input.news === true } }
+  return { errors, value: { name, password, news: input.news === true } }
+}
+
+/**
+ * Как обращаться в шапке: ФИО пишут «Фамилия Имя Отчество» — берём имя; одно слово — его.
+ * @param {unknown} fullName
+ */
+export function firstName(fullName) {
+  const words = text(fullName).split(/\s+/).filter(Boolean)
+  const name = words.length >= 2 ? words[1] : (words[0] ?? '')
+  return name.length > 20 ? `${name.slice(0, 19)}…` : name
 }
 
 /**

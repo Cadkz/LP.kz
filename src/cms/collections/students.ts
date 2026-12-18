@@ -30,8 +30,8 @@ const beforeChange: CollectionBeforeChangeHook<Student> = ({ data, originalDoc }
 }
 
 /**
- * Ученик с личным кабинетом (17.12.2026): регистрируется сам — почта, код из письма, ФИО и
- * согласие. Это НЕ пользователь админки. Что ему открыто, здесь не хранится: курсы и заказы
+ * Ученик с личным кабинетом (17.12.2026): регистрируется сам — почта, код из письма, ФИО,
+ * пароль (с 18.12.2026) и согласие. Дальше входит почтой и паролем. Это НЕ пользователь админки. Что ему открыто, здесь не хранится: курсы и заказы
  * находятся по его почтам. Профиль правит он сам, сотрудник — почты и прежнее обучение.
  */
 export const students: CollectionConfig = {
@@ -53,7 +53,11 @@ export const students: CollectionConfig = {
       async ({ doc, req }) => {
         const emails = (doc.emails ?? []).map((row: { email: string }) => row.email)
         if (req.context?.merging || !emails.length) return
-        for (const collection of ['student-sessions', 'student-codes'] as const)
+        for (const collection of [
+          'student-sessions',
+          'student-codes',
+          'student-password-fails',
+        ] as const)
           await req.payload.delete({
             collection,
             where: { email: { in: emails } },
@@ -133,6 +137,26 @@ export const students: CollectionConfig = {
           relationTo: 'certificates',
         },
       ],
+    },
+    // Пароль (18.12.2026): только отпечаток, скрыт от админки и API — src/lib/cabinet/password.ts.
+    {
+      name: 'passwordHash',
+      type: 'text',
+      hidden: true,
+      access: { read: nobody, create: nobody, update: nobody },
+    },
+    {
+      name: 'passwordSetAt',
+      label: 'Пароль задан',
+      type: 'date',
+      access: { create: nobody, update: nobody },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd.MM.yyyy HH:mm' },
+        description:
+          'Сам пароль не виден никому. Пусто — ученик пароль ещё не задавал. Забыл пароль — пусть нажмёт «Забыли пароль?» на входе: придёт код на почту.',
+      },
     },
     {
       name: 'news',

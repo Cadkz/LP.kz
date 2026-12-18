@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
+import { firstName } from '@/domain/student.mjs'
 import { cabinetSections } from '@/lib/cabinet/sections'
 import { cabinetTesting, type Viewer } from '@/lib/cabinet/viewer'
+import { CabinetNameSync } from '../CabinetNameSync/CabinetNameSync'
 import { CabinetNav, type CabinetSection } from '../CabinetNav/CabinetNav'
 import { Container } from '../Container/Container'
 import { PageShell } from '../PageShell/PageShell'
@@ -42,6 +44,9 @@ export async function CabinetFrame({
             <a href="/api/admin/cabinet/view?end=1">Закончить просмотр</a>
           </Container>
         </div>
+      )}
+      {!viewer.preview && viewer.student && (
+        <CabinetNameSync name={firstName(viewer.student.name)} />
       )}
       <PageShell>
         <CabinetNav

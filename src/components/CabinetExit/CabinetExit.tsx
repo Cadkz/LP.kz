@@ -2,6 +2,7 @@
 
 import { LogOut } from 'lucide-react'
 import { useState } from 'react'
+import { rememberStudentName } from '@/lib/studentName'
 import { Button } from '../Button/Button'
 
 /** «Выйти» из кабинета. После выхода страница открывается заново — уже со входом. */
@@ -10,6 +11,7 @@ export function CabinetExit() {
   async function exit() {
     setBusy(true)
     await fetch('/api/cabinet/logout', { method: 'POST' }).catch(() => undefined)
+    rememberStudentName(null)
     window.location.assign('/cabinet')
   }
   return (

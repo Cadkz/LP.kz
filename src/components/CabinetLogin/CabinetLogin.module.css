@@ -17,6 +17,28 @@
   text-align: center;
 }
 
+/* Поля входа и кнопки — тем же шагом, что и вся карточка. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Регистрация — ниже, отделена чертой: вход — главное действие карточки. */
+.join {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.joinTitle {
+  margin: 0;
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
 .sent {
   margin: 0;
   overflow-wrap: anywhere;

@@ -8,6 +8,7 @@ import {
   CODES_PER_HOUR,
   CODES_PER_HOUR_IP,
   CODES_PER_HOUR_TOTAL,
+  type CodePurpose,
   codeLetter,
   NEWCOMERS_PER_HOUR,
   NEWCOMERS_PER_HOUR_IP,
@@ -64,6 +65,7 @@ export async function requestCode(
   payload: Payload,
   email: string,
   clientHash: string,
+  purpose: CodePurpose = 'signup',
 ): Promise<CodeRequest> {
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
   const now = Date.now()
@@ -79,13 +81,15 @@ export async function requestCode(
         count(*) filter (where client_hash = ${clientHash}) as client,
         count(*) filter (where newcomer) as newcomers,
         count(*) filter (where newcomer and client_hash = ${clientHash}) as own_newcomers,
-        max(created_at) filter (where email = ${email}) as last
+        max(created_at) filter (where email = ${email} and used_at is null) as last
       from student_codes
       where created_at > ${hourAgo}`)
     const found = rows[0] as Record<
       'total' | 'own' | 'client' | 'newcomers' | 'own_newcomers' | 'last',
       string | null
     >
+    // Пауза — только пока прежний код не использован: после регистрации «Забыли пароль?» сразу
+    // пришлёт новый, а не промолчит.
     if (found.last && now - new Date(found.last).getTime() < CODE_PAUSE_MS) return 'wait' as const
     if (
       Number(found.total) >= CODES_PER_HOUR_TOTAL ||
@@ -109,7 +113,7 @@ export async function requestCode(
     status,
     code,
     deliver: async () => {
-      await sendMail({ to: [email], ...codeLetter(code) })
+      await sendMail({ to: [email], ...codeLetter(code, purpose) })
     },
   }
 }
@@ -141,6 +145,11 @@ export async function codeFits(payload: Payload, email: string, code: string) {
 /** Вход по верному коду — ключ для cookie; код не подошёл — null. */
 export async function checkCode(payload: Payload, email: string, code: string) {
   if (!(await codeFits(payload, email, code))) return null
+  return startSession(payload, email)
+}
+
+/** Новый вход ученика: ключ для cookie, в базе — только его отпечаток. */
+export async function startSession(payload: Payload, email: string) {
   const token = randomBytes(32).toString('hex')
   await payload.create({
     collection: 'student-sessions',
@@ -179,7 +188,17 @@ export async function endSession(payload: Payload, token: string) {
   })
 }
 
-/** Планировщик: старые коды (через сутки) и истёкшие входы не храним. */
+/** Пароль сменили — закрываются все прежние входы человека (на чужом компьютере тоже). */
+export async function endAllSessions(payload: Payload, emails: string[]) {
+  if (!emails.length) return
+  await payload.delete({
+    collection: 'student-sessions',
+    where: { email: { in: emails } },
+    ...options,
+  })
+}
+
+/** Планировщик: старые коды (через сутки), ошибки пароля и истёкшие входы не храним. */
 export async function cleanLogins(payload: Payload, now: Date) {
   const day = new Date(now.getTime() - 24 * HOUR_MS).toISOString()
   const db = drizzle(payload)
@@ -187,5 +206,8 @@ export async function cleanLogins(payload: Payload, now: Date) {
   const sessions = await db.execute(
     sql`delete from student_sessions where expires_at < ${now.toISOString()}`,
   )
-  return (codes.rowCount ?? 0) + (sessions.rowCount ?? 0)
+  const fails = await db.execute(
+    sql`delete from student_password_fails where expires_at < ${now.toISOString()}`,
+  )
+  return (codes.rowCount ?? 0) + (sessions.rowCount ?? 0) + (fails.rowCount ?? 0)
 }

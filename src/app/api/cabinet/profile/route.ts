@@ -1,16 +1,23 @@
 import { after } from 'next/server'
 import type { Payload } from 'payload'
 import { isEmail, normalizeEmail } from '@/domain/cabinet.mjs'
-import { readCode } from '@/domain/cabinetCode.mjs'
+import { readCode, SESSION_TTL_MS } from '@/domain/cabinetCode.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
-import { checkHelp, checkProfile, checkStudentName, STUDENT_EMAILS_MAX } from '@/domain/student.mjs'
+import {
+  checkHelp,
+  checkPassword,
+  checkProfile,
+  checkStudentName,
+  STUDENT_EMAILS_MAX,
+} from '@/domain/student.mjs'
 import { reply } from '@/lib/adminApi'
 import { confirmName } from '@/lib/cabinet/data'
 import { sendHelp } from '@/lib/cabinet/help'
 import { codeFits, requestCode } from '@/lib/cabinet/login'
+import { currentPasswordFits, setPassword } from '@/lib/cabinet/password'
 import { cabinetRequest } from '@/lib/cabinet/request'
 import { linkEmail, saveProfile } from '@/lib/cabinet/students'
-import { getViewer, showsTestCode } from '@/lib/cabinet/viewer'
+import { getViewer, sessionCookie, showsTestCode } from '@/lib/cabinet/viewer'
 import { mailConfigured } from '@/lib/mail'
 import type { Student } from '../../../../../payload-types'
 
@@ -46,7 +53,7 @@ async function emailSend({ payload, data, hash, student }: Action) {
   const testing = await showsTestCode()
   if (!mailConfigured() && !testing)
     return reply({ error: 'Письма сейчас не отправляются. Позвоните нам.' }, 503)
-  const result = await requestCode(payload, email, hash)
+  const result = await requestCode(payload, email, hash, 'email')
   if (result.status === 'limit' || result.status === 'busy')
     return reply({ error: 'Слишком много писем с кодом. Попробуйте через час.' }, 429)
   if (result.status !== 'ok') return reply({ ok: true })
@@ -68,6 +75,23 @@ async function emailAdd({ payload, data, student }: Action) {
     return reply({ error: 'Код не подошёл или его срок вышел. Запросите новый.' }, 400)
   const result = await linkEmail(payload, student, email)
   return result === 'ok' ? reply({ ok: true }) : reply({ error: LINK_ERRORS[result] }, 409)
+}
+
+/**
+ * Сменить пароль: нужен нынешний (если он был). Прежние входы, в том числе на чужих компьютерах,
+ * закрываются; этот — продолжается с новым ключом.
+ */
+async function password({ payload, data, student }: Action, email: string) {
+  const errors: Record<string, string> = {}
+  const next = checkPassword(data.password, email, errors)
+  const current = typeof data.current === 'string' ? data.current : ''
+  if (!(await currentPasswordFits(payload, student, current)))
+    errors.current = 'Нынешний пароль не подошёл'
+  if (failed(errors)) return invalid(errors)
+  const token = await setPassword(payload, student, next, email)
+  const response = reply({ ok: true })
+  response.headers.append('Set-Cookie', sessionCookie(token, SESSION_TTL_MS / 1000))
+  return response
 }
 
 async function help({ payload, data, hash, student }: Action) {
@@ -103,7 +127,12 @@ export async function POST(request: Request) {
       ? reply({ ok: true })
       : reply({ error: 'Сертификат уже выдан или курс закрыт. Напишите нам, исправим.' }, 409)
   }
-  const action = typeof data.action === 'string' ? ACTIONS[data.action] : undefined
+  if (data.action === 'password' && viewer.subject.kind === 'email')
+    return password({ ...checked, student: viewer.student }, viewer.subject.email)
+  const action =
+    typeof data.action === 'string' && Object.hasOwn(ACTIONS, data.action)
+      ? ACTIONS[data.action]
+      : undefined
   if (!action) return reply({ error: 'Некорректный запрос' }, 400)
   return action({ ...checked, student: viewer.student })
 }

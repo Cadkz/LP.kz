@@ -12,6 +12,7 @@ import {
   cabinetFormStyles as styles,
 } from '../CabinetForm/CabinetForm'
 import { OrderInput } from '../OrderInput/OrderInput'
+import { PasswordInput } from '../PasswordInput/PasswordInput'
 
 type Props = {
   email: string
@@ -21,9 +22,10 @@ type Props = {
   points: string[]
 }
 
-/** Последний шаг регистрации: почта уже подтверждена кодом, остались ФИО и согласие. */
+/** Последний шаг регистрации: почта уже подтверждена кодом, остались ФИО, пароль и согласие. */
 export function CabinetSignup({ email, knownName, points }: Props) {
   const [name, setName] = useState(knownName)
+  const [password, setPassword] = useState('')
   const [consent, setConsent] = useState(false)
   const [news, setNews] = useState(false)
   const [reply, setReply] = useState<CabinetReply>({})
@@ -32,7 +34,7 @@ export function CabinetSignup({ email, knownName, points }: Props) {
   async function submit() {
     if (busy) return
     setBusy(true)
-    const result = await cabinetCall('signup', { name, consent, news })
+    const result = await cabinetCall('signup', { name, password, consent, news })
     if (!result.error) return window.location.assign('/cabinet')
     setReply(result)
     setBusy(false)
@@ -42,7 +44,9 @@ export function CabinetSignup({ email, knownName, points }: Props) {
     <CabinetForm onSubmit={submit}>
       <p className={styles.text}>
         Почта <strong>{email}</strong> подтверждена.{' '}
-        {knownName ? 'Проверьте, верно ли написано имя.' : 'Осталось написать, как вас зовут.'}
+        {knownName
+          ? 'Проверьте, верно ли написано имя, и придумайте пароль.'
+          : 'Осталось написать, как вас зовут, и придумать пароль.'}
       </p>
       <OrderInput
         name="name"
@@ -53,6 +57,20 @@ export function CabinetSignup({ email, knownName, points }: Props) {
         error={reply.errors?.name}
         onChange={(event) => {
           setName(event.target.value)
+          setReply({})
+        }}
+      />
+      {/* Почта — для менеджера паролей браузера: он запомнит пароль вместе с ней. */}
+      <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+      <PasswordInput
+        id="password"
+        label="Придумайте пароль"
+        hint="Не короче 8 знаков. Им вы будете входить в кабинет вместе с почтой."
+        autoComplete="new-password"
+        value={password}
+        error={reply.errors?.password}
+        onChange={(value) => {
+          setPassword(value)
           setReply({})
         }}
       />

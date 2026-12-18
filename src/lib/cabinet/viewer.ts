@@ -35,6 +35,10 @@ export type Viewer = {
 
 export const secureCookie = () => process.env.NODE_ENV === 'production'
 
+/** Cookie входа ученика: 30 дней, недоступна скриптам страницы. */
+export const sessionCookie = (token: string, maxAgeS: number) =>
+  `${STUDENT_COOKIE}=${token}; Path=/; Max-Age=${maxAgeS}; HttpOnly; SameSite=Lax${secureCookie() ? '; Secure' : ''}`
+
 const sign = (body: string) =>
   createHmac('sha256', process.env.PAYLOAD_SECRET ?? '')
     .update(`cabinet-view:${body}`)

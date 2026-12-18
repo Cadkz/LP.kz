@@ -2,23 +2,55 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   checkHelp,
+  checkPassword,
   checkProfile,
   checkSignup,
+  firstName,
   helpTopic,
   namelessSeat,
   personKey,
   studentConsentPoints,
 } from '../src/domain/student.mjs'
 
-test('регистрация: фамилия с именем и согласие обязательны, новости — только по желанию', () => {
-  const empty = checkSignup({ name: 'Айгуль' }).errors
-  assert.ok(empty.name && empty.consent)
-  assert.deepEqual(checkSignup({ name: ' Иванова  Айгуль ', consent: true }), {
-    errors: {},
-    value: { name: 'Иванова Айгуль', news: false },
-  })
-  assert.ok(checkSignup({ name: 'Иванова Айгуль', consent: 'true' }).errors.consent)
-  assert.deepEqual(checkSignup({ name: 'Әбдіқадыр Ғалымжан Қуанышұлы', consent: true }).errors, {})
+const EMAIL = 'aigul@mail.kz'
+const PASSWORD = 'Весна в Астане'
+
+test('регистрация: фамилия с именем, пароль и согласие обязательны, новости — по желанию', () => {
+  const empty = checkSignup({ name: 'Айгуль' }, EMAIL).errors
+  assert.ok(empty.name && empty.consent && empty.password)
+  assert.deepEqual(
+    checkSignup({ name: ' Иванова  Айгуль ', password: PASSWORD, consent: true }, EMAIL),
+    { errors: {}, value: { name: 'Иванова Айгуль', password: PASSWORD, news: false } },
+  )
+  assert.ok(
+    checkSignup({ name: 'Иванова Айгуль', password: PASSWORD, consent: 'true' }, EMAIL).errors
+      .consent,
+  )
+  assert.deepEqual(
+    checkSignup({ name: 'Әбдіқадыр Ғалымжан Қуанышұлы', password: PASSWORD, consent: true }, EMAIL)
+      .errors,
+    {},
+  )
+})
+
+test('пароль: от 8 знаков, не из самых частых и не почта', () => {
+  const problem = (value) => {
+    const errors = {}
+    checkPassword(value, EMAIL, errors)
+    return errors.password
+  }
+  assert.equal(problem('Астана2026'), undefined)
+  assert.equal(problem(' пробелы по краям '), undefined)
+  for (const weak of ['', 'коротко', 12345678, '12345678', 'Password', 'aaaaaaaaa', EMAIL])
+    assert.ok(problem(weak), String(weak))
+  assert.ok(problem('x'.repeat(129)))
+})
+
+test('имя в шапке: из «Фамилия Имя Отчество» — имя', () => {
+  assert.equal(firstName('Иванова Айгуль Сериковна'), 'Айгуль')
+  assert.equal(firstName('  Айгуль '), 'Айгуль')
+  assert.equal(firstName(''), '')
+  assert.equal(firstName(`Петров ${'а'.repeat(25)}`), `${'а'.repeat(19)}…`)
 })
 
 test('профиль: телефон, город и дата рождения могут быть пустыми', () => {

@@ -10,6 +10,7 @@ import {
   certificates,
   groupMembers,
   studentCodes,
+  studentPasswordFails,
   studentSessions,
   studyGroups,
 } from './cms/collections/cabinet'
@@ -197,6 +198,7 @@ export default buildConfig({
     certificates,
     studentCodes,
     studentSessions,
+    studentPasswordFails,
   ],
   globals: [
     {

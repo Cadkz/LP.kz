@@ -97,6 +97,7 @@ export interface Config {
     certificates: Certificate;
     'student-codes': StudentCode;
     'student-sessions': StudentSession;
+    'student-password-fails': StudentPasswordFail;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -134,6 +135,7 @@ export interface Config {
     certificates: CertificatesSelect<false> | CertificatesSelect<true>;
     'student-codes': StudentCodesSelect<false> | StudentCodesSelect<true>;
     'student-sessions': StudentSessionsSelect<false> | StudentSessionsSelect<true>;
+    'student-password-fails': StudentPasswordFailsSelect<false> | StudentPasswordFailsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1073,6 +1075,11 @@ export interface Student {
         id?: string | null;
       }[]
     | null;
+  passwordHash?: string | null;
+  /**
+   * Сам пароль не виден никому. Пусто — ученик пароль ещё не задавал. Забыл пароль — пусть нажмёт «Забыли пароль?» на входе: придёт код на почту.
+   */
+  passwordSetAt?: string | null;
   news?: boolean | null;
   consent?: {
     at?: string | null;
@@ -1370,6 +1377,18 @@ export interface StudentSession {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-password-fails".
+ */
+export interface StudentPasswordFail {
+  id: number;
+  email: string;
+  expiresAt: string;
+  clientHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1511,6 +1530,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'student-sessions';
         value: number | StudentSession;
+      } | null)
+    | ({
+        relationTo: 'student-password-fails';
+        value: number | StudentPasswordFail;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1955,6 +1978,8 @@ export interface StudentsSelect<T extends boolean = true> {
         certificate?: T;
         id?: T;
       };
+  passwordHash?: T;
+  passwordSetAt?: T;
   news?: T;
   consent?:
     | T
@@ -2269,6 +2294,17 @@ export interface StudentSessionsSelect<T extends boolean = true> {
   email?: T;
   expiresAt?: T;
   tokenHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-password-fails_select".
+ */
+export interface StudentPasswordFailsSelect<T extends boolean = true> {
+  email?: T;
+  expiresAt?: T;
+  clientHash?: T;
   updatedAt?: T;
   createdAt?: T;
 }

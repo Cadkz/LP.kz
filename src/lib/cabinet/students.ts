@@ -18,6 +18,7 @@ import {
 } from '@/domain/student.mjs'
 import type { Student } from '../../../payload-types'
 import { loadRequisites } from '../invoice'
+import { hashPassword } from './password'
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -74,11 +75,11 @@ export async function consentPoints(payload: Payload) {
 export async function registerStudent(
   payload: Payload,
   email: string,
-  { name, news }: { name: string; news: boolean },
+  { name, news, password }: { name: string; news: boolean; password: string },
 ) {
   const existing = await findStudent(payload, email)
   if (existing) return existing
-  const points = await consentPoints(payload)
+  const [points, passwordHash] = await Promise.all([consentPoints(payload), hashPassword(password)])
   try {
     return await payload.create({
       collection: 'students',
@@ -87,6 +88,8 @@ export async function registerStudent(
         email,
         emails: [{ email }],
         news,
+        passwordHash,
+        passwordSetAt: new Date().toISOString(),
         consent: {
           at: new Date().toISOString(),
           version: STUDENT_CONSENT_VERSION,

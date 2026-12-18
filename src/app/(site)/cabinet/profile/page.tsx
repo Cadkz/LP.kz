@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
 import { CabinetEmails } from '@/components/CabinetEmails/CabinetEmails'
 import { CabinetFrame } from '@/components/CabinetFrame/CabinetFrame'
+import { CabinetPassword } from '@/components/CabinetPassword/CabinetPassword'
 import { CabinetProfile } from '@/components/CabinetProfile/CabinetProfile'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { dateToDay } from '@/domain/launchSync.mjs'
@@ -34,7 +35,16 @@ export default async function CabinetProfilePage() {
             news: student?.news === true,
           }}
         />
-        <CabinetEmails emails={emails} disabled={viewer.preview} />
+        <div className={styles.column}>
+          <CabinetEmails emails={emails} disabled={viewer.preview} />
+          {subject.kind === 'email' && (
+            <CabinetPassword
+              email={subject.email}
+              hasPassword={Boolean(student?.passwordSetAt)}
+              disabled={viewer.preview}
+            />
+          )}
+        </div>
       </div>
       <p className={styles.remove}>
         <ButtonLink href="/cabinet/help?about=delete" variant="text">

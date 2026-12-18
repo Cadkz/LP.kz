@@ -1,6 +1,7 @@
 import config from '@payload-config'
 import { cookies } from 'next/headers'
 import { getPayload } from 'payload'
+import { NAME_COOKIE } from '@/domain/cabinetCode.mjs'
 import { reply, sameOrigin } from '@/lib/adminApi'
 import { endSession } from '@/lib/cabinet/login'
 import { STUDENT_COOKIE } from '@/lib/cabinet/viewer'
@@ -12,5 +13,6 @@ export async function POST(request: Request) {
   const token = jar.get(STUDENT_COOKIE)?.value
   if (token) await endSession(await getPayload({ config }), token)
   jar.delete(STUDENT_COOKIE)
+  jar.delete(NAME_COOKIE)
   return reply({ ok: true })
 }

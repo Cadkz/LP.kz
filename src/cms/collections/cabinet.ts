@@ -382,3 +382,8 @@ export const studentCodes = service('student-codes', 'Коды входа уче
 export const studentSessions = service('student-sessions', 'Входы учеников', [
   { name: 'tokenHash', type: 'text', required: true, unique: true },
 ])
+
+/** Неверные пароли за последние 15 минут: предел против подбора (src/lib/cabinet/password.ts). */
+export const studentPasswordFails = service('student-password-fails', 'Ошибки пароля учеников', [
+  { name: 'clientHash', type: 'text', index: true },
+])

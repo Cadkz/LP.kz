@@ -3,6 +3,7 @@
 import { CircleUserRound, Menu } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useState } from 'react'
+import { useStudentName } from '@/lib/studentName'
 import { ButtonLink } from '../Button/Button'
 import { Drawer } from '../Drawer/Drawer'
 import { NavLinks } from '../NavLinks/NavLinks'
@@ -14,6 +15,7 @@ import styles from './MobileMenu.module.css'
  */
 export function MobileMenu({ contacts, cabinet }: { contacts: ReactNode; cabinet: boolean }) {
   const [open, setOpen] = useState(false)
+  const student = useStudentName()
   const pathname = usePathname()
   // Переход на другую страницу закрывает меню.
   // biome-ignore lint/correctness/useExhaustiveDependencies: закрываем именно при смене адреса
@@ -38,7 +40,7 @@ export function MobileMenu({ contacts, cabinet }: { contacts: ReactNode; cabinet
           {cabinet && (
             <ButtonLink href="/cabinet" variant="outline" block>
               <CircleUserRound size={20} strokeWidth={1.75} aria-hidden />
-              Личный кабинет
+              {student ? `Кабинет: ${student}` : 'Личный кабинет'}
             </ButtonLink>
           )}
         </div>
