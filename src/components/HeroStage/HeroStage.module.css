@@ -1,20 +1,14 @@
-/* Сцена первого экрана: картинка на своём тёмном фоне (--color-ink) в скруглённой рамке, как
-   обложки курсов. */
+/* Сцена первого экрана (18.12.2026, вечер): модель без подложки стоит прямо на фоне страницы.
+   Картинка, загруженная в админке (не из набора обложек), — в скруглённой рамке на своём фоне. */
 .root {
   display: contents;
 }
 
 .scene {
-  --split: 38%;
-
   position: relative;
   grid-area: scene;
   align-self: center;
-  overflow: hidden;
   aspect-ratio: var(--ratio-stage);
-  border-radius: var(--radius-lg);
-  background: var(--color-ink);
-  transition: --split var(--duration-fast) linear;
 }
 
 .frame {
@@ -22,29 +16,19 @@
   inset: 0;
 }
 
-.frame img,
-.preload img {
-  object-fit: cover;
+.frame img {
+  object-fit: contain;
   user-select: none;
 }
 
-.blueprint {
-  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+.frame:not([data-cutout]) {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-ink);
 }
 
-.frame[data-split] .model {
-  clip-path: inset(0 0 0 var(--split));
-}
-
-/* Линия «сканера» на границе чертежа и модели. */
-.frame[data-split]::after {
-  position: absolute;
-  top: 4%;
-  bottom: 4%;
-  left: var(--split);
-  width: 2px;
-  background: linear-gradient(transparent, var(--color-brand) 18% 82%, transparent);
-  content: "";
+.frame:not([data-cutout]) img {
+  object-fit: cover;
 }
 
 .preload {
@@ -52,44 +36,6 @@
   inset: 0;
   opacity: 0;
   pointer-events: none;
-}
-
-.range {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: ew-resize;
-  /* Вертикальная прокрутка пальцем по картинке остаётся прокруткой страницы. */
-  touch-action: pan-y;
-}
-
-.handle {
-  position: absolute;
-  bottom: 6%;
-  left: var(--split);
-  display: grid;
-  place-items: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
-  border-radius: var(--radius-round);
-  background: var(--color-accent);
-  color: var(--color-text-inverse);
-  pointer-events: none;
-  transform: translateX(-50%);
-  transition: transform var(--duration-fast) var(--ease);
-}
-
-.range:hover ~ .handle,
-.range:active ~ .handle {
-  transform: translateX(-50%) scale(1.12);
-}
-
-.range:focus-visible ~ .handle {
-  outline: 2px solid var(--color-text-inverse);
-  outline-offset: 3px;
 }
 
 /* Направления: на телефоне — лента, от 960 px — ряд во всю ширину. */
@@ -254,15 +200,16 @@
   }
 }
 
-/* Новая модель «проявляется» из чертежа: граница идёт справа налево. */
+/* Новая модель мягко поднимается на место при выборе направления (не при загрузке страницы). */
 @media (prefers-reduced-motion: no-preference) {
-  .frame[data-split] {
-    animation: scan var(--duration-scan) var(--ease-reveal) both;
+  .frame[data-animate] {
+    animation: arrive var(--duration-model) var(--ease-reveal) both;
   }
 }
 
-@keyframes scan {
+@keyframes arrive {
   from {
-    --split: 100%;
+    opacity: 0;
+    transform: translateY(var(--space-4)) scale(0.97);
   }
 }

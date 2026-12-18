@@ -1,11 +1,27 @@
-/* Первый экран главной (18.12.2026): светлый, тёмная — только сама картинка с моделью. Телефон: текст,
-   сцена, направления, ближайший старт. От 960 px — текст слева, сцена справа, направления рядом
-   во всю рамку под ними. */
+/* Первый экран главной (18.12.2026, вечер): светлый, под ним инженерная сетка 1 px, гаснет к краям
+   (как 08.12.2026). Телефон: текст, модель, направления, ближайший старт. От 960 px — текст слева,
+   модель справа, направления и старт — во всю рамку под ними. */
 .hero {
+  position: relative;
   padding-block: var(--page-top) var(--space-6);
 }
 
+/* Инженерная сетка: тонкие линии с шагом --grid-step, к краям и вниз растворяются. */
+.hero::before {
+  position: absolute;
+  z-index: var(--z-below);
+  inset: 0;
+  background-image:
+    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
+  background-position: center top;
+  background-size: var(--grid-step) var(--grid-step);
+  content: "";
+  mask-image: radial-gradient(ellipse at 70% 35%, var(--color-mask) 25%, transparent 70%);
+}
+
 .inner {
+  position: relative;
   display: grid;
   grid-template-areas:
     "text"
@@ -34,9 +50,9 @@
 }
 
 .lead {
-  max-width: 30em;
+  max-width: 32em;
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-size: var(--text-lead);
   line-height: var(--leading-normal);
 }
@@ -44,13 +60,32 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
 }
 
+/* Знак Autodesk — в ряд с кнопками, отделён чертой. Где ряду не хватает ширины (телефон и 960–1199 px,
+   когда текст в узкой колонке), знака нет — он есть в подвале; отдельной строкой не ставим. */
 .partner {
   display: none;
   width: auto;
   height: var(--partner-height);
+  /* Файл белый, на светлом фоне нужен тёмный знак. */
+  filter: brightness(0);
+  opacity: 0.75;
+}
+
+:global(html[data-site-theme="dark"]) .partner {
+  filter: none;
+  opacity: 0.9;
+}
+
+@media (min-width: 640px) {
+  .partner {
+    display: block;
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-border-strong);
+  }
 }
 
 @media (min-width: 960px) {
@@ -73,21 +108,19 @@
   }
 
   .partner {
-    display: block;
-    margin-top: var(--space-2);
-    /* Файл белый, на светлом фоне нужен тёмный знак. */
-    filter: brightness(0);
-    opacity: 0.8;
-  }
-
-  :global(html[data-site-theme="dark"]) .partner {
-    filter: none;
-    opacity: 1;
+    display: none;
   }
 }
 
-/* Уже — заголовок в 64 px не помещался в свою колонку и касался картинки. */
 @media (min-width: 1200px) {
+  .actions {
+    flex-wrap: nowrap;
+  }
+
+  .partner {
+    display: block;
+  }
+
   .inner {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: var(--space-6) var(--space-12);

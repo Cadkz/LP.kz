@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, MoveHorizontal } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { type KeyboardEvent, useRef, useState } from 'react'
@@ -8,35 +8,11 @@ import { plural } from '@/domain/homeStats.mjs'
 import type { Direction } from '@/lib/homePage'
 import styles from './HeroStage.module.css'
 
-const SIZES = '(min-width: 1200px) 1060px, (min-width: 960px) 80vw, 130vw'
-
-/** Чертёж и модель одного кадра: граница между ними — переменная --split (проценты). */
-function Model({ direction, first }: { direction: Direction; first: boolean }) {
-  const common = { alt: '', fill: true, sizes: SIZES, draggable: false } as const
-  return (
-    <>
-      <Image
-        {...common}
-        src={direction.image}
-        quality={90}
-        priority={first}
-        className={styles.model}
-      />
-      {direction.blueprint && (
-        <Image
-          {...common}
-          src={direction.blueprint}
-          priority={first}
-          className={styles.blueprint}
-        />
-      )}
-    </>
-  )
-}
+const SIZES = '(min-width: 1200px) 700px, (min-width: 960px) 56vw, 92vw'
 
 /**
- * Сцена первого экрана (18.12.2026): модель направления, у которой часть кадра — чертёж. Границу
- * можно двигать (ползунок во всю сцену, работает и с клавиатуры). Под сценой — направления
+ * Модель направления на первом экране (18.12.2026, вечер): без тёмной подложки — модель стоит
+ * прямо на фоне страницы (владелец: тёмный фон «как у всех ИИ-сайтов»). Под ней — направления
  * обучения: выбор меняет модель, программы, число курсов и ближайший старт. Без скриптов видна
  * первая модель, а направления остаются ссылками в каталог.
  */
@@ -44,13 +20,16 @@ export function HeroStage({ directions }: { directions: Direction[] }) {
   const [active, setActive] = useState(0)
   // Остальные картинки грузим, когда человек потянулся к выбору, а не вместе со страницей.
   const [ready, setReady] = useState(false)
-  const stage = useRef<HTMLDivElement>(null)
+  // Появление модели — только после выбора, не при загрузке страницы.
+  const [chosen, setChosen] = useState(false)
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
   const current = directions[active] ?? directions[0]
   if (!current) return null
 
   const select = (index: number) => {
     setReady(true)
+    if (index === active) return
+    setChosen(true)
     setActive(index)
   }
   const onKeyDown = (event: KeyboardEvent) => {
@@ -63,36 +42,36 @@ export function HeroStage({ directions }: { directions: Direction[] }) {
   }
   return (
     <div className={styles.root} onPointerEnter={() => setReady(true)}>
-      <div className={styles.scene} ref={stage}>
-        <div key={current.slug} className={styles.frame} data-split={current.blueprint ? '' : null}>
-          <Model direction={current} first={active === 0} />
+      <div className={styles.scene}>
+        <div
+          key={current.slug}
+          className={styles.frame}
+          data-cutout={current.cutout ? '' : null}
+          data-animate={chosen ? '' : null}
+        >
+          <Image
+            src={current.image}
+            alt=""
+            fill
+            sizes={SIZES}
+            quality={90}
+            priority={active === 0}
+            draggable={false}
+          />
         </div>
         {ready && (
           <div className={styles.preload} aria-hidden="true">
             {directions.map((direction) => (
-              <div key={direction.slug}>
-                <Model direction={direction} first={false} />
-              </div>
+              <Image
+                key={direction.slug}
+                src={direction.image}
+                alt=""
+                fill
+                sizes={SIZES}
+                quality={90}
+              />
             ))}
           </div>
-        )}
-        {current.blueprint && (
-          <>
-            <input
-              type="range"
-              min={4}
-              max={96}
-              defaultValue={38}
-              className={styles.range}
-              aria-label="Граница между чертежом и моделью"
-              onInput={(event) =>
-                stage.current?.style.setProperty('--split', `${event.currentTarget.value}%`)
-              }
-            />
-            <span className={styles.handle} aria-hidden="true">
-              <MoveHorizontal size={20} strokeWidth={1.75} />
-            </span>
-          </>
         )}
       </div>
 

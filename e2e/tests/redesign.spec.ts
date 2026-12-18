@@ -1,4 +1,4 @@
-import { expect, test } from './stand'
+import { COURSES, expect, noSideScroll, putInCart, test } from './stand'
 
 test('главная: выбор направления меняет модель, старт и ссылку', async ({ page }) => {
   await page.goto('/')
@@ -10,13 +10,8 @@ test('главная: выбор направления меняет модел�
   await expect(page.getByRole('tabpanel')).not.toHaveText(before)
   await page.keyboard.press('ArrowLeft')
   await expect(tabs.first()).toBeFocused()
-  const range = page.getByRole('slider', { name: 'Граница между чертежом и моделью' })
-  if (await range.count()) {
-    await range.focus()
-    const value = await range.inputValue()
-    await page.keyboard.press('ArrowRight')
-    expect(await range.inputValue()).not.toBe(value)
-  }
+  // Модель без тёмной подложки (18.12.2026, вечер): картинка из набора — вырезанная.
+  await expect(page.locator('main img[src*="hero-models"]').first()).toBeVisible()
 })
 
 test('отзывы: отбор по программе и по курсу', async ({ page }) => {
@@ -114,4 +109,13 @@ test('контакты: номер, карта и вопрос', async ({ page }
   await expect(page.locator('main a[href^="tel:"]').first()).toBeVisible()
   await expect(page.locator('main iframe')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Отправить вопрос' })).toBeVisible()
+})
+
+test('корзина: курс строкой как в расписании — листок даты, без обложки', async ({ page }) => {
+  await putInCart(page, COURSES.autocad)
+  const item = page.locator('main article').first()
+  await expect(item.locator('time')).toBeVisible()
+  await expect(item.locator('img')).toHaveCount(0)
+  await expect(page.getByText('Время занятий — по Астане.')).toBeVisible()
+  await noSideScroll(page)
 })

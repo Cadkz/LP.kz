@@ -1,10 +1,9 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { CART_PATH_TEXT, type PayMode, splitDue } from '@/domain/cart.mjs'
-import { timeText } from '@/domain/courseSchedule.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
+import { LaunchDate, launchLength } from '../LaunchDate/LaunchDate'
 import styles from './CartItem.module.css'
 
 type Props = {
@@ -59,38 +58,50 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
 }
 
 /**
- * Курс в корзине: обложка, даты и формат, метка «Оплата на сайте» или «Без оплаты» с пояснением,
- * что будет дальше, места и сумма. «Вся сумма или бронь» выбирается один раз в шаге оплаты
- * (аудит 14.12). У резерва и заявки места — сколько человек.
+ * Курс в корзине (18.12.2026, вечер) — та же строка, что группа в расписании: листок с датой старта,
+ * название, время и формат, остальное серым. Обложки нет (тёмная плашка отменена). Ниже — что будет
+ * дальше («Оплата на сайте» или «После звонка менеджера»), места и сумма. «Вся сумма или бронь»
+ * выбирается один раз в шаге оплаты (аудит 14.12). У резерва и заявки места — сколько человек.
  */
 export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props) {
   const text = CART_PATH_TEXT[line.path]
   const paid = line.path === 'pay' || line.path === 'confirm'
-  const meta = [
-    line.period ?? 'Дата не назначена',
-    line.format,
-    line.time ? timeText(line.time) : null,
-  ].filter(Boolean)
+  const length = line.start
+    ? launchLength({ days: line.days, start: line.start, end: line.end })
+    : null
   const fee = paid ? line.bookingFee : null
   const sum = splitDue(line.price, seats, fee && mode === 'booking' ? fee : null)
   return (
     <article className={styles.item}>
-      <div className={styles.thumb}>
-        <Image src={line.image} alt="" fill quality={90} sizes="160px" />
-      </div>
-      <div className={styles.body}>
+      <span className={styles.date}>
+        <LaunchDate start={line.start} />
+      </span>
+      <div className={styles.main}>
         <div className={styles.head}>
-          <span className={`${styles.path} ${styles[line.path]}`}>{text.label}</span>
+          <h2 className={styles.title}>
+            <Link href={`/courses/${line.slug}`}>{line.title}</Link>
+          </h2>
           <button type="button" className={styles.remove} onClick={onRemove}>
             <Trash2 size={16} strokeWidth={1.75} aria-hidden />
             Убрать
           </button>
         </div>
-        <h2 className={styles.title}>
-          <Link href={`/courses/${line.slug}`}>{line.title}</Link>
-        </h2>
-        <p className={styles.meta}>{meta.join(' · ')}</p>
-        <p className={styles.note}>{text.note}</p>
+        <p className={styles.facts}>
+          {line.time && <span className={styles.time}>{line.time}</span>}
+          {line.offline ? (
+            <span className={styles.offline}>Очно в Астане</span>
+          ) : (
+            line.start && <span>онлайн в Zoom</span>
+          )}
+          {length && <span>{length}</span>}
+          {!line.start && <span>Дату и время согласует менеджер</span>}
+        </p>
+      </div>
+      <div className={styles.more}>
+        <p className={styles.next}>
+          <span className={`${styles.path} ${styles[line.path]}`}>{text.label}</span>
+          <span>{text.note}</span>
+        </p>
         <div className={styles.foot}>
           <div className={styles.seats}>
             <button

@@ -65,9 +65,10 @@
   justify-content: center;
   width: var(--space-8);
   height: var(--space-8);
-  border-radius: var(--radius-round);
-  background: var(--color-accent);
-  color: var(--color-text-inverse);
+  /* Спокойнее красного кружка (18.12.2026): мягкий квадрат, как листок даты в строке группы. */
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-heading);
   font-family: var(--font-body);
   font-size: var(--text-body);
   font-weight: var(--weight-bold);

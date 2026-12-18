@@ -1,27 +1,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { dayText } from '@/domain/courseSchedule.mjs'
-import { plural } from '@/domain/homeStats.mjs'
 import { seatsHint } from '@/domain/launchOffer.mjs'
 import type { LaunchItem } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import type { Photo } from '@/lib/trainers'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
+import { LaunchDate, launchLength } from '../LaunchDate/LaunchDate'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './LaunchRow.module.css'
 
 type Trainer = { name: string; slug: string | null; photo: Photo | null }
-
-const DAY = new Intl.DateTimeFormat('ru', { day: 'numeric', timeZone: 'Asia/Almaty' })
-const MONTH = new Intl.DateTimeFormat('ru', { month: 'short', timeZone: 'Asia/Almaty' })
-const WEEKDAY = new Intl.DateTimeFormat('ru', { weekday: 'short', timeZone: 'Asia/Almaty' })
-
-/** «12 занятий до 28 января»: день старта уже на листке календаря, повторять его незачем. */
-function courseLength({ days, start, end }: LaunchItem) {
-  const count = days ? `${days} ${plural(days, 'занятие', 'занятия', 'занятий')}` : null
-  const until = end && end !== start ? `до ${dayText(end.slice(0, 10))}` : null
-  return [count, until].filter(Boolean).join(' ') || null
-}
 
 function TrainerCell({ name, slug, photo }: Trainer) {
   return (
@@ -59,20 +47,16 @@ export function LaunchRow({
   const { course, state } = launch
   const open = state === 'sale' || state === 'reserve'
   const seats = state === 'sale' ? seatsHint(launch.seatsLeft) : null
-  const start = new Date(launch.start)
-  const length = courseLength(launch)
+  const length = launchLength(launch)
   return (
     <li
       id={`g-${launch.id}`}
       className={className ? `${styles.row} ${className}` : styles.row}
       data-reveal=""
     >
-      <time className={styles.date} dateTime={launch.start.slice(0, 10)}>
-        <span className={styles.day}>{DAY.format(start)}</span>
-        <span className={styles.month}>
-          {MONTH.format(start).replace('.', '')}, {WEEKDAY.format(start)}
-        </span>
-      </time>
+      <span className={styles.date}>
+        <LaunchDate start={launch.start} />
+      </span>
       <div className={styles.info}>
         {course && (
           <Link href={`/courses/${course.slug}`} className={styles.course} title={course.title}>

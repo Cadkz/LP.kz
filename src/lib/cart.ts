@@ -37,6 +37,12 @@ export type CartLine = {
   launchId: number | null
   /** «1–14 декабря» или null у заявки без даты. */
   period: string | null
+  /** Старт и конец группы (ГГГГ-ММ-ДД…) и число занятий — для листка даты, как в расписании. */
+  start: string | null
+  end: string | null
+  days: number | null
+  /** Очная группа — меткой, как в расписании. */
+  offline: boolean
   format: string | null
   time: string | null
   /** Цена за слушателя (с наценкой рассрочки, решение 08.12); у заявки без даты — null. */
@@ -146,6 +152,10 @@ export function cartLine(
     image: card.image,
     launchId: launch?.id ?? null,
     period: launch?.period ?? null,
+    start: launch?.start ?? null,
+    end: launch?.end ?? null,
+    days: launch?.days ?? null,
+    offline: launch?.format === 'offline',
     format: launch ? FORMAT_LABELS[launch.format] : null,
     time: launch?.time ?? null,
     price,

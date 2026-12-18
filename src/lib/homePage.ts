@@ -9,8 +9,8 @@ import { type TrainerCardData, trainerCard, trainerPhoto } from './trainers'
 
 /** Первый экран по умолчанию — пока в админке «Главная страница» пусто (решение 15.12.2026). */
 const HERO = {
-  title: 'Освойте программы для\u00a0своей профессии',
-  lead: 'Практические курсы по проектированию, расчётам, 3D-технологиям, сметному делу и 1С. Очно в Астане и онлайн с тренером.',
+  title: 'Курсы\u00a0AutoCAD, Revit, ЛИРА и\u00a01С с\u00a0тренером',
+  lead: 'Учебный центр в Астане с 2006 года. Занятия вживую в группе — очно или онлайн в Zoom, после курса — сертификат.',
 }
 
 /** Тексты по умолчанию для «Обучения сотрудников» — пока в админке «Главная страница» пусто. */
@@ -33,11 +33,12 @@ export type Direction = {
   slug: string
   title: string
   count: number
+  /** Модель направления без фона (scripts/hero-models.py); у загруженной картинки — сама картинка. */
   image: string
+  /** true — модель вырезана, стоит прямо на фоне страницы; false — картинка в рамке. */
+  cutout: boolean
   /** Программы темы (по числу курсов, до трёх): «Revit · AutoCAD · nanoCAD». */
   programs: string[]
-  /** Чертёж того же кадра (scripts/blueprint-images.py); null — у картинки чертежа нет. */
-  blueprint: string | null
   /** Ближайший старт по направлению, на который можно записаться. */
   next: { title: string; period: string; href: string } | null
 }
@@ -48,6 +49,12 @@ export type HomeReview = {
   role: string | null
   text: string
   course: { slug: string; title: string } | null
+}
+
+/** Обложка из набора (/images/covers/7.webp) → та же модель без фона (/images/hero-models/7.webp). */
+function heroModel(image: string) {
+  const cutout = /^\/images\/covers\/[^/]+$/.test(image)
+  return { image: cutout ? image.replace('/covers/', '/hero-models/') : image, cutout }
 }
 
 const nonEmpty = (value: string | null | undefined) => value?.trim() || null
@@ -88,10 +95,7 @@ export async function getDirections(catalog: Awaited<ReturnType<typeof getCatalo
         slug: topic.slug ?? String(topic.id),
         title: topic.title,
         count: courses.length,
-        image,
-        blueprint: /^\/images\/covers\/[^/]+$/.test(image)
-          ? image.replace('/covers/', '/blueprint/')
-          : null,
+        ...heroModel(image),
         programs,
         next: next
           ? {

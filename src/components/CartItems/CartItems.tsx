@@ -44,6 +44,7 @@ export function CartItems({
           />
         ))}
       </div>
+      {lines.some((line) => line.time) && <p className={styles.zone}>Время занятий — по Астане.</p>}
       {removed !== null && (
         <p className={styles.undo} role="status">
           <span>Курс «{removed}» убран из корзины.</span>

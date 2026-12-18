@@ -25,7 +25,8 @@
 }
 
 .option:has(:checked) {
-  border-color: var(--color-accent);
+  /* Выбранное — тёмной рамкой, как выбранная кнопка отбора (18.12.2026); красная — только точка. */
+  border-color: var(--color-heading);
   color: var(--color-heading);
   font-weight: var(--weight-medium);
 }
