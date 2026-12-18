@@ -3,6 +3,7 @@ import { preload } from 'react-dom'
 import { Analytics } from '@/components/Analytics/Analytics'
 import { CartProvider } from '@/components/CartProvider/CartProvider'
 import { ClickTracker } from '@/components/ClickTracker/ClickTracker'
+import { LainiStage } from '@/components/LainiStage/LainiStage'
 import { RevealObserver } from '@/components/RevealObserver/RevealObserver'
 import { SiteFooter } from '@/components/SiteFooter/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader/SiteHeader'
@@ -58,6 +59,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <SiteFooter />
         </CartProvider>
         <RevealObserver />
+        <LainiStage />
         <Analytics />
         <ClickTracker />
       </body>

@@ -7,6 +7,34 @@
   animation: appear var(--duration-laini-hop) var(--ease-spring) backwards;
 }
 
+/* Чат на сайте работает — Лайни страницы можно нажать: подпрыгивает и открывает чат
+   (LainiStage). Кнопки «Спросить Лайни» рядом остаются: картинка — только быстрый путь мышью. */
+:global(html[data-assistant="on"]) .mascot[data-laini="stage"] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mascot[data-laini-boop="true"] .pose {
+  animation: boop var(--duration-laini-hop) var(--ease) both;
+}
+
+/* На экране одна Лайни (LainiStage, 18.12.2026, как Кадди на cad.kz): пока видна другая — в углу,
+   в окне чата или выше на странице, — эта уходит вниз и тает. Место под ней остаётся, страница не
+   прыгает. Возвращается чуть позже, чем уходит другая, — кажется, что Лайни перебежала. */
+.mascot[data-laini-shown="false"] {
+  opacity: 0;
+  transform: translateY(var(--space-4)) scale(0.9, 0.8);
+  transition:
+    opacity var(--duration-base) var(--ease) var(--duration-fast),
+    transform var(--duration-laini-close) var(--ease-back-in);
+}
+
+.mascot[data-laini-shown="true"] {
+  transition:
+    opacity var(--duration-base) var(--ease) var(--duration-base),
+    transform var(--duration-laini-open) var(--ease-spring) var(--duration-base);
+}
+
 /* Слой фигуры и глаз. При наведении фигура стоит на месте (решение владельца 13.10:
    только моргает, без сдвигов и наклонов). */
 .pose {
@@ -118,6 +146,23 @@
   }
   100% {
     transform: none;
+  }
+}
+
+/* Нажатие на Лайни страницы: присела, подпрыгнула, приземлилась. */
+@keyframes boop {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: scale(1.06, 0.9);
+  }
+  50% {
+    transform: translateY(var(--laini-hop)) scale(0.96, 1.05);
+  }
+  80% {
+    transform: scale(1.03, 0.97);
   }
 }
 

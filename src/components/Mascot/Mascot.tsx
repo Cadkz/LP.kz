@@ -91,6 +91,12 @@ type Props = {
   eager?: boolean
   /** Своя реакция на наведение (наклон и лишнее моргание). false — реакцию задаёт родитель. */
   hover?: boolean
+  /**
+   * Участвует в правиле «на экране одна Лайни» (LainiStage): пока видна другая Лайни, эта прячется.
+   * По умолчанию — все Лайни страниц, кроме головы-значка в кнопках. false — Лайни окна чата,
+   * угла экрана (их показ решают сами окно и кнопка) и витрины поз /laini.
+   */
+  stage?: boolean
   className?: string
 }
 
@@ -99,7 +105,14 @@ type Props = {
  * Картинка декоративная: смысл несут заголовок и текст рядом, скринридер её пропускает.
  * Появляется один раз, моргает раз в несколько секунд и при наведении; при prefers-reduced-motion — без движения.
  */
-export function Mascot({ pose, size = 'md', eager = false, hover = true, className }: Props) {
+export function Mascot({
+  pose,
+  size = 'md',
+  eager = false,
+  hover = true,
+  stage = pose !== 'head',
+  className,
+}: Props) {
   const { src, half, blink } = POSES[pose]
   const height = HEIGHT[size]
   const width = Math.round((src.width * height) / src.height)
@@ -108,7 +121,7 @@ export function Mascot({ pose, size = 'md', eager = false, hover = true, classNa
     .filter(Boolean)
     .join(' ')
   return (
-    <span className={classes} aria-hidden="true">
+    <span className={classes} aria-hidden="true" data-laini={stage ? 'stage' : undefined}>
       <span className={styles.pose}>
         <Image
           src={src}

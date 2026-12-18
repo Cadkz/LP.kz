@@ -27,7 +27,8 @@ export default async function CartPage() {
   }
   return (
     <PageShell>
-      <Suspense>
+      {/* Пока корзина не загрузилась, Лайни в углу не выскакивает (data-checkout, CartView). */}
+      <Suspense fallback={<div data-checkout />}>
         <CartView contact={contact} invoiceReady={invoiceAccess(invoice) !== 'off'} />
       </Suspense>
     </PageShell>

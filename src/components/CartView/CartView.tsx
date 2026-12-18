@@ -189,7 +189,14 @@ function CartContent({
   )
 
   if (done) return <CartDone result={done} />
-  if (restored.busy) return <p className={styles.loading}>Возвращаем вашу корзину…</p>
+  // Пока корзина считается — Лайни в углу не показывается (data-checkout), как и в самой форме
+  // заказа: иначе она на полсекунды выскакивала и пряталась (владелец 18.12.2026).
+  if (restored.busy)
+    return (
+      <p className={styles.loading} data-checkout>
+        Возвращаем вашу корзину…
+      </p>
+    )
   if (store.ready && !store.entries.length && !adding)
     return (
       <EmptyState
@@ -212,7 +219,12 @@ function CartContent({
         actions={<ButtonLink href="/cart">Обновить страницу</ButtonLink>}
       />
     )
-  if (!store.ready || !quote) return <p className={styles.loading}>Считаем корзину…</p>
+  if (!store.ready || !quote)
+    return (
+      <p className={styles.loading} data-checkout>
+        Считаем корзину…
+      </p>
+    )
 
   const keys = new Set(store.entries.map(cartKey))
   const lines = quote.lines.filter((line) => keys.has(line.key))
@@ -247,7 +259,9 @@ function CartContent({
           initialBuyer={restored.buyer}
         />
       ) : (
-        <p className={styles.loading}>Считаем корзину…</p>
+        <p className={styles.loading} data-checkout>
+          Считаем корзину…
+        </p>
       )}
     </>
   )

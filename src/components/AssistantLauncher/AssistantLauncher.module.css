@@ -61,6 +61,37 @@
   }
 }
 
+/* На экране одна Лайни (LainiStage, 18.12.2026, как Кадди на cad.kz): пока в экране Лайни
+   страницы (пустая корзина, 404, поиск без результатов), угловая съезжает вниз за край экрана, а
+   когда та уходит из экрана — выезжает обратно. До первого расчёта (data-laini-stage) не
+   показывается совсем, чтобы не выскочить и тут же не убежать. */
+:global(html:not([data-laini-stage])) .launcher {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
+:global(html[data-laini-page]) .launcher:not([data-open="true"]) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(calc(100% + var(--space-6)));
+  /* Уходит с замахом: чуть привстаёт и ныряет вниз. */
+  transition:
+    opacity var(--duration-base) var(--ease) var(--duration-fast),
+    transform var(--duration-laini-close) var(--ease-back-in),
+    visibility 0s linear var(--duration-laini-close);
+}
+
+/* Возвращается из-за края с перелётом, как пружина. */
+@media (min-width: 640px) {
+  :global(html[data-laini-stage]:not([data-laini-page])) .launcher:not([data-open="true"]) {
+    transition:
+      opacity var(--duration-fast) var(--ease),
+      transform var(--duration-laini-open) var(--ease-spring),
+      visibility 0s linear;
+  }
+}
+
 /* Окно чата открыто — Лайни приседает, подпрыгивает и растворяется в окне, которое вырастает
    на её месте. */
 .launcher[data-open="true"] {

@@ -57,7 +57,7 @@ function Waiting() {
   }, [])
   return (
     <div className={styles.thinking} role="status">
-      <Mascot pose={long ? 'laptop' : 'think'} size="avatar" />
+      <Mascot pose={long ? 'laptop' : 'think'} size="avatar" stage={false} />
       <span className={styles.dots}>
         {long ? 'Ещё немного, собираю ответ' : 'Смотрю курсы и расписание'}
       </span>
@@ -98,7 +98,7 @@ export function AssistantMessages({ chat, grumpy, onHandoff, whatsapp }: Props) 
         <p className={styles.bot}>{sulky ? ASSISTANT_GREETING_GRUMPY : intro.greeting}</p>
         {!count && (
           <div className={styles.introRow}>
-            <Mascot pose={sulky ? 'sly' : 'laptop'} size="sm" eager />
+            <Mascot pose={sulky ? 'sly' : 'laptop'} size="sm" eager stage={false} />
             <div className={styles.actions}>
               {intro.actions.map((action) => (
                 <Button

@@ -93,9 +93,15 @@ export function AssistantLauncher({ open, grumpy, onClick }: Props) {
         {grumpy ? 'Я никуда не убегаю' : hint ? 'Помочь выбрать курс?' : 'Спросить Лайни'}
       </span>
       <span className={styles.fox}>
-        <Mascot pose="idle" size="launcher" eager className={styles.rest} />
-        <Mascot pose="greeting" size="launcher" hover={false} className={styles.wave} />
-        <Mascot pose="sly" size="launcher" hover={false} className={styles.grumpy} />
+        <Mascot pose="idle" size="launcher" eager stage={false} className={styles.rest} />
+        <Mascot
+          pose="greeting"
+          size="launcher"
+          hover={false}
+          stage={false}
+          className={styles.wave}
+        />
+        <Mascot pose="sly" size="launcher" hover={false} stage={false} className={styles.grumpy} />
       </span>
     </button>
   )
