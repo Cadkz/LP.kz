@@ -129,6 +129,17 @@ export function LainiStage() {
     })
     mo.observe(document.body, { childList: true, subtree: true })
 
+    // Страница догрузилась или окно сменило размер — перепроверить, кто в экране, своими силами.
+    const recheck = () => {
+      for (const el of tracked) {
+        if (inViewNow(el)) visible.add(el)
+        else visible.delete(el)
+      }
+      update()
+    }
+    window.addEventListener('load', recheck)
+    window.addEventListener('resize', recheck)
+
     const onChat = (event: Event) => {
       const detail = (event as CustomEvent<AssistantStateDetail>).detail
       chatOpen = detail.open
@@ -159,6 +170,8 @@ export function LainiStage() {
       clearTimeout(boop)
       clearTimeout(boopEnd)
       window.removeEventListener(ASSISTANT_STATE_EVENT, onChat)
+      window.removeEventListener('load', recheck)
+      window.removeEventListener('resize', recheck)
       mo.disconnect()
       io.disconnect()
       delete root.dataset.lainiPage
