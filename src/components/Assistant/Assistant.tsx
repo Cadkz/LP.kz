@@ -74,8 +74,7 @@ export function Assistant({ demo, voice, whatsappHref }: Props) {
   useEffect(() => {
     setMounted(true)
     const root = document.documentElement
-    // Чат на сайте есть — кнопки «Спросить Лайни» в содержимом страниц открывают его, а круг
-    // WhatsApp от 640 px уступает Лайни угол экрана (WhatsappFab).
+    // Чат на сайте есть — кнопки «Спросить Лайни» в содержимом страниц открывают его.
     root.dataset.assistant = 'on'
     // С событием может прийти вопрос (например, запрос из поиска) — он сразу уходит Лайни.
     const onOpen = (event: Event) => {

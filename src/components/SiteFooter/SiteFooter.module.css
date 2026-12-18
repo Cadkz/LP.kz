@@ -1,7 +1,6 @@
 .footer {
   margin-top: var(--section-gap);
-  /* Снизу на телефоне — место под круглую кнопку WhatsApp, чтобы она не закрывала строку с годом. */
-  padding: var(--space-8) 0 calc(var(--fab-size) + var(--space-8));
+  padding: var(--space-8) 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-ink);
   color: var(--color-text-on-dark);
@@ -143,5 +142,12 @@
 
   .contacts {
     grid-column: span 4;
+  }
+}
+
+/* От 640 px в правом нижнем углу сидит Лайни — снизу место, чтобы она не закрывала строку с годом. */
+@media (min-width: 640px) {
+  .footer {
+    padding-bottom: calc(var(--fab-size) + var(--space-8));
   }
 }

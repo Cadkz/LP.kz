@@ -6,10 +6,8 @@ import { ClickTracker } from '@/components/ClickTracker/ClickTracker'
 import { RevealObserver } from '@/components/RevealObserver/RevealObserver'
 import { SiteFooter } from '@/components/SiteFooter/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader/SiteHeader'
-import { WhatsappFab } from '@/components/WhatsappFab/WhatsappFab'
 import { EARLY_SUBMIT_SCRIPT } from '@/domain/earlySubmit.mjs'
 import { THEME_INIT_SCRIPT } from '@/domain/siteTheme.mjs'
-import { getContacts } from '@/lib/contacts'
 import { isProduction, SHARE_IMAGE, SITE_NAME, siteUrl } from '@/lib/seo'
 import '@/styles/fonts.css'
 import '@/styles/tokens.css'
@@ -41,7 +39,6 @@ export default async function Layout({ children }: { children: React.ReactNode }
   for (const href of criticalFonts) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
   }
-  const contacts = await getContacts()
   return (
     <html lang="ru" suppressHydrationWarning>
       <head>
@@ -60,7 +57,6 @@ export default async function Layout({ children }: { children: React.ReactNode }
           {children}
           <SiteFooter />
         </CartProvider>
-        {contacts.whatsappHref && <WhatsappFab href={contacts.whatsappHref} />}
         <RevealObserver />
         <Analytics />
         <ClickTracker />
