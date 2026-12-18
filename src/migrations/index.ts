@@ -38,6 +38,7 @@ import * as migration_20261217_150000_latin_lookalikes from './20261217_150000_l
 import * as migration_20261218_000000_course_audience_texts_2 from './20261218_000000_course_audience_texts_2'
 import * as migration_20261218_010000_course_program_groups from './20261218_010000_course_program_groups'
 import * as migration_20261218_075324_cabinet_password from './20261218_075324_cabinet_password'
+import * as migration_20261218_112403_course_surveys from './20261218_112403_course_surveys'
 
 export const migrations = [
   {
@@ -239,5 +240,10 @@ export const migrations = [
     up: migration_20261218_075324_cabinet_password.up,
     down: migration_20261218_075324_cabinet_password.down,
     name: '20261218_075324_cabinet_password',
+  },
+  {
+    up: migration_20261218_112403_course_surveys.up,
+    down: migration_20261218_112403_course_surveys.down,
+    name: '20261218_112403_course_surveys',
   },
 ]

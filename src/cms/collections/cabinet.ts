@@ -272,12 +272,13 @@ export const groupMembers: CollectionConfig = {
           ...textField('certificateName', 'ФИО для сертификата'),
           admin: {
             width: '60%',
-            description: 'Подтвердил или исправил сам ученик. Пусто — ещё не проверял, берите ФИО.',
+            description:
+              'Из анкеты слушателя в кабинете. Пусто — анкету ещё не заполнил, берите ФИО.',
           },
         } as Field,
         {
           name: 'nameConfirmedAt',
-          label: 'Когда подтвердил',
+          label: 'Когда заполнил анкету',
           type: 'date',
           admin: { width: '40%', readOnly: true },
         },

@@ -10,6 +10,8 @@ import styles from './CabinetCourseRow.module.css'
 function status(course: CourseView, featured: boolean) {
   if (course.phase === 'cancelled') return 'Группа отменена. Менеджер свяжется с вами.'
   if (course.access === 'expired') return 'Доступ к урокам закончился.'
+  if (course.survey?.state === 'open' && !course.certificate)
+    return 'Заполните анкету слушателя — по ней выпишем сертификат.'
   if (course.next && !featured)
     return `${course.phase === 'soon' ? 'Первое занятие' : 'Ближайшее'}: ${course.next.day ?? ''}`
   if (course.phase === 'past' && course.until) return `Записи уроков открыты до ${course.until}`
@@ -42,7 +44,17 @@ export function CabinetCourseRow({ course, featured }: { course: CourseView; fea
           {course.person && <span>Слушатель: {course.person}</span>}
         </p>
         {line && (
-          <p className={course.phase === 'cancelled' ? styles.warning : styles.status}>{line}</p>
+          <p
+            className={
+              course.phase === 'cancelled'
+                ? styles.warning
+                : course.survey?.state === 'open' && !course.certificate
+                  ? styles.todo
+                  : styles.status
+            }
+          >
+            {line}
+          </p>
         )}
       </div>
       <div className={styles.progress}>

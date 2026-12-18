@@ -22,6 +22,11 @@ export function GroupMemberRow({ member, onSave }: { member: MemberRow; onSave: 
         {member.certificateName && (
           <div className={styles.muted}>В сертификат: {member.certificateName}</div>
         )}
+        {member.survey && (
+          <div>
+            <a href={`/admin/collections/course-surveys/${member.survey}`}>Анкета слушателя</a>
+          </div>
+        )}
         <Drawer onSave={done} onDelete={done} redirectAfterDelete={false} />
       </td>
       <td>

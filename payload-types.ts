@@ -79,6 +79,7 @@ export interface Config {
     'study-groups': StudyGroup;
     'group-members': GroupMember;
     students: Student;
+    'course-surveys': CourseSurvey;
     trainers: Trainer;
     reviews: Review;
     'course-topics': CourseTopic;
@@ -117,6 +118,7 @@ export interface Config {
     'study-groups': StudyGroupsSelect<false> | StudyGroupsSelect<true>;
     'group-members': GroupMembersSelect<false> | GroupMembersSelect<true>;
     students: StudentsSelect<false> | StudentsSelect<true>;
+    'course-surveys': CourseSurveysSelect<false> | CourseSurveysSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     'course-topics': CourseTopicsSelect<false> | CourseTopicsSelect<true>;
@@ -1008,7 +1010,7 @@ export interface GroupMember {
    */
   certificate?: (number | null) | Certificate;
   /**
-   * Подтвердил или исправил сам ученик. Пусто — ещё не проверял, берите ФИО.
+   * Из анкеты слушателя в кабинете. Пусто — анкету ещё не заполнил, берите ФИО.
    */
   certificateName?: string | null;
   nameConfirmedAt?: string | null;
@@ -1086,6 +1088,50 @@ export interface Student {
     version?: string | null;
     text?: string | null;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Ученики заполняют анкету в личном кабинете после курса. ФИО из анкеты — для сертификата.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-surveys".
+ */
+export interface CourseSurvey {
+  id: number;
+  member: number | GroupMember;
+  group?: (number | null) | StudyGroup;
+  courseTitle?: string | null;
+  name?: string | null;
+  company?: string | null;
+  position?: string | null;
+  companyAddress?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  rateTrainer?: number | null;
+  rateOrganization?: number | null;
+  ratePlatform?: number | null;
+  rateManager?: number | null;
+  expectations?: string | null;
+  novelty?: string | null;
+  level?: string | null;
+  methods?: string | null;
+  methodsOther?: string | null;
+  tests?: string | null;
+  testsOther?: string | null;
+  skills?: string | null;
+  prospects?: string | null;
+  recommend?: string | null;
+  programs?: string | null;
+  wishes?: string | null;
+  review?: string | null;
+  publishOk?: boolean | null;
+  videoOk?: boolean | null;
+  socials?: string | null;
+  /**
+   * Создан сам, если ученик разрешил публикацию. Включите «Активность» у отзыва — он появится на сайте.
+   */
+  reviewDraft?: (number | null) | Review;
   updatedAt: string;
   createdAt: string;
 }
@@ -1458,6 +1504,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'students';
         value: number | Student;
+      } | null)
+    | ({
+        relationTo: 'course-surveys';
+        value: number | CourseSurvey;
       } | null)
     | ({
         relationTo: 'trainers';
@@ -1988,6 +2038,44 @@ export interface StudentsSelect<T extends boolean = true> {
         version?: T;
         text?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-surveys_select".
+ */
+export interface CourseSurveysSelect<T extends boolean = true> {
+  member?: T;
+  group?: T;
+  courseTitle?: T;
+  name?: T;
+  company?: T;
+  position?: T;
+  companyAddress?: T;
+  phone?: T;
+  email?: T;
+  rateTrainer?: T;
+  rateOrganization?: T;
+  ratePlatform?: T;
+  rateManager?: T;
+  expectations?: T;
+  novelty?: T;
+  level?: T;
+  methods?: T;
+  methodsOther?: T;
+  tests?: T;
+  testsOther?: T;
+  skills?: T;
+  prospects?: T;
+  recommend?: T;
+  programs?: T;
+  wishes?: T;
+  review?: T;
+  publishOk?: T;
+  videoOk?: T;
+  socials?: T;
+  reviewDraft?: T;
   updatedAt?: T;
   createdAt?: T;
 }

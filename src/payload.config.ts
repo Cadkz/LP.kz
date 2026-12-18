@@ -28,6 +28,7 @@ import { courseRequests, courseSubscriptions, crmDeliveries } from './cms/collec
 import { reviews } from './cms/collections/reviews'
 import { cartDrafts, promoCodes } from './cms/collections/sales'
 import { students } from './cms/collections/students'
+import { courseSurveys } from './cms/collections/surveys'
 import { telegramMessages } from './cms/collections/telegram'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
@@ -180,6 +181,7 @@ export default buildConfig({
     inMenu(studyGroups),
     inMenu(groupMembers),
     inMenu(students),
+    inMenu(courseSurveys),
     inMenu(trainers),
     inMenu(reviews),
     inMenu(courseTopics),

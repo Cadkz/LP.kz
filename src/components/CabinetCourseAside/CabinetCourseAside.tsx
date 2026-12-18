@@ -7,7 +7,20 @@ import styles from './CabinetCourseAside.module.css'
 
 const ICON = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const
 
-/** Сертификат: готов — скачать; нет — когда появится. */
+/** Что с сертификатом сейчас: анкета ещё впереди, заполнена или ждём выдачи. */
+function waiting(course: CourseView) {
+  const { survey } = course
+  if (survey?.state === 'done')
+    return `Анкета отправлена. Сертификат выпишем на имя: ${survey.name}. Появится здесь, когда будет готов.`
+  if (survey?.state === 'open') return 'Заполните анкету слушателя — по ней выпишем сертификат.'
+  if (survey?.state === 'soon')
+    return `С ${survey.opensOn} здесь откроется анкета слушателя — по ней выпишем сертификат.`
+  return course.phase === 'past'
+    ? 'Сертификат появится здесь, когда будет готов.'
+    : 'Сертификат появится здесь после окончания курса.'
+}
+
+/** Сертификат: готов — скачать; нет — что для него нужно. */
 function Certificate({ course }: { course: CourseView }) {
   if (course.certificate)
     return (
@@ -28,9 +41,7 @@ function Certificate({ course }: { course: CourseView }) {
   return (
     <p className={styles.muted}>
       <Award {...ICON} />
-      {course.phase === 'past'
-        ? 'Сертификат появится здесь, когда будет готов.'
-        : 'Сертификат появится здесь после окончания курса.'}
+      {waiting(course)}
     </p>
   )
 }

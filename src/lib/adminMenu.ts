@@ -171,6 +171,11 @@ export const ADMIN_MORE: AdminSection[] = [
       { href: list('group-members'), label: 'Ученики групп', note: 'Кто в какой группе' },
       { href: list('students'), label: 'Кто зарегистрировался', note: 'Учётные записи учеников' },
       {
+        href: list('course-surveys'),
+        label: 'Анкеты слушателей',
+        note: 'Данные для сертификата, оценки, отзывы',
+      },
+      {
         href: settings('cabinet-settings'),
         label: 'Настройки кабинета',
         note: 'Включить кабинет, тексты',

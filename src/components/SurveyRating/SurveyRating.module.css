@@ -1,0 +1,77 @@
+.rating {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.label {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--color-heading);
+}
+
+.required {
+  color: var(--color-link);
+}
+
+.scores {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Квадрат 44 × 44: сама кнопка — круглый переключатель, спрятанный под цифрой. */
+.score {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+
+.score:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-sand-soft);
+}
+
+.score input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.score:has(input:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+}
+
+.score:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.rating[aria-invalid="true"] .score {
+  border-color: var(--color-error);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--text-xs);
+}

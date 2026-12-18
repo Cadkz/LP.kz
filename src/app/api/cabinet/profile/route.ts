@@ -3,20 +3,15 @@ import type { Payload } from 'payload'
 import { isEmail, normalizeEmail } from '@/domain/cabinet.mjs'
 import { readCode, SESSION_TTL_MS } from '@/domain/cabinetCode.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
-import {
-  checkHelp,
-  checkPassword,
-  checkProfile,
-  checkStudentName,
-  STUDENT_EMAILS_MAX,
-} from '@/domain/student.mjs'
+import { checkHelp, checkPassword, checkProfile, STUDENT_EMAILS_MAX } from '@/domain/student.mjs'
+import { checkSurvey } from '@/domain/survey.mjs'
 import { reply } from '@/lib/adminApi'
-import { confirmName } from '@/lib/cabinet/data'
 import { sendHelp } from '@/lib/cabinet/help'
 import { codeFits, requestCode } from '@/lib/cabinet/login'
 import { currentPasswordFits, setPassword } from '@/lib/cabinet/password'
 import { cabinetRequest } from '@/lib/cabinet/request'
 import { linkEmail, saveProfile } from '@/lib/cabinet/students'
+import { submitSurvey } from '@/lib/cabinet/survey'
 import { getViewer, sessionCookie, showsTestCode } from '@/lib/cabinet/viewer'
 import { mailConfigured } from '@/lib/mail'
 import type { Student } from '../../../../../payload-types'
@@ -110,7 +105,7 @@ const ACTIONS: Record<string, (action: Action) => Promise<Response>> = {
   help,
 }
 
-/** Действия ученика: профиль, вторая почта, обращение, ФИО для сертификата. В просмотре закрыты. */
+/** Действия ученика: профиль, вторая почта, обращение, анкета слушателя. В просмотре закрыты. */
 export async function POST(request: Request) {
   const checked = await cabinetRequest(request)
   if ('error' in checked) return checked.error
@@ -119,13 +114,12 @@ export async function POST(request: Request) {
   if (!viewer?.student)
     return reply({ error: 'Вход закончился. Обновите страницу и войдите ещё раз.' }, 401)
   const { data, payload } = checked
-  if (data.action === 'certificate-name') {
-    const errors: Record<string, string> = {}
-    const name = checkStudentName(data.name, errors)
+  if (data.action === 'survey') {
+    const { errors, value } = checkSurvey(data.answers)
     if (failed(errors)) return invalid(errors)
-    return (await confirmName(payload, viewer.subject, Number(data.member), name))
+    return (await submitSurvey(payload, viewer.subject, Number(data.member), value)) === 'ok'
       ? reply({ ok: true })
-      : reply({ error: 'Сертификат уже выдан или курс закрыт. Напишите нам, исправим.' }, 409)
+      : reply({ error: 'Анкета уже отправлена или курс закрыт. Обновите страницу.' }, 409)
   }
   if (data.action === 'password' && viewer.subject.kind === 'email')
     return password({ ...checked, student: viewer.student }, viewer.subject.email)

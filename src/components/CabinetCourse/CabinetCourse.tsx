@@ -1,9 +1,9 @@
 import type { CourseView } from '@/lib/cabinet/data'
 import { CabinetBack } from '../CabinetBack/CabinetBack'
-import { CabinetCertificateName } from '../CabinetCertificateName/CabinetCertificateName'
 import { CabinetCourseAside } from '../CabinetCourseAside/CabinetCourseAside'
 import { CabinetLesson } from '../CabinetLesson/CabinetLesson'
 import { CabinetNote } from '../CabinetNote/CabinetNote'
+import { CabinetSurvey } from '../CabinetSurvey/CabinetSurvey'
 import { PageIntro } from '../PageIntro/PageIntro'
 import styles from './CabinetCourse.module.css'
 
@@ -13,6 +13,8 @@ type Props = {
   phone: { label: string; href: string } | null
   /** Смотрит сотрудник: менять нельзя. */
   preview: boolean
+  /** Почта входа — подставим в анкету. */
+  email: string
 }
 
 /** Почему уроки закрыты или что случилось с группой — над уроками. */
@@ -59,9 +61,11 @@ function Notes({ course, phone }: Pick<Props, 'course' | 'phone'>) {
 
 /**
  * Курс в кабинете (18.12.2026): слева уроки по порядку — до занятия Zoom, после запись на том же
- * месте; справа колонка с датами, тренером, прогрессом, программой и сертификатом.
+ * месте; справа колонка с датами, тренером, прогрессом, программой и сертификатом. С последнего дня
+ * курса над уроками — анкета слушателя: по ней выписывают сертификат.
  */
-export function CabinetCourse({ course, address, phone, preview }: Props) {
+export function CabinetCourse({ course, address, phone, preview, email }: Props) {
+  const survey = course.survey?.state === 'open' ? course.survey : null
   return (
     <>
       <CabinetBack href="/cabinet">Мои курсы</CabinetBack>
@@ -73,6 +77,13 @@ export function CabinetCourse({ course, address, phone, preview }: Props) {
           </div>
           <div className={styles.main}>
             <Notes course={course} phone={phone} />
+            {survey && (
+              <CabinetSurvey
+                member={survey.member}
+                prefill={{ ...survey.prefill, email }}
+                disabled={preview}
+              />
+            )}
             {course.lessons.length > 0 && (
               <section aria-labelledby="lessons">
                 <div className={styles.head}>
@@ -89,9 +100,6 @@ export function CabinetCourse({ course, address, phone, preview }: Props) {
                   ))}
                 </ol>
               </section>
-            )}
-            {course.nameCheck && (
-              <CabinetCertificateName {...course.nameCheck} disabled={preview} />
             )}
           </div>
         </div>

@@ -10,8 +10,10 @@ const options = { overrideAccess: true, depth: 0 } as const
 export type MemberRow = {
   id: number
   name: string
-  /** Подтвердил ученик — так печатать в сертификате. */
+  /** Из анкеты слушателя — так печатать в сертификате. */
   certificateName: string | null
+  /** Номер анкеты слушателя; null — ещё не заполнил. */
+  survey: number | null
   email: string | null
   phone: string | null
   access: AccessState
@@ -38,7 +40,24 @@ export async function groupRows(payload: Payload, groupId: number): Promise<Memb
     // Глубина 1 — имя файла сертификата.
     depth: 1,
   })
-  const orders = await memberOrders(payload, docs)
+  const [orders, surveys] = await Promise.all([
+    memberOrders(payload, docs),
+    docs.length
+      ? payload.find({
+          collection: 'course-surveys',
+          where: { member: { in: docs.map((doc) => doc.id) } },
+          pagination: false,
+          select: { member: true },
+          ...options,
+        })
+      : { docs: [] },
+  ])
+  const surveyOf = new Map(
+    surveys.docs.map((survey) => [
+      typeof survey.member === 'object' ? survey.member.id : survey.member,
+      survey.id,
+    ]),
+  )
   const today = astanaToday()
   return docs.map((doc) => {
     const { access, until } = accessOf(doc, group, orders, today)
@@ -49,6 +68,7 @@ export async function groupRows(payload: Payload, groupId: number): Promise<Memb
       id: doc.id,
       name: doc.name,
       certificateName: doc.nameConfirmedAt ? (doc.certificateName ?? null) : null,
+      survey: surveyOf.get(doc.id) ?? null,
       email: doc.email ?? null,
       phone: doc.phone ?? null,
       access,

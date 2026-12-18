@@ -26,6 +26,7 @@ export default async function CabinetCoursePage({ params }: { params: Promise<{ 
       <CabinetCourse
         course={course}
         preview={viewer.preview}
+        email={viewer.subject.kind === 'email' ? viewer.subject.email : ''}
         address={contacts.address ?? null}
         phone={contacts.callPhone}
       />

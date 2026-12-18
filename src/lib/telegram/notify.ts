@@ -13,6 +13,7 @@ import {
   overpaidMessage,
   paidMessage,
   requestMessage,
+  surveyMessage,
   type TelegramMessage,
   unpaidMessage,
 } from '@/domain/telegram.mjs'
@@ -163,3 +164,9 @@ export const notifyAbandoned = (
       ...extra,
     }),
   )
+
+/** Анкета слушателя: оценки и отзыв — сразу в группу; низкая оценка помечена. */
+export const notifySurvey = (
+  payload: Payload,
+  survey: Parameters<typeof surveyMessage>[0] & { id: number },
+) => notify(payload, `survey:${survey.id}`, () => surveyMessage(survey))

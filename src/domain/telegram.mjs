@@ -490,3 +490,28 @@ export function telegramProblem(status, description) {
     return 'У бота нет права писать в группу: разрешите участникам отправлять сообщения или сделайте бота администратором.'
   return `Telegram ответил ошибкой ${status}: ${description || 'без пояснения'}`
 }
+
+/**
+ * Анкета слушателя (18.12.2026): оценки и отзыв. Оценка ниже 4 — помечена, чтобы менеджер
+ * успел позвонить, пока человек не написал отзыв в другом месте.
+ * @param {{ name: string, course: string, company: string, ratings: [string, number][],
+ *   review: string, publishOk: boolean, videoOk: boolean, adminUrl: string }} survey
+ * @returns {TelegramMessage}
+ */
+export function surveyMessage(survey) {
+  const low = survey.ratings.some(([, value]) => value < 4)
+  return {
+    text: join([
+      `${low ? '⚠️' : '📝'} <b>Анкета слушателя${low ? ': есть низкая оценка' : ''}</b>`,
+      `• ${esc(survey.course)}`,
+      esc([survey.name, survey.company].filter(Boolean).join(', ')),
+      BLANK,
+      ...survey.ratings.map(([label, value]) => `${esc(label)}: ${value}${value < 4 ? ' ❗' : ''}`),
+      BLANK,
+      `Отзыв: ${esc(cut(survey.review, COMMENT_MAX))}`,
+      survey.publishOk && 'Разрешил(а) опубликовать — черновик отзыва уже в админке.',
+      survey.videoOk && 'Готов(а) записать видео- или аудиоотзыв.',
+    ]),
+    buttons: [{ text: 'Открыть анкету', url: survey.adminUrl }],
+  }
+}

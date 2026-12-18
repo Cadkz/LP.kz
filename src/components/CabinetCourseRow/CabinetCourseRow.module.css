@@ -70,10 +70,16 @@
 }
 
 .status,
+.todo,
 .warning {
   margin: 0;
   color: var(--color-text);
   font-size: var(--text-sm);
+}
+
+.todo {
+  color: var(--color-link);
+  font-weight: var(--weight-semibold);
 }
 
 .warning {

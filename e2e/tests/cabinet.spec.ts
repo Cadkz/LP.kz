@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { ADMIN } from '../stand/settings.mjs'
 import { expect, letterTo, noSideScroll, open, pressUntil, test } from './stand'
 
 const PASSWORD = 'Весна в Астане 2027'
@@ -154,4 +155,116 @@ test('неверная почта: понятная ошибка, письма �
   await page.locator('#cabinet-email').fill('не почта')
   await page.getByRole('button', { name: 'Получить код' }).click()
   await expect(page.locator('main')).toContainText('Проверьте почту')
+})
+
+/** День со сдвигом от сегодня — как в выдуманных данных стенда. */
+const day = (shift: number) =>
+  `${new Date(Date.now() + shift * 86_400_000).toISOString().slice(0, 10)}T12:00:00.000Z`
+
+test('анкета слушателя: три шага, ФИО — в сертификат, отзыв — черновиком', async ({
+  page,
+  person,
+  request,
+}) => {
+  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код для регистрации/)
+  await page.locator('#cabinet-code').fill(code)
+  await page.getByRole('button', { name: 'Продолжить' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
+  await pressUntil(
+    () => page.getByRole('button', { name: 'Открыть кабинет' }).click(),
+    () =>
+      expect(page.locator('input[name="name"]')).toHaveAttribute('aria-invalid', 'true', {
+        timeout: 1000,
+      }),
+  )
+  await page.locator('input[name="name"]').fill(person.name)
+  await page.locator('#password').fill(PASSWORD)
+  await page.locator('input[name="consent"]').check()
+  await page.getByRole('button', { name: 'Открыть кабинет' }).click()
+  await expect(page.locator('main')).toContainText('Ближайшие группы')
+
+  // Сотрудник записывает его в группу, которая закончилась вчера.
+  await request.post('/api/users/login', { data: ADMIN })
+  const create = async (path: string, data: Record<string, unknown>) => {
+    const reply = await request.post(path, { data })
+    expect(reply.ok()).toBe(true)
+    return ((await reply.json()) as { doc: { id: number } }).doc.id
+  }
+  const launch = await create('/api/launches', {
+    status: 'started',
+    source: 'admin',
+    titleInSheet: 'Анкета. Курс стенда',
+    start: day(-3),
+    end: day(-1),
+    days: 2,
+    time: '18:30–21:00',
+    format: 'online',
+  })
+  const group = await create('/api/study-groups', {
+    launch,
+    lessons: [{ date: day(-3) }, { date: day(-1) }],
+  })
+  const member = await create('/api/group-members', {
+    group,
+    name: person.name,
+    email: person.email,
+  })
+
+  await open(page, '/cabinet')
+  await expect(page.locator('main')).toContainText('Заполните анкету слушателя')
+  await page.getByRole('link', { name: 'Анкета. Курс стенда' }).click()
+  const survey = page.getByRole('region', { name: 'Анкета слушателя' })
+  await expect(survey.locator('input[name="name"]')).toHaveValue(person.name)
+  await expect(survey.locator('input[name="email"]')).toHaveValue(person.email)
+  // Компания и должность обязательны: «Далее» не пускает и отмечает поле.
+  await pressUntil(
+    () => survey.getByRole('button', { name: 'Далее' }).click(),
+    () =>
+      expect(survey.locator('input[name="company"]')).toHaveAttribute('aria-invalid', 'true', {
+        timeout: 1000,
+      }),
+  )
+  await survey.locator('input[name="company"]').fill('ТОО «Стенд»')
+  await survey.locator('input[name="position"]').fill('Инженер-проектировщик')
+  await survey.locator('input[name="phone"]').fill(person.phone)
+  await survey.getByRole('radio', { name: 'Да, оправдал полностью' }).check()
+  await survey.getByRole('button', { name: 'Далее' }).click()
+
+  await expect(survey.getByText('Оцените от 1 до 5')).toBeVisible()
+  await survey.getByRole('button', { name: 'Далее' }).click()
+  await expect(survey.locator('fieldset[aria-invalid="true"]')).toHaveCount(4)
+  for (const [name, score] of [
+    ['rateTrainer', 5],
+    ['rateOrganization', 3],
+    ['ratePlatform', 5],
+    ['rateManager', 4],
+  ] as const)
+    await survey.locator(`input[name="${name}"][value="${score}"]`).check()
+  await survey.getByRole('button', { name: 'Далее' }).click()
+
+  await survey.locator('textarea[name="review"]').fill('Понятно объясняют, много практики.')
+  await survey.locator('input[name="publishOk"]').check()
+  await survey.getByRole('button', { name: 'Отправить анкету' }).click()
+  await expect(page.getByRole('complementary', { name: 'О курсе' })).toContainText(
+    `Анкета отправлена. Сертификат выпишем на имя: ${person.name}`,
+  )
+  await expect(survey).toHaveCount(0)
+  await noSideScroll(page)
+
+  // В админке: анкета, ФИО для сертификата и черновик отзыва (на сайте ещё не виден).
+  const found = (await (
+    await request.get(`/api/course-surveys?where[member][equals]=${member}&depth=0`)
+  ).json()) as { docs: { rateOrganization: number; company: string; reviewDraft: number }[] }
+  expect(found.docs).toHaveLength(1)
+  expect(found.docs[0]?.rateOrganization).toBe(3)
+  expect(found.docs[0]?.company).toBe('ТОО «Стенд»')
+  const saved = (await (await request.get(`/api/group-members/${member}`)).json()) as {
+    certificateName: string
+  }
+  expect(saved.certificateName).toBe(person.name)
+  const review = (await (
+    await request.get(`/api/reviews/${found.docs[0]?.reviewDraft}`)
+  ).json()) as { status: string; text: string }
+  expect(review.status).toBe('draft')
+  expect(review.text).toBe('Понятно объясняют, много практики.')
 })

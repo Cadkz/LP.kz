@@ -75,14 +75,29 @@ export type LessonView = {
   next: boolean
 }
 
+/**
+ * Анкета слушателя на странице курса: откроется в последний день курса, открыта или уже
+ * отправлена (тогда — ФИО, на которое выпишут сертификат).
+ */
+export type SurveyView = {
+  member: number
+  state: 'soon' | 'open' | 'done'
+  /** «25 декабря» — с этого дня анкету можно заполнить. */
+  opensOn: string
+  /** ФИО из отправленной анкеты. */
+  name: string | null
+  /** Что подставить в анкету: ФИО и телефон из записи на курс. */
+  prefill: { name: string; phone: string }
+}
+
 export type CourseView = {
   /** Часть адреса страницы: номер группы; на одной почте несколько слушателей — ещё и номер записи. */
   id: string
   title: string
   /** На этой почте в группе записаны разные люди — чей это курс. */
   person: string | null
-  /** ФИО для сертификата, пока его не выдали: ученик проверяет сам. null — проверять нечего. */
-  nameCheck: { member: number; name: string; confirmed: boolean } | null
+  /** Анкета слушателя (по ней выписывают сертификат); null — анкеты у этого курса нет. */
+  survey: SurveyView | null
   phase: GroupPhase
   access: AccessState
   period: string
@@ -120,7 +135,10 @@ export function courseView(
   until: string | null,
   now: number,
   extra: Partial<
-    Pick<CourseView, 'id' | 'person' | 'nameCheck' | 'paysOther' | 'certificate'>
+    Pick<CourseView, 'id' | 'person' | 'paysOther' | 'certificate'> & {
+      /** Ученик в группе и его отправленная анкета (ФИО); undefined — анкеты нет. */
+      survey: { member: number; done: string | null; prefill: SurveyView['prefill'] }
+    }
   > = {},
 ): CourseView {
   const today = astanaToday(new Date(now))
@@ -159,7 +177,16 @@ export function courseView(
     id: extra.id ?? String(group.id),
     title: group.title,
     person: extra.person ?? null,
-    nameCheck: open && !group.cancelled && !extra.certificate ? (extra.nameCheck ?? null) : null,
+    survey:
+      extra.survey && open && !group.cancelled
+        ? {
+            member: extra.survey.member,
+            state: extra.survey.done ? 'done' : today >= group.end ? 'open' : 'soon',
+            opensOn: dayText(group.end, today),
+            name: extra.survey.done,
+            prefill: extra.survey.prefill,
+          }
+        : null,
     phase: groupPhase(group, today),
     access,
     period: periodText(group as never, today),
@@ -321,17 +348,25 @@ export async function loadCourses(
       : exampleCourses(now).map(({ group, access, until, certificate }) =>
           courseView(group, access, until, now, {
             certificate,
-            nameCheck: { member: 0, name: 'Иванова Айгуль Сериковна', confirmed: false },
+            survey: {
+              member: 0,
+              done: null,
+              prefill: { name: 'Иванова Айгуль Сериковна', phone: '+77011234567' },
+            },
           }),
         )
   const today = astanaToday(new Date(now))
   const members = await subjectMembers(payload, subject)
-  const [groups, orders] = await Promise.all([
+  const [groups, orders, surveys] = await Promise.all([
     loadGroups(
       payload,
       members.map((member) => relId(member.group)),
     ),
     memberOrders(payload, members),
+    surveyNames(
+      payload,
+      members.map((member) => member.id),
+    ),
   ])
   return [...groups.values()]
     .flatMap((group) => {
@@ -351,10 +386,13 @@ export async function loadCourses(
         const view = courseView(group, best.access, best.until, now, {
           id: people.size > 1 ? `${group.id}-${member.id}` : String(group.id),
           person: people.size > 1 ? member.name : null,
-          nameCheck: {
+          survey: {
             member: member.id,
-            name: member.certificateName || (namelessSeat(member.name) ? '' : member.name),
-            confirmed: Boolean(member.nameConfirmedAt),
+            done: surveys.get(member.id) ?? null,
+            prefill: {
+              name: member.certificateName || (namelessSeat(member.name) ? '' : member.name),
+              phone: member.phone ?? '',
+            },
           },
           paysOther: Boolean(order) && !mine.includes(payer),
           certificate: diploma ? certificatePath(diploma.member.id) : null,
@@ -431,24 +469,15 @@ export async function findPastCertificate(payload: Payload, student: Student | n
   return file?.filename ? { file, course: past.title } : null
 }
 
-/**
- * Ученик подтвердил ФИО для сертификата. Запись — только его собственная и пока сертификат не
- * выдан: дальше исправляет сотрудник.
- */
-export async function confirmName(
-  payload: Payload,
-  subject: Subject,
-  memberId: number,
-  name: string,
-) {
-  if (subject.kind === 'example') return false
-  const courses = await loadCourses(payload, subject)
-  if (!courses.some((course) => course.nameCheck?.member === memberId)) return false
-  await payload.update({
-    collection: 'group-members',
-    id: memberId,
-    data: { certificateName: name, nameConfirmedAt: new Date().toISOString() },
+/** ФИО из отправленных анкет по ученикам групп. */
+async function surveyNames(payload: Payload, members: number[]) {
+  if (!members.length) return new Map<number, string>()
+  const { docs } = await payload.find({
+    collection: 'course-surveys',
+    where: { member: { in: members } },
+    pagination: false,
+    select: { member: true, name: true },
     ...options,
   })
-  return true
+  return new Map(docs.map((doc) => [relId(doc.member) ?? 0, doc.name ?? '']))
 }
