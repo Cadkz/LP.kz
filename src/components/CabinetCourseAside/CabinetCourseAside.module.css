@@ -1,0 +1,96 @@
+.aside {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  line-height: var(--leading-snug);
+}
+
+.facts svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.facts a {
+  color: var(--color-link);
+}
+
+/* Части колонки — через черту, одним шагом. */
+.part {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.nextLabel {
+  margin: 0;
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.nextDay {
+  margin: 0 0 var(--space-2);
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.ready {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Не меньше 16 px: у «Нашли ошибку?» зона нажатия выше самой надписи и не должна задевать кнопку. */
+  gap: var(--space-4);
+}
+
+.readyTitle {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-success);
+  font-weight: var(--weight-semibold);
+}
+
+.muted {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--leading-snug);
+}
+
+.muted svg {
+  flex: none;
+}
+
+@media (min-width: 640px) {
+  .aside {
+    padding: var(--space-6);
+  }
+}

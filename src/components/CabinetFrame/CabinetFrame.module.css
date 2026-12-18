@@ -22,3 +22,22 @@
   font-weight: var(--weight-semibold);
   text-decoration: underline;
 }
+
+/* Колонка кабинета и страница. От 1200 px — колонка --sidebar слева, страница — остаток рамки;
+   уже — разделы строкой над страницей, чтобы строкам курсов хватало ширины. */
+.layout {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.content {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .layout {
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    gap: var(--space-10);
+    align-items: start;
+  }
+}

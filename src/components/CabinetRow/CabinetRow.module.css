@@ -1,0 +1,51 @@
+.rows {
+  container-type: inline-size;
+}
+
+.row {
+  display: grid;
+  gap: var(--space-4) var(--grid-gap);
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.rows > .row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-h3);
+  line-height: var(--leading-snug);
+}
+
+.text {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+}
+
+.field {
+  min-width: 0;
+}
+
+/* Форма в строке — во всю правую часть, а не узкой карточкой. */
+.field form {
+  max-width: none;
+}
+
+@container (min-width: 720px) {
+  .row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: start;
+    padding-block: var(--space-8);
+  }
+}

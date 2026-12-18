@@ -62,6 +62,8 @@ export type GroupFacts = {
 export type LessonView = {
   n: number
   title: string | null
+  /** ГГГГ-ММ-ДД — для листка календаря «Ближайшее занятие». */
+  date: string | null
   /** «понедельник, 11 января» */
   day: string | null
   /** «19:00–20:30» — по Астане, пояс назван один раз вверху страницы курса. */
@@ -84,9 +86,14 @@ export type CourseView = {
   phase: GroupPhase
   access: AccessState
   period: string
+  /** ГГГГ-ММ-ДД первого дня — листок календаря в «Моих курсах». */
+  start: string
   time: string | null
   offline: boolean
   trainer: GroupFacts['trainer']
+  /** Занятий всего и уже прошло — полоска «4 из 10». После конца доступа уроков нет, счёт остаётся. */
+  total: number
+  passed: number
   program: string | null
   /** «до 26 января 2028» — сколько ещё открыты уроки. */
   until: string | null
@@ -139,6 +146,7 @@ export function courseView(
     return {
       n: i + 1,
       title: lesson.title?.trim() || null,
+      date: lesson.date,
       day: lesson.date ? dayName(lesson.date, today) : null,
       time: group.time,
       slot,
@@ -155,9 +163,14 @@ export function courseView(
     phase: groupPhase(group, today),
     access,
     period: periodText(group as never, today),
+    start: group.start,
     time,
     offline: group.offline,
     trainer: group.trainer,
+    total: group.lessons.length,
+    passed: group.lessons.filter(
+      (lesson) => lesson.date && lessonOver({ date: lesson.date, time: group.time }, now),
+    ).length,
     program: group.program,
     until: until && open ? dayText(until, today) : null,
     paysOther: extra.paysOther === true,

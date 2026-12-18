@@ -20,9 +20,12 @@ export type ProfileFields = {
 export function CabinetProfile({
   profile,
   disabled,
+  titled = true,
 }: {
   profile: ProfileFields
   disabled: boolean
+  /** Заголовок над формой; в профиле его пишет строка слева. */
+  titled?: boolean
 }) {
   const [fields, setFields] = useState(profile)
   const [reply, setReply] = useState<CabinetReply | null>(null)
@@ -40,7 +43,7 @@ export function CabinetProfile({
   }
 
   return (
-    <CabinetForm onSubmit={submit} disabled={disabled} title="Обо мне">
+    <CabinetForm onSubmit={submit} disabled={disabled} title={titled ? 'Обо мне' : undefined}>
       <OrderInput
         name="name"
         label="Фамилия, имя, отчество (при наличии)"

@@ -3,14 +3,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+  padding: var(--space-4);
 }
 
+.lesson + .lesson {
+  border-top: 1px solid var(--color-border);
+}
+
+/* Ближайшее занятие: бежевый фон и красная черта слева — фирменная линия. */
 .next {
-  border-color: var(--color-accent);
+  background: var(--color-sand-soft);
+  box-shadow: var(--shadow-mark);
 }
 
 .number {
@@ -28,6 +31,26 @@
   font-weight: var(--weight-bold);
 }
 
+.next .number {
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+}
+
+.over .number {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-success);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* На телефоне рядом с номером — только текст, кнопка уходит на свою строку. */
 .about {
   flex: 1 1 calc(100% - var(--icon-box) - var(--space-4));
@@ -35,19 +58,23 @@
 }
 
 .label {
-  margin: 0;
+  margin: 0 0 var(--space-1);
   color: var(--color-link);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
 
 .title {
-  font-size: var(--text-h4);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
 }
 
 .when {
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 .time {
@@ -64,9 +91,14 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 @media (min-width: 640px) {
+  .lesson {
+    padding: var(--space-4) var(--space-5);
+  }
+
   .about {
     flex: 1 1 0;
   }

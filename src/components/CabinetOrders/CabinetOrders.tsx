@@ -22,8 +22,10 @@ export function CabinetOrders({ orders }: { orders: OrderView[] }) {
         <div className={styles.page}>
           {bonus > 0 && (
             <section className={styles.bonus} aria-labelledby="bonus">
-              <h2 id="bonus" className={styles.title}>
+              <span className={styles.coin}>
                 <BonusIcon />
+              </span>
+              <h2 id="bonus" className={styles.title}>
                 Ваши бонусы: {formatKzt(bonus)}
               </h2>
               <p>

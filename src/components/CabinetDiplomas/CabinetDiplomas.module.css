@@ -1,7 +1,8 @@
+/* Плитки по ширине списка: одна на телефоне, две-три рядом на широком. */
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--trainer-photo), 1fr));
+  gap: var(--grid-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -10,31 +11,97 @@
 .item {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-5);
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
+/* Лист A4 альбомом на бежевом поле. */
+.sheet {
+  padding: var(--space-5);
+  background: var(--color-sand-soft);
+}
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  aspect-ratio: var(--ratio-certificate);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.mark {
+  width: var(--accent-line);
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+}
+
+.kind {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+
+.course {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lines {
+  display: flex;
+  gap: var(--space-6);
+  margin-top: var(--space-2);
+}
+
+.lines span {
+  width: var(--space-12);
+  height: 1px;
+  background: var(--color-border-strong);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5);
+}
+
 .title {
   font-size: var(--text-h4);
+  line-height: var(--leading-snug);
 }
 
 .note {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Кнопка — внизу плитки, на одной линии у соседних. */
+.action {
+  margin-top: auto;
+  padding-top: var(--space-4);
 }
 
 .after {
-  margin-top: var(--space-5);
-}
-
-@media (min-width: 640px) {
-  .item {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
+  margin-top: var(--space-6);
 }

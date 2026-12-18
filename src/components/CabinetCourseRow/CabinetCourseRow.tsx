@@ -1,0 +1,66 @@
+import { Award } from 'lucide-react'
+import Link from 'next/link'
+import type { CourseView } from '@/lib/cabinet/data'
+import { ButtonLink } from '../Button/Button'
+import { CabinetProgress } from '../CabinetProgress/CabinetProgress'
+import { LaunchDate } from '../LaunchDate/LaunchDate'
+import styles from './CabinetCourseRow.module.css'
+
+/** Что важно знать о курсе сейчас — одной строкой; ближайшее занятие крупно стоит выше списка. */
+function status(course: CourseView, featured: boolean) {
+  if (course.phase === 'cancelled') return 'Группа отменена. Менеджер свяжется с вами.'
+  if (course.access === 'expired') return 'Доступ к урокам закончился.'
+  if (course.next && !featured)
+    return `${course.phase === 'soon' ? 'Первое занятие' : 'Ближайшее'}: ${course.next.day ?? ''}`
+  if (course.phase === 'past' && course.until) return `Записи уроков открыты до ${course.until}`
+  return null
+}
+
+/**
+ * Курс в «Моих курсах» (18.12.2026) — строкой, как группа в расписании: листок даты, название,
+ * формат, сколько занятий прошло, кнопка. От 760 px ширины списка — в одну строку.
+ */
+export function CabinetCourseRow({ course, featured }: { course: CourseView; featured: boolean }) {
+  const line = status(course, featured)
+  const href = `/cabinet/courses/${course.id}`
+  return (
+    <li className={styles.row}>
+      <span className={styles.date}>
+        <LaunchDate start={course.start} />
+      </span>
+      <div className={styles.info}>
+        <Link href={href} className={styles.course}>
+          {course.title}
+        </Link>
+        <p className={styles.facts}>
+          <span>{course.period}</span>
+          {course.offline ? (
+            <span className={styles.offline}>Очно в Астане</span>
+          ) : (
+            <span>онлайн</span>
+          )}
+          {course.person && <span>Слушатель: {course.person}</span>}
+        </p>
+        {line && (
+          <p className={course.phase === 'cancelled' ? styles.warning : styles.status}>{line}</p>
+        )}
+      </div>
+      <div className={styles.progress}>
+        {course.phase !== 'cancelled' && (
+          <CabinetProgress passed={course.passed} total={course.total} />
+        )}
+      </div>
+      <div className={styles.actions}>
+        {course.certificate && (
+          <ButtonLink href={course.certificate} variant="outline" size="sm" download>
+            <Award size={16} strokeWidth={1.75} aria-hidden />
+            Сертификат
+          </ButtonLink>
+        )}
+        <ButtonLink href={href} variant="accent" size="sm">
+          Открыть курс
+        </ButtonLink>
+      </div>
+    </li>
+  )
+}

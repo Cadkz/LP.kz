@@ -72,4 +72,13 @@
   .phone:not(:last-child) {
     display: inline-flex;
   }
+
+  /* Ровно на 1200 px два телефона вылезали за рамку на 7 px — шаги чуть меньше (18.12.2026). */
+  .row {
+    gap: var(--space-4);
+  }
+
+  .contacts {
+    gap: var(--space-4);
+  }
 }

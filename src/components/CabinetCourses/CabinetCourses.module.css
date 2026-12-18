@@ -4,22 +4,23 @@
   gap: var(--block-gap);
 }
 
-.heading {
-  margin-bottom: var(--title-gap);
-  font-size: var(--text-course-h2);
+/* Ниже может идти «Что изучить дальше» (CabinetWelcome). */
+.sections:not(:last-child) {
+  margin-bottom: var(--block-gap);
 }
 
+.heading {
+  margin-bottom: var(--title-gap);
+  font-size: var(--text-h3);
+}
+
+/* Строки курса раскладываются по ширине списка, а не экрана: рядом может стоять колонка кабинета. */
 .list {
-  display: grid;
-  gap: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-@media (min-width: 960px) {
-  .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--grid-gap);
-  }
+  container-type: inline-size;
 }

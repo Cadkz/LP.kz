@@ -15,10 +15,12 @@ type Props = {
   /** Пароль уже был: для смены нужен нынешний. Не было (входили по коду) — сразу новый. */
   hasPassword: boolean
   disabled: boolean
+  /** Заголовок над формой; в профиле его пишет строка слева. */
+  titled?: boolean
 }
 
 /** Сменить пароль. Прежние входы на других компьютерах после смены закрываются. */
-export function CabinetPassword({ email, hasPassword, disabled }: Props) {
+export function CabinetPassword({ email, hasPassword, disabled, titled = true }: Props) {
   const [current, setCurrent] = useState('')
   const [password, setPassword] = useState('')
   const [reply, setReply] = useState<CabinetReply>({})
@@ -39,7 +41,7 @@ export function CabinetPassword({ email, hasPassword, disabled }: Props) {
   }
 
   return (
-    <CabinetForm onSubmit={submit} disabled={disabled} title="Пароль">
+    <CabinetForm onSubmit={submit} disabled={disabled} title={titled ? 'Пароль' : undefined}>
       <p className={styles.text}>
         {hasPassword
           ? 'Входите с почтой и паролем. Хотите другой пароль — впишите нынешний и новый.'

@@ -13,7 +13,16 @@ import {
 import { OrderInput } from '../OrderInput/OrderInput'
 
 /** Почты ученика и «Добавить почту»: код на неё доказывает, что она его, — курсы с неё появятся здесь. */
-export function CabinetEmails({ emails, disabled }: { emails: string[]; disabled: boolean }) {
+export function CabinetEmails({
+  emails,
+  disabled,
+  titled = true,
+}: {
+  emails: string[]
+  disabled: boolean
+  /** Заголовок над формой; в профиле его пишет строка слева. */
+  titled?: boolean
+}) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -42,7 +51,7 @@ export function CabinetEmails({ emails, disabled }: { emails: string[]; disabled
   }
 
   return (
-    <CabinetForm onSubmit={submit} disabled={disabled} title="Мои почты">
+    <CabinetForm onSubmit={submit} disabled={disabled} title={titled ? 'Мои почты' : undefined}>
       <p className={styles.text}>
         Покупали курс с другой почты или вас записал работодатель? Добавьте ту почту — курс появится
         в кабинете.

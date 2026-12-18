@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { CabinetCourses } from '@/components/CabinetCourses/CabinetCourses'
+import { CabinetEntry } from '@/components/CabinetEntry/CabinetEntry'
 import { CabinetFrame } from '@/components/CabinetFrame/CabinetFrame'
 import { CabinetLogin } from '@/components/CabinetLogin/CabinetLogin'
+import { CabinetPerks } from '@/components/CabinetPerks/CabinetPerks'
 import { CabinetSignup } from '@/components/CabinetSignup/CabinetSignup'
+import { CabinetSteps } from '@/components/CabinetSteps/CabinetSteps'
 import { CabinetWelcome } from '@/components/CabinetWelcome/CabinetWelcome'
-import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { coursesOf, ordersOf } from '@/lib/cabinet/sections'
 import { consentPoints, knownName } from '@/lib/cabinet/students'
@@ -29,19 +31,26 @@ async function Entry() {
     const [name, points] = await Promise.all([knownName(payload, email), consentPoints(payload)])
     return (
       <PageShell>
-        <PageIntro title="Ещё один шаг" />
-        <CabinetSignup email={email} knownName={name} points={points} />
+        <CabinetEntry
+          title="Ещё один шаг"
+          lead="Почта подтверждена. Осталось имя для сертификата и пароль для входа."
+          about={<CabinetSteps />}
+        >
+          <CabinetSignup email={email} knownName={name} points={points} />
+        </CabinetEntry>
       </PageShell>
     )
   }
   const contacts = await getContacts()
   return (
     <PageShell>
-      <PageIntro
+      <CabinetEntry
         title="Личный кабинет"
-        lead="Здесь ваши курсы: занятия в Zoom, записи уроков, заказы и сертификаты."
-      />
-      <CabinetLogin phone={contacts.callPhone} />
+        lead="Занятия, записи уроков, сертификаты и заказы — в одном месте."
+        about={<CabinetPerks />}
+      >
+        <CabinetLogin phone={contacts.callPhone} />
+      </CabinetEntry>
     </PageShell>
   )
 }

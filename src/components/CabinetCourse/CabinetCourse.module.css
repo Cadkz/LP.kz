@@ -1,70 +1,67 @@
+/* Колонка «о курсе» над уроками; когда странице кабинета хватает ширины (от 860 px, экраны от 1440)
+   — уроки слева, колонка справа. Считаем по ширине страницы: слева может стоять меню кабинета. */
+.frame {
+  container-type: inline-size;
+}
+
 .course {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.main {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  min-width: 0;
 }
 
-.facts {
+.head {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-lead);
-}
-
-.facts li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.facts svg {
-  flex: none;
-  margin-top: var(--space-1);
-  color: var(--color-text-muted);
-}
-
-.facts a {
-  color: var(--color-link);
-}
-
-.certificate {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  /* Не меньше 16 px: у «Нашли ошибку?» зона нажатия выше самой надписи и не должна задевать кнопку. */
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-success-soft);
-}
-
-.certificate .heading {
-  margin-bottom: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--title-gap);
 }
 
 .heading {
-  margin-bottom: var(--title-gap);
-  font-size: var(--text-course-h2);
-}
-
-.lessons + .until {
-  margin-top: var(--space-4);
-}
-
-.lessons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: var(--text-h3);
 }
 
 .until {
   margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Уроки — одна белая карточка, строки через черту. */
+.lessons {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+  overflow: hidden;
+}
+
+@container (min-width: 860px) {
+  .course {
+    grid-template-columns: minmax(0, 1fr) var(--sidebar);
+    gap: var(--space-10);
+    align-items: start;
+  }
+
+  .side {
+    position: sticky;
+    top: calc(var(--header-height) + var(--subnav-height) + var(--space-5));
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .main {
+    grid-column: 1;
+    grid-row: 1;
+  }
 }

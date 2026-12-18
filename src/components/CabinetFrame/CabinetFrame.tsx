@@ -8,10 +8,16 @@ import { Container } from '../Container/Container'
 import { PageShell } from '../PageShell/PageShell'
 import styles from './CabinetFrame.module.css'
 
+/** Имя ученика в примере кабинета — то же, что в профиле примера. */
+export const EXAMPLE_NAME = 'Иванова Айгуль Сериковна'
+
 const who = ({ subject }: Viewer) =>
   subject.kind === 'email' ? subject.email : subject.kind === 'member' ? 'без почты' : 'пример'
 
-/** Рамка страниц кабинета: разделы, выход, а у сотрудника — полоса «вы смотрите как ученик». */
+/**
+ * Рамка страниц кабинета (18.12.2026): слева колонка с именем и разделами, справа страница. У
+ * сотрудника сверху — полоса «вы смотрите как ученик».
+ */
 export async function CabinetFrame({
   viewer,
   active,
@@ -49,13 +55,16 @@ export async function CabinetFrame({
         <CabinetNameSync name={firstName(viewer.student.name)} />
       )}
       <PageShell>
-        <CabinetNav
-          active={active}
-          email={viewer.subject.kind === 'email' ? viewer.subject.email : null}
-          exit={!viewer.preview}
-          {...sections}
-        />
-        {children}
+        <div className={styles.layout}>
+          <CabinetNav
+            active={active}
+            name={viewer.student?.name ?? (viewer.subject.kind === 'example' ? EXAMPLE_NAME : null)}
+            email={viewer.subject.kind === 'email' ? viewer.subject.email : null}
+            exit={!viewer.preview}
+            {...sections}
+          />
+          <div className={styles.content}>{children}</div>
+        </div>
       </PageShell>
     </>
   )

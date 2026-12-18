@@ -19,18 +19,18 @@ export function CabinetRecording({
   const [open, setOpen] = useState(false)
   if (!embed)
     return (
-      <ButtonLink href={href} variant="outline" external>
-        <CirclePlay size={20} strokeWidth={1.75} aria-hidden />
+      <ButtonLink href={href} variant="outline" size="sm" external>
+        <CirclePlay size={16} strokeWidth={1.75} aria-hidden />
         Смотреть запись
       </ButtonLink>
     )
   return (
     <>
-      <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? (
-          <X size={20} strokeWidth={1.75} aria-hidden />
+          <X size={16} strokeWidth={1.75} aria-hidden />
         ) : (
-          <CirclePlay size={20} strokeWidth={1.75} aria-hidden />
+          <CirclePlay size={16} strokeWidth={1.75} aria-hidden />
         )}
         {open ? 'Закрыть запись' : 'Смотреть запись'}
       </Button>

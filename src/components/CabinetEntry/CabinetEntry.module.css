@@ -1,0 +1,43 @@
+.entry {
+  display: grid;
+  grid-template-areas:
+    "intro"
+    "form"
+    "about";
+  gap: var(--space-8);
+}
+
+.intro {
+  grid-area: intro;
+}
+
+/* У заголовка свой нижний отступ — здесь его заменяет шаг сетки. */
+.intro > header {
+  margin-bottom: 0;
+}
+
+.form {
+  grid-area: form;
+  min-width: 0;
+}
+
+.entry .form > * {
+  max-width: none;
+}
+
+.about {
+  grid-area: about;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .entry {
+    grid-template-areas:
+      "intro form"
+      "about form";
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--space-8) var(--space-16);
+    align-items: start;
+  }
+}

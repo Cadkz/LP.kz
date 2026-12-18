@@ -1,3 +1,4 @@
+/* Формы «Найдём ваш курс» (страница помощи): друг под другом, от 960 px — рядом. */
 .forms {
   display: flex;
   flex-wrap: wrap;
@@ -7,16 +8,6 @@
 
 .forms > * {
   flex: 1 1 100%;
-}
-
-.column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.remove {
-  margin-top: var(--space-8);
 }
 
 @media (min-width: 960px) {

@@ -1,20 +1,20 @@
 import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
 import { CabinetEmails } from '@/components/CabinetEmails/CabinetEmails'
-import { CabinetFrame } from '@/components/CabinetFrame/CabinetFrame'
+import { CabinetFrame, EXAMPLE_NAME } from '@/components/CabinetFrame/CabinetFrame'
 import { CabinetPassword } from '@/components/CabinetPassword/CabinetPassword'
 import { CabinetProfile } from '@/components/CabinetProfile/CabinetProfile'
+import { CabinetRow, CabinetRows } from '@/components/CabinetRow/CabinetRow'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import { requireViewer } from '@/lib/cabinet/viewer'
-import styles from './page.module.css'
 
 export const metadata: Metadata = {
   title: 'Профиль',
   robots: { index: false, follow: false },
 }
 
-/** Профиль ученика и его почты. У сотрудника в просмотре — только чтение. */
+/** Профиль ученика строками: о себе, почты, пароль, удаление. У сотрудника в просмотре — только чтение. */
 export default async function CabinetProfilePage() {
   const viewer = await requireViewer()
   const { student, subject } = viewer
@@ -24,33 +24,45 @@ export default async function CabinetProfilePage() {
   return (
     <CabinetFrame viewer={viewer} active="profile">
       <PageIntro title="Профиль" />
-      <div className={styles.forms}>
-        <CabinetProfile
-          disabled={viewer.preview}
-          profile={{
-            name: student?.name ?? (example ? 'Иванова Айгуль Сериковна' : ''),
-            phone: student?.phone ?? '',
-            city: student?.city ?? '',
-            birthday: dateToDay(student?.birthday) || '',
-            news: student?.news === true,
-          }}
-        />
-        <div className={styles.column}>
-          <CabinetEmails emails={emails} disabled={viewer.preview} />
-          {subject.kind === 'email' && (
+      <CabinetRows>
+        <CabinetRow
+          title="Обо мне"
+          text="Имя пишем в сертификатах. Обязательны только фамилия и имя, остальное — по желанию."
+        >
+          <CabinetProfile
+            disabled={viewer.preview}
+            titled={false}
+            profile={{
+              name: student?.name ?? (example ? EXAMPLE_NAME : ''),
+              phone: student?.phone ?? '',
+              city: student?.city ?? '',
+              birthday: dateToDay(student?.birthday) || '',
+              news: student?.news === true,
+            }}
+          />
+        </CabinetRow>
+        <CabinetRow title="Мои почты" text="Курсы и заказы со всех этих почт — в одном кабинете.">
+          <CabinetEmails emails={emails} disabled={viewer.preview} titled={false} />
+        </CabinetRow>
+        {subject.kind === 'email' && (
+          <CabinetRow title="Пароль" text="Им вы входите в кабинет вместе с почтой.">
             <CabinetPassword
               email={subject.email}
               hasPassword={Boolean(student?.passwordSetAt)}
               disabled={viewer.preview}
+              titled={false}
             />
-          )}
-        </div>
-      </div>
-      <p className={styles.remove}>
-        <ButtonLink href="/cabinet/help?about=delete" variant="text">
-          Удалить мои данные
-        </ButtonLink>
-      </p>
+          </CabinetRow>
+        )}
+        <CabinetRow
+          title="Удалить данные"
+          text="Запрос уйдёт сотруднику центра. Удалятся кабинет и доступ к курсам — вернуть их нельзя."
+        >
+          <ButtonLink href="/cabinet/help?about=delete" variant="outline">
+            Удалить мои данные
+          </ButtonLink>
+        </CabinetRow>
+      </CabinetRows>
     </CabinetFrame>
   )
 }

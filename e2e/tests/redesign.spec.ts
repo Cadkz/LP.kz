@@ -1,3 +1,4 @@
+import { ADMIN } from '../stand/settings.mjs'
 import { COURSES, expect, noSideScroll, putInCart, test } from './stand'
 
 test('главная: выбор направления меняет модель, старт и ссылку', async ({ page }) => {
@@ -128,5 +129,35 @@ test('корзина: курс строкой как в расписании —
   await expect(item.locator('time')).toBeVisible()
   await expect(item.locator('img')).toHaveCount(0)
   await expect(page.getByText('Время занятий — по Астане.')).toBeVisible()
+  await noSideScroll(page)
+})
+
+test('кабинет: ближайшее занятие, курсы строками, курс с колонкой, разделы на виду', async ({
+  page,
+}, info) => {
+  await page.request.post('/api/users/login', { data: ADMIN })
+  await page.request.get('/api/admin/cabinet/view?example=1')
+  await page.goto('/cabinet')
+  // Все четыре раздела видны сразу, без прокрутки вбок (на телефоне — по два в ряд).
+  const nav = page.getByRole('navigation', { name: 'Разделы кабинета' })
+  for (const name of ['Мои курсы', 'Сертификаты', 'Мои заказы', 'Профиль'])
+    await expect(nav.getByRole('link', { name })).toBeInViewport()
+  const next = page.getByRole('region', { name: /AutoCAD/ })
+  await expect(next).toContainText('Ближайшее занятие')
+  await expect(next.getByRole('link', { name: /Войти в Zoom/ })).toBeVisible()
+  await expect(page.locator('main li').filter({ hasText: 'Прошло 4 из 10' })).toHaveCount(1)
+  await noSideScroll(page)
+
+  await page.getByRole('link', { name: 'Открыть курс' }).first().click()
+  await expect(page).toHaveURL(/\/cabinet\/courses\//)
+  const about = page.getByRole('complementary', { name: 'О курсе' })
+  await expect(about).toContainText('Ближайшее занятие')
+  const lessons = page.locator('main ol > li')
+  await expect(lessons.first()).toBeVisible()
+  // Колонка «о курсе» справа от уроков — только когда странице хватает ширины.
+  const aside = await about.boundingBox()
+  const list = await lessons.first().boundingBox()
+  if (info.project.name === '1440') expect(aside?.x ?? 0).toBeGreaterThan(list?.x ?? 0)
+  else expect(aside?.y ?? 0).toBeLessThan(list?.y ?? 0)
   await noSideScroll(page)
 })

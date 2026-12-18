@@ -4,21 +4,20 @@
   gap: var(--block-gap);
 }
 
-/* После списка прошедших курсов. */
-* + .blocks {
-  margin-top: var(--block-gap);
-}
-
 .heading {
   margin-bottom: var(--title-gap);
-  font-size: var(--text-course-h2);
+  font-size: var(--text-h3);
 }
 
+/* Подсказки — бежевой плашкой, как пояснения кабинета: белые карточки — только курсы и группы. */
 .card {
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  background: var(--color-surface);
+  background: var(--color-sand-soft);
+}
+
+.card .heading {
+  margin-bottom: var(--space-2);
 }
 
 .card p {

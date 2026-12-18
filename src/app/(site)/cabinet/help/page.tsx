@@ -23,7 +23,7 @@ export default async function CabinetHelpPage({ searchParams }: Props) {
   const { callPhone } = await getContacts()
   const { subject } = viewer
   return (
-    <CabinetFrame viewer={viewer} active={null}>
+    <CabinetFrame viewer={viewer} active="help">
       <PageIntro
         title={topic === 'find' ? 'Найдём ваш курс' : 'Помощь с кабинетом'}
         lead={
