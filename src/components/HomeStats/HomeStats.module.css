@@ -1,8 +1,21 @@
-/* Цифры центра сразу под первым экраном (18.12.2026): строка между тонкими линиями. Телефон — 2 × 2, от 960 px — в ряд
-   (подпись под цифрой), от 1200 px — подпись рядом с цифрой. */
+/* Тёмная полоса цифр в скруглённой рамке (вернули по просьбе владельца 18.12.2026, вечер; на телефоне —
+   2 × 2): --color-ink в обеих темах, инженерная сетка, тонкие разделители между цифрами. Отступ сверху
+   небольшой (08.12.2026): полоса — часть первого экрана. Надзаголовка капсом нет (отменён 18.12). */
+.section {
+  margin-top: var(--space-6);
+}
+
 .band {
-  padding-block: var(--space-6);
-  border-block: 1px solid var(--color-border);
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-ink);
+  background-image:
+    linear-gradient(var(--color-grid-line-dark) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line-dark) 1px, transparent 1px);
+  background-size: var(--grid-step) var(--grid-step);
+  color: var(--color-text-inverse);
 }
 
 .list {
@@ -17,42 +30,51 @@
 .item {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .value {
-  color: var(--color-heading);
   font-family: var(--font-heading);
-  font-size: var(--text-h2);
+  font-size: var(--text-stat);
   font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  line-height: var(--leading-display);
   letter-spacing: var(--tracking-tight);
   white-space: nowrap;
 }
 
 .label {
-  color: var(--color-text-muted);
+  color: var(--color-text-on-dark);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
 }
 
+@media (min-width: 640px) {
+  .band {
+    padding: var(--space-12) var(--space-10);
+  }
+
+  .list {
+    gap: var(--space-8) var(--space-6);
+  }
+
+  .label {
+    font-size: var(--text-body);
+  }
+}
+
 @media (min-width: 960px) {
   .band {
-    padding-block: var(--space-8);
+    padding: var(--space-12);
   }
 
   .list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-6);
   }
-}
 
-/* Подпись рядом с цифрой — только от 1200 px: на 960–1199 «специалистов» упиралось в соседнюю цифру. */
-@media (min-width: 1200px) {
-  .item {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-3);
+  /* Тонкая вертикальная линия между цифрами. */
+  .item + .item {
+    padding-left: var(--grid-gap);
+    border-left: 1px solid var(--color-on-dark-line);
   }
 }

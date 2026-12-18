@@ -47,6 +47,18 @@ test('тренеры: кнопка программы оставляет тол�
   await expect(cards).toHaveCount(7)
 })
 
+test('тренер: сначала о нём, затем группы и отзывы о его курсах', async ({ page }) => {
+  await page.goto('/trainers')
+  // У курса этого тренера на стенде есть отзыв (seed.mjs: отзывы у первых курсов).
+  await page.locator('main li a[href^="/trainers/"]', { hasText: 'Примеров' }).click()
+  await expect(page).toHaveURL(/\/trainers\/.+/)
+  const reviews = page.getByRole('heading', { name: /Отзывы о курсах тренера/ })
+  await expect(reviews).toBeVisible()
+  const top = async (name: RegExp) =>
+    (await page.getByRole('heading', { name }).first().boundingBox())?.y ?? 0
+  expect(await top(/Отзывы о курсах/)).toBeGreaterThan(await top(/Ближайшие группы/))
+})
+
 test('расписание: программа, время и вид не сбрасывают друг друга', async ({ page }) => {
   await page.goto('/schedule')
   await expect(page.getByRole('heading', { name: 'Запись открыта' })).toBeVisible()
@@ -79,15 +91,14 @@ test('календарь на телефоне: день со стартом в�
   await expect(page.locator(target ?? '')).toBeInViewport()
 })
 
-test('новость: обложки нет — заголовок, текст, ближайшие старты и другие новости', async ({
-  page,
-}) => {
+test('новость: заголовок, текст и «Читайте также» справа, без курсов', async ({ page }) => {
   await page.goto('/news')
   await page.locator('main a[href^="/news/"]').first().click()
   await expect(page).toHaveURL(/\/news\/.+/)
   await expect(page.locator('h1')).toContainText('Новость стенда')
-  await expect(page.getByRole('heading', { name: 'Ближайшие старты' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Другие новости' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Читайте также' })).toBeVisible()
+  await expect(page.locator('aside a[href^="/news/"]').first()).toBeVisible()
+  await expect(page.locator('main a[href^="/courses/"]')).toHaveCount(0)
 })
 
 test('строка расписания: дата, курс, цена и кнопка; тренер — от 960 px', async ({ page }, info) => {

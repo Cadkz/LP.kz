@@ -4,12 +4,12 @@ import type { NewsItem } from '@/lib/news'
 import styles from './NewsHero.module.css'
 
 /**
- * Начало новости (18.12.2026): дата, заголовок кеглем
- * названия курса и обложка справа. Раньше обложки на странице новости не было совсем.
+ * Начало новости: путь с датой, заголовок кеглем названия курса, анонс и обложка под ними — как
+ * обычно в статьях (владелец 18.12.2026, вечер: обложка справа от заголовка непривычна).
  */
 export function NewsHero({ item, lead }: { item: NewsItem; lead: string | null }) {
   return (
-    <header className={item.cover ? `${styles.hero} ${styles.withCover}` : styles.hero}>
+    <header className={styles.hero}>
       <div className={styles.text}>
         <p className={styles.meta}>
           <Link href="/news">Новости</Link>
@@ -27,7 +27,7 @@ export function NewsHero({ item, lead }: { item: NewsItem; lead: string | null }
             fill
             priority
             quality={90}
-            sizes="(min-width: 1200px) 520px, (min-width: 960px) 42vw, 100vw"
+            sizes="(min-width: 1200px) 760px, (min-width: 960px) 64vw, 100vw"
           />
         </div>
       )}

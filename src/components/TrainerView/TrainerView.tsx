@@ -1,14 +1,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CourseCard as Card, LaunchItem } from '@/lib/catalog'
+import type { HomeReview } from '@/lib/homePage'
 import type { getTrainer } from '@/lib/trainers'
 import { BackLink } from '../BackLink/BackLink'
-import { ButtonLink } from '../Button/Button'
 import { CardGrid } from '../CardGrid/CardGrid'
 import { CourseCard } from '../CourseCard/CourseCard'
 import { LaunchList } from '../LaunchList/LaunchList'
 import { PageShell } from '../PageShell/PageShell'
 import { TextRows } from '../TextRows/TextRows'
+import { TrainerReviews } from '../TrainerReviews/TrainerReviews'
 import styles from './TrainerView.module.css'
 
 type Data = NonNullable<Awaited<ReturnType<typeof getTrainer>>>
@@ -19,19 +20,21 @@ type Props = {
   courses: Card[]
   /** Группы тренера, куда можно записаться. */
   launches: LaunchItem[]
+  /** Отзывы о курсах тренера (getCoursesReviews). */
+  reviews: { reviews: HomeReview[]; total: number }
 }
 
 /**
- * Страница тренера (18.12.2026): сверху портрет, имя, должность, коротко о нём и
- * ближайшая группа с записью; ниже все группы, резюме строками «раздел — текст» и курсы карточками.
+ * Страница тренера (владелец 18.12.2026, вечер: сначала кто он, потом куда записаться): портрет,
+ * имя, должность и квалификация; резюме строками «раздел — текст»; ближайшие группы; отзывы о его
+ * курсах; курсы карточками.
  */
-export function TrainerView({ data, courses, launches }: Props) {
+export function TrainerView({ data, courses, launches, reviews }: Props) {
   const { trainer, card } = data
   const lead = [trainer.position?.trim(), card.experience].filter(Boolean).join('. ') || null
-  const next = launches[0]
   return (
     <PageShell>
-      <header className={styles.hero}>
+      <header className={card.photo ? `${styles.hero} ${styles.withPhoto}` : styles.hero}>
         {card.photo && (
           <div className={styles.photo}>
             <Image
@@ -50,18 +53,12 @@ export function TrainerView({ data, courses, launches }: Props) {
           <h1 className={styles.name}>{trainer.title}</h1>
           {lead && <p className={styles.lead}>{lead}</p>}
           {trainer.qualification && <p className={styles.qualification}>{trainer.qualification}</p>}
-          {next?.course && (
-            <div className={styles.next}>
-              <p className={styles.nextText}>
-                Ближайшая группа: {next.period}
-                <span>{next.course.shortTitle}</span>
-              </p>
-              <ButtonLink href={`/courses/${next.course.slug}`}>Подробнее о курсе</ButtonLink>
-            </div>
-          )}
         </div>
       </header>
-      {launches.length > 1 && (
+      <div className={styles.resume}>
+        <TextRows markup={trainer.resume} />
+      </div>
+      {launches.length > 0 && (
         <section className={styles.block} aria-labelledby="trainer-launches">
           <h2 id="trainer-launches" className={styles.title}>
             Ближайшие группы
@@ -69,9 +66,7 @@ export function TrainerView({ data, courses, launches }: Props) {
           <LaunchList launches={launches.slice(0, 5)} showTrainer={false} zone />
         </section>
       )}
-      <div className={styles.resume}>
-        <TextRows markup={trainer.resume} />
-      </div>
+      <TrainerReviews {...reviews} courses={data.courses} />
       {(courses.length > 1 || launches.length === 0) && courses.length > 0 && (
         <section className={styles.block} aria-labelledby="trainer-courses">
           <h2 id="trainer-courses" className={styles.title}>

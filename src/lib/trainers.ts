@@ -126,6 +126,6 @@ export async function getTrainer(slug: string) {
   if (!trainer) return null
   const courses = (trainer.courses ?? [])
     .filter((c): c is Course => typeof c === 'object' && c.status === 'published' && !!c.slug)
-    .map((c) => ({ slug: c.slug ?? '', title: c.title }))
+    .map((c) => ({ id: c.id, slug: c.slug ?? '', title: c.title }))
   return { trainer, card: trainerCard(trainer), courses }
 }

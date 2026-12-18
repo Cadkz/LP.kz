@@ -3,15 +3,15 @@ import { Container } from '../Container/Container'
 import styles from './HomeStats.module.css'
 
 /**
- * Цифры центра: светлая строка под первым экраном, крупные числа без счётчика «с нуля». Телефон —
- * 2 × 2, от 960 px — в ряд.
+ * Цифры центра: тёмная полоса на инженерной сетке под первым экраном (владелец 18.12.2026 вернул её
+ * вместо светлой строки), крупные числа без счётчика «с нуля». Телефон — 2 × 2, от 960 px — в ряд.
  */
 export function HomeStats({ stats }: { stats: HomeStat[] }) {
   if (!stats.length) return null
   return (
-    <section aria-labelledby="home-stats-title">
+    <section className={styles.section} aria-labelledby="home-stats-title">
       <Container>
-        <div className={styles.band}>
+        <div className={styles.band} data-reveal="">
           <h2 id="home-stats-title" className="visually-hidden">
             Лайн-Практик в цифрах
           </h2>

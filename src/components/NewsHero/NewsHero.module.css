@@ -1,6 +1,6 @@
 .hero {
   display: grid;
-  gap: var(--space-6) var(--space-12);
+  gap: var(--space-6);
 }
 
 .text {
@@ -53,6 +53,7 @@
 
 .cover {
   position: relative;
+  margin-top: var(--space-2);
   overflow: hidden;
   aspect-ratio: var(--ratio-news);
   border-radius: var(--radius-lg);
@@ -61,14 +62,4 @@
 
 .cover img {
   object-fit: cover;
-}
-
-@media (min-width: 960px) {
-  .hero {
-    align-items: center;
-  }
-
-  .withCover {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  }
 }

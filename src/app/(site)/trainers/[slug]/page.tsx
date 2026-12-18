@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { TrainerView } from '@/components/TrainerView/TrainerView'
 import { getCatalog, getLaunches } from '@/lib/catalog'
+import { getCoursesReviews } from '@/lib/reviews'
 import {
   absoluteUrl,
   bodyIntro,
@@ -61,16 +62,16 @@ function trainerJsonLd({ trainer, card }: Data) {
 }
 
 /**
- * Резюме тренера: фото, должность, ближайшие группы тренера с записью, квалификация, резюме и
- * курсы карточками с датами (аудит навигации 14.12.2026: раньше курсы были голыми ссылками и
- * со страницы тренера нельзя было записаться).
+ * Резюме тренера: фото, должность, квалификация, резюме, затем ближайшие группы с записью, отзывы
+ * о его курсах и курсы карточками (владелец 18.12.2026: сначала кто он, потом куда записаться).
  */
 export default async function TrainerPage({ params }: Props) {
   const data = await load((await params).slug)
   if (!data) notFound()
-  const [catalog, launches] = await Promise.all([
+  const [catalog, launches, reviews] = await Promise.all([
     getCatalog(),
     getLaunches({ trainer: { equals: data.trainer.id } }),
+    getCoursesReviews(data.courses.map((course) => course.id)),
   ])
   const slugs = new Set(data.courses.map((course) => course.slug))
   const cards = catalog.courses
@@ -90,6 +91,7 @@ export default async function TrainerPage({ params }: Props) {
         data={data}
         courses={cards}
         launches={launches.filter((launch) => launch.course && launch.state !== 'running')}
+        reviews={reviews}
       />
     </>
   )

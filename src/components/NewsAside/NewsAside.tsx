@@ -1,54 +1,38 @@
+import Image from 'next/image'
 import Link from 'next/link'
-import type { CourseCard as Card } from '@/lib/catalog'
+import type { NewsItem } from '@/lib/news'
 import { ButtonLink } from '../Button/Button'
-import { CourseCard } from '../CourseCard/CourseCard'
 import styles from './NewsAside.module.css'
 
-type Props = {
-  /** Курсы, о которых новость (mentionedCourses). */
-  courses: Card[]
-  /** Ближайшие старты — когда новость не о курсе. */
-  nearest: Card[]
-}
-
 /**
- * Колонка справа от текста новости (18.12.2026): курс, о котором она, — карточкой с датой и ценой;
- * новость не о курсе — ближайшие старты строками. Из новости всегда есть куда пойти дальше.
+ * Колонка справа от новости — «Читайте также», как на cad.kz: несколько свежих новостей строками
+ * с миниатюрой, датой и названием (владелец 18.12.2026, вечер: курсы рядом с новостью не к месту).
  */
-export function NewsAside({ courses, nearest }: Props) {
-  if (!courses.length && !nearest.length) return null
+export function NewsAside({ items }: { items: NewsItem[] }) {
+  if (!items.length) return null
   return (
     <aside className={styles.aside} aria-labelledby="news-aside">
       <h2 id="news-aside" className={styles.title}>
-        {courses.length > 1
-          ? 'Курсы из новости'
-          : courses.length
-            ? 'Курс из новости'
-            : 'Ближайшие старты'}
+        Читайте также
       </h2>
-      {courses.length ? (
-        <ul className={styles.cards}>
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} variant="row" />
-          ))}
-        </ul>
-      ) : (
-        <>
-          <ul className={styles.list}>
-            {nearest.map((course) => (
-              <li key={course.id}>
-                <Link href={`/courses/${course.slug}`} className={styles.start}>
-                  <span className={styles.period}>{course.next?.period}</span>
-                  <span className={styles.name}>{course.shortTitle}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <ButtonLink href="/schedule" variant="outline">
-            Всё расписание
-          </ButtonLink>
-        </>
-      )}
+      <ul className={styles.list}>
+        {items.map((item) => (
+          <li key={item.slug}>
+            <Link href={`/news/${item.slug}`} className={styles.item}>
+              <span className={item.cover ? styles.thumb : `${styles.thumb} ${styles.plain}`}>
+                {item.cover && <Image src={item.cover.url} alt="" fill sizes="96px" />}
+              </span>
+              <span className={styles.text}>
+                {item.date && <time dateTime={item.dateIso ?? undefined}>{item.date}</time>}
+                <span className={styles.name}>{item.title}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <ButtonLink href="/news" variant="outline">
+        Все новости
+      </ButtonLink>
     </aside>
   )
 }

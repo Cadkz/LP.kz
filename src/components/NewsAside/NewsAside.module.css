@@ -1,3 +1,4 @@
+/* «Читайте также» справа от новости: строки с миниатюрой 5 : 3, датой и названием (как RelatedList на cad.kz). */
 .aside {
   display: flex;
   flex-direction: column;
@@ -10,7 +11,6 @@
   font-size: var(--text-h3);
 }
 
-.cards,
 .list {
   display: grid;
   width: 100%;
@@ -19,41 +19,63 @@
   list-style: none;
 }
 
-.cards {
-  gap: var(--grid-gap);
-}
-
-.start {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.item {
+  display: grid;
+  grid-template-columns: var(--news-thumb) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
   padding-block: var(--space-4);
   border-top: 1px solid var(--color-border);
   color: inherit;
   text-decoration: none;
 }
 
-.period {
+.thumb {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--ratio-news);
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+}
+
+.thumb img {
+  object-fit: cover;
+}
+
+.plain {
+  background-color: var(--color-ink);
+  background-image:
+    linear-gradient(var(--color-grid-line-dark) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line-dark) 1px, transparent 1px);
+  background-size: var(--grid-step) var(--grid-step);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
 .name {
   color: var(--color-heading);
+  font-size: var(--text-body);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-snug);
 }
 
-.start:hover .name {
+.item:hover .name {
   color: var(--color-link);
 }
 
-.start:focus-visible {
+.item:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-/* Карточка остаётся на виду, пока читают новость (если помещается в окно). */
+/* Список остаётся на виду, пока читают новость (если помещается в окно). */
 @media (min-width: 960px) and (min-height: 700px) {
   .aside {
     position: sticky;
