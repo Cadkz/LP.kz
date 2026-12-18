@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { isAutodeskCourse } from '@/domain/autodesk.mjs'
 import { splitProgram } from '@/domain/courseProgram.mjs'
 import type { CourseCard, getCourse } from '@/lib/catalog'
 import type { CourseBlocks } from '@/lib/coursePage'
@@ -111,7 +112,13 @@ export function CourseView({
           {(blocks.howItWorks.length > 0 || blocks.certificate) && (
             <div className={styles.pair}>
               <CourseSteps steps={blocks.howItWorks} />
-              <CourseCertificate certificate={blocks.certificate} />
+              <CourseCertificate
+                certificate={blocks.certificate}
+                autodesk={isAutodeskCourse(
+                  doc.title,
+                  software.map((item) => item.title),
+                )}
+              />
             </div>
           )}
           <CourseReviews reviews={blocks.reviews} total={blocks.reviewsTotal} course={card.slug} />

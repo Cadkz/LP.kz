@@ -44,6 +44,12 @@
   .back {
     transform: rotateY(180deg);
   }
+
+  /* Курс не от Autodesk: один сертификат центра, без переворота — стоит на месте, как картинка. */
+  .single {
+    position: relative;
+    inset: auto;
+  }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: reduce) {

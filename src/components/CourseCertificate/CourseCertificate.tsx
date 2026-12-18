@@ -4,20 +4,23 @@ import { CourseSection } from '../CourseSection/CourseSection'
 import styles from './CourseCertificate.module.css'
 
 /**
- * Сертификат: текст из общих блоков и документы — Autodesk спереди, сертификат центра при наведении
- * (владелец 18.12.2026). Картинка центра — из админки, иначе образец из файлов сайта.
+ * Сертификат: текст из общих блоков и документы — у курсов Autodesk свидетельство Autodesk спереди,
+ * сертификат центра при наведении; у остальных — только сертификат центра (владелец 18.12.2026).
+ * Картинка центра — из админки, иначе образец из файлов сайта.
  */
 export function CourseCertificate({
   certificate,
+  autodesk,
 }: {
   certificate: { text: string; image: Picture | null } | null
+  autodesk: boolean
 }) {
   if (!certificate) return null
   return (
     <CourseSection id="certificate" title="Сертификат">
       <div className={styles.box}>
         {certificate.text && <p className={styles.text}>{certificate.text}</p>}
-        {certificate.image && <CertificateFlip back={certificate.image} />}
+        {certificate.image && <CertificateFlip back={certificate.image} autodesk={autodesk} />}
       </div>
     </CourseSection>
   )
