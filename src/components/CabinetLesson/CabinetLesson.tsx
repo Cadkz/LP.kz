@@ -1,7 +1,7 @@
-import { Check, Lock, MapPin, Video } from 'lucide-react'
+import { Check, Lock, MapPin, ShieldAlert, Video } from 'lucide-react'
 import type { LessonView } from '@/lib/cabinet/data'
 import { ButtonLink } from '../Button/Button'
-import { CabinetRecording } from '../CabinetRecording/CabinetRecording'
+import { CabinetRecording, RECORDING_RULE } from '../CabinetRecording/CabinetRecording'
 import styles from './CabinetLesson.module.css'
 
 /** Занятие уже было: справа запись, её ожидание или «прошло». */
@@ -77,6 +77,12 @@ export function CabinetLesson({ lesson }: { lesson: LessonView }) {
                 , <span className={styles.time}>{lesson.time}</span>
               </>
             )}
+          </p>
+        )}
+        {lesson.slot === 'recording' && lesson.href && (
+          <p className={styles.rule}>
+            <ShieldAlert size={16} strokeWidth={1.75} aria-hidden />
+            {RECORDING_RULE}
           </p>
         )}
       </div>

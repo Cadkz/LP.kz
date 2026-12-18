@@ -1,5 +1,7 @@
 ## 18.12.2026 (вечер, 3) — анкета слушателя в кабинете
 
+- **Позже (владелец):** у каждой записи урока — «Копирование, распространение и скачивание записи урока запрещено» (под строкой урока и над плеером; `RECORDING_RULE` в `CabinetRecording`). Проверено: `pnpm check`, e2e кабинета, удобства и переделки — 107 из 107.
+
 - **Посмотреть:** админка → «Обучение» → «Личный кабинет» → «Посмотреть пример» → «Основы сметного дела»: анкета над уроками, шаги листаются. Ответы — админка → «Личный кабинет» → «Анкеты слушателей», в группе у ученика — ссылка «Анкета слушателя».
 - **Код:** вопросы и проверка — `src/domain/survey.mjs` (тесты `tests/survey.test.mjs`); сохранение — `src/lib/cabinet/survey.ts` (`submitSurvey`), действие `survey` в `/api/cabinet/profile`; коллекция `course-surveys` — `src/cms/collections/surveys.ts`; форма — `CabinetSurvey` (+ `SurveyAbout`, `SurveyOpinion`, `SurveyReview`, `SurveyChoice`, `SurveyRating`, `SurveyArea`); Telegram — `surveyMessage`, `notifySurvey`. У курса кабинета `survey` вместо `nameCheck`; `CabinetCertificateName`, `confirmName` и действие `certificate-name` удалены.
 - **База:** миграция `20261218_112403_course_surveys` — только новая таблица.

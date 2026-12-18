@@ -6,6 +6,9 @@ import { ArticleVideo } from '../ArticleVideo/ArticleVideo'
 import { Button, ButtonLink } from '../Button/Button'
 import styles from './CabinetRecording.module.css'
 
+/** Владелец, 18.12.2026: у каждой записи урока. */
+export const RECORDING_RULE = 'Копирование, распространение и скачивание записи урока запрещено'
+
 /** Запись урока: плеер раскрывается под строкой урока, грузится только по нажатию. */
 export function CabinetRecording({
   title,
@@ -36,6 +39,7 @@ export function CabinetRecording({
       </Button>
       {open && (
         <div className={styles.player}>
+          <p className={styles.rule}>{RECORDING_RULE}</p>
           <ArticleVideo title={title} embed={embed} watch={href} />
         </div>
       )}
