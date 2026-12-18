@@ -36,8 +36,4 @@
 }
 
 @media (min-width: 640px) {
-  /* Подложка — как у поля поиска рядом: значки и поиск читаются одной группой. */
-  .toggle:not(:hover) {
-    background: var(--color-sand-soft);
-  }
 }

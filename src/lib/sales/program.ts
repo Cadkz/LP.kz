@@ -2,7 +2,6 @@ import { createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import sharp from 'sharp'
-import { bookingShort } from '@/domain/cart.mjs'
 import { splitProgram } from '@/domain/courseProgram.mjs'
 import { dayText } from '@/domain/courseSchedule.mjs'
 import { FORMAT_LABELS, getCourse, type LaunchItem } from '../catalog'
@@ -67,7 +66,10 @@ function launchLine(launch: LaunchItem) {
     .join(' · ')
 }
 
-/** Цена словами для таблицы «Коротко о курсе». */
+/**
+ * Цена словами для таблицы «Коротко о курсе». Рассрочка, бонусы и бронь в PDF не пишем (владелец
+ * 18.12.2026): условия меняются, PDF живёт долго — они на сайте и в корзине.
+ */
 function priceRows(offer: NonNullable<Awaited<ReturnType<typeof getCourse>>>['offer']): Row[] {
   if (!offer) return []
   const rows: Row[] = [
@@ -83,21 +85,6 @@ function priceRows(offer: NonNullable<Awaited<ReturnType<typeof getCourse>>>['of
         .join(' — '),
     },
   ]
-  if (offer.monthly && offer.months)
-    rows.push({
-      name: 'Рассрочка Kaspi',
-      value: `${formatKzt(offer.monthly)} в месяц, ${offer.months} мес.`,
-    })
-  if (offer.bonus > 0)
-    rows.push({
-      name: 'Бонусы',
-      value: `${formatKzt(offer.bonus)} начислим бонусами после полной оплаты без рассрочки — на следующие курсы`,
-    })
-  if (offer.booking)
-    rows.push({
-      name: 'Бронь места',
-      value: `${formatKzt(offer.booking)}, остаток — до старта. ${bookingShort(offer.cancelDays, offer.refundable)}`,
-    })
   return rows
 }
 

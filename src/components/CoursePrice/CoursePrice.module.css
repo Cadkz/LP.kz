@@ -34,23 +34,21 @@
   color: var(--color-heading);
 }
 
-/* Бонусы — одна строка на тёплой плашке; правила начисления — в корзине. */
-.bonus {
+/* Цена и справа от неё бонусы монетой с суммой (владелец 18.12.2026); не помещаются — под ценой. */
+.priceLine {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-sand-soft);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  text-align: center;
+  gap: var(--space-1) var(--space-3);
 }
 
-.bonus strong {
+.bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--color-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 
@@ -58,20 +56,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.booking {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  text-align: center;
-  text-wrap: balance;
-}
-
-.booking strong {
-  color: var(--color-heading);
-  white-space: nowrap;
 }
 
 /* Честная срочность (GROWTH 8): ранняя цена и мало мест — только из админки. */

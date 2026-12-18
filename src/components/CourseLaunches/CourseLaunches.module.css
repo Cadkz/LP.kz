@@ -70,10 +70,11 @@
   min-width: 0;
 }
 
+/* Даты — обычным весом (владелец 18.12.2026: жирные даты списком слишком тяжёлые). */
 .period {
   color: var(--color-heading);
   font-size: var(--text-h4);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-snug);
 }
 
@@ -99,7 +100,7 @@
 
 .price {
   color: var(--color-heading);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
 

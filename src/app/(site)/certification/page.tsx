@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { CenterDocuments } from '@/components/CenterDocuments/CenterDocuments'
 import { InfoPage } from '@/components/InfoPage/InfoPage'
 import { getPage } from '@/lib/pages'
 import { bodyIntro, firstText, pageMetadata } from '@/lib/seo'
@@ -34,6 +35,9 @@ export default async function CertificationPage() {
           { label: 'Курсы для подготовки', href: '/courses' },
         ],
       }}
-    />
+    >
+      {/* Картинки документов (владелец 18.12.2026: на странице сертификации их не было). */}
+      <CenterDocuments />
+    </InfoPage>
   )
 }

@@ -1,0 +1,53 @@
+/* Телефон и экраны без мыши: два документа друг под другом. */
+.card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.face {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--ratio-certificate);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.face img {
+  object-fit: contain;
+}
+
+/* С мышью — одна карточка: спереди Autodesk, при наведении поворот на сертификат центра. */
+@media (hover: hover) {
+  .flip {
+    perspective: var(--perspective-flip);
+  }
+
+  .card {
+    display: block;
+    position: relative;
+    aspect-ratio: var(--ratio-certificate);
+    transform-style: preserve-3d;
+    transition: transform var(--duration-flip) var(--ease);
+  }
+
+  .flip:hover .card {
+    transform: rotateY(180deg);
+  }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+  }
+
+  .back {
+    transform: rotateY(180deg);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

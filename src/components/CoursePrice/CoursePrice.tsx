@@ -18,8 +18,8 @@ const dayLabel = (day: string) => dayText(day, '')
 /**
  * Цена в карточке покупки курса (макет `Line-Practice_price-card_UX.docx`, 08.12): крупная цена
  * отдельной строкой (наценка рассрочки в ней), под ней платёж в месяц, красная «Записаться на курс» (кладёт в корзину с
- * бронью и открывает корзину, 14.12). Про бронь и бонусы — по одной строке (владелец, 15.12.2026):
- * условия возврата и начисления человек читает в корзине, при выборе оплаты. Счётчик «Увидели цену» — когда цена показалась на экране.
+ * бронью и открывает корзину, 14.12). Бонусы — монетой с суммой справа от цены, строки
+ * про бронь нет (владелец, 18.12.2026): условия брони и начисления человек читает в корзине. Счётчик «Увидели цену» — когда цена показалась на экране.
  */
 export function CoursePrice({ course, offer }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -42,7 +42,18 @@ export function CoursePrice({ course, offer }: Props) {
     <div ref={box} className={styles.box}>
       <div className={styles.cost}>
         <span className={styles.label}>Стоимость обучения за 1 человека</span>
-        <span className={styles.price}>{formatKzt(offer.price)}</span>
+        <span className={styles.priceLine}>
+          <span className={styles.price}>{formatKzt(offer.price)}</span>
+          {offer.bonus > 0 && (
+            <span
+              className={styles.bonus}
+              title="Бонусами на следующие курсы при оплате без рассрочки"
+            >
+              <BonusIcon />+{formatKzt(offer.bonus)}
+              <span className="visually-hidden"> бонусами при оплате без рассрочки</span>
+            </span>
+          )}
+        </span>
         {offer.regularPrice && offer.earlyUntil && (
           <span className={styles.early}>
             Ранняя цена до {dayLabel(offer.earlyUntil)}, потом{' '}
@@ -68,20 +79,7 @@ export function CoursePrice({ course, offer }: Props) {
           block
           checkout="Перейти к оформлению"
         />
-        {offer.booking && (
-          <p className={styles.booking}>
-            Можно забронировать за <strong>{formatKzt(offer.booking)}</strong>
-          </p>
-        )}
       </div>
-      {offer.bonus > 0 && (
-        <p className={styles.bonus}>
-          <BonusIcon />
-          <span>
-            Без рассрочки: <strong>+{formatKzt(offer.bonus)} бонусами</strong>
-          </span>
-        </p>
-      )}
     </div>
   )
 }
