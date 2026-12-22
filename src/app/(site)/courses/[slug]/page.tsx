@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { CourseView } from '@/components/CourseView/CourseView'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { getCourse, getSimilarCourses } from '@/lib/catalog'
 import { getCourseBlocks } from '@/lib/coursePage'
 import { courseJsonLd, courseMetadata } from '@/lib/courseSeo'
+import { manualRedirectFor } from '@/lib/legacy'
+import { cms } from '@/lib/payload'
 import { breadcrumbsJsonLd } from '@/lib/seo'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -20,8 +22,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Страница курса: условия, запуски, описание и программа, тренеры, отзывы, общие блоки, похожие курсы. */
 export default async function CoursePage({ params }: Props) {
-  const data = await load((await params).slug)
-  if (!data) notFound()
+  const { slug } = await params
+  const data = await load(slug)
+  if (!data) {
+    // Курс сняли с публикации, а адрес ведёт на другой (админка → «Перенаправления»).
+    const target = await manualRedirectFor(await cms(), `/courses/${slug}`)
+    if (target) permanentRedirect(target)
+    notFound()
+  }
   const [blocks, similar] = await Promise.all([
     getCourseBlocks(data.doc, data.card),
     getSimilarCourses(data.card),
