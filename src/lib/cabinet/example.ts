@@ -82,6 +82,12 @@ export function exampleCourses(
   ]
 }
 
+/** Бонусы для примера — за единственный полностью оплаченный заказ. */
+export function exampleBonus(now: number) {
+  const paid = exampleOrders(now).find((order) => order.bonus)
+  return { balance: paid?.bonus?.amount ?? 0, until: paid?.bonus?.until ?? null }
+}
+
 /** Заказы для примера: бронь с остатком, полностью оплаченный с бонусами, ждёт оплаты картой. */
 export function exampleOrders(now: number): OrderView[] {
   const today = astanaToday(new Date(now))
@@ -112,7 +118,8 @@ export function exampleOrders(now: number): OrderView[] {
       total: 265_281,
       received: 20_000,
       left: 245_281,
-      hint: 'Остаток нужно оплатить до старта курса: менеджер пришлёт счёт или ссылку.',
+      hint: 'Остаток нужно оплатить до старта курса: картой здесь или через менеджера.',
+      card: { amount: 245_281, href: null },
     },
     {
       ...base,

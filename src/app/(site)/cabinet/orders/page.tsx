@@ -13,10 +13,10 @@ export const metadata: Metadata = {
 /** Заказы покупателя: только на почту, с которой он вошёл. */
 export default async function CabinetOrdersPage() {
   const viewer = await requireViewer()
-  const orders = await loadOrders(await cms(), viewer)
+  const { orders, bonus } = await loadOrders(await cms(), viewer)
   return (
     <CabinetFrame viewer={viewer} active="orders">
-      <CabinetOrders orders={orders} />
+      <CabinetOrders orders={orders} bonus={bonus} />
     </CabinetFrame>
   )
 }

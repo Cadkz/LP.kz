@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { bonusAccount } from '../src/domain/bonusAccount.mjs'
 import { INSTALLMENT_DEFAULTS } from '../src/domain/cart.mjs'
 import {
   bonusDue,
   bookingSum,
+  cardDue,
   markAmount,
   markBlocked,
   orderMoney,
@@ -91,7 +93,14 @@ test('бонусы: без рассрочки — да, рассрочка и о
     installmentMonths: null,
     courseTitle: 'Revit',
   }
-  const order = { bonus: 62_000, payment: 'kaspi', company: false, items: [item] }
+  const order = {
+    bonus: 62_000,
+    payment: 'kaspi',
+    company: false,
+    total: 462_000,
+    paidByBonus: 0,
+    items: [item],
+  }
   const settings = INSTALLMENT_DEFAULTS
   assert.deepEqual(bonusDue(order, ['kaspi'], settings), { amount: 62_000, reason: 'ok' })
   assert.equal(bonusDue(order, ['kaspi', 'kaspi-credit'], settings).reason, 'credit')
@@ -104,6 +113,9 @@ test('бонусы: без рассрочки — да, рассрочка и о
   }
   assert.deepEqual(bonusDue(credit, ['kaspi'], settings), { amount: 62_000, reason: 'ok' })
   assert.equal(bonusDue(credit, ['kaspi-credit'], settings).amount, 0)
+  // Половину заказа оплатили бонусами — новых бонусов вдвое меньше.
+  const half = { ...order, total: 200_000, paidByBonus: 100_000 }
+  assert.equal(bonusDue(half, ['kaspi', 'bonus'], settings).amount, 31_000)
 })
 
 test('письмо: бронь с остатком и календарём, доплата коротко, рассрочка одобрена', () => {
@@ -129,4 +141,36 @@ test('письмо: бронь с остатком и календарём, до
   assert.match(credit.text, /Рассрочка Kaspi по заказу LP-1 одобрена/)
   const card = paidLetter({ ...base, card: true, cardMask: '440563...5096', test: true })
   assert.match(card.text, /деньги не списывались\): 20\s000 ₸, карта 440563\.\.\.5096/)
+})
+
+test('картой сейчас: первый платёж, остаток после брони, кому нельзя', () => {
+  const base = { payment: 'card', payNow: 20_000, leftToPay: 231_000, company: false }
+  assert.equal(cardDue({ ...base, moneyState: 'card' }), 20_000)
+  assert.equal(cardDue({ ...base, payment: 'kaspi', moneyState: 'waiting' }), 0)
+  const part = { ...base, payment: 'kaspi', leftToPay: 211_000, moneyState: 'partial' }
+  assert.equal(cardDue(part), 211_000)
+  assert.equal(cardDue({ ...part, company: true }), 0)
+  assert.equal(cardDue({ ...part, afterConfirm: 100_000 }), 0)
+  for (const moneyState of ['paid', 'closed', 'check', 'refunded', 'none'])
+    assert.equal(cardDue({ ...base, moneyState }), 0)
+})
+
+test('бонусы: тратим те, что сгорят раньше; возврат, срок, недостача', () => {
+  const lots = [
+    { amount: 30_000, from: '2027-03-01', until: '2028-03-01' },
+    { amount: 10_000, from: '2027-01-10', until: '2028-01-10' },
+  ]
+  assert.deepEqual(bonusAccount(lots, [], '2027-04-01'), { balance: 40_000, until: '2028-01-10' })
+  const spent = [{ amount: 15_000, day: '2027-04-01' }]
+  assert.deepEqual(bonusAccount(lots, spent, '2027-04-02'), {
+    balance: 25_000,
+    until: '2028-03-01',
+  })
+  assert.equal(bonusAccount(lots, [], '2028-02-01').balance, 30_000)
+  // Потратили вовремя, срок остальных вышел потом — трата не съедает чужую часть.
+  const early = [{ amount: 10_000, day: '2027-02-01' }]
+  assert.equal(bonusAccount(lots, early, '2028-02-01').balance, 30_000)
+  // За первый заказ вернули деньги, а его бонусы уже потрачены.
+  assert.equal(bonusAccount(lots.slice(0, 1), early, '2027-04-01').balance, 20_000)
+  assert.deepEqual(bonusAccount([], early, '2027-04-01'), { balance: 0, until: null })
 })

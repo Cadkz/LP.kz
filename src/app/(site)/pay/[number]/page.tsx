@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PayView } from '@/components/PayView/PayView'
 import { getContacts } from '@/lib/contacts'
-import { checkOrderPayment, halykConfig, lastPayment, orderByKey, payableByCard } from '@/lib/halyk'
+import { checkOrderPayment, dueByCard, halykConfig, lastPayment, orderByKey } from '@/lib/halyk'
 import { cms } from '@/lib/payload'
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default async function PayPage({ params, searchParams }: Props) {
   const payload = await cms()
   let order = await orderByKey(payload, decodeURIComponent(number), key)
   if (!order) notFound()
-  if ((back || order.paymentState === 'mismatch') && order.paymentState !== 'paid') {
+  if ((back || order.paymentState === 'mismatch') && order.moneyState !== 'paid') {
     await checkOrderPayment(payload, order)
     order = (await orderByKey(payload, order.number, key)) ?? order
   }
@@ -42,7 +42,8 @@ export default async function PayPage({ params, searchParams }: Props) {
       payKey={key}
       back={back === 'ok' || back === 'fail' ? back : null}
       lastState={attempt?.state ?? null}
-      payable={payableByCard(order) && config !== null}
+      due={dueByCard(order)}
+      online={config !== null}
       test={config?.mode === 'test'}
       phone={contacts.callPhone}
     />

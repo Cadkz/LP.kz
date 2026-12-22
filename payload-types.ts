@@ -729,7 +729,7 @@ export interface OrderPayment {
   order?: (number | null) | Order;
   amount: number;
   what: 'booking' | 'full' | 'other';
-  method: 'kaspi' | 'kaspi-credit' | 'invoice';
+  method: 'kaspi' | 'kaspi-credit' | 'invoice' | 'bonus';
   state: 'active' | 'cancelled';
   mail?: ('sent' | 'failed' | 'off') | null;
   markedBy?: (number | null) | User;

@@ -8,9 +8,10 @@ import { placeHeld } from './orderMoney.mjs'
 
 /** @typedef {'soon' | 'running' | 'past' | 'cancelled'} GroupPhase */
 /**
- * @typedef {'ok' | 'booked' | 'expired' | 'unpaid' | 'blocked'} AccessState
+ * @typedef {'ok' | 'booked' | 'expired' | 'refunded' | 'unpaid' | 'blocked'} AccessState
  *   ok — всё открыто; booked — бронь: курс и занятия видны, записи закрыты; expired — срок вышел,
- *   остался сертификат; unpaid — заказ не оплачен, отменён или деньги вернули; blocked — доступ
+ *   остался сертификат; refunded — деньги вернули после окончания курса: уроки закрыты, выданный
+ *   сертификат остаётся; unpaid — заказ не оплачен, отменён или деньги вернули; blocked — доступ
  *   закрыл сотрудник.
  */
 
@@ -19,6 +20,7 @@ export const ACCESS_LABELS = /** @type {Record<AccessState, string>} */ ({
   ok: 'Доступ открыт',
   booked: 'Бронь: записи закрыты до полной оплаты',
   expired: 'Срок вышел: остался сертификат',
+  refunded: 'Деньги вернули: уроки закрыты, сертификат остался',
   unpaid: 'Закрыт: оплаты по заказу нет',
   blocked: 'Закрыт сотрудником',
 })
@@ -55,6 +57,7 @@ export const accessLastDay = (own, courseEnd) => own || (courseEnd ? yearLater(c
  * @property {'order' | 'manual'} source   откуда ученик: из заказа или добавлен сотрудником
  * @property {boolean} blocked             доступ закрыт сотрудником
  * @property {string | null} until         последний день доступа, ГГГГ-ММ-ДД
+ * @property {string | null} [end]        последний день курса, ГГГГ-ММ-ДД
  * @property {{ received?: number | null, leftToPay?: number | null, moneyState?: string | null }
  *   | null} order                         заказ, который дал доступ; null — удалён
  */
@@ -67,14 +70,24 @@ export const accessLastDay = (own, courseEnd) => own || (courseEnd ? yearLater(c
  */
 export function memberAccess(member, today) {
   if (member.blocked) return 'blocked'
-  if (member.source !== 'manual' && !(member.order && placeHeld(member.order))) return 'unpaid'
+  if (member.source !== 'manual' && !(member.order && placeHeld(member.order))) {
+    const passed = Boolean(member.end) && today >= (member.end ?? '')
+    return passed && member.order?.moneyState === 'refunded' ? 'refunded' : 'unpaid'
+  }
   if (member.until && today > member.until) return 'expired'
   if (member.source !== 'manual' && (member.order?.leftToPay ?? 0) > 0) return 'booked'
   return 'ok'
 }
 
 /** Доступ от большего к меньшему: в одной группе человек может быть дважды (заказ и вручную). */
-const ORDER = /** @type {AccessState[]} */ (['ok', 'booked', 'expired', 'unpaid', 'blocked'])
+const ORDER = /** @type {AccessState[]} */ ([
+  'ok',
+  'booked',
+  'expired',
+  'refunded',
+  'unpaid',
+  'blocked',
+])
 
 /**
  * Лучший из доступов одного человека в группе. Закрыл сотрудник — действует только на ту запись,

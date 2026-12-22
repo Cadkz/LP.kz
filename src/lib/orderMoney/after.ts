@@ -16,6 +16,10 @@ export const bonusOf = (order: Order, marks: OrderPayment[], installment: Instal
       bonus: order.bonus,
       payment: order.payment,
       company: order.buyer.type === 'company',
+      total: order.total,
+      paidByBonus: marks
+        .filter((mark) => mark.state === 'active' && mark.method === 'bonus')
+        .reduce((sum, mark) => sum + mark.amount, 0),
       items: order.items ?? [],
     },
     paidMethods(marks),
@@ -52,6 +56,7 @@ export async function afterMark(
       amount: mark.amount,
       first: extra.first,
       credit: mark.method === 'kaspi-credit',
+      bonus: mark.method === 'bonus',
     }),
     passToCrm(payload, extra.crmKey),
     syncPlaces(payload, order.id),

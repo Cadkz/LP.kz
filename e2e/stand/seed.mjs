@@ -59,7 +59,7 @@ const payload = await getPayload({ config })
 const create = (collection, data) => payload.create({ collection, data, overrideAccess: true })
 
 try {
-  await create('users', { ...ADMIN, role: 'admin' })
+  await create('users', { ...ADMIN, role: 'admin', canMarkPaid: true })
   const topics = []
   for (const title of TOPICS) topics.push(await create('course-topics', { title }))
   const programs = []

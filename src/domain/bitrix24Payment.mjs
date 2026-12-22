@@ -17,6 +17,9 @@ export const PAID_MARK = 'Оплата картой на сайте'
 /** Отменили отметку менеджера (ошибка или возврат денег). @param {CrmPayment} payment */
 const undone = (payment) => payment.state === 'cancelled' || payment.state === 'refunded'
 
+/** Остаток после брони картой: места уже подтверждены. @param {CrmPayment} payment */
+const cardRest = (payment) => payment.state === 'paid' && payment.first === false
+
 /** @param {CrmPayment} payment */
 export function paymentMark(payment) {
   if (!payment.manual) return `${PAID_MARK}, платёж ${payment.invoiceId}`
@@ -91,7 +94,7 @@ function todoTitle(payment) {
  * @param {CrmPayment} payment
  */
 export const needsTodo = (payment) =>
-  !payment.manual || undone(payment) || payment.manual.first === true
+  payment.manual ? undone(payment) || payment.manual.first === true : !cardRest(payment)
 
 /**
  * Дело менеджеру в сделке.
@@ -121,7 +124,8 @@ export function toBitrix24PaymentTodo(payment, input) {
  * @param {string | undefined} stageId
  */
 export function toBitrix24PaidStage(payment, dealId, stageId) {
-  if (payment.state !== 'paid' || !stageId || payment.manual?.first === false) return null
+  if (payment.state !== 'paid' || !stageId) return null
+  if (cardRest(payment) || payment.manual?.first === false) return null
   return {
     method: 'crm.deal.update',
     params: { id: Number(dealId), fields: { STAGE_ID: stageId } },

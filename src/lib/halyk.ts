@@ -5,6 +5,7 @@ import {
   initTransaction,
   killTransaction,
   type Payload,
+  type PayloadRequest,
 } from 'payload'
 import {
   createEpayClient,
@@ -17,6 +18,7 @@ import {
   sameSecret,
 } from '@/domain/halykEpay.mjs'
 import type { CrmPayment } from '@/domain/integrations'
+import { cardDue } from '@/domain/orderMoney.mjs'
 import type { Order, Payment } from '../../payload-types'
 import { passToCrm } from './crm/pass'
 import { lockOrder, withOrder } from './orderMoney/lock'
@@ -47,13 +49,9 @@ export const payPath = (number: string, key: string) =>
 
 export const payUrl = (number: string, key: string) => `${siteUrl()}${payPath(number, key)}`
 
-/** Деньги уже пришли (картой или отметил менеджер) или заказ закрыт — картой больше не платят. */
-const settled = (order: Pick<Order, 'moneyState'>) =>
-  order.moneyState === 'paid' || order.moneyState === 'partial' || order.moneyState === 'closed'
-
-/** Заказ можно оплатить картой на сайте: способ «картой», есть что платить сейчас, не закрыт. */
-export const payableByCard = (order: Pick<Order, 'payment' | 'payNow' | 'moneyState'>) =>
-  order.payment === 'card' && (order.payNow ?? 0) > 0 && !settled(order)
+/** Сколько по заказу можно заплатить картой сейчас: первый платёж или остаток после брони; 0 — нельзя. */
+export const dueByCard = (order: Order) =>
+  cardDue({ ...order, company: order.buyer.type === 'company' })
 
 /** Заказ по номеру и ключу ссылки; чужой ключ — как будто заказа нет. */
 export async function orderByKey(payload: Payload, number: string, key: string) {
@@ -89,6 +87,7 @@ export type StartResult =
   | { status: 'paid' }
   | { status: 'not_found' }
   | { status: 'not_payable' }
+  | { status: 'checking' }
   | { status: 'off' }
   | { status: 'too_many' }
   | { status: 'bank_error' }
@@ -96,7 +95,7 @@ export type StartResult =
 /**
  * Новая попытка оплаты: проверяем в банке недавние незавершённые (вдруг человек уже заплатил и
  * нажал ещё раз), создаём запись со своим номером и секретом, берём у банка токен на этот платёж.
- * Сумма — только из заказа (её посчитал сервер при оформлении).
+ * Сумма — только из заказа: при оформлении её посчитал сервер, после брони это весь остаток.
  */
 export async function startPayment(
   payload: Payload,
@@ -105,8 +104,9 @@ export async function startPayment(
 ): Promise<StartResult> {
   const order = await orderByKey(payload, number, key)
   if (!order) return { status: 'not_found' }
-  if (order.paymentState === 'paid' || (order.received ?? 0) > 0) return { status: 'paid' }
-  if (!payableByCard(order)) return { status: 'not_payable' }
+  if (order.moneyState === 'paid') return { status: 'paid' }
+  const amount = dueByCard(order)
+  if (!amount) return { status: 'not_payable' }
   const client = halykClient()
   const config = halykConfig()
   if (!client || !config) return { status: 'off' }
@@ -119,14 +119,16 @@ export async function startPayment(
     ...options,
   })
   for (const attempt of earlier) {
+    // Банк назвал другую сумму: пока менеджер не разобрался, второй раз денег не берём.
+    if (attempt.state === 'mismatch') return { status: 'checking' }
     if (attempt.state !== 'new') continue
     if (Date.now() - new Date(attempt.createdAt).getTime() > RECENT_MS) continue
     const state = await confirmPayment(payload, attempt).catch(() => null)
     if (state === 'paid') return { status: 'paid' }
+    if (state === 'mismatch') return { status: 'checking' }
   }
   if (totalDocs >= MAX_ATTEMPTS) return { status: 'too_many' }
 
-  const amount = order.payNow ?? 0
   const secretHash = randomBytes(24).toString('hex')
   let attempt: Payment | null = null
   for (let i = 0; i < 3 && !attempt; i++) {
@@ -255,9 +257,14 @@ async function applyBankState(payload: Payload, attempt: Payment, result: BankSt
   })
   const ownerId = orderId(attempt)
   if (next === 'refunded' && attempt.state === 'paid' && ownerId) {
-    await withOrder(payload, ownerId, (order, req) =>
-      saveMoney(payload, order, { paymentState: 'refunded' }, req),
-    )
+    await withOrder(payload, ownerId, async (order, req) => {
+      // Бронь и остаток — два платежа: вернули один, второй остаётся.
+      const paidAmount = await paidByCard(payload, ownerId, req)
+      const patch = paidAmount
+        ? { paymentState: 'paid' as const, paidAmount }
+        : { paymentState: 'refunded' as const }
+      return saveMoney(payload, order, patch, req)
+    })
     await syncPlaces(payload, ownerId)
   }
   return next
@@ -265,6 +272,18 @@ async function applyBankState(payload: Payload, attempt: Payment, result: BankSt
 
 const orderId = (attempt: Payment) =>
   (attempt.order && typeof attempt.order === 'object' ? attempt.order.id : attempt.order) ?? null
+
+/** Всего пришло картой по заказу: все платежи, которые подтвердил банк. */
+async function paidByCard(payload: Payload, id: number, req: PayloadRequest) {
+  const { docs } = await payload.find({
+    collection: 'payments',
+    where: { and: [{ order: { equals: id } }, { state: { equals: 'paid' } }] },
+    pagination: false,
+    req,
+    ...options,
+  })
+  return docs.reduce((sum, item) => sum + item.amount, 0)
+}
 
 type Details = Partial<Payment>
 
@@ -302,7 +321,7 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
       // Деньги пришли по закрытому заказу (страница банка была открыта) — заказ снова в работе.
       const patch = {
         paymentState: 'paid' as const,
-        paidAmount: attempt.amount,
+        paidAmount: await paidByCard(payload, ownerId, req),
         paidAt: now,
         ...(found.closedAt ? { closedAt: null, closedBy: null, closeReason: null } : {}),
       }
@@ -321,6 +340,7 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
         at: now,
         test: attempt.env === 'test',
         note: null,
+        first,
       }
       await payload.create({
         collection: 'crm-deliveries',
@@ -468,7 +488,7 @@ export async function handleNotice(
  * незавершённую попытку заказа. Ошибки связи — не страшно: придёт уведомление банка.
  */
 export async function checkOrderPayment(payload: Payload, order: Order) {
-  if (order.paymentState === 'paid') return 'paid' as const
+  if (order.moneyState === 'paid') return 'paid' as const
   const { docs } = await payload.find({
     collection: 'payments',
     // «Сумма не совпала» тоже перепроверяем: банк мог ответить неполно, или правило сверки поправили.

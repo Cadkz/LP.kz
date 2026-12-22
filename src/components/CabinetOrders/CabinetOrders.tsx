@@ -1,4 +1,4 @@
-import type { OrderView } from '@/lib/cabinet/orders'
+import type { OrdersView } from '@/lib/cabinet/orders'
 import { formatKzt } from '@/lib/format'
 import { BonusIcon } from '../BonusIcon/BonusIcon'
 import { ButtonLink } from '../Button/Button'
@@ -7,9 +7,8 @@ import { EmptyState } from '../EmptyState/EmptyState'
 import { PageIntro } from '../PageIntro/PageIntro'
 import styles from './CabinetOrders.module.css'
 
-/** «Мои заказы»: сверху — сколько бонусов положено, ниже заказы, новые первыми. */
-export function CabinetOrders({ orders }: { orders: OrderView[] }) {
-  const bonus = orders.reduce((sum, order) => sum + (order.bonus?.amount ?? 0), 0)
+/** «Мои заказы»: сверху — сколько бонусов осталось, ниже заказы, новые первыми. */
+export function CabinetOrders({ orders, bonus }: OrdersView) {
   return (
     <>
       <PageIntro title="Мои заказы" />
@@ -20,17 +19,18 @@ export function CabinetOrders({ orders }: { orders: OrderView[] }) {
         />
       ) : (
         <div className={styles.page}>
-          {bonus > 0 && (
+          {bonus.balance > 0 && (
             <section className={styles.bonus} aria-labelledby="bonus">
               <span className={styles.coin}>
                 <BonusIcon />
               </span>
               <h2 id="bonus" className={styles.title}>
-                Ваши бонусы: {formatKzt(bonus)}
+                Ваши бонусы: {formatKzt(bonus.balance)}
               </h2>
               <p>
-                Положены за полностью оплаченные заказы. 1 бонус = 1 ₸. Чтобы потратить их на
-                следующий курс, напишите менеджеру.
+                1 бонус = 1 ₸. Начисляем за полностью оплаченные заказы.
+                {bonus.until && ` Ближайшие сгорают после ${bonus.until}.`} Чтобы оплатить ими
+                следующий курс, оформите заказ и напишите менеджеру.
               </p>
             </section>
           )}

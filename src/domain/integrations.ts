@@ -124,6 +124,8 @@ export type CrmPayment = {
   note: string | null
   /** Отметил менеджер (Kaspi, рассрочка, счёт) — 15.12.2026; нет — оплата картой. */
   manual?: CrmManualMark
+  /** Оплата картой: первые деньги по заказу; false — остаток после брони. */
+  first?: boolean
 }
 
 export type CrmManualMark = {

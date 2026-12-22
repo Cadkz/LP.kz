@@ -1,11 +1,12 @@
 import type { Payload, Where } from 'payload'
-import { bonusLastDay, CLIENT_STATES, fullPaidAt } from '@/domain/cabinetOrders.mjs'
+import { CLIENT_STATES } from '@/domain/cabinetOrders.mjs'
+import type { InstallmentSettings } from '@/domain/cart.mjs'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import type { MoneyState } from '@/domain/orderMoney.mjs'
 import type { Order, OrderPayment } from '../../../payload-types'
 import { siteMode } from '../courseRequest'
-import { halykConfig, payableByCard, payPath } from '../halyk'
+import { dueByCard, halykConfig, payPath } from '../halyk'
 import {
   type InvoiceAccess,
   invoiceAccess,
@@ -13,9 +14,9 @@ import {
   invoiceRows,
   loadRequisites,
 } from '../invoice'
-import { bonusOf } from '../orderMoney/after'
+import { accountOf, bonusLot, marksByOrder } from '../orderMoney/bonus'
 import { loadPaymentSettings } from '../paymentSettings'
-import { exampleOrders } from './example'
+import { exampleBonus, exampleOrders } from './example'
 import type { Subject, Viewer } from './viewer'
 
 const options = { overrideAccess: true, depth: 0 } as const
@@ -66,20 +67,15 @@ const orderCourses = (order: Order) =>
         },
       ]
 
-/** Бонусы за полностью оплаченный заказ, пока действуют. Не начисляем — показываем, сколько положено. */
+/** Бонусы за полностью оплаченный заказ, пока действуют. */
 function orderBonusView(
   order: Order,
   marks: OrderPayment[],
-  installment: Parameters<typeof bonusOf>[2],
+  installment: InstallmentSettings,
   today: string,
 ): OrderView['bonus'] {
-  if (order.moneyState !== 'paid') return null
-  const { amount } = bonusOf(order, marks, installment)
-  const paid = dateToDay(
-    fullPaidAt(order.paymentState === 'paid' ? order.paidAt : null, marks) ?? order.updatedAt,
-  )
-  const until = bonusLastDay(paid)
-  return amount > 0 && until >= today ? { amount, until: dayText(until, today) } : null
+  const lot = bonusLot(order, marks, installment)
+  return lot && lot.until >= today ? { amount: lot.amount, until: dayText(lot.until, today) } : null
 }
 
 function orderView(
@@ -94,7 +90,7 @@ function orderView(
     open && company && key && context.invoice !== 'off' && invoiceRows(order, 'now').length > 0
       ? invoicePath(order.number, key)
       : null
-  const payable = key && context.online && order.paymentState !== 'mismatch' && payableByCard(order)
+  const due = key && context.online ? dueByCard(order) : 0
   const received = order.received ?? 0
   const left = order.leftToPay ?? Math.max(0, order.total - received)
   return {
@@ -111,11 +107,11 @@ function orderView(
     hint:
       state === 'waiting' && invoice
         ? 'Оплатите счёт. Место закрепится, когда придут деньги.'
-        : ORDER_STATES[state],
+        : state === 'partial' && due
+          ? 'Остаток нужно оплатить до старта курса: картой здесь или через менеджера.'
+          : ORDER_STATES[state],
     invoice,
-    card: payable
-      ? { amount: order.payNow ?? 0, href: context.preview ? null : payPath(order.number, key) }
-      : null,
+    card: due ? { amount: due, href: context.preview ? null : payPath(order.number, key) } : null,
   }
 }
 
@@ -136,10 +132,24 @@ export async function hasOrders(payload: Payload, subject: Subject) {
   return totalDocs > 0
 }
 
+/** «Мои заказы»: заказы и сколько бонусов осталось — положено минус потрачено. */
+export type OrdersView = {
+  orders: OrderView[]
+  bonus: { balance: number; until: string | null }
+}
+
+const NO_ORDERS: OrdersView = { orders: [], bonus: { balance: 0, until: null } }
+
 /** Заказы покупателя, новые сверху. Номеров в адресе нет: чужой заказ открыть просто нечем. */
-export async function loadOrders(payload: Payload, { subject, preview }: Viewer) {
-  if (subject.kind === 'example') return subject.empty ? [] : exampleOrders(Date.now())
-  if (subject.kind !== 'email') return []
+export async function loadOrders(
+  payload: Payload,
+  { subject, preview }: Viewer,
+): Promise<OrdersView> {
+  if (subject.kind === 'example')
+    return subject.empty
+      ? NO_ORDERS
+      : { orders: exampleOrders(Date.now()), bonus: exampleBonus(Date.now()) }
+  if (subject.kind !== 'email') return NO_ORDERS
   const { docs } = await payload.find({
     collection: 'orders',
     where: ownOrders(subject.emails),
@@ -147,7 +157,7 @@ export async function loadOrders(payload: Payload, { subject, preview }: Viewer)
     pagination: false,
     ...options,
   })
-  if (!docs.length) return []
+  if (!docs.length) return NO_ORDERS
   const [marks, settings, requisites] = await Promise.all([
     payload.find({
       collection: 'order-payments',
@@ -165,14 +175,13 @@ export async function loadOrders(payload: Payload, { subject, preview }: Viewer)
     invoice: invoiceAccess(requisites),
     online: halykConfig() !== null,
   }
-  return docs.map((order): OrderView => {
-    const own = marks.docs.filter((mark) => {
-      const id = mark.order && typeof mark.order === 'object' ? mark.order.id : mark.order
-      return id === order.id
-    })
-    return {
+  const own = marksByOrder(marks.docs)
+  const { balance, until } = accountOf(docs, marks.docs, settings.installment, today)
+  return {
+    orders: docs.map((order) => ({
       ...orderView(order, context),
-      bonus: orderBonusView(order, own, settings.installment, today),
-    }
-  })
+      bonus: orderBonusView(order, own.get(order.id) ?? [], settings.installment, today),
+    })),
+    bonus: { balance, until: until ? dayText(until, today) : null },
+  }
 }

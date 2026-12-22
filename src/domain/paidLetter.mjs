@@ -15,6 +15,8 @@ const kzt = (n) => `${money.format(n)} ₸`
  * @param {boolean} input.card           оплата картой на сайте
  * @param {string | null} input.cardMask
  * @param {boolean} input.credit         рассрочка Kaspi
+ * @param {boolean} [input.bonus]        оплата бонусами
+ * @param {string | null} [input.cabinet] строка о личном кабинете
  * @param {boolean} input.test           тестовая копия сайта
  * @param {string[]} input.calendar      строки «Добавить в календарь»
  */
@@ -28,9 +30,11 @@ export function paidLetter(input) {
   const sum = `${kzt(input.amount)}${input.cardMask ? `, карта ${input.cardMask}` : ''}`
   const head = input.credit
     ? `Рассрочка Kaspi по заказу ${number} одобрена${test}: ${sum}.`
-    : first
-      ? `Оплата по заказу ${number} получена${test}: ${sum}.`
-      : `Доплата по заказу ${number} получена${test}: ${sum}.`
+    : input.bonus
+      ? `По заказу ${number} списаны ваши бонусы${test}: ${sum}.`
+      : first
+        ? `Оплата по заказу ${number} получена${test}: ${sum}.`
+        : `Доплата по заказу ${number} получена${test}: ${sum}.`
   const state =
     left > 0
       ? `Остаток — ${kzt(left)} — до старта курса.`
@@ -39,7 +43,9 @@ export function paidLetter(input) {
         : 'Заказ оплачен полностью, больше ничего платить не нужно.'
   const subject = input.credit
     ? `Рассрочка одобрена: заказ ${number}`
-    : `${first ? 'Оплата' : 'Доплата'} получена: заказ ${number}`
+    : input.bonus
+      ? `Оплата бонусами: заказ ${number}`
+      : `${first ? 'Оплата' : 'Доплата'} получена: заказ ${number}`
   const text = [
     'Здравствуйте!',
     '',
@@ -47,6 +53,7 @@ export function paidLetter(input) {
     '',
     state,
     '',
+    ...(input.cabinet ? [input.cabinet, ''] : []),
     ...(first && input.calendar.length ? [...input.calendar, ''] : []),
     ...(first
       ? ['Накануне старта и в день начала пришлём напоминание со ссылкой на занятие или адресом.']

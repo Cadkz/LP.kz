@@ -39,6 +39,9 @@ import * as migration_20261218_000000_course_audience_texts_2 from './20261218_0
 import * as migration_20261218_010000_course_program_groups from './20261218_010000_course_program_groups'
 import * as migration_20261218_075324_cabinet_password from './20261218_075324_cabinet_password'
 import * as migration_20261218_112403_course_surveys from './20261218_112403_course_surveys'
+import * as migration_20261222_055722_bonus_payments from './20261222_055722_bonus_payments'
+import * as migration_20261222_060000_cabinet_on from './20261222_060000_cabinet_on'
+import * as migration_20261222_070000_course_audience_texts_3 from './20261222_070000_course_audience_texts_3'
 
 export const migrations = [
   {
@@ -245,5 +248,20 @@ export const migrations = [
     up: migration_20261218_112403_course_surveys.up,
     down: migration_20261218_112403_course_surveys.down,
     name: '20261218_112403_course_surveys',
+  },
+  {
+    up: migration_20261222_055722_bonus_payments.up,
+    down: migration_20261222_055722_bonus_payments.down,
+    name: '20261222_055722_bonus_payments',
+  },
+  {
+    up: migration_20261222_060000_cabinet_on.up,
+    down: migration_20261222_060000_cabinet_on.down,
+    name: '20261222_060000_cabinet_on',
+  },
+  {
+    up: migration_20261222_070000_course_audience_texts_3.up,
+    down: migration_20261222_070000_course_audience_texts_3.down,
+    name: '20261222_070000_course_audience_texts_3',
   },
 ]

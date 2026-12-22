@@ -305,6 +305,7 @@ export function accessOf(
         source: member.source,
         blocked: member.blocked === true,
         until,
+        end: group.end,
         order: order && order.mode === siteMode() ? order : null,
       },
       today,
@@ -383,6 +384,8 @@ export async function loadCourses(
         const payer = normalizeEmail(order?.buyer.email)
         const mine = subject.kind === 'email' ? subject.emails : [member.email]
         const diploma = records.find((item) => seesCourse(item.access) && item.member.certificate)
+        // Деньги вернули: курс остаётся в кабинете, только если сертификат уже выдан.
+        if (best.access === 'refunded' && !diploma) return []
         const view = courseView(group, best.access, best.until, now, {
           id: people.size > 1 ? `${group.id}-${member.id}` : String(group.id),
           person: people.size > 1 ? member.name : null,

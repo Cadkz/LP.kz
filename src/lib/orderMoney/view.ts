@@ -10,8 +10,8 @@ import {
 } from '@/domain/orderMoney.mjs'
 import type { Order, OrderPayment } from '../../../payload-types'
 import { formatDateTime } from '../format'
-import { lastPayment } from '../halyk'
 import { orderBonus } from './after'
+import { buyerBonus } from './bonus'
 import { loadMarks, moneyOf } from './recalc'
 
 /** Строка истории: отметка менеджера или оплата картой (её не отменить). */
@@ -44,6 +44,8 @@ export type OrderMoneyView = {
   canClose: boolean
   closed: { reason: string; who: string; at: string } | null
   bonus: string | null
+  /** Сколько бонусов клиент может потратить на этот заказ. */
+  bonusBalance: number
   history: HistoryLine[]
   /** У вошедшего есть право отмечать оплату. */
   allowed: boolean
@@ -64,7 +66,7 @@ const BONUS_NOTES: Record<string, string | null> = {
   none: null,
 }
 
-/** История: отметки менеджера (новые сверху), последней — оплата картой. */
+/** История: отметки менеджера (новые сверху), ниже — оплаты картой. */
 async function loadHistory(payload: Payload, order: Order, marks: OrderPayment[]) {
   const history: HistoryLine[] = marks.map((mark) => ({
     id: `mark-${mark.id}`,
@@ -84,18 +86,25 @@ async function loadHistory(payload: Payload, order: Order, marks: OrderPayment[]
           }
         : null,
   }))
-  if (order.paymentState !== 'paid') return history
-  const card = await lastPayment(payload, order.id, 'paid')
-  history.push({
-    id: 'card',
-    markId: null,
-    amount: order.paidAmount ?? order.payNow ?? 0,
-    method: card?.cardMask ? `Картой ${card.cardMask}` : 'Картой',
-    who: 'подтвердил банк',
-    at: formatDateTime(order.paidAt),
-    mail: null,
-    cancelled: null,
+  const { docs: cards } = await payload.find({
+    collection: 'payments',
+    where: { and: [{ order: { equals: order.id } }, { state: { equals: 'paid' } }] },
+    sort: '-paidAt',
+    pagination: false,
+    overrideAccess: true,
+    depth: 0,
   })
+  for (const card of cards)
+    history.push({
+      id: `card-${card.id}`,
+      markId: null,
+      amount: card.amount,
+      method: card.cardMask ? `Картой ${card.cardMask}` : 'Картой',
+      who: 'подтвердил банк',
+      at: formatDateTime(card.paidAt),
+      mail: null,
+      cancelled: null,
+    })
   return history
 }
 
@@ -117,6 +126,7 @@ export async function loadOrderMoney(
   const current = moneyOf(order, marks)
   const state = current.moneyState
   const bonus = state === 'paid' ? await orderBonus(payload, order, marks) : null
+  const bonusBalance = current.leftToPay > 0 ? await buyerBonus(payload, order) : 0
   const history = await loadHistory(payload, order, marks)
   return {
     number: order.number,
@@ -140,8 +150,9 @@ export async function loadOrderMoney(
     bonus: !bonus
       ? null
       : bonus.reason === 'ok'
-        ? `Положено бонусов клиенту: ${money.format(bonus.amount)} ₸. Сайт их пока не начисляет.`
+        ? `Положено бонусов клиенту: ${money.format(bonus.amount)} ₸. Потратить можно на следующий заказ.`
         : (BONUS_NOTES[bonus.reason] ?? null),
+    bonusBalance,
     history,
     ...user,
   }

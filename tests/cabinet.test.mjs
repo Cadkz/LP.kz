@@ -98,9 +98,11 @@ test('доступ: добавленный вручную не зависит о
   assert.equal(memberAccess(manual, '2028-01-26'), 'ok')
   assert.equal(memberAccess(manual, '2028-01-27'), 'expired')
   assert.equal(memberAccess({ ...manual, blocked: true }, '2027-01-01'), 'blocked')
-  // Срок вышел, а деньги вернули — сертификата тоже нет.
   const refunded = member({ order: { received: 0, moneyState: 'refunded' } })
   assert.equal(memberAccess(refunded, '2029-01-01'), 'unpaid')
+  // Деньги вернули после конца курса — остаётся выданный сертификат; до конца — ничего.
+  assert.equal(memberAccess({ ...refunded, end: '2027-01-26' }, '2027-02-01'), 'refunded')
+  assert.equal(memberAccess({ ...refunded, end: '2027-01-26' }, '2027-01-20'), 'unpaid')
   assert.equal(
     bestAccess([{ access: 'unpaid' }, { access: 'ok' }, { access: 'booked' }])?.access,
     'ok',

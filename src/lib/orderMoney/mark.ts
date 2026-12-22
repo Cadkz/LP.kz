@@ -11,6 +11,7 @@ import {
 import type { Order, OrderPayment } from '../../../payload-types'
 import { askBankNow } from '../halyk'
 import { afterCancel, afterMark, orderBonus } from './after'
+import { bonusBlocked } from './bonus'
 import { withOrder } from './lock'
 import { loadMarks, moneyOf, saveMoney } from './recalc'
 
@@ -91,7 +92,7 @@ async function askBank(payload: Payload, orderId: number): Promise<MoneyReply | 
     ...options,
   })
   if (!order) return NO_ORDER
-  if (order.paymentState === 'paid' || order.paymentState === 'refunded') return null
+  if (order.moneyState === 'paid' || order.paymentState === 'refunded') return null
   const result = await askBankNow(payload, order)
   if (result === 'paid')
     return fail(409, 'Банк подтвердил оплату картой по этому заказу — отмечать вручную не нужно.')
@@ -137,6 +138,10 @@ export async function markReceived(
     if (before.received !== Number(input.seen)) return { repeated: false as const, reply: CHANGED }
     const sum = markAmount(input, order, before)
     if (!sum.ok) return { repeated: false as const, reply: fail(400, sum.error) }
+    if (method === 'bonus') {
+      const error = await bonusBlocked(payload, order, sum.amount, req)
+      if (error) return { repeated: false as const, reply: fail(409, error) }
+    }
     const mark = await payload.create({
       collection: 'order-payments',
       data: {

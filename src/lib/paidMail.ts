@@ -3,6 +3,7 @@ import { paidLetter } from '@/domain/paidLetter.mjs'
 import type { Order } from '../../payload-types'
 import { mailConfigured, sendMail } from './mail'
 import { calendarParts, centerAddress, orderLessons } from './sales/lessons'
+import { siteUrl } from './seo'
 
 type PaidInput = {
   amount: number
@@ -11,6 +12,24 @@ type PaidInput = {
   /** Оплата картой: маска карты из ответа банка. Нет — отметил менеджер. */
   card?: { mask: string | null }
   credit?: boolean
+  bonus?: boolean
+}
+
+/**
+ * Строка о личном кабинете в письме о первой оплате; кабинет выключен — null. Организация платит за
+ * слушателей: курс увидит каждый из них по своей почте.
+ */
+async function cabinetLine(payload: Payload, order: Order) {
+  const { enabled } = await payload.findGlobal({
+    slug: 'cabinet-settings',
+    overrideAccess: true,
+    depth: 0,
+  })
+  if (!enabled) return null
+  const url = `${siteUrl()}/cabinet`
+  return order.buyer.type === 'company'
+    ? `Занятия, записи уроков и сертификат — в личном кабинете: ${url}. Каждый слушатель входит со своей почтой из заказа, при первом входе нужно зарегистрироваться.`
+    : `Занятия, записи уроков и сертификат — в личном кабинете: ${url}. Войдите с этой почтой, при первом входе нужно зарегистрироваться.`
 }
 
 /**
@@ -39,6 +58,8 @@ export async function sendPaidMail(
       card: Boolean(input.card),
       cardMask: input.card?.mask ?? null,
       credit: input.credit === true,
+      bonus: input.bonus === true,
+      cabinet: input.first ? await cabinetLine(payload, order) : null,
       test: order.mode === 'demo',
       calendar: calendar.lines,
     })

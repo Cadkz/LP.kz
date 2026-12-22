@@ -39,17 +39,12 @@ async function loadPayments(payload: Payload, after: string) {
   const mode = siteMode()
   const [cards, marks] = await Promise.all([
     payload.find({
-      collection: 'orders',
-      where: {
-        and: [
-          { mode: { equals: mode } },
-          { paymentState: { equals: 'paid' } },
-          { paidAt: { greater_than: after } },
-        ],
-      },
+      collection: 'payments',
+      where: { and: [{ state: { equals: 'paid' } }, { paidAt: { greater_than: after } }] },
       sort: 'paidAt',
       pagination: false,
-      ...options,
+      overrideAccess: true,
+      depth: 1,
     }),
     payload.find({
       collection: 'order-payments',
@@ -68,10 +63,16 @@ async function loadPayments(payload: Payload, after: string) {
     promo: order.promoCode ?? null,
   })
   return [
-    ...cards.docs.map((order) => line(order, order.paidAmount ?? 0, 'картой')),
+    ...cards.docs.flatMap((card) => {
+      const order = card.order
+      if (!order || typeof order !== 'object' || order.mode !== mode) return []
+      return [line(order, card.amount, 'картой')]
+    }),
     ...marks.docs.flatMap((mark) => {
       const order = mark.order
       if (!order || typeof order !== 'object' || order.mode !== mode) return []
+      // Бонусы — не деньги: в «всего пришло» им не место.
+      if (mark.method === 'bonus') return []
       return [line(order, mark.amount, MARK_METHODS[mark.method])]
     }),
   ]

@@ -15,7 +15,10 @@ type Props = {
   /** Вернулся со страницы банка: ok — «успешно», fail — «не прошла» (по словам браузера). */
   back: 'ok' | 'fail' | null
   lastState: Payment['state'] | null
-  payable: boolean
+  /** Сколько можно заплатить картой сейчас; 0 — нельзя. */
+  due: number
+  /** Оплата картой на сайте включена. */
+  online: boolean
   test: boolean
   phone: { label: string; href: string } | null
 }
@@ -24,20 +27,23 @@ type Props = {
 const payCourses = (order: Order) =>
   (order.items ?? []).filter((item) => item.path === 'pay' && (item.due ?? 0) > 0)
 
-/** Что сказать о платеже — только то, что подтвердил банк. */
+/** Что сказать о платеже — только то, что подтвердил банк. `part` — внесена бронь, есть остаток. */
 function status(order: Order, back: Props['back'], lastState: Props['lastState']) {
   if (order.moneyState === 'closed') return 'closed'
-  if (order.paymentState === 'paid' || (order.received ?? 0) > 0) return 'paid'
-  if (order.paymentState === 'mismatch') return 'mismatch'
+  if (order.moneyState === 'paid') return 'paid'
+  if (order.paymentState === 'mismatch' || lastState === 'mismatch') return 'mismatch'
   if (back === 'ok' && lastState === 'new') return 'waiting'
-  if (back === 'fail' || lastState === 'failed') return 'failed'
-  return 'unpaid'
+  if (back === 'fail' && lastState !== 'paid') return 'failed'
+  if ((order.received ?? 0) > 0) return 'part'
+  return lastState === 'failed' ? 'failed' : 'unpaid'
 }
 
 /** Страница оплаты заказа: что оплачивается, состояние платежа, кнопка на страницу Halyk Bank. */
-export function PayView({ order, payKey, back, lastState, payable, test, phone }: Props) {
+export function PayView({ order, payKey, back, lastState, due, online, test, phone }: Props) {
   const state = status(order, back, lastState)
-  const amount = order.payNow ?? 0
+  const part = (order.received ?? 0) > 0
+  const received = state === 'paid' || state === 'part'
+  const amount = due || (order.payNow ?? 0)
   const courses = payCourses(order)
   return (
     <PageShell>
@@ -46,7 +52,7 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
         lead={courses.length ? courses.map((item) => item.courseTitle).join(' · ') : null}
       />
       <div className={styles.view}>
-        {order.paymentState === 'paid' && state === 'paid' && (
+        {order.paymentState === 'paid' && received && (
           <TrackEvent
             id={order.number}
             event="purchase"
@@ -54,7 +60,7 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
             number={order.number}
           />
         )}
-        {state === 'paid' && (
+        {received && (
           <div className={`${styles.note} ${styles.ok}`} role="status">
             <CircleCheck size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
             <div>
@@ -106,11 +112,11 @@ export function PayView({ order, payKey, back, lastState, payable, test, phone }
             <p>Оплата не прошла, деньги не списаны. Попробуйте ещё раз — можно другой картой.</p>
           </div>
         )}
-        {state !== 'paid' && state !== 'mismatch' && state !== 'closed' && (
+        {(part ? due > 0 : state !== 'paid') && state !== 'mismatch' && state !== 'closed' && (
           <section className={styles.card}>
-            <p className={styles.label}>К оплате сейчас</p>
+            <p className={styles.label}>{part ? 'Остаток к оплате' : 'К оплате сейчас'}</p>
             <p className={styles.amount}>{formatKzt(amount)}</p>
-            {payable ? (
+            {due > 0 && online ? (
               <HalykPayButton
                 number={order.number}
                 payKey={payKey}

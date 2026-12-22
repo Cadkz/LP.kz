@@ -5,7 +5,7 @@
 
 import { coursePrice, installmentRule } from './cart.mjs'
 
-/** @typedef {'kaspi' | 'kaspi-credit' | 'invoice'} MarkMethod */
+/** @typedef {'kaspi' | 'kaspi-credit' | 'invoice' | 'bonus'} MarkMethod */
 /** @typedef {'booking' | 'full' | 'other'} MarkWhat */
 /** @typedef {'mistake' | 'refund'} CancelKind */
 /** @typedef {'none' | 'waiting' | 'card' | 'check' | 'partial' | 'paid' | 'refunded' | 'closed'} MoneyState */
@@ -15,6 +15,7 @@ export const MARK_METHODS = /** @type {Record<MarkMethod, string>} */ ({
   kaspi: 'Kaspi',
   'kaspi-credit': 'Рассрочка Kaspi',
   invoice: 'Счёт организации',
+  bonus: 'Бонусы',
 })
 
 /** Состояние денег по заказу — в списке заказов и в блоке «Оплата». */
@@ -55,6 +56,22 @@ export const placeHeld = (order) => (order.received ?? 0) > 0 && order.moneyStat
 /** Пришло картой — только подтверждённое банком. @param {OrderMoney} order */
 export const cardReceived = (order) =>
   order.paymentState === 'paid' ? (order.paidAmount ?? order.payNow ?? 0) : 0
+
+/**
+ * Сколько можно заплатить картой на сайте сейчас; 0 — нельзя. Первый платёж — то, что посчитали при
+ * оформлении, и только если выбрали карту. После брони — весь остаток, чем бы ни внесли бронь
+ * (владелец, 22.12.2026). Организации платят по счёту; курсы, где менеджер ещё не подтвердил место,
+ * заранее не оплачивают.
+ * @param {{ payment: string, payNow?: number | null, afterConfirm?: number | null,
+ *   leftToPay?: number | null, moneyState?: string | null, company: boolean }} order
+ */
+export function cardDue(order) {
+  const state = order.moneyState ?? 'waiting'
+  if (state === 'partial')
+    return order.company || (order.afterConfirm ?? 0) > 0 ? 0 : Math.max(0, order.leftToPay ?? 0)
+  if (state !== 'waiting' && state !== 'card') return 0
+  return order.payment === 'card' ? Math.max(0, order.payNow ?? 0) : 0
+}
 
 /**
  * Итог по деньгам. `marked` — сумма действующих отметок менеджера; `refunded` — последняя
@@ -142,8 +159,10 @@ export function markBlocked(state) {
 
 /**
  * Бонусы клиенту после полной оплаты. Рассрочка Kaspi — бонусов нет, организации — скидка уже
- * в цене. Оформлял рассрочку, а заплатил сразу — бонус считаем по наценке из настроек.
- * @param {{ bonus?: number | null, payment: string, company: boolean,
+ * в цене. Оформлял рассрочку, а заплатил сразу — бонус считаем по наценке из настроек. Часть заказа
+ * оплатили бонусами — новые бонусы только за ту долю, что пришла деньгами.
+ * @param {{ bonus?: number | null, payment: string, company: boolean, total: number,
+ *   paidByBonus: number,
  *   items: { price?: number | null, seats: number, path: string, bonus?: number | null,
  *     installmentMonths?: number | null, courseTitle: string }[] }} order
  * @param {MarkMethod[]} methods  чем платили (действующие отметки)
@@ -160,6 +179,8 @@ export function bonusDue(order, methods, settings) {
       if (!item.installmentMonths || !item.price) return sum + (item.bonus ?? 0)
       return sum + bonusInPrice(item.price, item.courseTitle, settings) * item.seats
     }, 0)
+  if (order.paidByBonus > 0 && order.total > 0)
+    amount = Math.floor((amount * Math.max(0, order.total - order.paidByBonus)) / order.total)
   return amount > 0 ? { amount, reason: 'ok' } : { amount: 0, reason: 'none' }
 }
 

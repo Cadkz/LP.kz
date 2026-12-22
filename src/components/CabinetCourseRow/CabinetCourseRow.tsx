@@ -10,6 +10,7 @@ import styles from './CabinetCourseRow.module.css'
 function status(course: CourseView, featured: boolean) {
   if (course.phase === 'cancelled') return 'Группа отменена. Менеджер свяжется с вами.'
   if (course.access === 'expired') return 'Доступ к урокам закончился.'
+  if (course.access === 'refunded') return 'Деньги возвращены, уроки закрыты.'
   if (course.survey?.state === 'open' && !course.certificate)
     return 'Заполните анкету слушателя — по ней выпишем сертификат.'
   if (course.next && !featured)

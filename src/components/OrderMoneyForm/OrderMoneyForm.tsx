@@ -11,10 +11,17 @@ import styles from '../OrderMoney/OrderMoney.module.css'
 
 type Props = { money: OrderMoneyView; busy: boolean; run: RunAction; onClose: () => void }
 
-const METHODS = (Object.keys(MARK_METHODS) as MarkMethod[]).map((value) => ({
-  value,
-  label: MARK_METHODS[value],
-}))
+/** «Бонусы» — только когда они у клиента есть, сразу с остатком. */
+const methods = (balance: number) =>
+  (Object.keys(MARK_METHODS) as MarkMethod[])
+    .filter((value) => value !== 'bonus' || balance > 0)
+    .map((value) => ({
+      value,
+      label:
+        value === 'bonus'
+          ? `${MARK_METHODS.bonus} (есть ${formatKzt(balance)})`
+          : MARK_METHODS[value],
+    }))
 
 /**
  * «Оплата получена» в два шага: что пришло и чем заплатили → подтверждение с суммой словами.
@@ -29,7 +36,8 @@ export function OrderMoneyForm({ money, busy, run, onClose }: Props) {
 
   const own = Number(amount.replace(/\s/g, ''))
   const sum = what === 'booking' ? money.booking : what === 'full' ? money.left : own
-  const sumOk = Number.isSafeInteger(sum) && sum > 0 && sum <= money.left
+  const short = method === 'bonus' && sum > money.bonusBalance
+  const sumOk = Number.isSafeInteger(sum) && sum > 0 && sum <= money.left && !short
   const options: { value: MarkWhat; label: string }[] = [
     ...(money.booking
       ? [{ value: 'booking' as const, label: `Бронь — ${formatKzt(money.booking)}` }]
@@ -49,8 +57,10 @@ export function OrderMoneyForm({ money, busy, run, onClose }: Props) {
           {sum < money.left ? ` Останется ${formatKzt(money.left - sum)}.` : ''}
         </p>
         <p className={styles.note}>
-          Клиент получит письмо об оплате. Проверьте, что деньги действительно пришли
-          {method === 'kaspi-credit' ? ' или рассрочка одобрена в Kaspi' : ''}.
+          Клиент получит письмо об оплате.{' '}
+          {method === 'bonus'
+            ? 'Бонусы спишутся с его счёта. Отмените отметку — вернутся с прежним сроком.'
+            : `Проверьте, что деньги действительно пришли${method === 'kaspi-credit' ? ' или рассрочка одобрена в Kaspi' : ''}.`}
         </p>
         <div className={styles.actions}>
           <AdminButton
@@ -86,9 +96,14 @@ export function OrderMoneyForm({ money, busy, run, onClose }: Props) {
       <AdminChoice
         legend="Чем заплатил клиент"
         value={method}
-        options={METHODS}
+        options={methods(money.bonusBalance)}
         onChange={setMethod}
       />
+      {short && (
+        <p className={styles.error}>
+          Бонусов только {formatKzt(money.bonusBalance)}. Выберите «Другая сумма» и впишите её.
+        </p>
+      )}
       <div className={styles.actions}>
         <AdminButton disabled={!sumOk || !method} onClick={() => setSure(true)}>
           Дальше
