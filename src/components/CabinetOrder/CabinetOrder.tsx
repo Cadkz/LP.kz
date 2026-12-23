@@ -61,17 +61,44 @@ function Money({ order }: { order: OrderView }) {
   )
 }
 
+type Course = OrderView['courses'][number]
+
+/** «11–26 января 2027, Онлайн в Zoom · человек: 2» */
+const courseMeta = (course: Course) =>
+  [course.when, course.people > 1 ? `человек: ${course.people}` : null].filter(Boolean).join(' · ')
+
+/** Несколько курсов в заказе — списком. */
+function Courses({ courses }: { courses: Course[] }) {
+  return (
+    <ul className={styles.courses}>
+      {courses.map((course, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: строки заказа не меняются и не переставляются
+        <li key={i}>
+          <BookOpen {...ICON} />
+          <span>
+            <span className={styles.course}>{course.title}</span>
+            <span className={styles.muted}>{courseMeta(course)}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * Заказ покупателя (18.12.2026): слева курсы и пояснение, справа деньги и кнопки оплаты. От 760 px
- * ширины списка — в две колонки, уже — друг под другом.
+ * ширины списка — в две колонки, уже — друг под другом. Один курс — он и есть заголовок (23.12):
+ * дата и номер заказа ученику почти не нужны, они мелко внизу.
  */
 export function CabinetOrder({ order }: { order: OrderView }) {
+  const single = order.courses.length === 1 ? order.courses[0] : null
+  const placed = `Заказ от ${order.date}`
   return (
     <li className={styles.order}>
       <div className={styles.head}>
-        <div>
-          <h2 className={styles.title}>Заказ от {order.date}</h2>
-          <p className={styles.number}>{order.number}</p>
+        <div className={styles.name}>
+          <h2 className={styles.title}>{single ? single.title : placed}</h2>
+          {single && <p className={styles.when}>{courseMeta(single)}</p>}
         </div>
         <span className={`${styles.state} ${order.state === 'paid' ? styles.paid : ''}`}>
           {order.stateLabel}
@@ -79,22 +106,7 @@ export function CabinetOrder({ order }: { order: OrderView }) {
       </div>
       <div className={styles.body}>
         <div className={styles.about}>
-          <ul className={styles.courses}>
-            {order.courses.map((course, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: строки заказа не меняются и не переставляются
-              <li key={i}>
-                <BookOpen {...ICON} />
-                <span>
-                  <span className={styles.course}>{course.title}</span>
-                  <span className={styles.muted}>
-                    {[course.when, course.people > 1 ? `человек: ${course.people}` : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          {!single && <Courses courses={order.courses} />}
           {order.hint && <p className={styles.hint}>{order.hint}</p>}
           {order.bonus && (
             <p className={styles.bonus}>
@@ -102,6 +114,9 @@ export function CabinetOrder({ order }: { order: OrderView }) {
               Бонусы за заказ: {formatKzt(order.bonus.amount)}, действуют до {order.bonus.until}
             </p>
           )}
+          <p className={styles.number}>
+            {single ? `${placed}, № ${order.number}` : `№ ${order.number}`}
+          </p>
         </div>
         <Money order={order} />
       </div>

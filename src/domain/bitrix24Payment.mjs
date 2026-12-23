@@ -27,9 +27,8 @@ const cardRest = (payment) => payment.state === 'paid' && payment.first === fals
  */
 function cardNext(payment) {
   const places = cardRest(payment) ? '' : ' Закрепите места.'
-  if (payment.left === undefined) return `Бонусы — после полной оплаты.${places}`
-  if (payment.left > 0)
-    return `Осталось оплатить: ${kzt(payment.left)}.${places} Бонусы — после полной оплаты.`
+  if (payment.left === undefined) return places.trim() || 'Доплата после брони.'
+  if (payment.left > 0) return `Осталось оплатить: ${kzt(payment.left)}.${places}`
   return `Заказ оплачен полностью.${places}`
 }
 
@@ -71,23 +70,26 @@ function manualComment(payment, manual) {
  */
 export function paymentComment(payment) {
   if (payment.manual) return manualComment(payment, payment.manual)
-  const test = payment.test ? ' (ТЕСТ: тестовый контур банка, денег нет)' : ''
-  const head =
-    payment.state === 'paid'
-      ? `[b]${paymentMark(payment)}: получено ${kzt(payment.amount)}[/b]${test}`
-      : `[b]${paymentMark(payment)}: сумма не совпала — проверьте[/b]${test}`
+  const test = payment.test ? ' (ТЕСТ, денег нет)' : ''
   const card = [
     payment.cardMask ? `карта ${payment.cardMask}` : '',
     payment.reference ? `RRN ${payment.reference}` : '',
   ]
     .filter(Boolean)
     .join(', ')
+  // Сначала что случилось и что делать, номера для сверки — в конце. Метка с номером платежа
+  // обязательна: по ней повтор видит, что запись уже есть.
+  const details = `Заказ ${payment.orderNumber}. ${paymentMark(payment)}${card ? `, ${card}` : ''}.`
+  if (payment.state === 'paid')
+    return [
+      `[b]Клиент оплатил картой ${kzt(payment.amount)}[/b]${test}`,
+      cardNext(payment),
+      details,
+    ].join('\n')
   return [
-    head,
+    `[b]${paymentMark(payment)}: сумма не совпала — проверьте[/b]${test}`,
     `Заказ ${payment.orderNumber}, Halyk ePay${card ? `, ${card}` : ''}.`,
-    payment.state === 'paid'
-      ? `Подтверждено банком напрямую сайту (не по возврату клиента на сайт). ${cardNext(payment)}`
-      : `${payment.note ?? 'Банк сообщил об оплате, но сумма или терминал не совпали с заказом.'} Сверьте в кабинете epay.homebank.kz.`,
+    `${payment.note ?? 'Банк сообщил об оплате, но сумма или терминал не совпали с заказом.'} Сверьте в кабинете epay.homebank.kz.`,
   ].join('\n')
 }
 

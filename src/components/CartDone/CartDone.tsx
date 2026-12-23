@@ -54,7 +54,7 @@ export function CartDone({ result }: { result: CartDoneResult }) {
       />
       <CircleCheck size={24} strokeWidth={1.75} className={styles.icon} aria-hidden />
       <div className={styles.text}>
-        <p className={styles.title}>Заказ {result.number} оформлен</p>
+        <p className={styles.title}>Заказ оформлен</p>
         {result.total > 0 && (
           <p>
             Всего по заказу: {formatKzt(result.total)}
@@ -86,7 +86,10 @@ export function CartDone({ result }: { result: CartDoneResult }) {
           </div>
         )}
         {result.mailed && <p>Письмо с заказом отправили на {result.email}.</p>}
-        {!result.email && <p>Почту вы не указали — номер заказа сохраните или запишите.</p>}
+        <p className={styles.number}>
+          Номер заказа: {result.number}
+          {result.email ? '' : '. Почту вы не указали — запишите его.'}
+        </p>
         {result.invoice && (
           <div className={styles.action}>
             <ButtonLink href={result.invoice} external>

@@ -22,8 +22,8 @@ function safety(method: CartMethod, seller: string, cardOnline: boolean) {
   switch (method) {
     case 'card':
       return cardOnline
-        ? 'Карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.'
-        : 'Ссылка на оплату придёт от менеджера, карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.'
+        ? 'Безопасная оплата через Halyk Bank.'
+        : 'Ссылку на оплату пришлёт менеджер. Безопасная оплата через Halyk Bank.'
     case 'none':
       return 'Платить сейчас ничего не нужно: менеджер свяжется с вами и всё уточнит.'
     case 'invoice':
@@ -51,8 +51,8 @@ export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: P
         <FileText size={20} strokeWidth={1.75} aria-hidden className={styles.icon} />
         <span>
           {method === 'none'
-            ? 'Номер заявки придёт на почту.'
-            : 'Номер заказа и подтверждение оплаты придут на почту.'}
+            ? 'Подтверждение придёт на почту.'
+            : 'Подтверждение и даты курса придут на почту.'}
         </span>
       </li>
       {(phone || whatsappHref) && (

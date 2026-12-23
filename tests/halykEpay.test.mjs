@@ -197,7 +197,10 @@ const PAYMENT = {
 
 test('Битрикс24: запись об оплате в ленте с номером платежа и пометкой теста, дело, стадия', () => {
   const text = paymentComment(PAYMENT)
-  assert.match(text, /Оплата картой на сайте, платёж 261211123456789: получено 265\s650 ₸/)
+  assert.match(
+    text,
+    /^\[b\]Клиент оплатил картой 265\s650 ₸[\s\S]*Оплата картой на сайте, платёж 261211123456789/,
+  )
   assert.match(text, /ТЕСТ/)
   assert.match(text, /LP-20261211-ABCDE/)
   const todo = toBitrix24PaymentTodo(PAYMENT, {

@@ -27,9 +27,10 @@ export function RequestDone({ result }: { result: RequestResult }) {
     <div className={styles.done} role="status">
       <CircleCheck size={24} strokeWidth={1.75} className={styles.icon} aria-hidden />
       <div className={styles.text}>
-        <p className={styles.title}>Заявка {result.number} принята</p>
+        <p className={styles.title}>Заявка принята</p>
         <p>{crmText(result)}</p>
         {result.subscribed && <p>Когда откроется запись, пришлём письмо на {result.email}.</p>}
+        <p className={styles.number}>Номер заявки: {result.number}</p>
       </div>
     </div>
   )

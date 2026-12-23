@@ -6,7 +6,7 @@ import { checkOrderPayment, dueByCard, halykConfig, lastPayment, orderByKey } fr
 import { cms } from '@/lib/payload'
 
 export const metadata: Metadata = {
-  title: 'Оплата заказа',
+  title: 'Оплата курса',
   robots: { index: false, follow: false },
 }
 

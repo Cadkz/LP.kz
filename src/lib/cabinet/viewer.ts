@@ -136,6 +136,11 @@ export async function getNewcomer() {
   return (await getViewer()) ? null : enteredEmail()
 }
 
+/** Был вход на этом устройстве, но его закрыли: вошли ещё на двух или сменили пароль. */
+export async function sessionClosed() {
+  return Boolean((await cookies()).get(STUDENT_COOKIE)?.value) && !(await enteredEmail())
+}
+
 /** Для страниц кабинета: выключен — страницы нет; не вошёл — на вход. */
 export async function requireViewer(): Promise<Viewer> {
   const viewer = await getViewer()

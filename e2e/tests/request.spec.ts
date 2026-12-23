@@ -12,7 +12,7 @@ test('заявка с вопросом: ошибки у пустой формы,
   await page.locator('#comment').fill('Выдуманный вопрос для автопроверки')
   await page.locator('input[name="consent"]').check()
   await send.click()
-  await expect(page.locator('main')).toContainText(/Заявка .+ принята/)
+  await expect(page.locator('main')).toContainText(/Заявка принята[\s\S]*Номер заявки: /)
   await expect(page.locator('main')).toContainText('менеджерам пока не передаётся')
 })
 
@@ -24,5 +24,5 @@ test('обучение сотрудников по курсу: заявка пр
   await page.locator('input[name="consent"]').check()
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: 'Отправить заявку' }).click()
-  await expect(page.locator('main')).toContainText(/Заявка .+ принята/)
+  await expect(page.locator('main')).toContainText(/Заявка принята[\s\S]*Номер заявки: /)
 })

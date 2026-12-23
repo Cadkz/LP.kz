@@ -45,7 +45,9 @@ export function CabinetPassword({ email, hasPassword, disabled, titled = true }:
       <p className={styles.text}>
         {hasPassword
           ? 'Входите с почтой и паролем. Хотите другой пароль — впишите нынешний и новый.'
-          : 'Пароля пока нет — придумайте его, чтобы входить без кода из письма.'}
+          : 'Пароля пока нет — придумайте его, чтобы входить без кода из письма.'}{' '}
+        Кабинет открыт не больше чем на двух устройствах: войдёте на третьем — на самом давнем
+        закроется.
       </p>
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
       {hasPassword && (

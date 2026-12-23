@@ -10,6 +10,7 @@ import {
   CODES_PER_HOUR_TOTAL,
   type CodePurpose,
   codeLetter,
+  DEVICES_MAX,
   NEWCOMERS_PER_HOUR,
   NEWCOMERS_PER_HOUR_IP,
   SESSION_TTL_MS,
@@ -148,17 +149,38 @@ export async function checkCode(payload: Payload, email: string, code: string) {
   return startSession(payload, email)
 }
 
-/** Новый вход ученика: ключ для cookie, в базе — только его отпечаток. */
+/**
+ * Новый вход ученика: ключ для cookie, в базе — только его отпечаток. Сверх `DEVICES_MAX`
+ * закрывается самый давний вход; считаем по всем почтам человека. Замок — на первой его почте:
+ * два входа в одну секунду предел не обойдут.
+ */
 export async function startSession(payload: Payload, email: string) {
   const token = randomBytes(32).toString('hex')
-  await payload.create({
-    collection: 'student-sessions',
-    data: {
-      email,
-      tokenHash: tokenHash(token),
-      expiresAt: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
-    },
+  const { docs } = await payload.find({
+    collection: 'students',
+    where: { 'emails.email': { equals: email } },
+    limit: 1,
     ...options,
+  })
+  const emails = [...new Set([email, ...(docs[0]?.emails ?? []).map((row) => row.email)])].sort()
+  const now = new Date()
+  const until = new Date(now.getTime() + SESSION_TTL_MS).toISOString()
+  const own = sql.join(
+    emails.map((item) => sql`${item}`),
+    sql`, `,
+  )
+  await drizzle(payload).transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`cabinet-session:${emails[0] ?? email}`}))`,
+    )
+    await tx.execute(sql`
+      insert into student_sessions (email, token_hash, expires_at, updated_at, created_at)
+      values (${email}, ${tokenHash(token)}, ${until}, ${now.toISOString()}, ${now.toISOString()})`)
+    await tx.execute(sql`
+      delete from student_sessions where email in (${own}) and id not in (
+        select id from student_sessions
+        where email in (${own}) and expires_at > ${now.toISOString()}
+        order by id desc limit ${DEVICES_MAX})`)
   })
   return token
 }

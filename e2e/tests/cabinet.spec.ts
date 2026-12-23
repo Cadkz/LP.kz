@@ -268,3 +268,33 @@ test('анкета слушателя: три шага, ФИО — в серти
   expect(review.status).toBe('draft')
   expect(review.text).toBe('Понятно объясняют, много практики.')
 })
+
+test('кабинет открыт не больше чем на двух устройствах', async ({ page, person, browser }) => {
+  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код для регистрации/)
+  await page.locator('#cabinet-code').fill(code)
+  await page.getByRole('button', { name: 'Продолжить' }).click()
+  await expect(async () => {
+    await page.locator('input[name="name"]').fill(person.name)
+    await page.locator('#password').fill(PASSWORD)
+    await page.locator('input[name="consent"]').check()
+    await page.getByRole('button', { name: 'Открыть кабинет' }).click()
+    await expect(page.locator('main')).toContainText('Ближайшие группы', { timeout: 3000 })
+  }).toPass({ timeout: 20_000 })
+
+  const devices = await Promise.all([browser.newContext(), browser.newContext()])
+  const [second, third] = await Promise.all(devices.map((device) => device.newPage()))
+  if (!second || !third) throw new Error('Нет страниц')
+  await passwordLogin(second, person.email, PASSWORD)
+  await expect(second.locator('main')).toContainText('Ближайшие группы')
+  await open(page, '/cabinet/profile')
+  await expect(page).toHaveURL(/\/cabinet\/profile$/)
+
+  await passwordLogin(third, person.email, PASSWORD)
+  await expect(third.locator('main')).toContainText('Ближайшие группы')
+  await page.goto('/cabinet/profile')
+  await expect(page).toHaveURL(/\/cabinet$/)
+  await expect(page.locator('main')).toContainText('Вход на этом устройстве закрыт')
+  await second.goto('/cabinet/profile')
+  await expect(second).toHaveURL(/\/cabinet\/profile$/)
+  await Promise.all(devices.map((device) => device.close()))
+})

@@ -43,7 +43,7 @@ test('физлицо платит картой: заказ, банк, «опла
   await submitButton(page).filter({ visible: true }).first().click()
   // Итог показывает страница заказа: «оплачено» — только после ответа банка серверу.
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
-  await expect(page.locator('main')).toContainText('Банк подтвердил платёж')
+  await expect(page.locator('main')).toContainText('Заказ оплачен полностью')
   await letterTo(person.email, /заказ/i)
   expect((await letterTo(person.email, /^Вы записаны/)).text).toContain(COURSES.autocad.title)
 })
@@ -57,7 +57,7 @@ test('банк сообщил другую сумму: заказ не счит�
   await submitButton(page).filter({ visible: true }).first().click()
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
   await expect(page.locator('main')).toContainText('Проверяем платёж вместе с банком')
-  await expect(page.locator('main')).not.toContainText('Банк подтвердил платёж')
+  await expect(page.locator('main')).not.toContainText(/Оплачено|Вы записаны/)
 })
 
 test('физлицо вернулось из банка без оплаты: можно заплатить ещё раз', async ({ page, person }) => {

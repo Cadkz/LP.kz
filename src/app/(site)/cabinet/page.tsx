@@ -4,6 +4,7 @@ import { CabinetCourses } from '@/components/CabinetCourses/CabinetCourses'
 import { CabinetEntry } from '@/components/CabinetEntry/CabinetEntry'
 import { CabinetFrame } from '@/components/CabinetFrame/CabinetFrame'
 import { CabinetLogin } from '@/components/CabinetLogin/CabinetLogin'
+import { CabinetNote } from '@/components/CabinetNote/CabinetNote'
 import { CabinetPerks } from '@/components/CabinetPerks/CabinetPerks'
 import { CabinetSignup } from '@/components/CabinetSignup/CabinetSignup'
 import { CabinetSteps } from '@/components/CabinetSteps/CabinetSteps'
@@ -11,7 +12,13 @@ import { CabinetWelcome } from '@/components/CabinetWelcome/CabinetWelcome'
 import { PageShell } from '@/components/PageShell/PageShell'
 import { coursesOf, ordersOf } from '@/lib/cabinet/sections'
 import { consentPoints, knownName } from '@/lib/cabinet/students'
-import { cabinetOpen, getNewcomer, getViewer, type Viewer } from '@/lib/cabinet/viewer'
+import {
+  cabinetOpen,
+  getNewcomer,
+  getViewer,
+  sessionClosed,
+  type Viewer,
+} from '@/lib/cabinet/viewer'
 import { getLaunches } from '@/lib/catalog'
 import { getContacts } from '@/lib/contacts'
 import { cms } from '@/lib/payload'
@@ -41,7 +48,7 @@ async function Entry() {
       </PageShell>
     )
   }
-  const contacts = await getContacts()
+  const [contacts, closed] = await Promise.all([getContacts(), sessionClosed()])
   return (
     <PageShell>
       <CabinetEntry
@@ -49,6 +56,14 @@ async function Entry() {
         lead="Занятия, записи уроков, сертификаты и заказы — в одном месте."
         about={<CabinetPerks />}
       >
+        {closed && (
+          <CabinetNote>
+            <p>
+              Вход на этом устройстве закрыт: кабинет открыли на двух других или сменили пароль.
+              Войдите снова.
+            </p>
+          </CabinetNote>
+        )}
         <CabinetLogin phone={contacts.callPhone} />
       </CabinetEntry>
     </PageShell>

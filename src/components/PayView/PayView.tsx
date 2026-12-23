@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, Clock, Phone, ShieldCheck } from 'lucide-react'
+import { clientLaunch } from '@/domain/clientLetter.mjs'
 import { formatKzt } from '@/lib/format'
 import type { Order, Payment } from '../../../payload-types'
 import { ButtonLink } from '../Button/Button'
@@ -23,9 +24,23 @@ type Props = {
   phone: { label: string; href: string } | null
 }
 
-/** Курсы, за которые платят сейчас. */
-const payCourses = (order: Order) =>
-  (order.items ?? []).filter((item) => item.path === 'pay' && (item.due ?? 0) > 0)
+/** Курсы заказа с датами: за которые платят сейчас, иначе все. */
+function payCourses(order: Order) {
+  const items = order.items ?? []
+  const now = items.filter((item) => item.path === 'pay' && (item.due ?? 0) > 0)
+  if (!items.length) return [{ title: order.courseTitle ?? 'Курс', when: order.launchText }]
+  return (now.length ? now : items).map((item) => ({
+    title: item.courseTitle,
+    when: item.launchText,
+  }))
+}
+
+/** Заголовок — что произошло для ученика; номер заказа ему ни о чём не говорит (23.12.2026). */
+function heading(state: ReturnType<typeof status>, courses: number) {
+  if (state === 'paid') return 'Вы записаны'
+  if (state === 'part') return 'Место забронировано'
+  return courses > 1 ? 'Оплата курсов' : 'Оплата курса'
+}
 
 /** Что сказать о платеже — только то, что подтвердил банк. `part` — внесена бронь, есть остаток. */
 function status(order: Order, back: Props['back'], lastState: Props['lastState']) {
@@ -45,11 +60,13 @@ export function PayView({ order, payKey, back, lastState, due, online, test, pho
   const received = state === 'paid' || state === 'part'
   const amount = due || (order.payNow ?? 0)
   const courses = payCourses(order)
+  const first = courses[0]
   return (
     <PageShell>
       <PageIntro
-        title={`Оплата заказа ${order.number}`}
-        lead={courses.length ? courses.map((item) => item.courseTitle).join(' · ') : null}
+        title={heading(state, courses.length)}
+        lead={courses.map((course) => course.title).join(' · ')}
+        meta={first && courses.length === 1 && first.when ? clientLaunch(first.when) : null}
       />
       <div className={styles.view}>
         {order.paymentState === 'paid' && received && (
@@ -65,14 +82,14 @@ export function PayView({ order, payKey, back, lastState, due, online, test, pho
             <CircleCheck size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
             <div>
               <p className={styles.head}>
-                Оплата получена: {formatKzt(order.received || (order.paidAmount ?? amount))}
+                Оплачено {formatKzt(order.received || (order.paidAmount ?? amount))}
               </p>
               <p>
-                {order.paymentState === 'paid' ? 'Банк подтвердил платёж. ' : ''}
-                {order.leftToPay
-                  ? `Место забронировано. Остаток — ${formatKzt(order.leftToPay)} — до старта курса. `
-                  : 'Заказ оплачен полностью, вы записаны. '}
-                Даты и всё нужное для занятий отправили на вашу почту.
+                {order.leftToPay ? '' : 'Заказ оплачен полностью. '}
+                {order.leftToPay && !due
+                  ? `Остаток до старта курса — ${formatKzt(order.leftToPay)}. `
+                  : ''}
+                {order.buyer.email ? 'Даты и детали отправили на почту.' : ''}
               </p>
             </div>
           </div>
@@ -129,7 +146,7 @@ export function PayView({ order, payKey, back, lastState, due, online, test, pho
             <CardLogos />
             <p className={styles.small}>
               <ShieldCheck size={16} strokeWidth={1.75} aria-hidden />
-              Карту вводите на странице Halyk Bank — номер карты мы не видим и не храним.
+              Безопасная оплата через Halyk Bank
             </p>
             {test && (
               <p className={styles.test}>
@@ -145,6 +162,7 @@ export function PayView({ order, payKey, back, lastState, due, online, test, pho
             Вопросы по оплате: <a href={phone.href}>{phone.label}</a>
           </p>
         )}
+        <p className={styles.small}>Номер заказа: {order.number}</p>
       </div>
     </PageShell>
   )

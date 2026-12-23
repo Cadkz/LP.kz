@@ -1,6 +1,7 @@
 import type { Payload, Where } from 'payload'
 import { CLIENT_STATES } from '@/domain/cabinetOrders.mjs'
 import type { InstallmentSettings } from '@/domain/cart.mjs'
+import { clientLaunch } from '@/domain/clientLetter.mjs'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import type { MoneyState } from '@/domain/orderMoney.mjs'
@@ -56,13 +57,13 @@ const orderCourses = (order: Order) =>
   order.items?.length
     ? order.items.map((item) => ({
         title: item.courseTitle,
-        when: item.launchText ?? null,
+        when: item.launchText ? clientLaunch(item.launchText) : null,
         people: item.seats,
       }))
     : [
         {
           title: order.courseTitle ?? 'Курс',
-          when: order.launchText ?? null,
+          when: order.launchText ? clientLaunch(order.launchText) : null,
           people: order.seats ?? 1,
         },
       ]

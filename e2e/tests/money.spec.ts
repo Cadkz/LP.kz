@@ -27,8 +27,10 @@ test('бронь картой, остаток картой из кабинета
   await page.locator('input[name="consent"]').check()
   await submitButton(page).filter({ visible: true }).first().click()
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
-  await expect(page.locator('main')).toContainText('Оплата получена: 20')
+  await expect(page.locator('main')).toContainText('Оплачено 20')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Место забронировано')
   await expect(page.locator('main')).toContainText('Остаток к оплате')
+  await expect(page.locator('main')).not.toContainText('СТ-1')
   await noSideScroll(page)
   expect((await letterTo(person.email, /^Место забронировано/)).text).toContain('/cabinet')
 
@@ -61,6 +63,8 @@ test('бронь картой, остаток картой из кабинета
   // Остаток — из «Моих заказов» той же страницей банка.
   await open(page, '/cabinet/orders')
   await expect(page.locator('main')).toContainText('Оплачен частично')
+  await expect(page.locator('main h2').filter({ hasText: COURSES.autocad.title })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('СТ-1')
   await page.getByRole('link', { name: /Оплатить картой/ }).click()
   await expect(page.locator('main')).toContainText('Остаток к оплате')
   await page.getByRole('button', { name: /Оплатить картой/ }).click()
