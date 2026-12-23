@@ -2,6 +2,7 @@ import { ArrowRight, MapPin, Video } from 'lucide-react'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { addDays } from '@/domain/lessonDays.mjs'
 import type { CourseView, LessonView } from '@/lib/cabinet/data'
+import { formatKzt } from '@/lib/format'
 import { ButtonLink } from '../Button/Button'
 import { LaunchDate } from '../LaunchDate/LaunchDate'
 import styles from './CabinetNextLesson.module.css'
@@ -49,16 +50,21 @@ export function CabinetNextLesson({ course }: { course: CourseView & { next: Les
           </ButtonLink>
         ) : (
           <p className={styles.state}>
-            {lesson.slot === 'place' ? (
+            {course.left ? (
+              `Место забронировано. Осталось оплатить ${formatKzt(course.left)}`
+            ) : lesson.slot === 'place' ? (
               <>
                 <MapPin {...ICON} />
                 Ждём вас в учебном центре
               </>
+            ) : lesson.slot === 'zoom-locked' ? (
+              'Ссылка Zoom откроется после полной оплаты'
             ) : (
               'Ссылка Zoom появится здесь перед занятием'
             )}
           </p>
         )}
+        {course.left && <ButtonLink href="/cabinet/orders">Оплатить остаток</ButtonLink>}
         <ButtonLink href={`/cabinet/courses/${course.id}`} variant="outline">
           Открыть курс
           <ArrowRight {...ICON} />

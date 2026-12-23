@@ -44,11 +44,18 @@ export async function orderLessons(
   })
 }
 
+/** Внесли бронь, остаток ещё не оплачен. */
+export const onlyBooked = (order: Order) => (order.leftToPay ?? 0) > 0
+
+/** Ссылка на занятие для писем. Бронь — ещё не оплата курса: до полной оплаты её не отдаём. */
+export const lessonLink = (order: Order, launch: Launch) =>
+  onlyBooked(order) ? null : launch.lessonLink?.trim() || null
+
 /** Где занятие: ссылка Zoom из запуска, адрес центра для очных, иначе — «онлайн». */
-export function lessonPlace(launch: Launch, address: string | null) {
+export function lessonPlace(launch: Launch, address: string | null, link: string | null) {
   if (launch.format === 'offline')
     return address ? `Учебный центр «Лайн-Практик», ${address}` : 'Учебный центр «Лайн-Практик»'
-  return launch.lessonLink?.trim() || 'Онлайн (Zoom)'
+  return link ?? 'Онлайн (Zoom)'
 }
 
 /** Событие календаря для первого занятия курса. */
@@ -59,15 +66,19 @@ export function lessonEvent(
 ): LessonEvent {
   const start = dateToDay(launch.start)
   const end = dateToDay(launch.end) || start
+  const booked = onlyBooked(order)
+  const link = lessonLink(order, launch)
   const details = [
     `Курс «${item.courseTitle}», учебный центр «Лайн-Практик».`,
     `Даты курса: ${periodText({ start, end } as never)}${launch.days ? `, занятий: ${launch.days}` : ''}.`,
     launch.time ? `Время: ${timeText(launch.time)}.` : '',
     launch.format === 'offline'
       ? `Адрес: ${address ?? 'уточнит менеджер'}.`
-      : launch.lessonLink
-        ? `Ссылка на занятие: ${launch.lessonLink}`
-        : 'Ссылку на занятие пришлём перед стартом.',
+      : link
+        ? `Ссылка на занятие: ${link}`
+        : booked
+          ? 'Ссылка на занятие откроется после полной оплаты.'
+          : 'Ссылку на занятие пришлём перед стартом.',
     `Заказ ${order.number}. Вопросы — ответом на письмо или по телефону центра.`,
   ]
     .filter(Boolean)
@@ -78,7 +89,7 @@ export function lessonEvent(
     day: start,
     time: launch.time ?? null,
     details,
-    location: lessonPlace(launch, address),
+    location: lessonPlace(launch, address, link),
   }
 }
 

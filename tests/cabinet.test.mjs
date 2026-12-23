@@ -129,6 +129,13 @@ test('урок: до занятия Zoom, после — запись на то�
   assert.equal(lessonSlot(recorded, 'ok', at('10:00')), 'zoom')
   assert.equal(lessonSlot(recorded, 'ok', at('21:31')), 'recording')
   assert.equal(lessonSlot(recorded, 'booked', at('21:31')), 'recording-locked')
+  // Бронь: ссылку на занятие не показываем, адрес центра — да.
+  assert.equal(lessonSlot(lesson, 'booked', at('10:00')), 'zoom-locked')
+  assert.equal(lessonSlot({ ...lesson, zoom: false }, 'booked', at('10:00')), 'zoom-locked')
+  assert.equal(
+    lessonSlot({ ...lesson, zoom: false, offline: true }, 'booked', at('10:00')),
+    'place',
+  )
   assert.equal(lessonSlot({ ...lesson, zoom: false, offline: true }, 'ok', at('10:00')), 'place')
   assert.equal(lessonSlot({ ...lesson, zoom: false, offline: true }, 'ok', at('23:00')), 'done')
 })

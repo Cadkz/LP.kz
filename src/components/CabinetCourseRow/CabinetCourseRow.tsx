@@ -1,16 +1,24 @@
 import { Award } from 'lucide-react'
 import Link from 'next/link'
 import type { CourseView } from '@/lib/cabinet/data'
+import { formatKzt } from '@/lib/format'
 import { ButtonLink } from '../Button/Button'
 import { CabinetProgress } from '../CabinetProgress/CabinetProgress'
 import { LaunchDate } from '../LaunchDate/LaunchDate'
 import styles from './CabinetCourseRow.module.css'
+
+/** Бронь: сколько осталось — или что платит другой. */
+const booked = (course: CourseView) =>
+  course.left
+    ? `Место забронировано, осталось оплатить ${formatKzt(course.left)}`
+    : 'Место забронировано'
 
 /** Что важно знать о курсе сейчас — одной строкой; ближайшее занятие крупно стоит выше списка. */
 function status(course: CourseView, featured: boolean) {
   if (course.phase === 'cancelled') return 'Группа отменена. Менеджер свяжется с вами.'
   if (course.access === 'expired') return 'Доступ к урокам закончился.'
   if (course.access === 'refunded') return 'Деньги возвращены, уроки закрыты.'
+  if (course.access === 'booked') return booked(course)
   if (course.survey?.state === 'open' && !course.certificate)
     return 'Заполните анкету слушателя — по ней выпишем сертификат.'
   if (course.next && !featured)
@@ -68,6 +76,11 @@ export function CabinetCourseRow({ course, featured }: { course: CourseView; fea
           <ButtonLink href={course.certificate} variant="outline" size="sm" download>
             <Award size={16} strokeWidth={1.75} aria-hidden />
             Сертификат
+          </ButtonLink>
+        )}
+        {course.left && (
+          <ButtonLink href="/cabinet/orders" size="sm">
+            Оплатить остаток
           </ButtonLink>
         )}
         <ButtonLink href={href} variant="accent" size="sm">

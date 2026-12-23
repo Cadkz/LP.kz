@@ -16,10 +16,11 @@ type PaidInput = {
 }
 
 /**
- * Строка о личном кабинете в письме о первой оплате; кабинет выключен — null. Организация платит за
+ * Строка о личном кабинете в письме о первой оплате и о последней доплате; кабинет выключен — null. Организация платит за
  * слушателей: курс увидит каждый из них по своей почте.
  */
-async function cabinetLine(payload: Payload, order: Order) {
+async function cabinetLine(payload: Payload, order: Order, first: boolean) {
+  if (!first && (order.leftToPay ?? 0) > 0) return null
   const { enabled } = await payload.findGlobal({
     slug: 'cabinet-settings',
     overrideAccess: true,
@@ -27,6 +28,7 @@ async function cabinetLine(payload: Payload, order: Order) {
   })
   if (!enabled) return null
   const url = `${siteUrl()}/cabinet`
+  if (!first) return `Ссылки на занятия и записи уроков теперь открыты в личном кабинете: ${url}`
   return order.buyer.type === 'company'
     ? `Занятия, записи уроков и сертификат — в личном кабинете: ${url}. Каждый слушатель входит со своей почтой из заказа, при первом входе нужно зарегистрироваться.`
     : `Занятия, записи уроков и сертификат — в личном кабинете: ${url}. Войдите с этой почтой, при первом входе нужно зарегистрироваться.`
@@ -59,7 +61,7 @@ export async function sendPaidMail(
       cardMask: input.card?.mask ?? null,
       credit: input.credit === true,
       bonus: input.bonus === true,
-      cabinet: input.first ? await cabinetLine(payload, order) : null,
+      cabinet: await cabinetLine(payload, order, input.first),
       test: order.mode === 'demo',
       calendar: calendar.lines,
     })

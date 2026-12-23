@@ -30,6 +30,13 @@ function Slot({ lesson, name }: { lesson: LessonView; name: string }) {
         Запись пока закрыта
       </span>
     )
+  if (lesson.slot === 'zoom-locked')
+    return (
+      <span className={styles.state}>
+        <Lock size={16} strokeWidth={1.75} aria-hidden />
+        Zoom — после оплаты
+      </span>
+    )
   if (lesson.slot === 'place')
     return (
       <span className={styles.state}>

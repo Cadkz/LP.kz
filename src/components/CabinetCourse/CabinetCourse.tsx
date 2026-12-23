@@ -1,4 +1,6 @@
 import type { CourseView } from '@/lib/cabinet/data'
+import { formatKzt } from '@/lib/format'
+import { ButtonLink } from '../Button/Button'
 import { CabinetBack } from '../CabinetBack/CabinetBack'
 import { CabinetCourseAside } from '../CabinetCourseAside/CabinetCourseAside'
 import { CabinetLesson } from '../CabinetLesson/CabinetLesson'
@@ -53,11 +55,22 @@ function Notes({ course, phone }: Pick<Props, 'course' | 'phone'>) {
       )}
       {(locked || course.access === 'booked') && (
         <CabinetNote>
-          <p>
-            {course.paysOther
-              ? 'Записи пока закрыты. Уточните у того, кто вас записал. Занятия идут по расписанию.'
-              : 'Записи уроков откроются после полной оплаты курса. На занятия можно приходить уже сейчас.'}
-          </p>
+          {course.paysOther ? (
+            <p>
+              Место за вами. {course.offline ? 'Записи' : 'Ссылки на занятия и записи'} пока
+              закрыты: уточните у того, кто вас записал.
+            </p>
+          ) : (
+            <>
+              <p>
+                Место забронировано.
+                {course.left ? ` Осталось оплатить ${formatKzt(course.left)} до старта курса.` : ''}{' '}
+                После полной оплаты здесь откроются{' '}
+                {course.offline ? 'записи уроков' : 'ссылки на занятия в Zoom и записи уроков'}.
+              </p>
+              <ButtonLink href="/cabinet/orders">Оплатить остаток</ButtonLink>
+            </>
+          )}
         </CabinetNote>
       )}
     </>

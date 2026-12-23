@@ -6,7 +6,7 @@ import styles from './CabinetCourses.module.css'
 
 const SECTIONS = [
   { id: 'running', title: 'Идут сейчас', phases: ['running'] },
-  { id: 'soon', title: 'Скоро начнутся', phases: ['soon', 'cancelled'] },
+  { id: 'soon', title: 'Предстоящие курсы', phases: ['soon', 'cancelled'] },
   { id: 'past', title: 'Прошли', phases: ['past'] },
 ]
 
@@ -33,7 +33,11 @@ export function CabinetCourses({ courses }: { courses: CourseView[] }) {
         <div className={styles.sections}>
           {next && <CabinetNextLesson course={next} />}
           {SECTIONS.map(({ id, title, phases }) => {
-            const own = courses.filter((course) => phases.includes(course.phase))
+            // Ближайший курс уже стоит карточкой сверху — в предстоящих его не повторяем.
+            const own = courses.filter(
+              (course) =>
+                phases.includes(course.phase) && !(id === 'soon' && course.id === next?.id),
+            )
             if (!own.length) return null
             if (id === 'past') own.reverse()
             return (

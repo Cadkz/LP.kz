@@ -52,6 +52,12 @@ test('бронь картой, остаток картой из кабинета
     await expect(page.locator('main')).toContainText('Мои курсы', { timeout: 3000 })
   }).toPass({ timeout: 20_000 })
 
+  // Бронь: курс виден, ссылка на занятие и записи закрыты, рядом — оплата остатка.
+  await expect(page.locator('main')).toContainText('Место забронировано')
+  await page.getByRole('link', { name: 'Открыть курс' }).first().click()
+  await expect(page.locator('main')).toContainText('После полной оплаты здесь откроются')
+  await noSideScroll(page)
+
   // Остаток — из «Моих заказов» той же страницей банка.
   await open(page, '/cabinet/orders')
   await expect(page.locator('main')).toContainText('Оплачен частично')

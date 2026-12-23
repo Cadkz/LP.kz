@@ -114,6 +114,8 @@ export type CourseView = {
   until: string | null
   /** Записи закрыты, а платил другой человек: про доплату слушателю не пишем. */
   paysOther: boolean
+  /** Бронь: сколько осталось оплатить по заказу; null — платить нечего или платит другой. */
+  left: number | null
   /** Адрес скачивания сертификата; null — ещё не загрузили. */
   certificate: string | null
   lessons: LessonView[]
@@ -135,7 +137,7 @@ export function courseView(
   until: string | null,
   now: number,
   extra: Partial<
-    Pick<CourseView, 'id' | 'person' | 'paysOther' | 'certificate'> & {
+    Pick<CourseView, 'id' | 'person' | 'paysOther' | 'left' | 'certificate'> & {
       /** Ученик в группе и его отправленная анкета (ФИО); undefined — анкеты нет. */
       survey: { member: number; done: string | null; prefill: SurveyView['prefill'] }
     }
@@ -199,8 +201,9 @@ export function courseView(
       (lesson) => lesson.date && lessonOver({ date: lesson.date, time: group.time }, now),
     ).length,
     program: group.program,
-    until: until && open ? dayText(until, today) : null,
+    until: until && access === 'ok' ? dayText(until, today) : null,
     paysOther: extra.paysOther === true,
+    left: access === 'booked' && !extra.paysOther ? (extra.left ?? null) : null,
     certificate: extra.certificate ?? null,
     lessons,
     next: lessons.find((lesson) => lesson.next) ?? null,
@@ -349,6 +352,7 @@ export async function loadCourses(
       : exampleCourses(now).map(({ group, access, until, certificate }) =>
           courseView(group, access, until, now, {
             certificate,
+            left: 245_281,
             survey: {
               member: 0,
               done: null,
@@ -398,6 +402,7 @@ export async function loadCourses(
             },
           },
           paysOther: Boolean(order) && !mine.includes(payer),
+          left: order?.leftToPay ?? null,
           certificate: diploma ? certificatePath(diploma.member.id) : null,
         })
         return [{ start: group.start, view }]

@@ -64,7 +64,9 @@ function Next({ course }: { course: CourseView }) {
         <p className={styles.muted}>
           {lesson.slot === 'place'
             ? 'Ждём вас в учебном центре.'
-            : 'Ссылка Zoom появится здесь перед занятием.'}
+            : lesson.slot === 'zoom-locked'
+              ? 'Ссылка Zoom откроется после полной оплаты.'
+              : 'Ссылка Zoom появится здесь перед занятием.'}
         </p>
       )}
     </div>

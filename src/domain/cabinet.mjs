@@ -9,7 +9,7 @@ import { placeHeld } from './orderMoney.mjs'
 /** @typedef {'soon' | 'running' | 'past' | 'cancelled'} GroupPhase */
 /**
  * @typedef {'ok' | 'booked' | 'expired' | 'refunded' | 'unpaid' | 'blocked'} AccessState
- *   ok — всё открыто; booked — бронь: курс и занятия видны, записи закрыты; expired — срок вышел,
+ *   ok — всё открыто; booked — бронь: курс и дни занятий видны, ссылки Zoom и записи закрыты; expired — срок вышел,
  *   остался сертификат; refunded — деньги вернули после окончания курса: уроки закрыты, выданный
  *   сертификат остаётся; unpaid — заказ не оплачен, отменён или деньги вернули; blocked — доступ
  *   закрыл сотрудник.
@@ -18,7 +18,7 @@ import { placeHeld } from './orderMoney.mjs'
 /** Как подписано состояние в админке. */
 export const ACCESS_LABELS = /** @type {Record<AccessState, string>} */ ({
   ok: 'Доступ открыт',
-  booked: 'Бронь: записи закрыты до полной оплаты',
+  booked: 'Бронь: Zoom и записи закрыты до полной оплаты',
   expired: 'Срок вышел: остался сертификат',
   refunded: 'Деньги вернули: уроки закрыты, сертификат остался',
   unpaid: 'Закрыт: оплаты по заказу нет',
@@ -113,7 +113,7 @@ function lessonRange(/** @type {string} */ day, /** @type {string | null | undef
 
 /**
  * Что стоит на месте ссылки у урока: до занятия — Zoom, после — запись.
- * @typedef {'zoom' | 'zoom-wait' | 'place' | 'recording' | 'recording-locked' | 'recording-wait'
+ * @typedef {'zoom' | 'zoom-wait' | 'zoom-locked' | 'place' | 'recording' | 'recording-locked' | 'recording-wait'
  *   | 'done'} LessonSlot
  * @param {{ date: string | null, time: string | null, zoom: boolean, recording: boolean,
  *   offline: boolean }} lesson
@@ -131,6 +131,8 @@ export function lessonSlot(lesson, access, now) {
     return lesson.offline ? 'done' : 'recording-wait'
   }
   if (lesson.offline && !lesson.zoom) return 'place'
+  // Бронь — ещё не оплата курса: ссылка на занятие откроется, когда внесут остаток (23.12.2026).
+  if (access === 'booked') return 'zoom-locked'
   return lesson.zoom ? 'zoom' : 'zoom-wait'
 }
 

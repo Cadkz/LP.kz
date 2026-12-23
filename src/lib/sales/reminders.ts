@@ -7,7 +7,14 @@ import type { Launch, Order } from '../../../payload-types'
 import { siteMode } from '../courseRequest'
 import { formatKzt } from '../format'
 import { mailConfigured, sendMail } from '../mail'
-import { centerAddress, lessonEvent, lessonPlace, startTimeText } from './lessons'
+import {
+  centerAddress,
+  lessonEvent,
+  lessonLink,
+  lessonPlace,
+  onlyBooked,
+  startTimeText,
+} from './lessons'
 
 const options = { overrideAccess: true, depth: 0 } as const
 
@@ -46,12 +53,15 @@ function letter(
   const end = dateToDay(launch.end) || start
   const at = startTimeText(launch.time)
   const when = kind === 'day' ? 'Завтра' : 'Сегодня'
+  const link = lessonLink(order, launch)
   const place =
     launch.format === 'offline'
-      ? `Занятия очно: ${lessonPlace(launch, address)}.`
-      : launch.lessonLink
-        ? `Ссылка на занятие: ${launch.lessonLink}`
-        : 'Ссылку на занятие пришлёт менеджер или тренер перед началом. Если её нет за 30 минут до старта — ответьте на это письмо.'
+      ? `Занятия очно: ${lessonPlace(launch, address, link)}.`
+      : link
+        ? `Ссылка на занятие: ${link}`
+        : onlyBooked(order)
+          ? 'Ссылка на занятие откроется после полной оплаты заказа. Если платите не вы, уточните у того, кто вас записал.'
+          : 'Ссылку на занятие пришлёт менеджер или тренер перед началом. Если её нет за 30 минут до старта — ответьте на это письмо.'
   const calendar =
     kind === 'day'
       ? [
