@@ -165,6 +165,21 @@ export async function readLeadFields(): Promise<Bitrix24Reply> {
   }
 }
 
+/** «Стадии сделок»: коды стадий воронки и какие выбраны для брони и полной оплаты. */
+export async function readDealStages(): Promise<Bitrix24Reply> {
+  const client = bitrix24Client()
+  if (!client) return NOT_CONNECTED
+  try {
+    return {
+      ok: true,
+      message: 'Стадии сделок, куда приходят заказы с сайта.',
+      details: await client.dealStages(),
+    }
+  } catch (error) {
+    return failure(error)
+  }
+}
+
 /** «Дослать отложенные»: заявки с ошибкой и подошедшим временем повтора. */
 export async function retryDue(payload: Payload): Promise<Bitrix24Reply> {
   if (!bitrix24Client()) return NOT_CONNECTED

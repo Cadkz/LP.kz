@@ -22,8 +22,9 @@ export function bitrix24Client() {
     responsibleId: process.env.BITRIX24_RESPONSIBLE_ID?.trim() || undefined,
     // Воронка для сделок с сайта (номер из адреса воронки в Битрикс24); пусто — общая.
     dealCategoryId: process.env.BITRIX24_DEAL_CATEGORY_ID?.trim() || undefined,
-    // Стадия сделки после оплаты картой (код стадии, например PREPAYMENT_INVOICE); пусто — не двигать.
+    // Стадии сделки после оплаты: первые деньги (бронь) и заказ оплачен полностью. Пусто — не двигать.
     paidStageId: process.env.BITRIX24_DEAL_PAID_STAGE?.trim() || undefined,
+    fullStageId: process.env.BITRIX24_DEAL_FULL_STAGE?.trim() || undefined,
   })
 }
 

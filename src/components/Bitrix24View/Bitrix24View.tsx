@@ -134,6 +134,12 @@ export async function Bitrix24View(props: AdminViewServerProps) {
                   label="Поля лида портала"
                   busyLabel="Читаю поля…"
                 />
+                <AdminAction
+                  url="/api/admin/bitrix24"
+                  action="stages"
+                  label="Стадии сделок"
+                  busyLabel="Читаю стадии…"
+                />
               </>
             )}
             <AdminAction

@@ -26,9 +26,15 @@ import {
   needsTodo,
   paymentComment,
   paymentMark,
-  toBitrix24PaidStage,
   toBitrix24PaymentTodo,
 } from './bitrix24Payment.mjs'
+import {
+  describeStages,
+  movesForward,
+  readStages,
+  stageAfterPayment,
+  stageDirectory,
+} from './bitrix24Stage.mjs'
 import { AmbiguousDeliveryError } from './outbox.mjs'
 
 const TIMEOUT_MS = 10_000
@@ -75,6 +81,7 @@ function cleanDescription(text) {
  *   responsibleId?: string,
  *   dealCategoryId?: string,
  *   paidStageId?: string,
+ *   fullStageId?: string,
  *   timeoutMs?: number,
  * }} options
  */
@@ -83,6 +90,7 @@ export function createBitrix24Client(options) {
   if (!parsed)
     throw new Error('Адрес вебхука Битрикс24 не похож на https://<портал>/rest/<id>/<ключ>/')
   const timeoutMs = options.timeoutMs ?? TIMEOUT_MS
+  const stageCodes = { paid: options.paidStageId, full: options.fullStageId }
 
   /**
    * Один вызов метода. Сбой связи (таймаут, обрыв) — неясный итог: запрос мог выполниться.
@@ -183,9 +191,36 @@ export function createBitrix24Client(options) {
     return { status: /** @type {const} */ ('sent'), externalId: id }
   }
 
+  /** @param {string | number | null | undefined} categoryId */
+  const loadStages = async (categoryId) =>
+    readStages(
+      await call('crm.status.list', {
+        filter: { ENTITY_ID: stageDirectory(categoryId) },
+        order: { SORT: 'ASC' },
+      }),
+    )
+
   /**
-   * Оплата по заказу (картой или отметка менеджера): запись в ленте сделки, дело менеджеру, стадия «оплачено» (если
-   * задана). Сделку ищем по ключу заказа; её ещё нет (заказ в очереди) — ошибка, очередь
+   * Сделка — на стадию `target`, только вперёд: дальше неё или закрытую не трогаем.
+   * @param {string} id
+   * @param {string | null} target
+   */
+  async function moveDeal(id, target) {
+    if (!target) return
+    const deal = await call('crm.deal.get', { id })
+    if (!movesForward(await loadStages(deal?.CATEGORY_ID), String(deal?.STAGE_ID ?? ''), target))
+      return
+    await call('crm.deal.update', { id: Number(id), fields: { STAGE_ID: target } })
+  }
+
+  /** Стадии воронки, куда приходят заказы с сайта, — коды для настроек. */
+  async function dealStages() {
+    return describeStages(await loadStages(options.dealCategoryId), stageCodes)
+  }
+
+  /**
+   * Оплата по заказу (картой или отметка менеджера): запись в ленте сделки, дело менеджеру, стадия (если
+   * её код задан). Сделку ищем по ключу заказа; её ещё нет (заказ в очереди) — ошибка, очередь
    * повторит. Перед записью и делом смотрим, нет ли их уже (повтор после обрыва не задвоит).
    * @param {import('./integrations').CrmPayment} payment
    */
@@ -223,8 +258,7 @@ export function createBitrix24Client(options) {
       })
       await call(todo.method, todo.params)
     }
-    const stage = toBitrix24PaidStage(payment, id, options.paidStageId)
-    if (stage) await call(stage.method, stage.params)
+    await moveDeal(id, stageAfterPayment(payment, stageCodes))
     return { status: /** @type {const} */ ('sent'), externalId: id }
   }
 
@@ -343,6 +377,7 @@ export function createBitrix24Client(options) {
     dealUrl,
     check,
     leadFields,
+    dealStages,
     host: parsed.host,
   }
 }

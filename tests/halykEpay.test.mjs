@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {
-  paymentComment,
-  toBitrix24PaidStage,
-  toBitrix24PaymentTodo,
-} from '../src/domain/bitrix24Payment.mjs'
+import { paymentComment, toBitrix24PaymentTodo } from '../src/domain/bitrix24Payment.mjs'
+import { movesForward, readStages, stageAfterPayment } from '../src/domain/bitrix24Stage.mjs'
 import {
   createEpayClient,
   EPAY_PUBLIC_TEST,
@@ -212,12 +209,6 @@ test('Битрикс24: запись об оплате в ленте с номе
   assert.equal(todo.params.ownerId, 42)
   assert.match(todo.params.title, /\(261211123456789\)$/)
   assert.doesNotMatch(todo.params.description, /\[b\]/)
-  assert.equal(toBitrix24PaidStage(PAYMENT, '42', undefined), null)
-  assert.deepEqual(toBitrix24PaidStage(PAYMENT, '42', 'C3:EXECUTING'), {
-    method: 'crm.deal.update',
-    params: { id: 42, fields: { STAGE_ID: 'C3:EXECUTING' } },
-  })
-  assert.equal(toBitrix24PaidStage({ ...PAYMENT, state: 'mismatch' }, '42', 'WON'), null)
   assert.match(paymentComment({ ...PAYMENT, state: 'mismatch', test: false }), /не совпала/)
   assert.match(
     paymentComment({ ...PAYMENT, first: true, left: 245_281 }),
@@ -228,8 +219,44 @@ test('Битрикс24: запись об оплате в ленте с номе
   assert.doesNotMatch(rest, /Закрепите|Осталось/)
 })
 
-/** Портал-заглушка для отметки об оплате: сделка по ключу заказа, лента и дела в памяти. */
+test('стадия после оплаты: бронь, полная оплата, доплата, отмена', () => {
+  const codes = { paid: 'P', full: 'F' }
+  assert.equal(stageAfterPayment({ ...PAYMENT, first: true, left: 100 }, codes), 'P')
+  assert.equal(stageAfterPayment({ ...PAYMENT, first: true, left: 0 }, codes), 'F')
+  assert.equal(stageAfterPayment({ ...PAYMENT, first: false, left: 0 }, codes), 'F')
+  assert.equal(stageAfterPayment({ ...PAYMENT, first: false, left: 50 }, codes), null)
+  // Полная стадия не задана: оплаченный сразу целиком — в первую, доплата не двигает.
+  assert.equal(stageAfterPayment({ ...PAYMENT, first: true, left: 0 }, { paid: 'P' }), 'P')
+  assert.equal(stageAfterPayment({ ...PAYMENT, first: false, left: 0 }, { paid: 'P' }), null)
+  // Записи очереди до 23.12 — без остатка.
+  assert.equal(stageAfterPayment(PAYMENT, codes), 'P')
+  assert.equal(stageAfterPayment({ ...PAYMENT, state: 'mismatch' }, codes), null)
+  assert.equal(stageAfterPayment(PAYMENT, {}), null)
+})
+
+test('стадия: только вперёд, закрытую сделку и чужую воронку не трогаем', () => {
+  const stages = readStages(STAGES)
+  assert.equal(movesForward(stages, 'C3:NEW', 'C3:PAID'), true)
+  assert.equal(movesForward(stages, 'C3:PAID', 'C3:PAID'), false)
+  assert.equal(movesForward(stages, 'C3:STUDY', 'C3:PAID'), false)
+  assert.equal(movesForward(stages, 'C3:LOSE', 'C3:PAID'), false)
+  assert.equal(movesForward(stages, 'C3:NEW', 'WON'), false)
+  assert.equal(movesForward(stages, 'NEW', 'C3:PAID'), false)
+})
+
+/** Воронка-заглушка: порядок в ответе портала нарочно перемешан. */
+const STAGES = [
+  { STATUS_ID: 'C3:PAID', NAME: 'Оплачено полностью', SORT: '30', SEMANTICS: null },
+  { STATUS_ID: 'C3:NEW', NAME: 'Новая', SORT: '10', SEMANTICS: null },
+  { STATUS_ID: 'C3:EXECUTING', NAME: 'Бронь оплачена', SORT: '20', SEMANTICS: null },
+  { STATUS_ID: 'C3:STUDY', NAME: 'Учится', SORT: '40', SEMANTICS: null },
+  { STATUS_ID: 'C3:WON', NAME: 'Успешна', SORT: '50', SEMANTICS: 'S' },
+  { STATUS_ID: 'C3:LOSE', NAME: 'Отказ', SORT: '15', SEMANTICS: 'F' },
+]
+
+/** Портал-заглушка для отметки об оплате: сделка, её стадия, лента и дела в памяти. */
 function paymentPortal({ deal = true } = {}) {
+  const state = { stage: 'C3:NEW' }
   const WEBHOOK = 'https://orient.bitrix24.kz/rest/69/s3cr3tkey123/'
   const comments = []
   const todos = []
@@ -250,10 +277,16 @@ function paymentPortal({ deal = true } = {}) {
       todos.push({ ID: '7', SUBJECT: params.title })
       return ok({ id: 7 })
     }
-    if (method === 'crm.deal.update') return ok(true)
+    if (method === 'crm.deal.get') return ok({ ID: '42', CATEGORY_ID: '3', STAGE_ID: state.stage })
+    if (method === 'crm.status.list')
+      return ok(params.filter.ENTITY_ID === 'DEAL_STAGE_3' ? STAGES : [])
+    if (method === 'crm.deal.update') {
+      state.stage = params.fields.STAGE_ID
+      return ok(true)
+    }
     return ok(null)
   }
-  return { WEBHOOK, fetch, comments, todos, calls }
+  return { WEBHOOK, fetch, comments, todos, calls, state }
 }
 
 test('Битрикс24: оплата в сделке — один раз, даже при повторной доставке; нет сделки — повтор', async () => {
@@ -268,7 +301,8 @@ test('Битрикс24: оплата в сделке — один раз, даж
   await client.deliver(PAYMENT)
   assert.equal(portal.comments.length, 1)
   assert.equal(portal.todos.length, 1)
-  assert.equal(portal.calls.filter((name) => name === 'crm.deal.update').length, 2)
+  assert.equal(portal.calls.filter((name) => name === 'crm.deal.update').length, 1)
+  assert.equal(portal.state.stage, 'C3:EXECUTING')
 
   const empty = paymentPortal({ deal: false })
   const later = createBitrix24Client({ webhookUrl: empty.WEBHOOK, fetch: empty.fetch })
@@ -285,15 +319,15 @@ const MARK = {
   manual: { by: 'Антон', method: 'Kaspi', first: true, total: 231_000, left: 211_000, bonus: 0 },
 }
 
-test('Битрикс24: отметка менеджера, доплата без дела и стадии, отмена — отдельной записью', async () => {
+test('Битрикс24: отметка менеджера, доплата без дела, отмена — отдельной записью', async () => {
   const { createBitrix24Client } = await import('../src/domain/bitrix24Client.mjs')
   const portal = paymentPortal()
   const client = createBitrix24Client({
     webhookUrl: portal.WEBHOOK,
     fetch: portal.fetch,
     paidStageId: 'C3:EXECUTING',
+    fullStageId: 'C3:PAID',
   })
-  const stages = () => portal.calls.filter((name) => name === 'crm.deal.update').length
   // Сначала отметка 12, потом 1: номер одной не должен приниматься за номер другой.
   await client.deliver({ ...MARK, invoiceId: 'отметка 12' })
   await client.deliver(MARK)
@@ -304,11 +338,11 @@ test('Битрикс24: отметка менеджера, доплата без
     portal.comments[1].COMMENT,
     /Kaspi\. Отметил: Антон[\s\S]*Осталось оплатить: 211\s000 ₸/,
   )
-  const before = stages()
+  assert.equal(portal.state.stage, 'C3:EXECUTING')
   const manual = { ...MARK.manual, first: false, left: 0, bonus: 31_000 }
   await client.deliver({ ...MARK, invoiceId: 'отметка 2', manual })
   assert.equal(portal.todos.length, 2)
-  assert.equal(stages(), before)
+  assert.equal(portal.state.stage, 'C3:PAID')
   assert.match(portal.comments[2].COMMENT, /Положено бонусов клиенту: 31\s000 ₸/)
   await client.deliver({
     ...MARK,
@@ -318,6 +352,10 @@ test('Битрикс24: отметка менеджера, доплата без
     manual,
   })
   assert.equal(portal.todos.length, 3)
-  assert.equal(stages(), before)
+  assert.equal(portal.state.stage, 'C3:PAID')
+  // Менеджер увёл сделку дальше — повтор старой записи её не возвращает.
+  portal.state.stage = 'C3:STUDY'
+  await client.deliver(MARK)
+  assert.equal(portal.state.stage, 'C3:STUDY')
   assert.match(portal.comments[3].COMMENT, /отменена[\s\S]*Причина: не тот заказ/)
 })

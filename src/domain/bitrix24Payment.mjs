@@ -1,5 +1,5 @@
-// Оплата заказа → отметка в сделке Битрикс24: запись в ленте, дело менеджеру и стадия «оплачено»
-// (если задан её код). Картой — подтвердил банк (Halyk ePay, этап 5); Kaspi, рассрочка и счёт —
+// Оплата заказа → отметка в сделке Битрикс24: запись в ленте, дело менеджеру
+// (стадия сделки — bitrix24Stage.mjs). Картой — подтвердил банк (Halyk ePay, этап 5); Kaspi, рассрочка и счёт —
 // отметил менеджер на сайте (15.12.2026). Только собирает запросы, сеть — в bitrix24Client.mjs.
 // По метке с номером платежа или отметки повтор понимает, что запись уже есть.
 
@@ -125,22 +125,5 @@ export function toBitrix24PaymentTodo(payment, input) {
       description: paymentComment(payment).replaceAll('[b]', '').replaceAll('[/b]', ''),
       ...(input.responsibleId ? { responsibleId: Number(input.responsibleId) } : {}),
     },
-  }
-}
-
-/**
- * Перевод сделки в стадию «оплачено» — только при оплате и если код стадии задан
- * (BITRIX24_DEAL_PAID_STAGE, например PREPAYMENT_INVOICE или C3:EXECUTING). Доплата стадию
- * не трогает: менеджер мог уже продвинуть сделку дальше.
- * @param {CrmPayment} payment
- * @param {string} dealId
- * @param {string | undefined} stageId
- */
-export function toBitrix24PaidStage(payment, dealId, stageId) {
-  if (payment.state !== 'paid' || !stageId) return null
-  if (cardRest(payment) || payment.manual?.first === false) return null
-  return {
-    method: 'crm.deal.update',
-    params: { id: Number(dealId), fields: { STAGE_ID: stageId } },
   }
 }

@@ -2,6 +2,7 @@ import { adminRequest, reply } from '@/lib/adminApi'
 import {
   type Bitrix24Reply,
   checkBitrix24,
+  readDealStages,
   readLeadFields,
   retryDue,
   runOpenings,
@@ -42,6 +43,8 @@ export async function POST(request: Request) {
         return send(await sendTestMail(user.email))
       case 'fields':
         return send(await readLeadFields())
+      case 'stages':
+        return send(await readDealStages())
       case 'retry':
         return send(await retryDue(payload))
       case 'openings':
