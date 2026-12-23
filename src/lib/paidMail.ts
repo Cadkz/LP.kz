@@ -1,44 +1,69 @@
 import type { Payload } from 'payload'
-import { paidLetter } from '@/domain/paidLetter.mjs'
+import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
+import { dateToDay } from '@/domain/launchSync.mjs'
+import { type PaidCourse, paidLetter } from '@/domain/paidLetter.mjs'
 import type { Order } from '../../payload-types'
+import { dueByCard, halykConfig, payUrl } from './halyk'
 import { mailConfigured, sendMail } from './mail'
-import { calendarParts, centerAddress, orderLessons } from './sales/lessons'
+import {
+  calendarParts,
+  centerAddress,
+  launchTrainers,
+  lessonRows,
+  type OrderLesson,
+  orderLessons,
+} from './sales/lessons'
 import { siteUrl } from './seo'
 
 type PaidInput = {
   amount: number
-  /** Первые деньги по заказу: с календарём; доплата — коротким письмом. */
-  first: boolean
-  /** Оплата картой: маска карты из ответа банка. Нет — отметил менеджер. */
-  card?: { mask: string | null }
+  /** Оплата картой: маска карты и был ли платёж тестовым. Нет — отметил менеджер. */
+  card?: { mask: string | null; test: boolean }
   credit?: boolean
   bonus?: boolean
 }
 
-/**
- * Строка о личном кабинете в письме о первой оплате и о последней доплате; кабинет выключен — null. Организация платит за
- * слушателей: курс увидит каждый из них по своей почте.
- */
-async function cabinetLine(payload: Payload, order: Order, first: boolean) {
-  if (!first && (order.leftToPay ?? 0) > 0) return null
+/** Адрес личного кабинета; кабинет выключен — null. */
+async function cabinetUrl(payload: Payload) {
   const { enabled } = await payload.findGlobal({
     slug: 'cabinet-settings',
     overrideAccess: true,
     depth: 0,
   })
-  if (!enabled) return null
-  const url = `${siteUrl()}/cabinet`
-  if (!first) return `Ссылки на занятия и записи уроков теперь открыты в личном кабинете: ${url}`
-  return order.buyer.type === 'company'
-    ? `Занятия, записи уроков и сертификат — в личном кабинете: ${url}. Каждый слушатель входит со своей почтой из заказа, при первом входе нужно зарегистрироваться.`
-    : `Занятия, записи уроков и сертификат — в личном кабинете: ${url}. Войдите с этой почтой, при первом входе нужно зарегистрироваться.`
+  return enabled ? `${siteUrl()}/cabinet` : null
+}
+
+/** Курсы заказа для письма: даты, время, место, тренер; имена — когда записан не только сам покупатель. */
+async function paidCourses(
+  payload: Payload,
+  order: Order,
+  lessons: OrderLesson[],
+  address: string | null,
+): Promise<PaidCourse[]> {
+  const trainers = await launchTrainers(
+    payload,
+    lessons.map(({ launch }) => launch),
+  )
+  return lessons.map(({ item, launch }) => {
+    const names = (item.listeners ?? []).flatMap((person) => person.name ?? [])
+    const others = order.buyer.type === 'company' || names.length > 1
+    return {
+      title: item.courseTitle,
+      startText: dayText(dateToDay(launch.start), astanaToday()),
+      online: launch.format !== 'offline',
+      rows: [
+        ...lessonRows(launch, address, trainers.get(launch.id)),
+        ...(others && names.length ? [['Записаны', names.join(', ')] as [string, string]] : []),
+      ],
+    }
+  })
 }
 
 /**
- * Письмо «Оплата получена» — после подтверждения банка или отметки менеджера. К первой оплате —
- * «Добавить в календарь» (GROWTH 5): файл .ics во вложении и ссылка на Google Календарь для
- * первого занятия каждого курса. Ошибка письма ничего не ломает: оплата уже записана в заказ.
- * `order` — уже с новым остатком. «off» — почты у клиента нет или почта сайта не настроена.
+ * Письмо после каждой оплаты — подтверждения банка или отметки менеджера: на какой курс человек
+ * записан, когда старт, что дальше. К нему — первое занятие для календаря (.ics и ссылка Google).
+ * Ошибка письма ничего не ломает: оплата уже записана в заказ. `order` — уже с новым остатком.
+ * «off» — почты у клиента нет или почта сайта не настроена.
  */
 export async function sendPaidMail(
   payload: Payload,
@@ -47,23 +72,27 @@ export async function sendPaidMail(
 ): Promise<'sent' | 'failed' | 'off'> {
   if (!mailConfigured() || !order.buyer.email) return 'off'
   try {
-    const [{ address, email }, lessons] = await Promise.all([
+    const [{ address, email }, lessons, cabinet] = await Promise.all([
       centerAddress(payload),
-      input.first ? orderLessons(payload, order) : [],
+      orderLessons(payload, order),
+      cabinetUrl(payload),
     ])
     const calendar = calendarParts(order, lessons, address)
+    const left = order.leftToPay ?? 0
+    const method = input.card ? 'card' : input.credit ? 'credit' : input.bonus ? 'bonus' : 'manual'
+    const byCard = left > 0 && order.invoiceToken && dueByCard(order) > 0 && halykConfig()
     const letter = paidLetter({
       number: order.number,
       amount: input.amount,
-      left: order.leftToPay ?? 0,
-      first: input.first,
-      card: Boolean(input.card),
+      left,
+      method,
       cardMask: input.card?.mask ?? null,
-      credit: input.credit === true,
-      bonus: input.bonus === true,
-      cabinet: await cabinetLine(payload, order, input.first),
-      test: order.mode === 'demo',
-      calendar: calendar.lines,
+      company: order.buyer.type === 'company',
+      test: input.card ? input.card.test : order.mode === 'demo',
+      courses: await paidCourses(payload, order, lessons, address),
+      cabinetUrl: cabinet,
+      payUrl: byCard ? payUrl(order.number, order.invoiceToken ?? '') : null,
+      calendar: calendar.links,
     })
     const sent = await sendMail({
       to: [order.buyer.email],

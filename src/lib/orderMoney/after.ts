@@ -54,7 +54,6 @@ export async function afterMark(
   const [mail] = await Promise.all([
     sendPaidMail(payload, order, {
       amount: mark.amount,
-      first: extra.first,
       credit: mark.method === 'kaspi-credit',
       bonus: mark.method === 'bonus',
     }),

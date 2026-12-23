@@ -219,6 +219,13 @@ test('Битрикс24: запись об оплате в ленте с номе
   })
   assert.equal(toBitrix24PaidStage({ ...PAYMENT, state: 'mismatch' }, '42', 'WON'), null)
   assert.match(paymentComment({ ...PAYMENT, state: 'mismatch', test: false }), /не совпала/)
+  assert.match(
+    paymentComment({ ...PAYMENT, first: true, left: 245_281 }),
+    /Осталось оплатить: 245\s281 ₸\. Закрепите места/,
+  )
+  const rest = paymentComment({ ...PAYMENT, first: false, left: 0 })
+  assert.match(rest, /Заказ оплачен полностью/)
+  assert.doesNotMatch(rest, /Закрепите|Осталось/)
 })
 
 /** Портал-заглушка для отметки об оплате: сделка по ключу заказа, лента и дела в памяти. */

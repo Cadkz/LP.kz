@@ -20,6 +20,19 @@ const undone = (payment) => payment.state === 'cancelled' || payment.state === '
 /** Остаток после брони картой: места уже подтверждены. @param {CrmPayment} payment */
 const cardRest = (payment) => payment.state === 'paid' && payment.first === false
 
+/**
+ * Что дальше после оплаты картой: сколько осталось и нужно ли закреплять места. У записей до
+ * 23.12.2026 остатка нет — не пишем его.
+ * @param {CrmPayment} payment
+ */
+function cardNext(payment) {
+  const places = cardRest(payment) ? '' : ' Закрепите места.'
+  if (payment.left === undefined) return `Бонусы — после полной оплаты.${places}`
+  if (payment.left > 0)
+    return `Осталось оплатить: ${kzt(payment.left)}.${places} Бонусы — после полной оплаты.`
+  return `Заказ оплачен полностью.${places}`
+}
+
 /** @param {CrmPayment} payment */
 export function paymentMark(payment) {
   if (!payment.manual) return `${PAID_MARK}, платёж ${payment.invoiceId}`
@@ -73,7 +86,7 @@ export function paymentComment(payment) {
     head,
     `Заказ ${payment.orderNumber}, Halyk ePay${card ? `, ${card}` : ''}.`,
     payment.state === 'paid'
-      ? 'Подтверждено банком напрямую сайту (не по возврату клиента на сайт). Закрепите места; бонусы — после полной оплаты.'
+      ? `Подтверждено банком напрямую сайту (не по возврату клиента на сайт). ${cardNext(payment)}`
       : `${payment.note ?? 'Банк сообщил об оплате, но сумма или терминал не совпали с заказом.'} Сверьте в кабинете epay.homebank.kz.`,
   ].join('\n')
 }

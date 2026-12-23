@@ -45,7 +45,7 @@ test('физлицо платит картой: заказ, банк, «опла
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
   await expect(page.locator('main')).toContainText('Банк подтвердил платёж')
   await letterTo(person.email, /заказ/i)
-  await letterTo(person.email, /оплат/i)
+  expect((await letterTo(person.email, /^Вы записаны/)).text).toContain(COURSES.autocad.title)
 })
 
 test('банк сообщил другую сумму: заказ не считается оплаченным', async ({ page, person }) => {

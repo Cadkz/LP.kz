@@ -30,7 +30,7 @@ test('бронь картой, остаток картой из кабинета
   await expect(page.locator('main')).toContainText('Оплата получена: 20')
   await expect(page.locator('main')).toContainText('Остаток к оплате')
   await noSideScroll(page)
-  expect((await letterTo(person.email, /^Оплата получена/)).text).toContain('/cabinet')
+  expect((await letterTo(person.email, /^Место забронировано/)).text).toContain('/cabinet')
 
   await open(page, '/cabinet')
   await pressUntil(
@@ -67,7 +67,7 @@ test('бронь картой, остаток картой из кабинета
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
   await expect(page.locator('main')).toContainText('Заказ оплачен полностью')
   await expect(page.getByRole('button', { name: /Оплатить/ })).toHaveCount(0)
-  await letterTo(person.email, /^Доплата получена/)
+  await letterTo(person.email, /^Вы записаны/)
   await open(page, '/cabinet/orders')
   await expect(page.locator('main')).toContainText('Оплачен полностью')
   const balance = async () => {
@@ -118,7 +118,9 @@ test('бронь картой, остаток картой из кабинета
   expect(tooMuch.body.error).toContain('У клиента только')
   const done = await mark(5000)
   expect(done.status).toBe(200)
-  expect((await letterTo(person.email, /^Оплата бонусами/)).text).toContain('списаны ваши бонусы')
+  expect((await letterTo(person.email, /^Место забронировано.*Revit/)).text).toContain(
+    'Списано бонусами',
+  )
   expect(await balance()).toBe(before - 5000)
   const markId = done.body.money.history.find((line) => line.markId)?.markId
   expect(

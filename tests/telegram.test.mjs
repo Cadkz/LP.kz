@@ -36,7 +36,11 @@ const order = {
 }
 
 test('оплата: бронь, остаток, экранирование, кнопка WhatsApp с именем', () => {
-  const { text, buttons } = paidMessage(order, 40_000)
+  const { text, buttons } = paidMessage(order, {
+    amount: 40_000,
+    first: true,
+    left: 491_300,
+  })
   assert.match(text, /^✅ <b>Оплачена бронь: 40\s000 ₸<\/b>/)
   assert.match(text, /Revit &lt;MEP&gt; &amp; ОВ \(R-1, 15–28 декабря, онлайн, мест: 2\)/)
   assert.match(text, /Остаток до старта: 491\s300 ₸/)
@@ -44,7 +48,11 @@ test('оплата: бронь, остаток, экранирование, кн
   assert.equal(buttons.length, 2)
   assert.match(buttons[0]?.url ?? '', /^https:\/\/wa\.me\/77011234567\?text=/)
   assert.match(decodeURIComponent(buttons[0]?.url ?? ''), /Здравствуйте, Иван!/)
-  assert.match(paidMessage({ ...order, rest: 0 }, 1).text, /^✅ <b>Оплата: 1 ₸/)
+  assert.match(paidMessage(order, { amount: 1, first: true, left: 0 }).text, /^✅ <b>Оплата: 1 ₸/)
+  // Доплата: в условиях заказа остаток есть, но он уже оплачен.
+  const rest = paidMessage(order, { amount: 491_300, first: false, left: 0 }).text
+  assert.match(rest, /^✅ <b>Доплата получена: 491\s300 ₸[\s\S]*Заказ оплачен полностью/)
+  assert.doesNotMatch(rest, /Остаток|бронь/)
 })
 
 test('отметка менеджера: бронь, доплата с бонусами, отмена с причиной', () => {

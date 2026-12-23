@@ -1,4 +1,10 @@
 import type { Payload } from 'payload'
+import {
+  clientLaunch,
+  clientLetter,
+  coursesTitle,
+  type LetterBlock,
+} from '@/domain/clientLetter.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import type { Order } from '../../payload-types'
 import { formatKzt } from './format'
@@ -33,85 +39,86 @@ const PATH_TEXT = {
 
 type Item = NonNullable<Order['items']>[number]
 
-/** Курс в письме: даты, путь, места и деньги, слушатели. */
-function itemLines(item: Item, index: number, count: number) {
-  const head = count > 1 ? `${index + 1}. ` : ''
-  const rows = [
-    `${head}${item.courseTitle}`,
-    `   ${item.launchText || 'дата не назначена'} — ${PATH_TEXT[item.path]}`,
-  ]
-  if ((item.path === 'pay' || item.path === 'confirm') && item.price) {
-    const full = item.price * item.seats
-    rows.push(`   Мест: ${item.seats} × ${formatKzt(item.price)} = ${formatKzt(full)}`)
-    if (item.mode === 'booking' && item.due)
-      rows.push(
-        `   Бронь: ${formatKzt(item.due)}, остаток ${formatKzt(item.rest ?? 0)} — до старта`,
-      )
-    if (item.installmentMonthly && item.installmentMonths)
-      rows.push(
-        `   Рассрочка Kaspi: ${item.installmentMonths} мес. по ${formatKzt(item.installmentMonthly)}`,
-      )
-  } else rows.push(`   Человек: ${item.seats}`)
-  const listeners = item.listeners ?? []
-  if (listeners.length)
-    rows.push(
-      '   Слушатели (так будет в сертификатах):',
-      ...listeners.map((person, n) => `   ${n + 1}) ${person.name}`),
-    )
-  return rows
+/** Курс в письме: даты, места и деньги, слушатели. */
+function itemBlock(item: Item): LetterBlock {
+  const paid = (item.path === 'pay' || item.path === 'confirm') && item.price
+  const rows: [string, string][] = [['Когда', clientLaunch(item.launchText)]]
+  if (item.path !== 'pay') rows.push(['Запись', PATH_TEXT[item.path]])
+  if (paid)
+    rows.push([
+      'Стоимость',
+      item.seats > 1
+        ? `${item.seats} × ${formatKzt(item.price ?? 0)} = ${formatKzt((item.price ?? 0) * item.seats)}`
+        : formatKzt(item.price ?? 0),
+    ])
+  else if (item.seats > 1) rows.push(['Человек', String(item.seats)])
+  if (paid && item.mode === 'booking' && item.due)
+    rows.push(['Бронь', `${formatKzt(item.due)}, остаток ${formatKzt(item.rest ?? 0)} — до старта`])
+  if (paid && item.installmentMonthly && item.installmentMonths)
+    rows.push([
+      'Рассрочка Kaspi',
+      `${item.installmentMonths} мес. по ${formatKzt(item.installmentMonthly)}`,
+    ])
+  const names = (item.listeners ?? []).flatMap((person) => person.name ?? [])
+  if (names.length) rows.push(['Имя в сертификате', names.join(', ')])
+  return { kind: 'facts', title: item.courseTitle, rows }
 }
 
 /** Заказ на один курс (до корзины, 04–07.12). */
-function singleLines(order: Order) {
-  return [
-    `Курс: ${order.courseTitle}`,
-    `Даты: ${order.launchText}`,
-    `Мест: ${order.seats} × ${formatKzt(order.price ?? 0)} = ${formatKzt(order.total)}`,
-    '',
-    'Слушатели (так будет в сертификатах):',
-    ...(order.listeners ?? []).map((item, index) => `${index + 1}. ${item.name}`),
-  ]
-}
+const singleBlock = (order: Order): LetterBlock => ({
+  kind: 'facts',
+  title: order.courseTitle ?? 'Курс',
+  rows: [
+    ['Когда', clientLaunch(order.launchText)],
+    ['Стоимость', formatKzt(order.total)],
+    ['Имя в сертификате', (order.listeners ?? []).map((item) => item.name).join(', ')],
+  ],
+})
 
-/** Тема письма: курс или «курс и ещё N». */
-function subject(order: Order) {
+/** Письмо о заказе: курсы и даты, что дальше, сумма; номер заказа — в конце. */
+function letter(order: Order, invoiceLink: string | null) {
   const items = order.items ?? []
-  const first = items[0]?.courseTitle ?? order.courseTitle ?? 'курсы'
-  return items.length > 1 ? `${first} и ещё ${items.length - 1}` : first
-}
-
-/** Текст письма: номер заказа, курсы, суммы, способ оплаты, слушатели, что дальше. */
-function letter(order: Order) {
-  const items = order.items ?? []
-  const money = [
-    order.payNow ? `Оплатить сейчас: ${formatKzt(order.payNow)}` : '',
-    order.afterConfirm ? `После подтверждения менеджера: ${formatKzt(order.afterConfirm)}` : '',
-    order.rest ? `Остаток по броням — до старта: ${formatKzt(order.rest)}` : '',
-    order.total ? `Всего по заказу: ${formatKzt(order.total)}` : '',
-    order.bonus
-      ? `Бонусы: ${formatKzt(order.bonus)} — начислим после полной оплаты, действуют 12 месяцев, ими можно оплатить следующие курсы и целиком`
-      : '',
-  ].filter(Boolean)
-  const lines = [
-    'Здравствуйте!',
-    '',
-    `Мы получили ваш заказ ${order.number} в учебном центре «Лайн-Практик».`,
-    '',
-    ...(items.length
-      ? items.flatMap((item, index) => [...itemLines(item, index, items.length), ''])
-      : [...singleLines(order), '']),
-    ...money,
-    `Оплата: ${PAYMENT_LABELS[order.payment]}`,
-    '',
+  const titles = items.length
+    ? items.map((item) => item.courseTitle)
+    : [order.courseTitle ?? 'курс']
+  const online =
     order.payment === 'card' && order.paymentState === 'new' && order.invoiceToken
-      ? `Оплатить картой (страница Halyk Bank) можно по ссылке: ${payUrl(order.number, order.invoiceToken)}\nЕсли уже оплатили — ссылка покажет, что оплата получена. После оплаты менеджер подтвердит места.`
-      : NEXT[order.payment],
-    '',
-    'Если в данных ошибка — просто ответьте на это письмо.',
-    '',
-    'Учебный центр «Лайн-Практик», l-p.kz',
+      ? payUrl(order.number, order.invoiceToken)
+      : null
+  const money: [string, string][] = []
+  if (order.payNow && order.payNow !== order.total) money.push(['Сейчас', formatKzt(order.payNow)])
+  if (order.afterConfirm) money.push(['После подтверждения мест', formatKzt(order.afterConfirm)])
+  if (order.rest) money.push(['Остаток до старта', formatKzt(order.rest)])
+  if (order.total) money.push(['Всего', formatKzt(order.total)])
+  if (money.length) money.push(['Способ', PAYMENT_LABELS[order.payment]])
+  if (order.bonus)
+    money.push([
+      'Бонусы',
+      `${formatKzt(order.bonus)} после полной оплаты — на следующие курсы, действуют 12 месяцев`,
+    ])
+  const blocks: LetterBlock[] = [
+    { kind: 'title', text: 'Заказ принят' },
+    ...(items.length ? items.map(itemBlock) : [singleBlock(order)]),
+    ...(money.length ? [{ kind: 'facts', title: 'Оплата', rows: money } as const] : []),
+    ...(online
+      ? ([
+          { kind: 'button', label: `Оплатить ${formatKzt(order.payNow ?? 0)}`, url: online },
+          {
+            kind: 'text',
+            text: 'Оплата картой — на странице Halyk Bank. Место закрепим сразу после неё. Если уже оплатили, ничего делать не нужно: подтверждение придёт отдельным письмом.',
+          },
+        ] as const)
+      : [{ kind: 'text', text: NEXT[order.payment] } as const]),
+    ...(invoiceLink ? [{ kind: 'button', label: 'Открыть счёт', url: invoiceLink } as const] : []),
+    {
+      kind: 'small',
+      lines: [
+        'В данных ошибка или есть вопрос — просто ответьте на это письмо.',
+        `Номер заказа: ${order.number}.`,
+      ],
+    },
   ]
-  return lines.join('\n')
+  return { subject: `Заказ принят: ${coursesTitle(titles)}`, ...clientLetter(blocks) }
 }
 
 /**
@@ -136,7 +143,7 @@ export async function sendOrderMail(payload: Payload, number: string) {
   if (mailConfigured()) {
     try {
       const attachments = []
-      let link = ''
+      let link: string | null = null
       if (order.payment === 'invoice' && order.invoiceToken && invoiceRows(order, 'now').length) {
         const state = await loadRequisites(payload)
         const access = invoiceAccess(state)
@@ -147,14 +154,13 @@ export async function sendOrderMail(payload: Payload, number: string) {
             content: pdf,
             contentType: 'application/pdf',
           })
-          link = `\n\nСчёт также можно открыть по ссылке: ${invoiceUrl(order.number, order.invoiceToken)}`
+          link = invoiceUrl(order.number, order.invoiceToken)
         }
       }
       const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
       const sent = await sendMail({
         to: [email],
-        subject: `Заказ ${order.number}: ${subject(order)}`,
-        text: `${letter(order)}${link}`,
+        ...letter(order, link),
         replyTo: settings.email || undefined,
         attachments,
       })

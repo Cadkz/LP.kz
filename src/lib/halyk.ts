@@ -341,6 +341,7 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
         test: attempt.env === 'test',
         note: null,
         first,
+        left: order.leftToPay ?? 0,
       }
       await payload.create({
         collection: 'crm-deliveries',
@@ -361,14 +362,13 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
     throw error
   }
   if (order && crmKey) {
-    await notifyPaid(payload, order, attempt.amount, attempt.invoiceId)
+    await notifyPaid(payload, order, attempt.invoiceId, { amount: attempt.amount, first })
     if ((order.received ?? 0) > order.total) await notifyOverpaid(payload, order, attempt.invoiceId)
     await passToCrm(payload, crmKey)
     await syncPlaces(payload, order.id)
     await sendPaidMail(payload, order, {
       amount: attempt.amount,
-      first,
-      card: { mask: details.cardMask ?? null },
+      card: { mask: details.cardMask ?? null, test: attempt.env === 'test' },
     })
   }
   return 'paid' as const

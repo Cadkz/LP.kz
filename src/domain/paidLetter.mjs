@@ -1,71 +1,116 @@
 // @ts-check
-// Письмо клиенту об оплате: картой (подтвердил банк) или по отметке менеджера — бронь, вся
-// сумма, доплата остатка, одобренная рассрочка Kaspi. Только текст, отправка — src/lib/paidMail.ts.
+// Письмо клиенту об оплате: картой (подтвердил банк) или по отметке менеджера — бронь, вся сумма,
+// остаток, рассрочка Kaspi, бонусы. Главное в нём — на какой курс человек записан, когда старт и
+// что делать дальше. Только текст, отправка — src/lib/paidMail.ts.
+
+import { clientLetter, coursesTitle } from './clientLetter.mjs'
 
 const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
 /** @param {number} n */
 const kzt = (n) => `${money.format(n)} ₸`
 
 /**
+ * @typedef {{ title: string, startText: string, online: boolean, rows: [string, string][] }} PaidCourse
+ *   startText — «11 января 2027»
+ */
+
+/**
  * @param {object} input
  * @param {string} input.number
  * @param {number} input.amount
  * @param {number} input.left            сколько осталось после этой оплаты
- * @param {boolean} input.first          первые деньги по заказу (иначе — доплата)
- * @param {boolean} input.card           оплата картой на сайте
- * @param {string | null} input.cardMask
- * @param {boolean} input.credit         рассрочка Kaspi
- * @param {boolean} [input.bonus]        оплата бонусами
- * @param {string | null} [input.cabinet] строка о личном кабинете
- * @param {boolean} input.test           тестовая копия сайта
- * @param {string[]} input.calendar      строки «Добавить в календарь»
+ * @param {string | null} input.cardMask карта из ответа банка
+ * @param {'card' | 'credit' | 'bonus' | 'manual'} input.method
+ * @param {boolean} input.company        платит организация за сотрудников
+ * @param {boolean} input.test           тестовый платёж или отметка на тестовой копии сайта
+ * @param {PaidCourse[]} input.courses
+ * @param {string | null} input.cabinetUrl  кабинет включён — его адрес
+ * @param {string | null} input.payUrl      остаток можно оплатить картой — ссылка
+ * @param {{ label: string, url: string }[]} input.calendar
  */
 export function paidLetter(input) {
-  const { number, left, first } = input
-  const test = !input.test
-    ? ''
-    : input.card
-      ? ' (тестовая копия сайта, деньги не списывались)'
-      : ' (тестовая копия сайта)'
-  const sum = `${kzt(input.amount)}${input.cardMask ? `, карта ${input.cardMask}` : ''}`
-  const head = input.credit
-    ? `Рассрочка Kaspi по заказу ${number} одобрена${test}: ${sum}.`
-    : input.bonus
-      ? `По заказу ${number} списаны ваши бонусы${test}: ${sum}.`
-      : first
-        ? `Оплата по заказу ${number} получена${test}: ${sum}.`
-        : `Доплата по заказу ${number} получена${test}: ${sum}.`
-  const state =
-    left > 0
-      ? `Остаток — ${kzt(left)} — до старта курса.`
-      : first
-        ? 'Заказ оплачен полностью. Менеджер свяжется с вами и подтвердит места в группе.'
-        : 'Заказ оплачен полностью, больше ничего платить не нужно.'
-  const subject = input.credit
-    ? `Рассрочка одобрена: заказ ${number}`
-    : input.bonus
-      ? `Оплата бонусами: заказ ${number}`
-      : `${first ? 'Оплата' : 'Доплата'} получена: заказ ${number}`
-  const text = [
-    'Здравствуйте!',
-    '',
-    head,
-    '',
-    state,
-    '',
-    ...(input.cabinet ? [input.cabinet, ''] : []),
-    ...(first && input.calendar.length ? [...input.calendar, ''] : []),
-    ...(first
-      ? left > 0
+  const { left, courses, cabinetUrl } = input
+  const booked = left > 0
+  const names = coursesTitle(courses.map((course) => course.title))
+  const start = courses.length === 1 ? `, старт ${courses[0]?.startText}` : ''
+  const online = courses.some((course) => course.online)
+  const done = input.company ? 'Сотрудники записаны' : 'Вы записаны'
+
+  /** Что дальше. */
+  const next = booked
+    ? [
+        `Осталось оплатить ${kzt(left)} до старта курса.${online ? ' После этого откроются ссылки на занятия и записи уроков.' : ''}`,
+        ...(input.payUrl ? [] : ['Чтобы оплатить остаток, ответьте на это письмо: пришлём счёт.']),
+      ]
+    : [
+        cabinetUrl
+          ? `${online ? 'Ссылка на Zoom появится в личном кабинете перед занятием, там же будут записи уроков и сертификат.' : 'Расписание, записи уроков и сертификат — в личном кабинете.'} Накануне старта пришлём напоминание.`
+          : `Накануне старта пришлём напоминание${online ? ' со ссылкой на занятие' : ' с адресом'}.`,
+      ]
+  const signIn = input.company
+    ? 'Каждый сотрудник входит в кабинет со своей почтой из заказа. В первый раз нужно зарегистрироваться.'
+    : 'Входите в кабинет с этой почтой. Если вы там впервые, нажмите «Зарегистрироваться».'
+  const paid = {
+    card: `Оплачено картой${input.cardMask ? ` ${input.cardMask}` : ''}: ${kzt(input.amount)}.`,
+    credit: `Рассрочка Kaspi одобрена: ${kzt(input.amount)}.`,
+    bonus: `Списано бонусами: ${kzt(input.amount)}.`,
+    manual: `Оплата получена: ${kzt(input.amount)}.`,
+  }[input.method]
+
+  return {
+    subject: `${booked ? 'Место забронировано' : done}: ${names}${start}`,
+    ...clientLetter([
+      { kind: 'title', text: booked ? 'Место забронировано' : `${done} на курс` },
+      ...courses.map(
+        (course) =>
+          /** @type {const} */ ({ kind: 'facts', title: course.title, rows: course.rows }),
+      ),
+      ...next.map((text) => /** @type {const} */ ({ kind: 'text', text })),
+      ...(booked && input.payUrl
+        ? [/** @type {const} */ ({ kind: 'button', label: 'Оплатить остаток', url: input.payUrl })]
+        : []),
+      ...(cabinetUrl
         ? [
-            'Ссылка на онлайн-занятия и записи откроются после полной оплаты. Накануне пришлём напоминание.',
+            ...(booked
+              ? []
+              : [
+                  /** @type {const} */ ({
+                    kind: 'button',
+                    label: 'Открыть личный кабинет',
+                    url: cabinetUrl,
+                  }),
+                ]),
+            /** @type {const} */ ({
+              kind: 'text',
+              text: booked ? `Личный кабинет: ${cabinetUrl}. ${signIn}` : signIn,
+            }),
           ]
-        : ['Накануне старта и в день начала пришлём напоминание со ссылкой на занятие или адресом.']
-      : ['Накануне старта пришлём напоминание.']),
-    '',
-    'Если есть вопросы — просто ответьте на это письмо.',
-    '',
-    'Учебный центр «Лайн-Практик», l-p.kz',
-  ].join('\n')
-  return { subject, text }
+        : []),
+      ...(input.calendar.length
+        ? [
+            /** @type {const} */ ({
+              kind: 'links',
+              title: 'Добавить первое занятие в календарь',
+              items: input.calendar,
+              note: 'Для iPhone, Outlook и Яндекс Календаря откройте файл invite.ics во вложении.',
+            }),
+          ]
+        : []),
+      {
+        kind: 'small',
+        lines: [
+          'Есть вопрос — просто ответьте на это письмо.',
+          paid,
+          `Номер заказа: ${input.number}.`,
+          ...(input.test
+            ? [
+                input.method === 'card'
+                  ? 'Тестовый платёж: деньги не списывались.'
+                  : 'Письмо с тестовой копии сайта.',
+              ]
+            : []),
+        ],
+      },
+    ]),
+  }
 }

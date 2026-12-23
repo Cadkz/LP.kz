@@ -70,9 +70,9 @@ export function PayView({ order, payKey, back, lastState, due, online, test, pho
               <p>
                 {order.paymentState === 'paid' ? 'Банк подтвердил платёж. ' : ''}
                 {order.leftToPay
-                  ? `Остаток — ${formatKzt(order.leftToPay)} — до старта курса. `
-                  : 'Заказ оплачен полностью. '}
-                Менеджер свяжется с вами и подтвердит места в группе.
+                  ? `Место забронировано. Остаток — ${formatKzt(order.leftToPay)} — до старта курса. `
+                  : 'Заказ оплачен полностью, вы записаны. '}
+                Даты и всё нужное для занятий отправили на вашу почту.
               </p>
             </div>
           </div>

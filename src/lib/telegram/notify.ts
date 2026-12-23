@@ -82,8 +82,16 @@ function orderInput(order: Order): OrderInput {
   }
 }
 
-export const notifyPaid = (payload: Payload, order: Order, amount: number, invoiceId: string) =>
-  notify(payload, `paid:${order.number}:${invoiceId}`, () => paidMessage(orderInput(order), amount))
+/** Оплата картой. `order` — уже с новым остатком. */
+export const notifyPaid = (
+  payload: Payload,
+  order: Order,
+  invoiceId: string,
+  paid: { amount: number; first: boolean },
+) =>
+  notify(payload, `paid:${order.number}:${invoiceId}`, () =>
+    paidMessage(orderInput(order), { ...paid, left: order.leftToPay ?? 0 }),
+  )
 
 export const notifyMismatch = (payload: Payload, order: Order, amount: number, invoiceId: string) =>
   notify(payload, `mismatch:${order.number}:${invoiceId}`, () =>

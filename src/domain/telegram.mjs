@@ -114,17 +114,18 @@ const orderButton = (order) => ({ text: 'Открыть заказ', url: order.
 /**
  * Оплата картой подтверждена банком.
  * @param {OrderInput} order
- * @param {number} amount
+ * @param {{ amount: number, first: boolean, left: number }} paid  первые деньги по заказу или
+ *   доплата; left — сколько осталось после этого платежа (не остаток из условий заказа)
  * @returns {TelegramMessage}
  */
-export function paidMessage(order, amount) {
-  const booking = order.rest > 0
+export function paidMessage(order, { amount, first, left }) {
+  const title = first ? (left > 0 ? 'Оплачена бронь' : 'Оплата') : 'Доплата получена'
   return {
     text: join([
-      `✅ <b>${booking ? 'Оплачена бронь' : 'Оплата'}: ${kzt(amount)}</b>`,
+      `✅ <b>${title}: ${kzt(amount)}</b>`,
       `Заказ ${esc(order.number)}`,
       ...courseLines(order),
-      booking && `Остаток до старта: ${kzt(order.rest)}`,
+      left > 0 ? `Остаток до старта: ${kzt(left)}` : 'Заказ оплачен полностью',
       order.promo && `Промокод ${esc(order.promo)}`,
       BLANK,
       ...buyerLines(order.buyer),

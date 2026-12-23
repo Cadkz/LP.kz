@@ -1,5 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
-import { periodText, timeText } from '@/domain/courseSchedule.mjs'
+import { astanaToday, dayText, periodText, timeText } from '@/domain/courseSchedule.mjs'
 import {
   googleCalendarLink,
   icsFile,
@@ -99,27 +99,70 @@ export async function centerAddress(payload: Payload) {
   return { address: settings.address?.trim() || null, email: settings.email || null }
 }
 
-/** Вложение .ics и строки «Добавить в календарь» для письма. */
+/** Файл .ics во вложении и ссылки на Google Календарь для первого занятия каждого курса. */
 export function calendarParts(order: Order, lessons: OrderLesson[], address: string | null) {
-  if (!lessons.length) return { lines: [] as string[], attachment: null }
+  if (!lessons.length) return { links: [], attachment: null }
   const events = lessons.map((lesson) => lessonEvent(order, lesson, address))
-  const lines = [
-    'Добавить первое занятие в календарь:',
-    ...events.map((event, index) =>
-      events.length > 1
-        ? `${index + 1}) ${lessons[index]?.item.courseTitle}: ${googleCalendarLink(event)}`
-        : `Google Календарь: ${googleCalendarLink(event)}`,
-    ),
-    'Для Outlook, iPhone и Яндекс Календаря — откройте файл invite.ics во вложении.',
-  ]
   return {
-    lines,
+    links: events.map((event, index) => ({
+      label:
+        events.length > 1
+          ? `Google Календарь, ${lessons[index]?.item.courseTitle ?? 'курс'}`
+          : 'Google Календарь',
+      url: googleCalendarLink(event),
+    })),
     attachment: {
       filename: 'invite.ics',
       content: Buffer.from(icsFile(events, new Date()), 'utf8'),
       contentType: 'text/calendar; charset=utf-8; method=PUBLISH',
     },
   }
+}
+
+const weekdayText = (day: string) =>
+  new Date(`${day}T12:00:00.000Z`).toLocaleDateString('ru-RU', { weekday: 'long', timeZone: 'UTC' })
+
+/** Строки карточки курса в письме: когда, во сколько, где, кто ведёт. Пустого не пишем. */
+export function lessonRows(
+  launch: Launch,
+  address: string | null,
+  trainer: string | null = null,
+): [string, string][] {
+  const start = dateToDay(launch.start)
+  const end = dateToDay(launch.end) || start
+  const today = astanaToday()
+  const rows: [string, string | null][] = [
+    [
+      'Даты',
+      `${periodText({ start, end } as never, today)}${launch.days ? `, занятий: ${launch.days}` : ''}`,
+    ],
+    ['Первое занятие', `${weekdayText(start)}, ${dayText(start, today)}`],
+    ['Время', launch.time ? timeText(launch.time) : null],
+    ['Где', launch.format === 'offline' ? lessonPlace(launch, address, null) : 'Онлайн в Zoom'],
+    ['Тренер', trainer],
+  ]
+  return rows.filter((row): row is [string, string] => Boolean(row[1]))
+}
+
+/** Имена тренеров по запускам: номер запуска → имя. */
+export async function launchTrainers(payload: Payload, launches: Launch[]) {
+  const idOf = (launch: Launch) =>
+    launch.trainer && typeof launch.trainer === 'object' ? launch.trainer.id : launch.trainer
+  const ids = [...new Set(launches.map(idOf).filter((id): id is number => typeof id === 'number'))]
+  if (!ids.length) return new Map<number, string>()
+  const { docs } = await payload.find({
+    collection: 'trainers',
+    where: { id: { in: ids } },
+    pagination: false,
+    ...options,
+  })
+  const names = new Map(docs.map((doc) => [doc.id, doc.title]))
+  return new Map(
+    launches.flatMap((launch) => {
+      const name = names.get(idOf(launch) ?? 0)
+      return name ? [[launch.id, name] as const] : []
+    }),
+  )
 }
 
 /** «в 19:00 по времени Астаны» или пусто. */

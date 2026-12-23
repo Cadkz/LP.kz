@@ -126,6 +126,8 @@ export type CrmPayment = {
   manual?: CrmManualMark
   /** Оплата картой: первые деньги по заказу; false — остаток после брони. */
   first?: boolean
+  /** Сколько осталось по заказу после этого платежа (с 23.12.2026). */
+  left?: number
 }
 
 export type CrmManualMark = {

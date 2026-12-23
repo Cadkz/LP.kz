@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { periodText } from '@/domain/courseSchedule.mjs'
+import { clientLetter, type LetterBlock } from '@/domain/clientLetter.mjs'
 import { googleCalendarLink } from '@/domain/eventCalendar.mjs'
 import { dateToDay, dayToDate } from '@/domain/launchSync.mjs'
 import { astanaClock, dueReminders } from '@/domain/reminders.mjs'
@@ -11,7 +11,7 @@ import {
   centerAddress,
   lessonEvent,
   lessonLink,
-  lessonPlace,
+  lessonRows,
   onlyBooked,
   startTimeText,
 } from './lessons'
@@ -49,50 +49,51 @@ function letter(
   address: string | null,
   left = 0,
 ) {
-  const start = dateToDay(launch.start)
-  const end = dateToDay(launch.end) || start
   const at = startTimeText(launch.time)
   const when = kind === 'day' ? 'Завтра' : 'Сегодня'
   const link = lessonLink(order, launch)
-  const place =
-    launch.format === 'offline'
-      ? `Занятия очно: ${lessonPlace(launch, address, link)}.`
-      : link
-        ? `Ссылка на занятие: ${link}`
-        : onlyBooked(order)
-          ? 'Ссылка на занятие откроется после полной оплаты заказа. Если платите не вы, уточните у того, кто вас записал.'
-          : 'Ссылку на занятие пришлёт менеджер или тренер перед началом. Если её нет за 30 минут до старта — ответьте на это письмо.'
-  const calendar =
-    kind === 'day'
-      ? [
-          '',
-          `Добавить в Google Календарь: ${googleCalendarLink(lessonEvent(order, { item, launch }, address))}`,
-        ]
-      : []
+  const offline = launch.format === 'offline'
+  const place = onlyBooked(order)
+    ? 'Ссылка на занятие откроется после полной оплаты заказа. Если платите не вы, уточните у того, кто вас записал.'
+    : 'Ссылку на занятие пришлёт менеджер или тренер перед началом. Если её нет за 30 минут до старта — ответьте на это письмо.'
+  const blocks: LetterBlock[] = [
+    { kind: 'title', text: `${when}${at ? ` ${at}` : ''} — первое занятие` },
+    { kind: 'facts', title: item.courseTitle, rows: lessonRows(launch, address) },
+  ]
+  if (!offline && link) blocks.push({ kind: 'button', label: 'Войти в Zoom', url: link })
+  if (!offline && !link) blocks.push({ kind: 'text', text: place })
+  if (left > 0)
+    blocks.push({
+      kind: 'text',
+      text: `Осталось доплатить ${formatKzt(left)} до старта курса. Если уже оплатили, ничего делать не нужно. Нужен счёт или есть вопрос — ответьте на это письмо.`,
+    })
+  blocks.push({
+    kind: 'text',
+    text: offline
+      ? 'Возьмите с собой ноутбук, если договаривались заниматься на своём.'
+      : 'Подключитесь за 5–10 минут до начала, чтобы проверить звук и камеру.',
+  })
+  if (kind === 'day')
+    blocks.push({
+      kind: 'links',
+      title: 'Добавить в календарь',
+      items: [
+        {
+          label: 'Google Календарь',
+          url: googleCalendarLink(lessonEvent(order, { item, launch }, address)),
+        },
+      ],
+    })
+  blocks.push({
+    kind: 'small',
+    lines: [
+      'Не получается прийти — ответьте на это письмо, менеджер подскажет, как быть.',
+      `Номер заказа: ${order.number}.`,
+    ],
+  })
   return {
     subject: `${when}${at ? ` ${at.replace(' по времени Астаны', '')}` : ''} начинается курс «${item.courseTitle}»`,
-    text: [
-      'Здравствуйте!',
-      '',
-      `${when}${at ? ` ${at}` : ''} начинается курс «${item.courseTitle}».`,
-      `Даты курса: ${periodText({ start, end } as never)}${launch.days ? `, занятий: ${launch.days}` : ''}.`,
-      '',
-      place,
-      ...(left > 0
-        ? [
-            '',
-            `По заказу осталось доплатить ${formatKzt(left)} — до старта курса. Если уже оплатили, ничего делать не нужно. Нужен счёт или есть вопрос — ответьте на это письмо.`,
-          ]
-        : []),
-      ...calendar,
-      '',
-      launch.format === 'offline'
-        ? 'Возьмите с собой ноутбук, если договаривались заниматься на своём.'
-        : 'Подключитесь за 5–10 минут до начала, чтобы проверить звук и камеру.',
-      'Не получается прийти — ответьте на это письмо, менеджер подскажет, как быть.',
-      '',
-      `Заказ ${order.number}. Учебный центр «Лайн-Практик», l-p.kz`,
-    ].join('\n'),
+    ...clientLetter(blocks),
   }
 }
 

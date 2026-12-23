@@ -2,6 +2,12 @@ import { randomInt } from 'node:crypto'
 import type { Payload, Where } from 'payload'
 import { abandonedLead, draftDue, greetingName, readDraft } from '@/domain/abandonedCart.mjs'
 import { cartSums, normalizeCart } from '@/domain/cart.mjs'
+import {
+  clientLaunch,
+  clientLetter,
+  coursesTitle,
+  type LetterBlock,
+} from '@/domain/clientLetter.mjs'
 import { makeRequestNumber } from '@/domain/courseRequest.mjs'
 import type { Order } from '../../../payload-types'
 import { quoteCart } from '../cart'
@@ -115,22 +121,21 @@ export async function markDraftsOrdered(
 
 function abandonedLetter(name: string, courses: string, link: string) {
   const first = greetingName(name)
-  return [
-    first ? `Здравствуйте, ${first}!` : 'Здравствуйте!',
-    '',
-    `Вы начали записываться на ${courses.includes(';') ? 'курсы' : 'курс'} в учебном центре «Лайн-Практик», но не закончили.`,
-    courses
-      .split('; ')
-      .map((title) => `— ${title}`)
-      .join('\n'),
-    '',
-    'Мы сохранили вашу корзину. Продолжить оформление можно по ссылке — курсы и ваши данные уже на месте:',
-    link,
-    '',
-    'Если что-то было непонятно или удобнее записаться по телефону — просто ответьте на это письмо, менеджер поможет.',
-    '',
-    'Учебный центр «Лайн-Практик», l-p.kz',
-  ].join('\n')
+  const titles = courses.split('; ')
+  return clientLetter([
+    { kind: 'title', text: first ? `${first}, продолжим запись?` : 'Продолжим запись?' },
+    {
+      kind: 'text',
+      text: `Вы начали записываться на ${titles.length > 1 ? 'курсы' : 'курс'}, но не закончили. Мы всё сохранили: ${titles.join('; ')}.`,
+    },
+    { kind: 'button', label: 'Продолжить запись', url: link },
+    {
+      kind: 'small',
+      lines: [
+        'Что-то непонятно или удобнее записаться по телефону — просто ответьте на это письмо, менеджер поможет.',
+      ],
+    },
+  ])
 }
 
 /**
@@ -192,7 +197,7 @@ export async function remindDrafts(payload: Payload, now: Date, minutes: number)
       const sent = await sendMail({
         to: [doc.email],
         subject: 'Ваша запись на курс не закончена — продолжить?',
-        text: abandonedLetter(doc.name ?? '', courses, link),
+        ...abandonedLetter(doc.name ?? '', courses, link),
       })
       mail = sent.ok ? 'sent' : 'failed'
     }
@@ -235,23 +240,34 @@ export async function remindDrafts(payload: Payload, now: Date, minutes: number)
 /** Письмо «заказ ждёт оплаты» со ссылкой на оплату; не ушло (нет почты, сбой) — false. */
 async function unpaidLetter(order: Order) {
   if (!order.buyer.email || !order.invoiceToken || !mailConfigured()) return false
-  const courses = (order.items ?? []).map((item) => `— ${item.courseTitle}`).join('\n')
+  const items = order.items ?? []
   const result = await sendMail({
     to: [order.buyer.email],
-    subject: `Заказ ${order.number} ждёт оплаты`,
-    text: [
-      'Здравствуйте!',
-      '',
-      `Вы оформили заказ ${order.number}, но оплата не прошла или не была завершена.`,
-      courses,
-      '',
-      `К оплате: ${formatKzt(order.payNow ?? 0)}. Оплатить картой можно по ссылке (страница Halyk Bank):`,
-      payUrl(order.number, order.invoiceToken),
-      '',
-      'Место в группе закрепим сразу после оплаты. Если удобнее оплатить через Kaspi или по счёту — ответьте на это письмо, менеджер поможет.',
-      '',
-      'Учебный центр «Лайн-Практик», l-p.kz',
-    ].join('\n'),
+    subject: `Осталось оплатить: ${coursesTitle(items.map((item) => item.courseTitle))}`,
+    ...clientLetter([
+      { kind: 'title', text: 'Осталось оплатить курс' },
+      {
+        kind: 'text',
+        text: 'Вы записывались на курс, но оплата не прошла или не была завершена. Место закрепим сразу после неё.',
+      },
+      ...items.map(
+        (item): LetterBlock => ({
+          kind: 'facts',
+          title: item.courseTitle,
+          rows: [['Когда', clientLaunch(item.launchText)]],
+        }),
+      ),
+      {
+        kind: 'button',
+        label: `Оплатить ${formatKzt(order.payNow ?? 0)}`,
+        url: payUrl(order.number, order.invoiceToken),
+      },
+      {
+        kind: 'text',
+        text: 'Оплата картой — на странице Halyk Bank. Удобнее через Kaspi или по счёту — ответьте на это письмо, менеджер поможет.',
+      },
+      { kind: 'small', lines: [`Номер заказа: ${order.number}.`] },
+    ]),
   })
   return result.ok
 }

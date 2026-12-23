@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bonusAccount } from '../src/domain/bonusAccount.mjs'
 import { INSTALLMENT_DEFAULTS } from '../src/domain/cart.mjs'
+import { clientLaunch } from '../src/domain/clientLetter.mjs'
 import {
   bonusDue,
   bookingSum,
@@ -118,29 +119,49 @@ test('бонусы: без рассрочки — да, рассрочка и о
   assert.equal(bonusDue(half, ['kaspi', 'bonus'], settings).amount, 31_000)
 })
 
-test('письмо: бронь с остатком и календарём, доплата коротко, рассрочка одобрена', () => {
+test('письмо об оплате: курс, даты и что дальше; номер заказа — в конце', () => {
+  const course = {
+    title: 'AutoCAD. Основы',
+    startText: '12 января 2027',
+    online: true,
+    rows: [['Время', '19:00–20:30']],
+  }
   const base = {
     number: 'LP-1',
     amount: 20_000,
     left: 211_000,
-    first: true,
-    card: false,
-    cardMask: null,
-    credit: false,
-    test: false,
-    calendar: ['Google Календарь: https://x'],
+    method: 'card',
+    cardMask: '440563...5096',
+    company: false,
+    test: true,
+    courses: [course],
+    cabinetUrl: 'https://x/cabinet',
+    payUrl: 'https://x/pay?a=1&b=2',
+    calendar: [{ label: 'Google Календарь', url: 'https://g' }],
   }
   const booking = paidLetter(base)
-  assert.equal(booking.subject, 'Оплата получена: заказ LP-1')
-  assert.match(booking.text, /20\s000 ₸[\s\S]*Остаток — 211\s000 ₸[\s\S]*Календарь/)
-  const rest = paidLetter({ ...base, amount: 211_000, left: 0, first: false })
-  assert.equal(rest.subject, 'Доплата получена: заказ LP-1')
-  assert.match(rest.text, /оплачен полностью/)
-  assert.doesNotMatch(rest.text, /Календарь/)
-  const credit = paidLetter({ ...base, amount: 231_000, left: 0, credit: true })
-  assert.match(credit.text, /Рассрочка Kaspi по заказу LP-1 одобрена/)
-  const card = paidLetter({ ...base, card: true, cardMask: '440563...5096', test: true })
-  assert.match(card.text, /деньги не списывались\): 20\s000 ₸, карта 440563\.\.\.5096/)
+  assert.equal(booking.subject, 'Место забронировано: AutoCAD. Основы, старт 12 января 2027')
+  assert.match(
+    booking.text,
+    /19:00–20:30[\s\S]*Осталось оплатить 211\s000 ₸[\s\S]*Номер заказа: LP-1/,
+  )
+  assert.match(booking.text, /деньги не списывались/)
+  assert.match(booking.html, /href="https:\/\/x\/pay\?a=1&amp;b=2"/)
+  const full = paidLetter({ ...base, left: 0, payUrl: null, test: false })
+  assert.equal(full.subject, 'Вы записаны: AutoCAD. Основы, старт 12 января 2027')
+  assert.match(full.text, /Открыть личный кабинет: https:\/\/x\/cabinet/)
+  assert.doesNotMatch(full.text, /Осталось|не списывались/)
+  const team = paidLetter({
+    ...base,
+    left: 0,
+    company: true,
+    cabinetUrl: null,
+    courses: [course, { ...course, title: 'Revit <2027>' }],
+  })
+  assert.equal(team.subject, 'Сотрудники записаны: AutoCAD. Основы и ещё 1')
+  assert.match(team.html, /Revit &lt;2027&gt;/)
+  assert.equal(clientLaunch('2701-ACAD, 12–25 января 2027'), '12–25 января 2027')
+  assert.equal(clientLaunch('12–25 января'), '12–25 января')
 })
 
 test('картой сейчас: первый платёж, остаток после брони, кому нельзя', () => {
