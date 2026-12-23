@@ -42,7 +42,8 @@ const TIMEOUT_MS = 15_000
  * Настройки оплаты из переменных окружения.
  * HALYK_EPAY_MODE: test — тестовый контур банка, live — настоящие деньги, off — выключено.
  * Пусто: на тестовой копии сайта (APP_MODE=demo) — test, на рабочем — выключено.
- * В тестовом режиме без своих ключей — общий тестовый терминал банка. В рабочем без всех трёх
+ * Тестовый режим — всегда на общем тестовом терминале банка, даже если вписаны боевые ключи: тестовый
+ * контур их не знает, а так режим переключается одной переменной. В рабочем без всех трёх
  * ключей оплата выключена: лучше «ссылку пришлёт менеджер», чем ошибка на странице банка.
  * @param {Record<string, string | undefined>} env
  * @returns {null | { mode: 'test' | 'live', clientId: string, clientSecret: string, terminalId: string, ownKeys: boolean }}
@@ -51,14 +52,14 @@ export function epayConfig(env) {
   const raw = (env.HALYK_EPAY_MODE ?? '').trim().toLowerCase()
   const mode = raw || (env.APP_MODE === 'demo' ? 'test' : 'off')
   if (mode !== 'test' && mode !== 'live') return null
+  if (mode === 'test') return { mode, ...EPAY_PUBLIC_TEST, ownKeys: false }
   const own = {
     clientId: (env.HALYK_EPAY_CLIENT_ID ?? '').trim(),
     clientSecret: (env.HALYK_EPAY_CLIENT_SECRET ?? '').trim(),
     terminalId: (env.HALYK_EPAY_TERMINAL_ID ?? '').trim(),
   }
   const complete = Boolean(own.clientId && own.clientSecret && own.terminalId)
-  if (mode === 'live') return complete ? { mode, ...own, ownKeys: true } : null
-  return complete ? { mode, ...own, ownKeys: true } : { mode, ...EPAY_PUBLIC_TEST, ownKeys: false }
+  return complete ? { mode, ...own, ownKeys: true } : null
 }
 
 /**

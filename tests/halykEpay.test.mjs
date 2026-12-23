@@ -44,7 +44,8 @@ test('настройки: рабочий режим только со всеми
     ownKeys: true,
   })
   // Свои ключи в тестовом режиме — свой тестовый терминал.
-  assert.equal(epayConfig({ HALYK_EPAY_MODE: 'test', ...OWN }).clientId, 'L-P.KZ')
+  // Боевые ключи остаются вписанными, а тест идёт на общем терминале банка.
+  assert.equal(epayConfig({ HALYK_EPAY_MODE: 'test', ...OWN }).clientId, 'test')
 })
 
 test('номер платежа: только цифры, 15 знаков, дата по Астане', () => {
