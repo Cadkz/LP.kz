@@ -42,6 +42,12 @@ const VENDOR =
 /** Форма занятий в названии: «Онлайн семинар «…»» → «Семинар «…»» — формат и так стоит у даты. */
 const ONLINE_KIND = /^онлайн[\s-]+(?=(?:семинар|практикум|интенсив))/iu
 
+const OWN_CASE = /^nanoCAD/u
+
+/** С большой буквы — кроме имён программ, которые пишутся с маленькой: nanoCAD. */
+const capital = (/** @type {string} */ text) =>
+  OWN_CASE.test(text) ? text : text.slice(0, 1).toLocaleUpperCase('ru') + text.slice(1)
+
 /**
  * Одно короткое название курса на весь сайт (аудит 25.12.2026, № 18): каталог, расписание, корзина,
  * страница курса, поиск, кабинет. Своё из админки, иначе — название без «Онлайн курс», внешних кавычек
@@ -58,7 +64,7 @@ export function shortCourseTitle(title, own) {
     .replace(ONLINE_KIND, '')
     // «Advance Steel». Базовый курс → Advance Steel. Базовый курс.
     .replace(/^«([^«»]+)»(?=\.)/u, '$1')
-  return plain[0] ? plain[0].toLocaleUpperCase('ru') + plain.slice(1) : title
+  return plain ? capital(plain) : title
 }
 
 /**
@@ -78,5 +84,5 @@ export function plainCourseTitle(title, own) {
     .replace(/\s+/g, ' ')
     .trim()
   if (!short) return full
-  return short[0].toLocaleUpperCase('ru') + short.slice(1)
+  return capital(short)
 }

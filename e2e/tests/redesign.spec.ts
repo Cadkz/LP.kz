@@ -80,7 +80,11 @@ test('расписание: резерв — отдельной частью н�
   await page.goto('/schedule?month=all')
   const titles = await page.locator('main h2').allInnerTexts()
   expect(titles).toEqual(['Запись открыта', 'Запись в резерв'])
-  await expect(page.getByRole('button', { name: 'В резерв' }).first()).toBeVisible()
+  // Резерв свёрнут (аудит 25.12.2026, № 19) и раскрывается без перехода на другую страницу.
+  const reserve = page.getByRole('button', { name: 'В резерв' }).first()
+  await expect(reserve).toBeHidden()
+  await page.locator('summary', { hasText: /Показать \d+ групп/ }).click()
+  await expect(reserve).toBeVisible()
 })
 
 test('календарь на телефоне: день со стартом ведёт к своей группе', async ({ page }, info) => {

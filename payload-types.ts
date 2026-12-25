@@ -398,6 +398,10 @@ export interface Course {
    */
   description?: string | null;
   /**
+   * Коротко и на «вы»: как проходит курс, что нужно знать заранее, что дадим для работы. Строки вида «Что нужно заранее: …» станут табличкой. Пусто — на странице текст из «Описания» до программы.
+   */
+  about?: string | null;
+  /**
    * Что слушатель сможет после курса: «За 5 дней соберёте модель здания и выпустите чертежи». Под заголовком курса.
    */
   outcome?: string | null;
@@ -1886,6 +1890,7 @@ export interface CoursesSelect<T extends boolean = true> {
   cover?: T;
   summary?: T;
   description?: T;
+  about?: T;
   outcome?: T;
   audience?:
     | T

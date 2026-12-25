@@ -7,3 +7,10 @@
  * @param {string} title полное название
  */
 export const isRecordedCourse = (title) => /(?<![а-яё])в\s+записи(?![а-яё])/iu.test(title)
+
+/**
+ * Не курс, а экзамен: «Сертификация Autodesk Certified Professional (ACP)». В каталоге, поиске и
+ * похожих курсах его нет, страница открывается из раздела «Сертификация» (аудит 25.12.2026, № 20).
+ * @param {string} title полное название
+ */
+export const isExam = (title) => /^сертификация(?![а-яё])/iu.test(title.trim())

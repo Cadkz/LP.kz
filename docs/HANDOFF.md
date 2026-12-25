@@ -1,3 +1,14 @@
+## 25.12.2026 (вечер, 2) — тексты «Подробнее о курсе» и пачка 3 (каталог)
+
+- **Посмотреть:** https://lp-kz.vercel.app/courses (три части), `/schedule` (резерв свёрнут), `/schedule?view=calendar` (нажать на курс в дне), «Подробнее о курсе» — `/courses/autocad-osnovy-raboty`, `/courses/revit-arhitektora-revit-architecture`, `/courses/zapisi-otoplenie-zhilyh-zdaniy-revit`.
+- **Как устроено:** DECISIONS 25.12.2026 (вечер). Новое: поле курса `about`, `catalogParts.mjs`, `duration.mjs`, `isExam`, `CatalogParts`, `CalendarGroup`.
+- **База:** `20261225_160000_course_about` (один новый столбец), `…161000_course_about_texts` (тексты 88 курсов), `…162000_course_names_program` (названия и программы шести курсов).
+- **Проверено:** `pnpm check`, `pnpm e2e` — 242 из 242 (8 пропущены: только для телефона или только для компьютера); новые проверки — `e2e/tests/parts.spec.ts`.
+- **Спросить центр:** (1) у курсов «Revit MEP: ОВ и ВК. 2027» и «Revit Structure 2027» в требованиях «Revit 2019 или новее» — так на старом сайте; (2) «Международный сертификат Autodesk» у «Revit MEP: ОВ и ВК. Основы» и «Revit для архитектора (Revit Architecture)» — выдаётся ли сейчас; (3) на странице ваучера ACP цена 210 000 ₸, а в «Сертификации» — «цену сообщаем по запросу»; (4) у 24 курсов в карточке нет тренера — не указан в админке.
+- **Не трогали:** цены, сертификаты, условия возврата, оферту, цвета и шрифты; курс на казахском.
+
+Следующий шаг: из `docs/AUDIT-UX.md` пачка 4 — № 11, 13, 15, 16, 35–39 (№ 12, 26, 27 ждут центр) — Opus 5.6 high.
+
 ## 25.12.2026 (вечер) — страница курса: программа, «Чему научитесь», даты, «Как проходит обучение»
 
 - **Посмотреть:** https://lp-kz.vercel.app/courses/autodesk-revit-dizayn-interera (на нём владелец и показал замечания); программа по разделам из сплошного текста — `/courses/praktikum-autodesk-revit-ov-vk`, на казахском — `/courses/zhanadan-bastaushylarga-arnalgan-kr-ezh-en-standarttary`.

@@ -10,7 +10,7 @@ import {
 } from '../domain/cart.mjs'
 import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
-import { isRecordedCourse } from '../domain/courseKind.mjs'
+import { isExam, isRecordedCourse } from '../domain/courseKind.mjs'
 import { astanaToday, dayText, periodText, timeText } from '../domain/courseSchedule.mjs'
 import { matchesSearch } from '../domain/courseSearch.mjs'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
@@ -124,6 +124,8 @@ export type CourseCard = {
   professions: string[]
   /** Есть рассрочка Kaspi (у группы, на которую можно записаться) — для поиска по слову. */
   installment: boolean
+  /** Кто ведёт курс (без групп — по карточкам тренеров), «Фамилия Имя Отчество». */
+  trainers: string[]
   /** Курс в записи: групп, дат и занятий вживую нет. */
   recorded: boolean
   action: CourseActionKind
@@ -305,6 +307,7 @@ export function toCard(
   doc: ListCourse,
   launches: LaunchItem[],
   covers: CoverLookup = NO_COVERS,
+  trainers: string[] = [],
 ): CourseCard {
   const next = nextLaunch(launches)
   const softwareIds = relIds(doc.software)
@@ -342,6 +345,7 @@ export function toCard(
       software: relSlugs(doc.software, covers.softwareSlugs),
     }),
     installment: Boolean(next?.installment),
+    trainers,
     recorded: isRecordedCourse(doc.title),
     action: courseAction(launches.map((launch) => launch.state)),
     featured: Boolean(doc.featured),
@@ -368,7 +372,7 @@ function byCourse(launches: LaunchItem[]) {
 export const getCatalog = cache(async () => {
   const payload = await cms()
   const today = astanaToday()
-  const [courses, launchDocs, topics, software, pricing] = await Promise.all([
+  const [courses, launchDocs, topics, software, trainers, pricing] = await Promise.all([
     payload.find({
       collection: 'courses',
       where: { status: { equals: 'published' } },
@@ -406,6 +410,14 @@ export const getCatalog = cache(async () => {
       pagination: false,
       depth: 0,
     }),
+    payload.find({
+      collection: 'trainers',
+      where: { status: { equals: 'published' } },
+      sort: 'title',
+      pagination: false,
+      depth: 0,
+      select: { title: true, courses: true },
+    }),
     loadPricing(payload),
   ])
   const launches = launchDocs.docs.flatMap((doc) => {
@@ -420,7 +432,12 @@ export const getCatalog = cache(async () => {
     softwareSlugs: slugMap(software.docs),
     topicSlugs: slugMap(topics.docs),
   }
-  const cards = courses.docs.map((doc) => toCard(doc, grouped.get(doc.id) ?? [], covers))
+  const teachers = (id: number) =>
+    trainers.docs.flatMap((doc) => (relIds(doc.courses).includes(id) ? [doc.title] : []))
+  // Экзамен — не курс: его страница открывается из «Сертификации» (аудит 25.12.2026, № 20).
+  const cards = courses.docs
+    .filter((doc) => !isExam(doc.title))
+    .map((doc) => toCard(doc, grouped.get(doc.id) ?? [], covers, teachers(doc.id)))
   // Сначала курсы с ближайшим стартом, затем остальные по названию.
   cards.sort((a, b) => {
     if (a.next && b.next) return a.next.start.localeCompare(b.next.start)
@@ -492,6 +509,20 @@ export function filterCourses(catalog: Catalog, filter: CatalogFilter) {
     return true
   })
   return filter.format === 'offline' || asksOffline(query) ? found.map(offlineCard) : found
+}
+
+/** Адрес страницы о ваучере на экзамен: она лежит в «Курсах», но в каталоге её нет (isExam). */
+export async function getExamPage() {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'courses',
+    where: { and: [{ title: { like: 'Сертификация' } }, { status: { equals: 'published' } }] },
+    pagination: false,
+    depth: 0,
+    select: { title: true, slug: true },
+  })
+  const doc = docs.find((item) => isExam(item.title))
+  return doc?.slug ? `/courses/${doc.slug}` : null
 }
 
 /** Курс для страницы: условия, запуски, тренеры, кнопка, платёж по рассрочке. */

@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
 import { CatalogFilter } from '@/components/CatalogFilter/CatalogFilter'
-import { CatalogList } from '@/components/CatalogList/CatalogList'
+import { CatalogParts } from '@/components/CatalogParts/CatalogParts'
 import { CatalogTopics } from '@/components/CatalogTopics/CatalogTopics'
-import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
@@ -70,7 +69,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   })
 }
 
-/** Каталог курсов с фильтром по теме, программе и формату; на телефоне — строки, первые 12 курсов. */
+/** Каталог курсов тремя частями с фильтром по теме, программе и формату; на телефоне — строки. */
 export default async function CoursesPage({ searchParams }: Props) {
   const filter = readFilter(await searchParams)
   const catalog = await getCatalog()
@@ -90,11 +89,7 @@ export default async function CoursesPage({ searchParams }: Props) {
         count={courses.length}
       />
       {courses.length ? (
-        <CatalogList total={courses.length}>
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} variant="row" />
-          ))}
-        </CatalogList>
+        <CatalogParts courses={courses} />
       ) : (
         <EmptyState
           text="Таких курсов не нашлось — попробуйте другое слово, тему или формат. Нужного курса нет в каталоге — спросите нас: соберём группу или подскажем замену."

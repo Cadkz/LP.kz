@@ -176,6 +176,17 @@ export const courses: CollectionConfig = {
               name: 'description',
               label: 'Описание и программа',
             } as Field,
+            translated({
+              name: 'about',
+              label: 'Подробнее о курсе',
+              type: 'textarea',
+              maxLength: 5000,
+              admin: {
+                rows: 10,
+                description:
+                  'Коротко и на «вы»: как проходит курс, что нужно знать заранее, что дадим для работы. Строки вида «Что нужно заранее: …» станут табличкой. Пусто — на странице текст из «Описания» до программы.',
+              },
+            }),
           ],
         },
         {

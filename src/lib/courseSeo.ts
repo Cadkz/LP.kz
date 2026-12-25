@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { durationText } from '@/domain/duration.mjs'
 import { courseTitle } from '@/domain/seoTitle.mjs'
 import type { getCourse } from './catalog'
 import { dayLabel, type Format } from './catalog'
@@ -30,10 +31,10 @@ function formatsText(formats: Format[]) {
 export function courseDescription({ card, doc }: Pick<CourseData, 'card' | 'doc'>) {
   const facts = [
     formatsText(card.formats),
-    card.duration,
+    durationText(card.duration),
     card.next ? `ближайший старт — ${dayLabel(card.next.start)}` : null,
   ].filter(Boolean)
-  const about = firstText(card.summary, bodyIntro(doc.description))
+  const about = firstText(card.summary, bodyIntro(doc.about), bodyIntro(doc.description))
   return [facts.length ? `${facts.join(', ')}.` : null, about].filter(Boolean).join(' ')
 }
 

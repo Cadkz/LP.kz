@@ -77,6 +77,8 @@ const MAIN = [
     price: 100_000,
     payNow: true,
     launch: 30,
+    about:
+      'Проходите учебный пример целиком: от пустого листа до печати.\n\nЧто нужно заранее: уверенно пользоваться компьютером.\nДадим для работы: шаблоны стенда.',
   },
   // workdays: занятия каждый будний день — дни недели выходят из таблицы точно.
   {
@@ -119,6 +121,14 @@ const RECORDED = [
   {
     slug: 'stend-zapisi',
     title: 'Онлайн курс в записи «Отопление на стенде»',
+    price: null,
+    launch: null,
+    program: 1,
+  },
+  // Экзамен лежит в «Курсах», но в каталоге его нет — ссылка с «Сертификации».
+  {
+    slug: 'stend-ekzamen',
+    title: 'Сертификация Autodesk Certified Professional (стенд)',
     price: null,
     launch: null,
     program: 1,
@@ -171,6 +181,7 @@ try {
       summary:
         'Короткое описание выдуманного курса: что делаем на занятиях и что получится в конце.',
       description: item.description ?? PROGRAM,
+      about: item.about ?? null,
       outcome: 'Соберёте учебный пример от начала до печати.',
       audience: [
         { title: 'Новичок', text: 'Начнёте с нуля и дойдёте до готового примера.' },

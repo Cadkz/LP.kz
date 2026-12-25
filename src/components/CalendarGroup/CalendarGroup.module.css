@@ -1,0 +1,133 @@
+.open {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0 0 0 var(--space-2);
+  border: 0;
+  border-left: 3px solid var(--color-brand);
+  background: none;
+  color: var(--color-heading);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-align: left;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  cursor: pointer;
+}
+
+.open:hover {
+  color: var(--color-link);
+}
+
+.open:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.time {
+  color: var(--color-text-muted);
+}
+
+/* Пока закрыта, карточку прячет браузер ([popover]); display задаём только открытой. */
+.card {
+  width: min(var(--popover-width), 100vw - 2 * var(--gutter));
+  margin: auto;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+
+.card:popover-open {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.card::backdrop {
+  background: var(--color-overlay);
+}
+
+/* Браузер не знает popover — карточку не показываем: те же группы есть списком под календарём. */
+@supports not selector(:popover-open) {
+  .card {
+    display: none;
+  }
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  overflow-wrap: break-word;
+}
+
+.close {
+  display: grid;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-heading);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-hover);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.price {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--text-price);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.seats {
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-link);
+  text-underline-offset: 3px;
+}
+
+.more:hover {
+  color: var(--color-link-hover);
+}

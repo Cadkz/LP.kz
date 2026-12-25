@@ -2,20 +2,34 @@ import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
+import { durationShort } from '@/domain/duration.mjs'
+import { trainerName } from '@/domain/trainerName.mjs'
 import { type CourseCard as Card, FORMAT_SHORT, LEVEL_LABELS } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseCard.module.css'
 
-/** Часы коротко, чтобы мета влезла в строку и на телефоне: «40 ак. часов» → «40 ак. ч». */
-function hoursText(duration: string | null) {
-  return duration?.replace(/(академических|ак\.?)\s*час(?:ов|а)?\.?/i, 'ак. ч') ?? null
+/** Больше имён в карточку не помещается. */
+const TRAINERS_MAX = 2
+
+/**
+ * «Тренер: Вилен Габидулин» — по нему различают похожие курсы (аудит 25.12.2026, № 7). У курса с датой —
+ * тренер ближайшей группы, без даты — кто ведёт курс.
+ */
+function trainersText({ next, trainers }: Card) {
+  const names = (next ? [next.trainer?.title ?? next.teacherName] : trainers).flatMap((name) =>
+    name ? [trainerName(name)] : [],
+  )
+  if (!names.length) return null
+  const rest = names.length - TRAINERS_MAX
+  const list = names.slice(0, TRAINERS_MAX).join(', ')
+  return `${names.length > 1 ? 'Тренеры' : 'Тренер'}: ${list}${rest > 0 ? ` и ещё ${rest}` : ''}`
 }
 
 /**
  * Продуктовая карточка курса (арт-дирекшн 08.12.2026): вся карточка — ссылка. На обложке —
  * статус набора; ниже надзаголовок «REVIT · С НУЛЯ», короткое название (до трёх строк),
- * результат курса (до двух строк) и нижняя зона на одном месте у всех карточек: часы,
+ * результат курса (до двух строк) и нижняя зона на одном месте у всех карточек: тренер, часы,
  * ближайший старт с форматом этой группы и годом, если он не текущий (аудит 25.12.2026), цена за слушателя (решение 15.12; без дат — нет) и стрелка. Наведение — красная граница, обложка
  * чуть крупнее, стрелка на красном фоне.
  */
@@ -34,7 +48,8 @@ export function CourseCard({
   const overline = [course.program, course.level ? LEVEL_LABELS[course.level] : null].filter(
     Boolean,
   )
-  const hours = hoursText(course.duration)
+  const hours = durationShort(course.duration)
+  const trainer = trainersText(course)
   const { next } = course
   return (
     <li
@@ -68,6 +83,7 @@ export function CourseCard({
           {course.summary && <p className={styles.summary}>{course.summary}</p>}
           <div className={styles.foot}>
             <div className={styles.facts}>
+              {trainer && <span>{trainer}</span>}
               {hours && <span>{hours}</span>}
               <span className={styles.start}>
                 {next

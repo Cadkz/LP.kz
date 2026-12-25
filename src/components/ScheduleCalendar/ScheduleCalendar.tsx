@@ -4,6 +4,7 @@ import { monthGrid, monthTitle, shiftMonth } from '@/domain/calendar.mjs'
 import { plural } from '@/domain/homeStats.mjs'
 import type { LaunchItem } from '@/lib/catalog'
 import type { Photo } from '@/lib/trainers'
+import { CalendarGroup } from '../CalendarGroup/CalendarGroup'
 import { LaunchList } from '../LaunchList/LaunchList'
 import styles from './ScheduleCalendar.module.css'
 
@@ -32,7 +33,8 @@ function Arrow({ href, month, next }: { href: string | null; month: string; next
 
 /**
  * Календарь расписания своим кодом (AGENTS.md): месяц с понедельника, под ним — группы месяца с
- * ценой и записью (18.12.2026). На компьютере в дне — названия курсов; на телефоне — вся сетка
+ * ценой и записью (18.12.2026). На компьютере в дне — время и названия курсов, нажатие открывает
+ * карточку группы с ценой и записью (аудит 25.12.2026, № 22); на телефоне — вся сетка
  * месяца, день со стартом выделен и ведёт к своей группе ниже.
  */
 export function ScheduleCalendar({ month, launches, today, photos, prevHref, nextHref }: Props) {
@@ -88,13 +90,7 @@ export function ScheduleCalendar({ month, launches, today, photos, prevHref, nex
                     <ul className={styles.starts}>
                       {starts.map((launch) => (
                         <li key={launch.id}>
-                          <Link
-                            href={launch.course ? `/courses/${launch.course.slug}` : '/courses'}
-                            className={styles.course}
-                            title={launch.course?.title}
-                          >
-                            {launch.course?.shortTitle ?? 'Курс'}
-                          </Link>
+                          <CalendarGroup launch={launch} />
                         </li>
                       ))}
                     </ul>

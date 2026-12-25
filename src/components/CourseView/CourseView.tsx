@@ -83,7 +83,11 @@ export function CourseView({
   }
   // Программы в тексте нет — описание одним блоком, без обрывков и повторов.
   const text = program ? '' : cleanAbout(description ?? '', shown)
-  const about = Boolean(blocks.audience.length || blocks.skills.length || program?.intro || text)
+  // Свой короткий текст курса главнее вступления со старого сайта (25.12.2026).
+  const own = doc.about?.trim() || null
+  const about = Boolean(
+    blocks.audience.length || blocks.skills.length || own || program?.intro || text,
+  )
   const running = launches.flatMap((launch) => (launch.state === 'running' ? [launch.period] : []))
   return (
     <PageShell>
@@ -104,8 +108,9 @@ export function CourseView({
             {about && <div id="about" className={styles.anchor} />}
             <CourseSkills items={blocks.skills} />
             <CourseAudience items={blocks.audience} />
-            {description && (
+            {(description || own) && (
               <CourseDescription
+                own={own}
                 markup={text}
                 program={program}
                 pdf={<CourseProgramPdf course={card.slug} />}

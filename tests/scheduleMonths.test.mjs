@@ -22,13 +22,14 @@ test('уже идущие группы не показываются, месяц
 
 test('без выбора: на телефоне ближайший месяц, остальные — счётчиком', () => {
   const r = scheduleMonths(L, undefined)
-  assert.equal(r.phoneFirstOnly, true)
-  assert.equal(r.rest, 3)
+  assert.equal(r.phoneMonth, '2026-12')
+  // Резерв не считаем: он свёрнут под своей кнопкой.
+  assert.equal(r.rest, 1)
   assert.equal(r.selected, null)
 })
 
 test('все месяцы и выбранный месяц', () => {
-  assert.equal(scheduleMonths(L, 'all').phoneFirstOnly, false)
+  assert.equal(scheduleMonths(L, 'all').phoneMonth, null)
   const r = scheduleMonths(L, '2027-01')
   assert.equal(r.selected, '2027-01')
   assert.deepEqual([...r.shown.keys()], ['2027-01'])
@@ -41,7 +42,7 @@ test('месяц без групп в адресе — как без выбор�
 })
 
 test('один месяц — кнопка не нужна', () => {
-  assert.equal(scheduleMonths(L.slice(0, 2), undefined).phoneFirstOnly, false)
+  assert.equal(scheduleMonths(L.slice(0, 2), undefined).phoneMonth, null)
 })
 
 test('две части: запись открыта и резерв, общий месяц — в обеих', () => {

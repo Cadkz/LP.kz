@@ -282,6 +282,7 @@ export function createTools(payload: Payload): ToolRunner {
       ),
       skills: (doc.skills ?? []).map((row) => row.text),
       trainers: trainers.map((trainer) => trainer.title),
+      about: doc.about ?? null,
       description: description
         ? description.length > DESCRIPTION_LIMIT
           ? `${description.slice(0, DESCRIPTION_LIMIT)}…`

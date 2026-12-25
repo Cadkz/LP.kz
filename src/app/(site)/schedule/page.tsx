@@ -52,7 +52,7 @@ async function scheduleData(params: Params) {
 /**
  * Расписание (18.12.2026): один отбор на оба вида — программа кнопками; месяц, время дня и формат
  * списками. Списком — только группы, на которые можно записаться: сначала открытая запись, ниже
- * резерв. Календарь показывает и уже идущие группы, открывается на первом месяце со стартом.
+ * резерв, свёрнутый (аудит 25.12.2026, № 19). Календарь показывает и уже идущие группы, открывается на первом месяце со стартом.
  */
 export default async function SchedulePage({ searchParams }: Props) {
   const params = await searchParams
@@ -92,9 +92,11 @@ export default async function SchedulePage({ searchParams }: Props) {
             <ScheduleList
               parts={scheduleParts(list.shown)}
               photos={photos}
-              phoneMonth={list.phoneFirstOnly ? firstMonth : null}
+              phoneMonth={list.phoneMonth}
               rest={list.rest}
               allHref={scheduleHref({ ...choice, month: 'all' })}
+              // Отобрали программу, время, формат или месяц — резерв показываем сразу.
+              filtered={Boolean(list.selected || choice.program || choice.time || choice.format)}
             />
           )}
         </>

@@ -12,6 +12,7 @@ const LONG = 700
 /**
  * Описание курса: сначала программа карточками, затем вступление, цели и
  * требования блоком «Подробнее о курсе» (длинный текст свёрнут), остальное — текстом. Программы в тексте нет — только «Подробнее о курсе».
+ * own — поле «Подробнее о курсе» (25.12.2026): показываем его вместо вступления, целиком.
  * pdf — «Скачать PDF» у заголовка программы.
  */
 /** После программы осталось что показать: текст или картинка, которая есть в «Медиа». */
@@ -21,27 +22,29 @@ async function hasContent(markup: string) {
 }
 
 export async function CourseDescription({
+  own,
   markup,
   program,
   pdf,
 }: {
+  own: string | null
   markup: string
   program: Program | null
   pdf: ReactNode
 }) {
   if (!program)
-    return markup ? (
+    return own || markup ? (
       <CourseSection id="intro" title="Подробнее о курсе" action={pdf}>
-        <BodyText markup={markup} />
+        <BodyText markup={own ?? markup} />
       </CourseSection>
     ) : null
-  const about = [program.intro, program.lead].filter(Boolean).join('\n\n')
+  const about = own ?? [program.intro, program.lead].filter(Boolean).join('\n\n')
   return (
     <>
       <CourseProgram program={program} action={pdf} />
       {about && (
         <CourseSection id="intro" title="Подробнее о курсе">
-          <FoldText long={about.length > LONG}>
+          <FoldText long={!own && about.length > LONG}>
             <BodyText markup={about} />
           </FoldText>
         </CourseSection>

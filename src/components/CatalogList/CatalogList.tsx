@@ -5,20 +5,24 @@ import { plural } from '@/domain/homeStats.mjs'
 import { Button } from '../Button/Button'
 import styles from './CatalogList.module.css'
 
-/** Сколько курсов видно сразу (мобильный аудит 08.12.2026: порциями, начать с 12). */
-const FIRST = 12
-
 /**
- * Список курсов каталога: первые 12 карточек, остальные — кнопкой «Показать ещё N курсов».
+ * Список курсов части каталога: первые 12 или 6 карточек (first; числа повторены в стилях), остальные — кнопкой «Показать ещё N курсов».
  * Все карточки уже в разметке (поиск и поисковики их видят), скрыты только стилями.
  */
-export function CatalogList({ children, total }: { children: ReactNode; total: number }) {
+export function CatalogList({
+  children,
+  total,
+  first,
+}: {
+  children: ReactNode
+  total: number
+  first: 12 | 6
+}) {
   const [all, setAll] = useState(false)
-  const rest = total - FIRST
+  const rest = total - first
   return (
     <>
-      <h2 className="visually-hidden">Список курсов</h2>
-      <ul className={styles.grid} data-limited={all || rest <= 0 ? undefined : ''}>
+      <ul className={styles.grid} data-first={all || rest <= 0 ? undefined : first}>
         {children}
       </ul>
       {!all && rest > 0 && (

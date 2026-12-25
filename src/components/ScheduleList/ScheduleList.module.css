@@ -48,14 +48,67 @@
   line-height: var(--leading-snug);
 }
 
+/* Резерв свёрнут: кнопка как белая с рамкой, при раскрытии остаётся над группами. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  list-style: none;
+}
+
+.toggle::-webkit-details-marker {
+  display: none;
+}
+
+.toggle:hover {
+  border-color: var(--color-accent);
+  color: var(--color-link);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.hide,
+.fold[open] .show {
+  display: none;
+}
+
+.fold[open] .hide {
+  display: inline;
+}
+
+.fold[open] .toggle {
+  margin-bottom: var(--space-6);
+}
+
+.fold[open] .icon {
+  transform: rotate(180deg);
+}
+
+.more {
+  margin-top: var(--space-6);
+}
+
 /* Телефон без выбранного месяца: остальные месяцы — от 640 px, на телефоне — кнопкой. */
 .later {
   display: none;
 }
 
 @media (min-width: 640px) {
-  .part.later {
-    display: block;
+  .toggle {
+    width: auto;
   }
 
   .month.later {

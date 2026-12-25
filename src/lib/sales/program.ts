@@ -4,6 +4,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { splitProgram } from '@/domain/courseProgram.mjs'
 import { dayText } from '@/domain/courseSchedule.mjs'
+import { durationText } from '@/domain/duration.mjs'
 import { FORMAT_LABELS, getCourse, type LaunchItem } from '../catalog'
 import { getContacts } from '../contacts'
 import { getCourseBlocks } from '../coursePage'
@@ -102,7 +103,7 @@ export async function programModel(slug: string): Promise<ProgramModel | null> {
   const next = card.next
   const formats = [...new Set(open.map((launch) => launch.format))]
   const facts: Row[] = [
-    ...(card.duration ? [{ name: 'Длительность', value: card.duration }] : []),
+    ...(card.duration ? [{ name: 'Длительность', value: durationText(card.duration) }] : []),
     ...(card.level ? [{ name: 'Уровень', value: LEVELS[card.level] }] : []),
     ...(formats.length || card.formats.length
       ? [
@@ -149,7 +150,7 @@ export async function programModel(slug: string): Promise<ProgramModel | null> {
     audience: blocks.audience.map((item) => ({ title: item.title, text: item.text || null })),
     skills: blocks.skills,
     program,
-    text: program ? null : (doc.description ?? null),
+    text: program ? null : doc.about?.trim() || (doc.description ?? null),
     launches: open.slice(0, 5).map((launch) => ({
       name: launch.period,
       value: [

@@ -1,6 +1,7 @@
 // @ts-check
 // Расписание списком (мобильный аудит 08.12.2026): только группы, на которые можно записаться
-// (уже идущие не показываем), строка месяцев для выбора и какой месяц показывать.
+// (уже идущие не показываем), строка месяцев для выбора и какой месяц показывать. Резерв с 25.12.2026
+// свёрнут (UX-аудит № 19), поэтому «остальные месяцы» на телефоне считаем только по открытой записи.
 // Проверяет tests/scheduleMonths.test.mjs.
 
 /**
@@ -11,7 +12,7 @@
  *   months: { key: string, count: number }[],
  *   shown: Map<string, T[]>,
  *   selected: string | null,
- *   phoneFirstOnly: boolean,
+ *   phoneMonth: string | null,
  *   rest: number,
  * }}
  */
@@ -30,14 +31,15 @@ export function scheduleMonths(launches, param) {
       months,
       shown: new Map([[selected, all.get(selected) ?? []]]),
       selected,
-      phoneFirstOnly: false,
+      phoneMonth: null,
       rest: 0,
     }
   }
   // Без выбора: на компьютере все месяцы, на телефоне — ближайший и кнопка «Все месяцы».
-  const phoneFirstOnly = param !== 'all' && months.length > 1
-  const rest = phoneFirstOnly ? months.slice(1).reduce((sum, m) => sum + m.count, 0) : 0
-  return { months, shown: all, selected: null, phoneFirstOnly, rest }
+  const open = scheduleParts(all).find((part) => part.key === 'open')
+  const [first] = open?.months ?? []
+  const rest = open && first && param !== 'all' ? open.count - first[1].length : 0
+  return { months, shown: all, selected: null, phoneMonth: rest && first ? first[0] : null, rest }
 }
 
 /**

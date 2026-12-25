@@ -1,4 +1,5 @@
 import { Award, Clock } from 'lucide-react'
+import { durationText } from '@/domain/duration.mjs'
 import type { CourseCard } from '@/lib/catalog'
 import styles from './CourseFacts.module.css'
 
@@ -8,7 +9,7 @@ import styles from './CourseFacts.module.css'
  */
 export function CourseFacts({ card, certificate }: { card: CourseCard; certificate: boolean }) {
   const facts = [
-    card.duration ? { icon: Clock, text: card.duration } : null,
+    card.duration ? { icon: Clock, text: durationText(card.duration) } : null,
     certificate ? { icon: Award, text: 'Сертификат' } : null,
   ].flatMap((fact) => (fact ? [fact] : []))
   return (

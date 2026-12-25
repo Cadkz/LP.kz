@@ -1,5 +1,6 @@
 import { Check, Phone } from 'lucide-react'
 import Link from 'next/link'
+import { durationText } from '@/domain/duration.mjs'
 import type { getRequestContext } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { WhatsappIcon } from '../icons/icons'
@@ -77,7 +78,7 @@ export function RequestView({
             {launch && launches.length === 1 && (
               <p className={styles.text}>{launchLabel(launch)}</p>
             )}
-            {course.duration && <p className={styles.muted}>{course.duration}</p>}
+            {course.duration && <p className={styles.muted}>{durationText(course.duration)}</p>}
           </aside>
         )}
         {!course && help && (
