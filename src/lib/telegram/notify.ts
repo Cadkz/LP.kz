@@ -12,6 +12,7 @@ import {
   orderMessage,
   overpaidMessage,
   paidMessage,
+  peopleMessage,
   requestMessage,
   surveyMessage,
   type TelegramMessage,
@@ -178,3 +179,20 @@ export const notifySurvey = (
   payload: Payload,
   survey: Parameters<typeof surveyMessage>[0] & { id: number },
 ) => notify(payload, `survey:${survey.id}`, () => surveyMessage(survey))
+
+/** Организация вписала сотрудников после оплаты. Ключ — сколько мест осталось: частями — по письму на часть. */
+export const notifyPeople = (
+  payload: Payload,
+  order: Order,
+  people: { names: string[]; left: number },
+) =>
+  notify(payload, `people:${order.number}:${people.left}`, () =>
+    peopleMessage({
+      number: order.number,
+      company: order.buyer.company ?? order.buyer.name,
+      courses: (order.items ?? []).map((item) => item.courseTitle),
+      test: order.mode === 'demo',
+      adminUrl: adminUrl(`orders/${order.id}`),
+      ...people,
+    }),
+  )

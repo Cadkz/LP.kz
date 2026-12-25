@@ -11,6 +11,8 @@ type Props = {
   title?: string
   /** Почта необязательна: в корзине только заявки без дат (14.12). */
   emailOptional?: boolean
+  /** Есть платные курсы: сотрудников организации впишут после оплаты (аудит 25.12.2026, № 33). */
+  seatsOnly?: boolean
   /** Уже известные контакты (восстановленная корзина). */
   initial?: { name: string; phone: string; email: string } | null
 }
@@ -28,6 +30,7 @@ export function OrderBuyer({
   step,
   title = 'Покупатель',
   emailOptional = false,
+  seatsOnly = false,
   initial = null,
 }: Props) {
   const company = type === 'company'
@@ -112,6 +115,11 @@ export function OrderBuyer({
           error={errors['buyer.email']}
         />
       </div>
+      {company && seatsOnly && (
+        <p className={styles.later}>
+          Для счёта нужно только число мест. ФИО и почту сотрудников попросим после оплаты.
+        </p>
+      )}
     </OrderSection>
   )
 }

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { PayView } from '@/components/PayView/PayView'
 import { getContacts } from '@/lib/contacts'
 import { checkOrderPayment, dueByCard, halykConfig, lastPayment, orderByKey } from '@/lib/halyk'
+import { needsPeople, peoplePath } from '@/lib/orderPeople'
 import { cms } from '@/lib/payload'
 
 export const metadata: Metadata = {
@@ -46,6 +47,7 @@ export default async function PayPage({ params, searchParams }: Props) {
       online={config !== null}
       test={config?.mode === 'test'}
       phone={contacts.callPhone}
+      people={needsPeople(order) ? peoplePath(order.number, key) : null}
     />
   )
 }

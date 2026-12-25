@@ -5,6 +5,7 @@ import {
   coursesTitle,
   type LetterBlock,
 } from '@/domain/clientLetter.mjs'
+import { invoiceTime } from '@/domain/invoiceTime.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import type { Order } from '../../payload-types'
 import { formatKzt } from './format'
@@ -21,13 +22,29 @@ import { renderInvoice } from './invoicePdf'
 import { mailConfigured, sendMail } from './mail'
 
 /** Что будет дальше — по способу оплаты. Онлайн-оплата картой подключается на этапе 5. */
-const NEXT: Record<Order['payment'], string> = {
-  invoice:
-    'Счёт на курсы, которые можно оплатить сейчас, — во вложении; на остальные менеджер выставит счёт после подтверждения мест. Место в группе закрепляется после поступления оплаты. Если нужен договор или акт, ответьте на это письмо.',
-  kaspi: 'Менеджер выставит счёт в Kaspi.kz на ваш номер и подтвердит места.',
-  'kaspi-credit': 'Менеджер выставит счёт на рассрочку в Kaspi.kz на ваш номер и подтвердит места.',
-  card: 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank) и подтвердит места.',
-  none: 'Платить сейчас ничего не нужно: менеджер свяжется с вами. Когда откроется запись на курс из резерва, мы напишем.',
+function nextText(order: Order, hours: string | null, invoice: boolean): string {
+  const at = invoiceTime(new Date(), hours)
+  switch (order.payment) {
+    case 'invoice':
+      return [
+        invoice ? 'Счёт — во вложении.' : 'Счёт пришлём, когда подтвердим места.',
+        invoice && order.afterConfirm
+          ? 'На остальные курсы счёт придёт, когда подтвердим места.'
+          : '',
+        'Место в группе закрепим, когда поступит оплата. После неё попросим ФИО, телефон и почту сотрудников.',
+        'Если нужен договор или акт, ответьте на это письмо.',
+      ]
+        .filter(Boolean)
+        .join(' ')
+    case 'kaspi':
+      return `Счёт придёт в Kaspi.kz на ваш номер ${at}. Место закрепим после оплаты.`
+    case 'kaspi-credit':
+      return `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}.`
+    case 'card':
+      return 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank) и подтвердит места.'
+    default:
+      return 'Платить сейчас ничего не нужно: менеджер свяжется с вами. Когда откроется запись на курс из резерва, мы напишем.'
+  }
 }
 
 const PATH_TEXT = {
@@ -76,7 +93,7 @@ const singleBlock = (order: Order): LetterBlock => ({
 })
 
 /** Письмо о заказе: курсы и даты, что дальше, сумма; номер заказа — в конце. */
-function letter(order: Order, invoiceLink: string | null) {
+function letter(order: Order, invoiceLink: string | null, hours: string | null) {
   const items = order.items ?? []
   const titles = items.length
     ? items.map((item) => item.courseTitle)
@@ -108,7 +125,7 @@ function letter(order: Order, invoiceLink: string | null) {
             text: 'Оплата картой — на странице Halyk Bank. Место закрепим сразу после неё. Если уже оплатили, ничего делать не нужно: подтверждение придёт отдельным письмом.',
           },
         ] as const)
-      : [{ kind: 'text', text: NEXT[order.payment] } as const]),
+      : [{ kind: 'text', text: nextText(order, hours, Boolean(invoiceLink)) } as const]),
     ...(invoiceLink ? [{ kind: 'button', label: 'Открыть счёт', url: invoiceLink } as const] : []),
     {
       kind: 'small',
@@ -160,7 +177,7 @@ export async function sendOrderMail(payload: Payload, number: string) {
       const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
       const sent = await sendMail({
         to: [email],
-        ...letter(order, link),
+        ...letter(order, link, settings.hours ?? null),
         replyTo: settings.email || undefined,
         attachments,
       })

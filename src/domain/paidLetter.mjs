@@ -25,16 +25,21 @@ const kzt = (n) => `${money.format(n)} ₸`
  * @param {boolean} input.test           тестовый платёж или отметка на тестовой копии сайта
  * @param {PaidCourse[]} input.courses
  * @param {string | null} input.cabinetUrl  кабинет включён — его адрес
+ * @param {string | null} [input.peopleUrl] организация ещё не вписала сотрудников — ссылка на форму
  * @param {string | null} input.payUrl      остаток можно оплатить картой — ссылка
  * @param {{ label: string, url: string }[]} input.calendar
  */
 export function paidLetter(input) {
-  const { left, courses, cabinetUrl } = input
+  const { left, courses, cabinetUrl, peopleUrl = null } = input
   const booked = left > 0
   const names = coursesTitle(courses.map((course) => course.title))
   const start = courses.length === 1 ? `, старт ${courses[0]?.startText}` : ''
   const online = courses.some((course) => course.online)
-  const done = input.company ? 'Сотрудники записаны' : 'Вы записаны'
+  const done = !input.company
+    ? 'Вы записаны'
+    : peopleUrl
+      ? 'Места закреплены'
+      : 'Сотрудники записаны'
 
   /** Что дальше. */
   const next = booked
@@ -48,7 +53,7 @@ export function paidLetter(input) {
           : `Накануне старта пришлём напоминание${online ? ' со ссылкой на занятие' : ' с адресом'}.`,
       ]
   const signIn = input.company
-    ? 'Каждый сотрудник входит в кабинет со своей почтой из заказа. В первый раз нужно зарегистрироваться.'
+    ? `Каждый сотрудник входит в кабинет со своей почтой${peopleUrl ? ', которую вы впишете' : ' из заказа'}. В первый раз нужно зарегистрироваться.`
     : 'Входите в кабинет с этой почтой. Если вы там впервые, нажмите «Зарегистрироваться».'
   const paid = {
     card: `Оплачено картой${input.cardMask ? ` ${input.cardMask}` : ''}: ${kzt(input.amount)}.`,
@@ -60,11 +65,23 @@ export function paidLetter(input) {
   return {
     subject: `${booked ? 'Место забронировано' : done}: ${names}${start}`,
     ...clientLetter([
-      { kind: 'title', text: booked ? 'Место забронировано' : `${done} на курс` },
+      {
+        kind: 'title',
+        text: booked ? 'Место забронировано' : peopleUrl ? done : `${done} на курс`,
+      },
       ...courses.map(
         (course) =>
           /** @type {const} */ ({ kind: 'facts', title: course.title, rows: course.rows }),
       ),
+      ...(peopleUrl
+        ? [
+            /** @type {const} */ ({
+              kind: 'text',
+              text: 'Осталось вписать, кто будет учиться: ФИО, телефон и почту каждого сотрудника. Можно не всех сразу.',
+            }),
+            /** @type {const} */ ({ kind: 'button', label: 'Вписать сотрудников', url: peopleUrl }),
+          ]
+        : []),
       ...next.map((text) => /** @type {const} */ ({ kind: 'text', text })),
       ...(booked && input.payUrl
         ? [/** @type {const} */ ({ kind: 'button', label: 'Оплатить остаток', url: input.payUrl })]

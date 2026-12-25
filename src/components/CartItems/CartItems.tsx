@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { PayMode } from '@/domain/cart.mjs'
 import type { CartLine } from '@/lib/cart'
 import { CartItem } from '../CartItem/CartItem'
@@ -15,6 +16,8 @@ type Props = {
   onRemove: (key: string) => void
   onUndo: () => void
   step: number
+  /** «Вся сумма или бронь» — сразу под курсом. */
+  payMode?: ReactNode
 }
 
 /** Шаг 1 корзины: курсы и места; после «Убрать» — строка «Вернуть», чтобы не ошибиться. */
@@ -28,6 +31,7 @@ export function CartItems({
   onRemove,
   onUndo,
   step,
+  payMode,
 }: Props) {
   return (
     <OrderSection title="Курсы и места" step={step}>
@@ -45,6 +49,7 @@ export function CartItems({
         ))}
       </div>
       {lines.some((line) => line.time) && <p className={styles.zone}>Время занятий — по Астане.</p>}
+      {payMode}
       {removed !== null && (
         <p className={styles.undo} role="status">
           <span>Курс «{removed}» убран из корзины.</span>

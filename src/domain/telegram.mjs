@@ -516,3 +516,24 @@ export function surveyMessage(survey) {
     buttons: [{ text: 'Открыть анкету', url: survey.adminUrl }],
   }
 }
+
+/**
+ * Организация вписала сотрудников после оплаты (25.12.2026).
+ * @param {{ number: string, company: string, courses: string[], names: string[], left: number,
+ *   test: boolean, adminUrl: string }} input
+ * @returns {TelegramMessage}
+ */
+export function peopleMessage(input) {
+  return {
+    text: join([
+      `👥 <b>Организация вписала сотрудников</b>${input.test ? ' (тест)' : ''}`,
+      esc(input.company),
+      ...input.courses.map((title) => `• ${esc(title)}`),
+      BLANK,
+      ...input.names.map((name) => esc(name)),
+      input.left > 0 ? `Ещё не вписано: ${input.left}` : 'Все места заполнены.',
+      `Заказ ${esc(input.number)}`,
+    ]),
+    buttons: [{ text: 'Открыть заказ', url: input.adminUrl }],
+  }
+}

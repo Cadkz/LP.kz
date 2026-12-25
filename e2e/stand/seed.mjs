@@ -71,7 +71,7 @@ const MORE = Array.from({ length: Number(process.env.E2E_COURSES) || 32 }, (_, i
   launch: i % 3 === 2 ? null : 5 + (i % 27) * 3,
 }))
 
-/** Последним: первые шесть курсов ведут тренеры (ниже), их порядок важен тестам. */
+/** Предпоследним: первые шесть курсов ведут тренеры (ниже), последний правит тест админки. */
 const RECORDED = [
   // Запись: ни группы, ни дат, ни занятий вживую.
   {
@@ -113,7 +113,12 @@ try {
       }),
     )
 
-  for (const [i, item] of [...MAIN, ...MORE, ...RECORDED].entries()) {
+  for (const [i, item] of [
+    ...MAIN,
+    ...MORE.slice(0, -1),
+    ...RECORDED,
+    ...MORE.slice(-1),
+  ].entries()) {
     const course = await create('courses', {
       title: item.title,
       slug: item.slug,

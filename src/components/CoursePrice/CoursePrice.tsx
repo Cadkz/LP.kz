@@ -18,8 +18,9 @@ const dayLabel = (day: string) => dayText(day, '')
 /**
  * Цена в карточке покупки курса (макет `Line-Practice_price-card_UX.docx`, 08.12): крупная цена
  * отдельной строкой (наценка рассрочки в ней), под ней платёж в месяц, красная «Записаться на курс» (кладёт в корзину с
- * бронью и открывает корзину, 14.12). Бонусы — монетой с суммой справа от цены, строки
- * про бронь нет (владелец, 18.12.2026): условия брони и начисления человек читает в корзине. Счётчик «Увидели цену» — когда цена показалась на экране.
+ * бронью и открывает корзину, 14.12). Бонусы — монетой с суммой и словом «бонусы»
+ * справа от цены; под кнопкой две короткие строки без сумм — о брони и скидке организациям (владелец,
+ * 25.12.2026): условия человек читает в корзине. Счётчик «Увидели цену» — когда цена показалась на экране.
  */
 export function CoursePrice({ course, offer }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -49,8 +50,7 @@ export function CoursePrice({ course, offer }: Props) {
               className={styles.bonus}
               title="Бонусами на следующие курсы при оплате без рассрочки"
             >
-              <BonusIcon />+{formatKzt(offer.bonus)}
-              <span className="visually-hidden"> бонусами при оплате без рассрочки</span>
+              <BonusIcon />+{formatKzt(offer.bonus)} бонусы
             </span>
           )}
         </span>
@@ -80,6 +80,12 @@ export function CoursePrice({ course, offer }: Props) {
           checkout="Перейти к оформлению"
         />
       </div>
+      {(offer.booking || offer.bonus > 0) && (
+        <ul className={styles.terms}>
+          {offer.booking && <li>Можно забронировать место</li>}
+          {offer.bonus > 0 && <li>Организациям — скидка вместо бонусов</li>}
+        </ul>
+      )}
     </div>
   )
 }

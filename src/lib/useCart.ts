@@ -39,11 +39,13 @@ export function useCart(source: CartLine[]) {
   const methods = cartMethods(buyerType, lines)
   const chosen = methods.includes(method) ? method : (methods[0] ?? 'none')
   // «Вся сумма или бронь» — один выбор на заказ (аудит 14.12): бронь, если хоть один курс в
-  // корзине положили с бронью; у организаций и в рассрочку брони нет (bookingAllowed).
-  const canBook =
-    bookingAllowed(buyerType, chosen) && paidLines.some((line) => line.bookingFee && line.price)
+  // корзине положили с бронью; у организаций и в рассрочку брони нет (bookingAllowed). Выбор стоит
+  // под курсом, до способа оплаты (25.12): при рассрочке он виден, а бронь в нём возвращает карту.
+  const canBook = buyerType === 'person' && paidLines.some((line) => line.bookingFee && line.price)
   const payMode: PayMode =
-    canBook && paidLines.some((line) => line.bookingFee && byKey.get(line.key)?.mode === 'booking')
+    canBook &&
+    bookingAllowed(buyerType, chosen) &&
+    paidLines.some((line) => line.bookingFee && byKey.get(line.key)?.mode === 'booking')
       ? 'booking'
       : 'full'
   const modes: Record<string, PayMode> = Object.fromEntries(
@@ -99,6 +101,7 @@ export function useCart(source: CartLine[]) {
     setMethod,
     setSeats: (key: string, value: number) => store.update(key, { seats: value }),
     setPayMode: (value: PayMode) => {
+      if (value === 'booking' && !bookingAllowed(buyerType, chosen)) setMethod('card')
       for (const line of paidLines) if (line.bookingFee) store.update(line.key, { mode: value })
     },
     setListener: (key: string, index: number, patch: Partial<Listener>) =>

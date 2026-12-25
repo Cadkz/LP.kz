@@ -24,6 +24,7 @@ export default async function CartPage() {
     seller: invoice.requisites.name,
     phone: contacts.callPhone,
     whatsappHref: contacts.whatsappHref,
+    hours: contacts.hours,
   }
   return (
     <PageShell>

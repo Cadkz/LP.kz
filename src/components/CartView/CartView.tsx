@@ -188,7 +188,7 @@ function CartContent({
     [clear, setDone],
   )
 
-  if (done) return <CartDone result={done} />
+  if (done) return <CartDone result={done} hours={contact.hours} />
   // Пока корзина считается — Лайни в углу не показывается (data-checkout), как и в самой форме
   // заказа: иначе она на полсекунды выскакивала и пряталась (владелец 18.12.2026).
   if (restored.busy)

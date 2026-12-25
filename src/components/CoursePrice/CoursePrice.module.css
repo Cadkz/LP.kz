@@ -77,3 +77,16 @@
   color: var(--color-link);
   font-weight: var(--weight-semibold);
 }
+
+/* Две строки под кнопкой: без сумм и значков, чтобы не спорить с ценой (владелец 25.12.2026). */
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  list-style: none;
+}

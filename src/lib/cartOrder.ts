@@ -131,7 +131,11 @@ const totalBonus = (priced: PricedLine[]) => priced.reduce((sum, item) => sum + 
 const totalDiscount = (priced: PricedLine[]) => priced.reduce((sum, item) => sum + item.discount, 0)
 
 const launchLabel = (line: CartLine) =>
-  line.period ? [line.period, line.format].filter(Boolean).join(', ') : 'дата не назначена'
+  line.period
+    ? [line.period, line.format].filter(Boolean).join(', ')
+    : line.recorded
+      ? 'курс в записи'
+      : 'дата не назначена'
 
 /** Снимок для сделки в Битрикс24. */
 function toCrmDeal(

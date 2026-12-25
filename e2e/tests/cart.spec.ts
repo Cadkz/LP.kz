@@ -78,27 +78,23 @@ test('физлицо через Kaspi: заказ принят, письмо п�
   await page.locator('input[name="consent"]').check()
   await submitButton(page).filter({ visible: true }).first().click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заказ принят')
-  await expect(page.locator('main')).toContainText('Менеджер выставит счёт в Kaspi.kz')
+  await expect(page.locator('main')).toContainText(
+    /Счёт в Kaspi\.kz придёт на ваш номер (сегодня|во? )/,
+  )
   const letter = await letterTo(person.email, /заказ/i)
   expect(letter.text).toContain(COURSES.revit.title)
 })
 
-test('организация: БИН, слушатель, счёт PDF на странице и в письме', async ({ page, person }) => {
+test('организация: БИН, число мест, счёт PDF на странице и в письме', async ({ page, person }) => {
   await putInCart(page, COURSES.autocad)
   await page.getByText('Организация', { exact: true }).click()
   await page.locator('input[name="buyer.company"]').fill('ТОО «Выдуманная компания»')
   await page.locator('input[name="buyer.bin"]').fill('123')
   await page.locator('input[name="buyer.address"]').fill('г. Астана, ул. Выдуманная, 1')
   await fillPerson(page, person)
-  for (const [field, value] of [
-    ['name', 'Примерова Анна'],
-    ['phone', '+7 701 000-00-01'],
-    ['email', `listener-${person.email}`],
-  ])
-    await page
-      .locator(`input[name$=".${field}"]:not([name^="buyer."])`)
-      .first()
-      .fill(value ?? '')
+  // Сотрудников сейчас не спрашиваем — только сколько мест.
+  await expect(page.locator('input[name^="items."]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Больше мест' }).click()
   await page.locator('input[name="payment"][value="invoice"]').check()
   await page.locator('input[name="consent"]').check()
   const submit = submitButton(page).filter({ visible: true }).first()

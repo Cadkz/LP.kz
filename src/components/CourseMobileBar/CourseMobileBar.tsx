@@ -60,7 +60,9 @@ export function CourseMobileBar({
           </>
         ) : (
           <>
-            <span className={styles.label}>Даты по заявке</span>
+            <span className={styles.label}>
+              {card.recorded ? 'Курс в записи' : 'Даты по заявке'}
+            </span>
             {priceFrom && <span className={styles.price}>от {formatKzt(priceFrom)}</span>}
           </>
         )}
@@ -91,6 +93,7 @@ export function CourseMobileBar({
             course={card.slug}
             action={group ? (group.state === 'reserve' ? 'reserve' : 'sale') : 'corporate'}
             launch={group?.id ?? null}
+            recorded={card.recorded && !group}
             size="sm"
             checkout="Оформить"
           />

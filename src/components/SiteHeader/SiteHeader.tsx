@@ -2,11 +2,11 @@ import { cabinetEnabled } from '@/lib/cabinet/viewer'
 import { getContacts } from '@/lib/contacts'
 import { getSearchHints } from '@/lib/searchHints'
 import { AssistantSlot } from '../AssistantSlot/AssistantSlot'
-import { ButtonLink } from '../Button/Button'
 import { CabinetLink } from '../CabinetLink/CabinetLink'
 import { CartButton } from '../CartButton/CartButton'
 import { ContactList } from '../ContactList/ContactList'
 import { Container } from '../Container/Container'
+import { HeaderCta } from '../HeaderCta/HeaderCta'
 import { HeaderShell } from '../HeaderShell/HeaderShell'
 import { WhatsappIcon } from '../icons/icons'
 import { Logo } from '../Logo/Logo'
@@ -54,9 +54,7 @@ export async function SiteHeader() {
             {cabinet && <CabinetLink />}
             <CartButton />
             <span className={styles.cta}>
-              <ButtonLink href="/courses" size="sm">
-                Выбрать курс
-              </ButtonLink>
+              <HeaderCta />
             </span>
           </div>
         </Container>

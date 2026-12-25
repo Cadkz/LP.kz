@@ -44,6 +44,8 @@ export type CartLine = {
   start: string | null
   end: string | null
   days: number | null
+  /** Курс в записи, без группы и дат. */
+  recorded: boolean
   /** Очная группа — меткой, как в расписании. */
   offline: boolean
   format: string | null
@@ -161,6 +163,7 @@ export function cartLine(
     start: launch?.start ?? null,
     end: launch?.end ?? null,
     days: launch?.days ?? null,
+    recorded: card.recorded && !launch,
     offline: launch?.format === 'offline',
     format: launch ? FORMAT_LABELS[launch.format] : null,
     weekdays: launch?.weekdays ?? null,

@@ -3,8 +3,11 @@
 import { type FormEvent, useEffect, useRef } from 'react'
 import { bookingShort } from '@/domain/cart.mjs'
 import { emailOptional } from '@/domain/cartOrder.mjs'
+import { astanaToday } from '@/domain/courseSchedule.mjs'
+import { invoiceTime, lastPayDay } from '@/domain/invoiceTime.mjs'
 import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
 import type { CartLine } from '@/lib/cart'
+import { cartAction } from '@/lib/cartAction'
 import { focusFirstError } from '@/lib/formFocus'
 import type { PromoState } from '@/lib/sales/promo'
 import { useCart } from '@/lib/useCart'
@@ -14,6 +17,7 @@ import type { CartDoneResult } from '../CartDone/CartDone'
 import { CartItems } from '../CartItems/CartItems'
 import { CartListeners } from '../CartListeners/CartListeners'
 import { CartMobileBar } from '../CartMobileBar/CartMobileBar'
+import { CartPayMode } from '../CartPayMode/CartPayMode'
 import { CartPayment } from '../CartPayment/CartPayment'
 import { CartPromo } from '../CartPromo/CartPromo'
 import { CartSummary } from '../CartSummary/CartSummary'
@@ -25,6 +29,8 @@ export type CartContact = {
   seller: string
   phone: { label: string; href: string } | null
   whatsappHref: string | null
+  /** Часы работы из «Контактов» — когда придёт счёт Kaspi. */
+  hours: string | null
 }
 
 type Props = {
@@ -46,8 +52,8 @@ type Props = {
 
 /**
  * Корзина шагами с номерами (владелец 07.12: понятно и без ошибок для неопытных покупателей):
- * 1 — курсы и места, 2 — ваши данные, 3 — кто будет учиться, 4 — как оплатить (способ и «вся
- * сумма или бронь»); справа (на телефоне — внизу) итог, согласие с офертой у кнопки, что будет
+ * 1 — курсы, места и «вся сумма или бронь», 2 — ваши данные, 3 — кто будет учиться (организация вписывает
+ * сотрудников после оплаты), 4 — как оплатить; справа (на телефоне — внизу) итог, согласие с офертой у кнопки, что будет
  * дальше, почему платить безопасно. Суммы здесь — показ, считает и сверяет сервер.
  */
 export function CartForm({
@@ -64,10 +70,24 @@ export function CartForm({
   initialBuyer,
 }: Props) {
   const cart = useCart(lines)
-  const { submit, errors, busy, result } = useCartSubmit(onRefresh)
+  const { submit, errors, clearErrors, busy, result } = useCartSubmit(onRefresh)
   const { sums, paidLines } = cart
   const paid = paidLines.length > 0
-  const steps = { listeners: paid ? 3 : 0, payment: paid ? 4 : 0 }
+  const company = cart.buyerType === 'company'
+  const steps = { listeners: paid ? 3 : 0, payment: paid ? (company ? 3 : 4) : 0 }
+  const invoiceAt = invoiceTime(new Date(), contact.hours)
+  // Последний день доплаты — день перед стартом; старты разные — даты у каждого курса свои.
+  const today = astanaToday()
+  const ends = new Set(
+    paidLines.flatMap((line) => (line.bookingFee ? [lastPayDay(line.start, today)] : [])),
+  )
+  const restUntil = ends.size === 1 ? ([...ends][0] ?? null) : null
+  const count = (key: string) => cart.seats[key] ?? 1
+  const full = paidLines.reduce((sum, line) => sum + (line.price ?? 0) * count(line.key), 0)
+  const fee = paidLines.reduce(
+    (sum, line) => sum + (line.bookingFee ?? line.price ?? 0) * count(line.key),
+    0,
+  )
   // Бронь вернут, если до старта хватает дней; курсов несколько — условия общие для всех.
   const refundable = paidLines.some((line) => line.bookingRefund)
   const form = useRef<HTMLFormElement>(null)
@@ -100,19 +120,37 @@ export function CartForm({
           onSeats={cart.setSeats}
           onRemove={cart.remove}
           onUndo={cart.undo}
+          payMode={
+            cart.canBook && fee < full ? (
+              <CartPayMode
+                value={cart.payMode}
+                full={full}
+                booking={fee}
+                cancelDays={cancelDays}
+                refundable={refundable}
+                restUntil={restUntil}
+                credit={cart.method === 'kaspi-credit'}
+                onChange={cart.setPayMode}
+              />
+            ) : null
+          }
         />
         <OrderBuyer
           step={2}
           title="Ваши данные"
           type={cart.buyerType}
-          onType={cart.setBuyer}
+          onType={(type) => {
+            cart.setBuyer(type)
+            clearErrors()
+          }}
+          seatsOnly={paid}
           errors={errors}
           emailOptional={emailOptional(cart.lines)}
           initial={initialBuyer ?? null}
         />
         <CartListeners
           step={steps.listeners}
-          lines={paidLines}
+          lines={company ? [] : paidLines}
           itemIndex={(key) => cart.lines.findIndex((line) => line.key === key)}
           seats={cart.seats}
           listenersOf={cart.listenersOf}
@@ -120,7 +158,7 @@ export function CartForm({
           errors={errors}
           onChange={cart.setListener}
         />
-        {paid && sums.waiting > 0 && (
+        {paid && !company && sums.waiting > 0 && (
           <p className={styles.muted}>
             У курсов в резерве и заявок слушателей уточнит менеджер — сейчас их вписывать не нужно.
           </p>
@@ -133,11 +171,7 @@ export function CartForm({
           value={cart.method}
           onChange={cart.setMethod}
           payNow={sums.payNow}
-          payMode={cart.payMode}
-          canBook={cart.canBook}
-          cancelDays={cancelDays}
-          refundable={refundable}
-          onPayMode={cart.setPayMode}
+          invoiceAt={invoiceAt}
           cardOnline={cardOnline}
           invoiceReady={invoiceReady}
           error={errors.payment}
@@ -165,6 +199,17 @@ export function CartForm({
                   ? 'После звонка менеджера'
                   : 'Платить сейчас не нужно'
           }
+          action={
+            cartAction({
+              method: cart.method,
+              paid,
+              payNow: sums.payNow,
+              cardOnline,
+              invoiceReady,
+              booking: cart.payMode === 'booking',
+            }).short
+          }
+          busy={busy}
           sum={sums.payNow > 0 ? sums.payNow : sums.afterConfirm > 0 ? sums.afterConfirm : null}
         />
       </div>
@@ -174,6 +219,8 @@ export function CartForm({
           payNow={sums.payNow}
           afterConfirm={sums.afterConfirm}
           rest={sums.rest}
+          restUntil={restUntil}
+          invoiceAt={invoiceAt}
           waiting={sums.waiting}
           method={cart.method}
           monthly={cart.monthly}

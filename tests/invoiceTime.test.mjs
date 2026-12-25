@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { invoiceTime, lastPayDay, workHours } from '../src/domain/invoiceTime.mjs'
+
+const HOURS = 'Пн–Пт, 9:00–18:00'
+/** Время Астаны → дата. */
+const at = (text) => new Date(`${text}:00+05:00`)
+
+test('счёт Kaspi: рабочее время, утро, вечер пятницы, выходные', () => {
+  assert.equal(invoiceTime(at('2026-12-25T13:10'), HOURS), 'сегодня до 18:00')
+  assert.equal(invoiceTime(at('2026-12-25T07:30'), HOURS), 'сегодня после 9:00')
+  assert.equal(invoiceTime(at('2026-12-25T19:00'), HOURS), 'в понедельник, 28 декабря, после 9:00')
+  assert.equal(invoiceTime(at('2026-12-27T12:00'), HOURS), 'в понедельник, 28 декабря, после 9:00')
+  // За полчаса до закрытия «сегодня» уже не обещаем.
+  assert.equal(invoiceTime(at('2026-12-28T17:30'), HOURS), 'во вторник, 29 декабря, после 9:00')
+})
+
+test('счёт Kaspi: праздники и новый год', () => {
+  // 1 и 2 января — праздники, 2-е — суббота: выходной переносится на понедельник 4-го.
+  assert.equal(invoiceTime(at('2026-12-31T18:30'), HOURS), 'во вторник, 5 января 2027, после 9:00')
+})
+
+test('часы работы из «Контактов»', () => {
+  assert.deepEqual(workHours('Пн–Сб, 10:00–19:30'), {
+    days: [1, 2, 3, 4, 5, 6],
+    open: 600,
+    close: 1170,
+  })
+  assert.deepEqual(workHours(null), { days: [1, 2, 3, 4, 5], open: 540, close: 1080 })
+  assert.deepEqual(workHours('по записи'), { days: [1, 2, 3, 4, 5], open: 540, close: 1080 })
+})
+
+test('последний день доплаты — накануне старта', () => {
+  assert.equal(lastPayDay('2027-01-11', '2026-12-25'), '10 января 2027')
+  assert.equal(lastPayDay('2027-01-11', '2027-01-05'), '10 января')
+  assert.equal(lastPayDay('2027-01-11', '2027-01-11'), null)
+  assert.equal(lastPayDay(null, '2027-01-11'), null)
+})

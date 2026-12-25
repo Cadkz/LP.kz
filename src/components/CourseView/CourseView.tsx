@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { isAutodeskCourse } from '@/domain/autodesk.mjs'
+import { cleanAbout } from '@/domain/courseAbout.mjs'
 import { splitProgram } from '@/domain/courseProgram.mjs'
 import type { CourseCard, getCourse, ProgramGroup } from '@/lib/catalog'
 import type { CourseBlocks } from '@/lib/coursePage'
@@ -28,11 +29,12 @@ import styles from './CourseView.module.css'
 type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
 /** Разделы для оглавления — до шести (строка должна помещаться), только те, что есть у курса. */
-function navItems({ doc, trainers }: Data, blocks: CourseBlocks, about: boolean) {
+function navItems({ doc, trainers, card, groups }: Data, blocks: CourseBlocks, about: boolean) {
+  const dated = !card.recorded || groups.length > 0
   const items: (CourseNavItem | null)[] = [
     about ? { id: 'about', label: 'О курсе' } : null,
     doc.description?.trim() ? { id: 'program', label: 'Программа' } : null,
-    { id: 'dates', label: 'Даты' },
+    dated ? { id: 'dates', label: 'Даты' } : null,
     trainers.length ? { id: 'trainers', label: trainers.length > 1 ? 'Тренеры' : 'Тренер' } : null,
     blocks.reviews.length ? { id: 'reviews', label: 'Отзывы' } : null,
     blocks.faq.length ? { id: 'faq', label: 'Вопросы' } : null,
@@ -63,7 +65,18 @@ export function CourseView({
 }) {
   const { doc, card, launches, trainers, topics, software, groups } = data
   const description = doc.description?.trim() ? doc.description : null
-  const program = description ? splitProgram(description) : null
+  const split = description ? splitProgram(description) : null
+  // Повторы блоков выше и обрывки старого сайта — не показываем (аудит 25.12.2026, № 25).
+  const shown = {
+    audience: blocks.audience.length > 0,
+    skills: blocks.skills.length > 0,
+    duration: Boolean(card.duration),
+  }
+  const program = split && {
+    ...split,
+    intro: cleanAbout(split.intro, shown),
+    lead: cleanAbout(split.lead, shown),
+  }
   const about = Boolean(blocks.audience.length || blocks.skills.length || program?.intro)
   const running = launches.flatMap((launch) => (launch.state === 'running' ? [launch.period] : []))
   return (
@@ -92,12 +105,15 @@ export function CourseView({
                 pdf={<CourseProgramPdf course={card.slug} />}
               />
             )}
-            <CourseLaunches
-              running={running}
-              course={card.slug}
-              whatsapp={blocks.whatsapp}
-              nearest={nearest}
-            />
+            {/* У курса в записи дат нет и не будет (аудит 25.12.2026, № 5). */}
+            {(!card.recorded || groups.length > 0) && (
+              <CourseLaunches
+                running={running}
+                course={card.slug}
+                whatsapp={blocks.whatsapp}
+                nearest={nearest}
+              />
+            )}
           </div>
           <div className={styles.aside}>
             <div className={styles.cover}>

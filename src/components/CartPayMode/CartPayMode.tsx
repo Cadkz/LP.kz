@@ -10,22 +10,36 @@ type Props = {
   booking: number
   cancelDays: number
   refundable: boolean
+  /** Последний день доплаты; у курсов разные старты — null. */
+  restUntil: string | null
+  /** Выбрана рассрочка Kaspi: бронь к ней не добавляется. */
+  credit: boolean
   onChange: (mode: PayMode) => void
 }
 
 /**
- * Сколько платить сейчас — один выбор на весь заказ (аудит 14.12, раньше был у каждого курса):
+ * Сколько платить сейчас — один выбор на весь заказ (аудит 14.12), сразу под курсом: это меняет сумму,
+ * поэтому спрашиваем до данных и способа оплаты (аудит 25.12.2026, № 28):
  * вся сумма или только бронь. Бронь закрепляет место, пока человек сравнивает учебные центры;
  * остаток — до начала курса. Условия брони — сразу под выбором.
  */
-export function CartPayMode({ value, full, booking, cancelDays, refundable, onChange }: Props) {
+export function CartPayMode({
+  value,
+  full,
+  booking,
+  cancelDays,
+  refundable,
+  restUntil,
+  credit,
+  onChange,
+}: Props) {
   const options = [
     { mode: 'full' as const, label: 'Всю сумму', sum: formatKzt(full), note: null },
     {
       mode: 'booking' as const,
       label: 'Только бронь',
       sum: formatKzt(booking),
-      note: `остаток ${formatKzt(full - booking)} — до старта`,
+      note: `остаток ${formatKzt(full - booking).replaceAll(' ', '\u00a0')} — ${restUntil ? `не позже ${restUntil}` : 'до старта'}`,
     },
   ]
   return (
@@ -52,6 +66,11 @@ export function CartPayMode({ value, full, booking, cancelDays, refundable, onCh
       </div>
       {value === 'booking' && (
         <p className={styles.terms}>{bookingTerms(cancelDays, refundable)}</p>
+      )}
+      {credit && (
+        <p className={styles.terms}>
+          Выбрана рассрочка Kaspi: бронь не нужна, вся сумма делится на месяцы.
+        </p>
       )}
     </fieldset>
   )

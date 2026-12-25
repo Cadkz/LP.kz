@@ -87,7 +87,10 @@ async function courseReviews(courseId: number) {
   return { reviews, total: totalDocs }
 }
 
-/** Всё для блоков страницы курса. */
+/** Общие вопросы о группе — не для курса в записи: «Пропущу занятие», «Не подходят даты». */
+const ABOUT_GROUP = /пропущ|даты|дата|групп/iu
+
+/** Всё для блоков страницы курса. У курса в записи — без текстов о живых занятиях и группе. */
 export async function getCourseBlocks(doc: Course, card: CourseCard) {
   const [common, { reviews, total }, contacts] = await Promise.all([
     getCommonBlocks(),
@@ -104,8 +107,11 @@ export async function getCourseBlocks(doc: Course, card: CourseCard) {
       nonEmpty(row.title) ? [{ title: nonEmpty(row.title), text: nonEmpty(row.text) }] : [],
     ),
     skills: (doc.skills ?? []).flatMap((row) => (nonEmpty(row.text) ? [nonEmpty(row.text)] : [])),
-    faq: [...toFaq(doc.faq), ...common.faq],
-    howItWorks: common.howItWorks,
+    faq: [
+      ...toFaq(doc.faq),
+      ...common.faq.filter((row) => !card.recorded || !ABOUT_GROUP.test(row.question)),
+    ],
+    howItWorks: card.recorded ? [] : common.howItWorks,
     certificate: common.certificate,
     reviews,
     reviewsTotal: total,

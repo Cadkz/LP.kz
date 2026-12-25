@@ -1,0 +1,43 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--measure);
+}
+
+.names {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.person + .person {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.saved {
+  margin: 0;
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.submit {
+  align-self: flex-start;
+}

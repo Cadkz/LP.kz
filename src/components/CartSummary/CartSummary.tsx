@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
+import { cartAction } from '@/lib/cartAction'
 import { formatKzt } from '@/lib/format'
 import { BonusIcon } from '../BonusIcon/BonusIcon'
 import { Button } from '../Button/Button'
@@ -12,6 +13,10 @@ type Props = {
   afterConfirm: number
   /** Остаток по броням — до начала курсов. */
   rest: number
+  /** Последний день доплаты («10 января 2027»); у курсов разные старты — null. */
+  restUntil: string | null
+  /** Когда придёт счёт Kaspi: «сегодня до 18:00». */
+  invoiceAt: string
   waiting: number
   method: CartMethod
   /** Платёж в месяц по всей рассрочке, если выбрана. */
@@ -39,7 +44,7 @@ type Props = {
 }
 
 /** Что произойдёт после нажатия — одной фразой, чтобы не было страшно нажимать. */
-function nextText(method: CartMethod, payNow: number, paid: boolean, cardOnline: boolean) {
+function nextText({ method, payNow, cardOnline, invoiceReady, invoiceAt }: Props, paid: boolean) {
   if (!paid)
     return 'Дальше менеджер позвонит в течение рабочего дня. Платить сейчас ничего не нужно.'
   if (method === 'card' && payNow > 0 && cardOnline)
@@ -47,8 +52,11 @@ function nextText(method: CartMethod, payNow: number, paid: boolean, cardOnline:
   if (method === 'card')
     return 'Дальше менеджер позвонит в течение рабочего дня и пришлёт ссылку на оплату картой.'
   if (method === 'kaspi-credit')
-    return 'Дальше менеджер выставит счёт на рассрочку в Kaspi.kz — оформите её в приложении.'
-  return 'Дальше менеджер позвонит в течение рабочего дня и пришлёт счёт.'
+    return `Счёт на рассрочку придёт в Kaspi.kz ${invoiceAt} — оформите её в приложении.`
+  if (method === 'kaspi') return `Счёт придёт в Kaspi.kz ${invoiceAt}. Место закрепим после оплаты.`
+  return payNow > 0 && invoiceReady
+    ? 'Счёт откроется сразу и придёт на почту. Место закрепим после оплаты.'
+    : 'Счёт придёт на почту, когда подтвердим места.'
 }
 
 const courseWord = (n: number) =>
@@ -57,18 +65,6 @@ const courseWord = (n: number) =>
     : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
       ? 'курса'
       : 'курсов'
-
-/** Кнопка называет действие выбранного способа оплаты (аудит 15.12.2026). */
-function buttonText({ method, payNow, cardOnline, invoiceReady, booking }: Props, paid: boolean) {
-  if (!paid) return 'Отправить заявку'
-  if (payNow <= 0) return 'Оформить заказ'
-  if (method === 'card' && cardOnline)
-    return `${booking ? 'Забронировать за' : 'Оплатить'} ${formatKzt(payNow)}`
-  if (method === 'kaspi') return 'Получить счёт в Kaspi.kz'
-  if (method === 'kaspi-credit') return 'Оформить рассрочку'
-  if (method === 'invoice' && invoiceReady) return 'Получить счёт на оплату'
-  return 'Оформить заказ'
-}
 
 /** Главная строка итога: сколько платить сейчас (или в месяц по рассрочке, или после звонка). */
 function headline(props: Props) {
@@ -86,11 +82,31 @@ function headline(props: Props) {
  * будет дальше, бонусы и кому позвонить. Бонусы — не деньги к возврату, поэтому после кнопки.
  */
 export function CartSummary(props: Props) {
-  const { count, payNow, afterConfirm, rest, waiting, method, monthly, bonus, discount } = props
-  const { cardOnline, booking, busy, error, seller, phone, whatsappHref, consent, promo } = props
+  const { count, payNow, afterConfirm, rest, restUntil, waiting } = props
+  const { method, monthly, bonus, discount } = props
+  const {
+    cardOnline,
+    invoiceReady,
+    booking,
+    busy,
+    error,
+    seller,
+    phone,
+    whatsappHref,
+    consent,
+    promo,
+  } = props
   const total = payNow + afterConfirm + rest
   const paid = payNow + afterConfirm > 0
   const main = headline(props)
+  const action = cartAction({
+    method,
+    paid,
+    payNow,
+    cardOnline,
+    invoiceReady,
+    booking: booking !== null,
+  })
   const credit = method === 'kaspi-credit' && monthly
   const rows = [
     // Платят сразу всё — «Стоимость» повторила бы строку «К оплате сейчас».
@@ -98,7 +114,12 @@ export function CartSummary(props: Props) {
       ? { label: 'Стоимость обучения', value: formatKzt(total + discount) }
       : null,
     discount > 0 ? { label: 'Скидка организации', value: `−${formatKzt(discount)}` } : null,
-    !credit && rest > 0 ? { label: 'Остаток до старта', value: formatKzt(rest) } : null,
+    !credit && rest > 0
+      ? {
+          label: restUntil ? `Остаток — не позже ${restUntil}` : 'Остаток до старта',
+          value: formatKzt(rest),
+        }
+      : null,
     !credit && payNow > 0 && afterConfirm > 0
       ? { label: 'После звонка менеджера', value: formatKzt(afterConfirm) }
       : null,
@@ -132,9 +153,9 @@ export function CartSummary(props: Props) {
         </p>
       )}
       <Button type="submit" block className={styles.submit} disabled={busy}>
-        {busy ? 'Оформляю…' : buttonText(props, paid)}
+        {busy ? 'Оформляю…' : action.sum ? `${action.long} ${formatKzt(payNow)}` : action.long}
       </Button>
-      <p className={styles.next}>{nextText(method, payNow, paid, cardOnline)}</p>
+      <p className={styles.next}>{nextText(props, paid)}</p>
       {bonus > 0 && (
         <p className={styles.bonus}>
           <strong>

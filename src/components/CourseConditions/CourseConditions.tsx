@@ -28,6 +28,10 @@ const NOTES = {
     'Ближайших дат нет. Оставьте заявку без оплаты — можно и на одного человека: менеджер сообщит, когда наберётся группа. Для компании от 5 человек соберём отдельную группу в удобные даты.',
 } as const
 
+/** Курс в записи: группы не ждут, смотрят в своём темпе. */
+const RECORDED_NOTE =
+  'Смотрите уроки в удобное время. Оставьте заявку без оплаты — менеджер сообщит цену и условия доступа.'
+
 /**
  * Карточка покупки на странице курса: выбранная группа (CourseGroups, аудит 15.12.2026) — даты,
  * время, формат, цена и бронь меняются вместе с ней. Вид —  (макет `Line-Practice_price-card_UX.docx`, 08.12): без
@@ -49,10 +53,14 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
               ? 'Выбранная группа'
               : group
                 ? 'Ближайшая группа'
-                : 'Старт курса'}
+                : card.recorded
+                  ? 'Формат'
+                  : 'Старт курса'}
         </span>
         <div className={styles.when}>
-          <span className={styles.date}>{group ? group.period : 'Даты по заявке'}</span>
+          <span className={styles.date}>
+            {group ? group.period : card.recorded ? 'Курс в записи' : 'Даты по заявке'}
+          </span>
           {group && <StateBadge state={group.state} />}
         </div>
         {group && (
@@ -93,10 +101,15 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
                 launch={group?.id ?? null}
                 block
                 size="lg"
+                recorded={card.recorded && !group}
                 checkout="Перейти к оформлению"
               />
             </div>
-            {NOTES[action] && <p className={styles.note}>{NOTES[action]}</p>}
+            {NOTES[action] && (
+              <p className={styles.note}>
+                {card.recorded && !group ? RECORDED_NOTE : NOTES[action]}
+              </p>
+            )}
           </>
         )}
       </div>

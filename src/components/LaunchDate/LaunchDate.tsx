@@ -1,4 +1,4 @@
-import { CalendarClock } from 'lucide-react'
+import { CalendarClock, MonitorPlay } from 'lucide-react'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
 import { plural } from '@/domain/homeStats.mjs'
 import styles from './LaunchDate.module.css'
@@ -20,14 +20,23 @@ export function launchLength({ days, start, end }: Span) {
  * Листок календаря со стартом группы (18.12.2026): число крупно, месяц и день недели мелко. Один на
  * весь сайт — строка группы в расписании и курс в корзине. Без даты (заявка) — значок вместо числа.
  */
-export function LaunchDate({ start }: { start: string | null }) {
-  if (!start)
+export function LaunchDate({
+  start,
+  recorded = false,
+}: {
+  start: string | null
+  /** Курс в записи: даты не будет. */
+  recorded?: boolean
+}) {
+  if (!start) {
+    const Icon = recorded ? MonitorPlay : CalendarClock
     return (
       <span className={styles.date}>
-        <CalendarClock size={24} strokeWidth={1.75} aria-hidden="true" />
-        <span className={styles.month}>дата позже</span>
+        <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+        <span className={styles.month}>{recorded ? 'в записи' : 'дата позже'}</span>
       </span>
     )
+  }
   const date = new Date(start)
   return (
     <time className={styles.date} dateTime={start.slice(0, 10)}>

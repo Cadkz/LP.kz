@@ -156,12 +156,14 @@ test('слушателей столько же, сколько мест; у ка
   assert.ok(!bad.ok && bad.errors['items.0.listeners.1.email'])
 })
 
-test('«я сам(а)» — только у физлица', () => {
-  const checked = validateCartFields(
-    { ...company, items: [{ ...company.items[0], listeners: [{ self: true }] }, company.items[1]] },
+test('организация: для счёта нужно только число мест, сотрудники — после оплаты', () => {
+  const checked = validateCartOrder(
+    { ...company, items: [{ ...company.items[0], seats: 4, listeners: [] }, company.items[1]] },
     LINES,
   )
-  assert.ok(!checked.ok && checked.errors['items.0.listeners.0.name'])
+  assert.ok(checked.ok)
+  assert.equal(checked.value.items[0].seats, 4)
+  assert.deepEqual(checked.value.items[0].listeners, [])
 })
 
 test('организация: БИН с контрольной цифрой, адрес, способ оплаты из своего списка', () => {

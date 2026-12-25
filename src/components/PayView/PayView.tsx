@@ -22,6 +22,8 @@ type Props = {
   online: boolean
   test: boolean
   phone: { label: string; href: string } | null
+  /** Организация оплатила и ещё не вписала сотрудников — адрес формы. */
+  people: string | null
 }
 
 /** Курсы заказа с датами: за которые платят сейчас, иначе все. */
@@ -36,8 +38,8 @@ function payCourses(order: Order) {
 }
 
 /** Заголовок — что произошло для ученика; номер заказа ему ни о чём не говорит (23.12.2026). */
-function heading(state: ReturnType<typeof status>, courses: number) {
-  if (state === 'paid') return 'Вы записаны'
+function heading(state: ReturnType<typeof status>, courses: number, company: boolean) {
+  if (state === 'paid') return company ? 'Места закреплены' : 'Вы записаны'
   if (state === 'part') return 'Место забронировано'
   return courses > 1 ? 'Оплата курсов' : 'Оплата курса'
 }
@@ -54,7 +56,8 @@ function status(order: Order, back: Props['back'], lastState: Props['lastState']
 }
 
 /** Страница оплаты заказа: что оплачивается, состояние платежа, кнопка на страницу Halyk Bank. */
-export function PayView({ order, payKey, back, lastState, due, online, test, phone }: Props) {
+export function PayView(props: Props) {
+  const { order, payKey, back, lastState, due, online, test, phone, people } = props
   const state = status(order, back, lastState)
   const part = (order.received ?? 0) > 0
   const received = state === 'paid' || state === 'part'
@@ -64,7 +67,7 @@ export function PayView({ order, payKey, back, lastState, due, online, test, pho
   return (
     <PageShell>
       <PageIntro
-        title={heading(state, courses.length)}
+        title={heading(state, courses.length, order.buyer.type === 'company')}
         lead={courses.map((course) => course.title).join(' · ')}
         meta={first && courses.length === 1 && first.when ? clientLaunch(first.when) : null}
       />
@@ -91,6 +94,11 @@ export function PayView({ order, payKey, back, lastState, due, online, test, pho
                   : ''}
                 {order.buyer.email ? 'Даты и детали отправили на почту.' : ''}
               </p>
+              {people && (
+                <div className={styles.action}>
+                  <ButtonLink href={people}>Вписать сотрудников</ButtonLink>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -16,14 +16,21 @@ export function focusFirstError(form: HTMLElement) {
   return Boolean(node)
 }
 
+/** Первое пустое обязательное поле; всё заполнено — null. */
+export function emptyField(form: HTMLElement) {
+  return (
+    [...form.querySelectorAll<HTMLInputElement>('input[aria-required="true"]')].find(
+      (input) => !input.value.trim(),
+    ) ?? null
+  )
+}
+
 /**
  * Первое пустое обязательное поле, потом неотмеченное согласие; всё заполнено — false.
  * @param form форма корзины
  */
 export function focusFirstEmpty(form: HTMLElement) {
-  const empty = [...form.querySelectorAll<HTMLInputElement>('input[aria-required="true"]')].find(
-    (input) => !input.value.trim(),
-  )
+  const empty = emptyField(form)
   const consent = form.querySelector<HTMLInputElement>('input[name="consent"]')
   const node = empty ?? (consent && !consent.checked ? consent : null)
   if (node) focusField(node)

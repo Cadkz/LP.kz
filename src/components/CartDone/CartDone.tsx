@@ -1,5 +1,6 @@
 import { CircleCheck, FileText } from 'lucide-react'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
+import { invoiceTime } from '@/domain/invoiceTime.mjs'
 import { formatKzt } from '@/lib/format'
 import { parsePayPath } from '@/lib/halykPay'
 import { ButtonLink } from '../Button/Button'
@@ -33,16 +34,18 @@ function crmText({ crm, mode }: CartDoneResult) {
     : 'Заказ сохранён, менеджер увидит его в рабочее время и свяжется с вами.'
 }
 
-const NEXT: Record<CartMethod, string> = {
-  invoice: 'Место в группе закрепляется после поступления оплаты по счёту.',
-  kaspi: 'Менеджер выставит счёт в Kaspi.kz на ваш номер — оплатите в приложении.',
-  'kaspi-credit': 'Менеджер выставит счёт на рассрочку в Kaspi.kz на ваш номер.',
+/** Что дальше. at — когда придёт счёт Kaspi: «сегодня до 18:00». */
+const next = (at: string): Record<CartMethod, string> => ({
+  invoice:
+    'Место в группе закрепим, когда поступит оплата. После неё попросим ФИО, телефон и почту сотрудников.',
+  kaspi: `Счёт в Kaspi.kz придёт на ваш номер ${at} — оплатите в приложении.`,
+  'kaspi-credit': `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}.`,
   card: 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank).',
   none: 'Платить сейчас ничего не нужно. Когда откроется запись на курс из резерва, мы напишем.',
-}
+})
 
 /** Итог оформления: номер, суммы, что дальше, счёт PDF для организации. */
-export function CartDone({ result }: { result: CartDoneResult }) {
+export function CartDone({ result, hours }: { result: CartDoneResult; hours: string | null }) {
   const pay = result.pay ? parsePayPath(result.pay) : null
   return (
     <div className={styles.done} role="status">
@@ -76,9 +79,9 @@ export function CartDone({ result }: { result: CartDoneResult }) {
             ? 'Сейчас откроется страница Halyk Bank для оплаты картой. Если не открылась — нажмите кнопку ниже. '
             : ''}
           {result.payment === 'invoice' && !result.invoice
-            ? 'Счёт на оплату пришлёт менеджер на почту. '
+            ? 'Счёт на оплату придёт на почту. '
             : ''}
-          {result.pay ? '' : NEXT[result.payment]}
+          {result.pay ? '' : next(invoiceTime(new Date(), hours))[result.payment]}
         </p>
         {pay && (
           <div className={styles.action}>

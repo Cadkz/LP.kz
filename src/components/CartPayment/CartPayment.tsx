@@ -1,8 +1,7 @@
-import { installmentPlan, type PayMode } from '@/domain/cart.mjs'
+import { installmentPlan } from '@/domain/cart.mjs'
 import { type CartMethod, cartMethods } from '@/domain/cartOrder.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
-import { CartPayMode } from '../CartPayMode/CartPayMode'
 import { OrderSection } from '../OrderSection/OrderSection'
 import { PayIcon, PayMarks } from '../PayMarks/PayMarks'
 import styles from './CartPayment.module.css'
@@ -17,13 +16,8 @@ type Props = {
   value: CartMethod
   onChange: (method: CartMethod) => void
   payNow: number
-  /** Вся сумма или бронь — один выбор на заказ (14.12); canBook — можно ли бронь сейчас. */
-  payMode: PayMode
-  canBook: boolean
-  cancelDays: number
-  /** До старта хватает дней, чтобы вернуть бронь. */
-  refundable: boolean
-  onPayMode: (mode: PayMode) => void
+  /** Когда придёт счёт Kaspi — день и час по часам работы центра (аудит 25.12.2026, № 31). */
+  invoiceAt: string
   /** Оплата картой на сайте подключена (этап 5); нет — ссылку пришлёт менеджер. */
   cardOnline: boolean
   /** Счёт PDF выдаётся сразу (реквизиты подтверждены или тестовая копия). */
@@ -60,26 +54,32 @@ function Installments({ lines, seats }: { lines: CartLine[]; seats: Record<strin
   )
 }
 
-function hint(method: CartMethod, cardOnline: boolean, invoiceReady: boolean, now: boolean) {
+function hint(
+  method: CartMethod,
+  cardOnline: boolean,
+  invoiceReady: boolean,
+  now: boolean,
+  invoiceAt: string,
+) {
   switch (method) {
     case 'card':
       return cardOnline && now
         ? 'Visa или Mastercard любого банка: Halyk, Kaspi Gold, Freedom и других. Карту вводите на защищённой странице Halyk Bank.'
         : 'Visa или Mastercard любого банка: Halyk, Kaspi Gold, Freedom и других — на защищённой странице Halyk Bank. Ссылку на оплату пришлёт менеджер.'
     case 'kaspi':
-      return 'Выставим счёт на ваш номер в Kaspi.kz — оплатите в приложении. Место закрепим после оплаты.'
+      return `Счёт придёт на ваш номер ${invoiceAt} — оплатите в приложении Kaspi.kz. Место закрепим после оплаты.`
     case 'kaspi-credit':
-      return 'Выставим счёт на рассрочку на ваш номер в Kaspi.kz — оформите в приложении. Бонусов за рассрочку нет.'
+      return `Счёт на рассрочку придёт на ваш номер ${invoiceAt} — оформите в приложении Kaspi.kz. Бонусов за рассрочку нет.`
     default:
       return now && invoiceReady
         ? 'Счёт PDF — сразу после оформления и на почту. Место закрепим после оплаты.'
-        : 'Счёт пришлём на почту после подтверждения мест.'
+        : 'Счёт придёт на почту, когда подтвердим места.'
   }
 }
 
 /**
- * Как оплатить: способ (один на весь заказ), под ним — всю сумму или только бронь. Резерв и
- * заявки сюда не входят — за них не платят.
+ * Как оплатить: способ, один на весь заказ. Резерв и заявки сюда не входят — за них не платят. «Вся
+ * сумма или бронь» — раньше, сразу под курсом (CartItems).
  */
 export function CartPayment({
   lines,
@@ -88,11 +88,7 @@ export function CartPayment({
   value,
   onChange,
   payNow,
-  payMode,
-  canBook,
-  cancelDays,
-  refundable,
-  onPayMode,
+  invoiceAt,
   cardOnline,
   invoiceReady,
   error,
@@ -100,12 +96,6 @@ export function CartPayment({
 }: Props) {
   if (lines.length === 0) return null
   const methods = cartMethods(buyerType, lines)
-  const count = (line: CartLine) => seats[line.key] ?? 1
-  const full = lines.reduce((sum, line) => sum + (line.price ?? 0) * count(line), 0)
-  const booking = lines.reduce(
-    (sum, line) => sum + (line.bookingFee ?? line.price ?? 0) * count(line),
-    0,
-  )
   return (
     <OrderSection title="Как оплатить" step={step}>
       <div className={styles.list} role="radiogroup" aria-label="Способ оплаты">
@@ -127,7 +117,7 @@ export function CartPayment({
                 months={lines.find((line) => line.installment)?.installment?.months}
               />
               <span className={styles.hint}>
-                {hint(method, cardOnline, invoiceReady, payNow > 0)}
+                {hint(method, cardOnline, invoiceReady, payNow > 0, invoiceAt)}
               </span>
               {method === 'kaspi-credit' && value === method && (
                 <Installments lines={lines} seats={seats} />
@@ -136,16 +126,6 @@ export function CartPayment({
           </label>
         ))}
       </div>
-      {canBook && booking < full && (
-        <CartPayMode
-          value={payMode}
-          full={full}
-          booking={booking}
-          cancelDays={cancelDays}
-          refundable={refundable}
-          onChange={onPayMode}
-        />
-      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

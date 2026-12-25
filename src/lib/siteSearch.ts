@@ -71,7 +71,8 @@ export async function searchSite(query: string): Promise<SiteSearchResult> {
 }
 
 /** Пометка курса в подсказке: ближайшая группа с её форматом или «Даты по заявке». */
-function courseNote({ next }: CourseCard) {
+function courseNote({ next, recorded }: CourseCard) {
+  if (!next && recorded) return 'Курс в записи'
   return next ? `Старт ${next.period} · ${FORMAT_SHORT[next.format]}` : 'Даты по заявке'
 }
 

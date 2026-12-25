@@ -83,7 +83,7 @@ export function readCartHead(raw) {
  * @typedef {object} CartOrderItem
  * @property {number} seats
  * @property {import('./cart.mjs').PayMode} mode
- * @property {import('./order.mjs').Listener[]} listeners  у резерва и заявки — пусто
+ * @property {import('./order.mjs').Listener[]} listeners  у резерва, заявки и организации — пусто
  */
 
 /**
@@ -111,7 +111,8 @@ function checkFields(input, lines, errors) {
     if (!seatsOk) errors[`${key}.seats`] = `Количество мест — от 1 до ${max}`
     const paid = isPaidPath(line.path)
     const mode = paid && booking && line.bookingFee && item.mode === 'booking' ? 'booking' : 'full'
-    if (!paid || !seatsOk) return { seats, mode, listeners: [] }
+    // Организации для счёта нужно только число мест: сотрудников впишут после оплаты (25.12.2026, № 33).
+    if (!paid || !seatsOk || buyer.type === 'company') return { seats, mode, listeners: [] }
     const list = Array.isArray(item.listeners) ? item.listeners : []
     if (list.length !== seats) {
       errors[`${key}.listeners`] = 'Заполните данные каждого слушателя'

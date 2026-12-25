@@ -9,6 +9,7 @@ export const COURSES = {
   revit: { slug: 'stend-revit', title: 'Revit. Курс стенда' },
   reserve: { slug: 'stend-reserve', title: 'Civil 3D. Резерв стенда' },
   noDate: { slug: 'stend-no-date', title: 'Сметы АВС-KZ. Без даты' },
+  recorded: { slug: 'stend-zapisi', title: 'Отопление на стенде' },
 }
 
 const number = (length: number) =>
@@ -95,7 +96,7 @@ export async function putInCart(page: Page, course: { slug: string; title: strin
   // На телефоне видна кнопка нижней полосы, на компьютере — карточка с ценой.
   await page
     .getByRole('button', {
-      name: /^(Записаться|Записаться на курс|В резерв|Записаться в резерв|Узнать ближайшие даты|Заявка)$/,
+      name: /^(Записаться|Записаться на курс|В резерв|Записаться в резерв|Узнать ближайшие даты|Заявка|Узнать цену|Узнать цену и условия)$/,
     })
     .filter({ visible: true })
     .first()

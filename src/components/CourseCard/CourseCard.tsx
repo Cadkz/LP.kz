@@ -72,7 +72,9 @@ export function CourseCard({
               <span className={styles.start}>
                 {next
                   ? `Ближайший старт: ${dayText(next.start, astanaToday())}, ${FORMAT_SHORT[next.format].toLowerCase()}`
-                  : 'Даты по заявке'}
+                  : course.recorded
+                    ? 'Курс в записи'
+                    : 'Даты по заявке'}
               </span>
               {next && (
                 <span className={styles.rowState}>

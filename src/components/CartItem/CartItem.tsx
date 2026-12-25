@@ -1,6 +1,8 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
-import { CART_PATH_TEXT, type PayMode, splitDue } from '@/domain/cart.mjs'
+import { CART_PATH_TEXT, type PayMode, RECORDED_NOTE, splitDue } from '@/domain/cart.mjs'
+import { astanaToday } from '@/domain/courseSchedule.mjs'
+import { lastPayDay } from '@/domain/invoiceTime.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
 import { LaunchDate, launchLength } from '../LaunchDate/LaunchDate'
@@ -27,14 +29,18 @@ type SumProps = { line: CartLine; seats: number; due: number; rest: number; paid
 
 /** Сумма строки: бронь с остатком, полная оплата, цена «на потом» у резерва или «уточнит менеджер». */
 function LineSum({ line, seats, due, rest, paid }: SumProps) {
-  if (line.price && paid && rest > 0)
+  if (line.price && paid && rest > 0) {
+    const until = lastPayDay(line.start, astanaToday())
     return (
       <p className={styles.sum}>
         <span className={styles.each}>Бронь</span>
         <span className={styles.total}>{formatKzt(due)}</span>
-        <span className={styles.each}>остаток {formatKzt(rest)} — до старта</span>
+        <span className={styles.each}>
+          остаток {formatKzt(rest)} — {until ? `не позже ${until}` : 'до старта'}
+        </span>
       </p>
     )
+  }
   if (line.price && paid)
     return (
       <p className={styles.sum}>
@@ -51,7 +57,9 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
       <span className={styles.each}>
         {line.price
           ? `${formatKzt(line.price)} за слушателя, оплата позже`
-          : 'Стоимость уточнит менеджер'}
+          : line.recorded
+            ? 'Цену сообщит менеджер'
+            : 'Стоимость уточнит менеджер'}
       </span>
     </p>
   )
@@ -61,7 +69,7 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
  * Курс в корзине (18.12.2026, вечер) — та же строка, что группа в расписании: листок с датой старта,
  * название, время и формат, остальное серым. Обложки нет (тёмная плашка отменена). Ниже — что будет
  * дальше («Оплата на сайте» или «После звонка менеджера»), места и сумма. «Вся сумма или бронь»
- * выбирается один раз в шаге оплаты (аудит 14.12). У резерва и заявки места — сколько человек.
+ * выбирается один раз под списком курсов (аудит 25.12). У резерва и заявки места — сколько человек.
  */
 export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props) {
   const text = CART_PATH_TEXT[line.path]
@@ -74,7 +82,7 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
   return (
     <article className={styles.item}>
       <span className={styles.date}>
-        <LaunchDate start={line.start} />
+        <LaunchDate start={line.start} recorded={line.recorded} />
       </span>
       <div className={styles.main}>
         <div className={styles.head}>
@@ -98,13 +106,15 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
             line.start && <span>онлайн</span>
           )}
           {length && <span>{length}</span>}
-          {!line.start && <span>Дату и время согласует менеджер</span>}
+          {!line.start && (
+            <span>{line.recorded ? 'Курс в записи' : 'Дату и время согласует менеджер'}</span>
+          )}
         </p>
       </div>
       <div className={styles.more}>
         <p className={styles.next}>
           <span className={`${styles.path} ${styles[line.path]}`}>{text.label}</span>
-          <span>{text.note}</span>
+          <span>{line.recorded ? RECORDED_NOTE : text.note}</span>
         </p>
         <div className={styles.foot}>
           <div className={styles.seats}>

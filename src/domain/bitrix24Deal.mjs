@@ -109,6 +109,8 @@ function lineBlock(line, index, count) {
       'Слушатели (для сертификатов):',
       ...line.listeners.map((item, n) => `${n + 1}. ${item.name}, ${item.phone}, ${item.email}`),
     )
+  // Организация в корзине называет только число мест (25.12.2026).
+  else if (paid) rows.push('Слушатели: организация впишет после оплаты')
   return rows
 }
 

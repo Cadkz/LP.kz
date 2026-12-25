@@ -5,6 +5,7 @@ import { type PaidCourse, paidLetter } from '@/domain/paidLetter.mjs'
 import type { Order } from '../../payload-types'
 import { dueByCard, halykConfig, payUrl } from './halyk'
 import { mailConfigured, sendMail } from './mail'
+import { needsPeople, peopleUrl } from './orderPeople'
 import {
   calendarParts,
   centerAddress,
@@ -91,6 +92,10 @@ export async function sendPaidMail(
       test: input.card ? input.card.test : order.mode === 'demo',
       courses: await paidCourses(payload, order, lessons, address),
       cabinetUrl: cabinet,
+      peopleUrl:
+        needsPeople(order) && order.invoiceToken
+          ? peopleUrl(order.number, order.invoiceToken)
+          : null,
       payUrl: byCard ? payUrl(order.number, order.invoiceToken ?? '') : null,
       calendar: calendar.links,
     })

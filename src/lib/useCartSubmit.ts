@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { isPaidPath } from '@/domain/cart.mjs'
 import { validateCartFields } from '@/domain/cartOrder.mjs'
 import { track } from '@/lib/analytics'
@@ -23,14 +23,16 @@ function collect(form: HTMLFormElement, cart: CartState) {
         launch: line.launchId,
         seats,
         mode: cart.modes[line.key] ?? 'full',
-        listeners: isPaidPath(line.path)
-          ? Array.from({ length: seats }, (_, index) => {
-              const person = list[index] ?? EMPTY_LISTENER
-              return index === 0 && person.self && cart.buyerType === 'person'
-                ? { self: true }
-                : { name: person.name, phone: person.phone, email: person.email }
-            })
-          : [],
+        // Организация вписывает сотрудников после оплаты — сейчас нужно только число мест.
+        listeners:
+          isPaidPath(line.path) && cart.buyerType === 'person'
+            ? Array.from({ length: seats }, (_, index) => {
+                const person = list[index] ?? EMPTY_LISTENER
+                return index === 0 && person.self
+                  ? { self: true }
+                  : { name: person.name, phone: person.phone, email: person.email }
+              })
+            : [],
       }
     }),
     buyer: {
@@ -118,5 +120,8 @@ export function useCartSubmit(onChanged: () => void) {
     }
   }
 
-  return { submit, errors, busy, result }
+  // Физлицо ↔ организация: поля другие, прежние ошибки к ним не относятся (аудит 25.12.2026, № 34).
+  const clearErrors = useCallback(() => setErrors({}), [])
+
+  return { submit, errors, clearErrors, busy, result }
 }
