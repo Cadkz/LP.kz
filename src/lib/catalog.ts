@@ -17,7 +17,12 @@ import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { launchPrice, seatsLeft } from '../domain/launchOffer.mjs'
 import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
 import { lessonWeekdays } from '../domain/lessonDays.mjs'
-import { courseProfessions, professionBySlug, professionWords } from '../domain/professions.mjs'
+import {
+  courseProfessions,
+  professionBySlug,
+  professionInQuery,
+  professionWords,
+} from '../domain/professions.mjs'
 import { programGroup } from '../domain/programGroup.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
 import {
@@ -444,16 +449,17 @@ type Catalog = Awaited<ReturnType<typeof getCatalog>>
 /**
  * Слова, по которым находится курс (аудит 25.12.2026, № 10), — одни и те же в каталоге и в поиске по
  * сайту: полное название, программы, темы, профессии, а также «очно», «онлайн», «сертификат» и
- * «рассрочка» — только там, где это правда.
+ * «рассрочка» — только там, где это правда. Слова профессий — только когда в запросе профессия: иначе
+ * «интерьер» находил бы все курсы архитектора из-за «дизайнера интерьера».
  */
-export function courseSearchNames(catalog: Catalog, course: CourseCard) {
+export function courseSearchNames(catalog: Catalog, course: CourseCard, query: string) {
   const titles = (list: { id: number; title: string }[], ids: number[]) =>
     list.flatMap((item) => (ids.includes(item.id) ? [item.title] : []))
   return [
     course.title,
     ...titles(catalog.software, course.software),
     ...titles(catalog.topics, course.topics),
-    ...professionWords(course.professions),
+    ...(professionInQuery(query) ? professionWords(course.professions) : []),
     ...(course.offline ? ['очно'] : []),
     ...(course.next?.format === 'online' ? ['онлайн'] : []),
     ...(course.recorded ? ['в записи'] : ['сертификат']),
@@ -478,7 +484,7 @@ export function filterCourses(catalog: Catalog, filter: CatalogFilter) {
     if (topic && !course.topics.includes(topic.id)) return false
     if (program && !course.software.includes(program.id)) return false
     if (who && !course.professions.includes(who)) return false
-    if (query && !matchesSearch(query, courseSearchNames(catalog, course))) return false
+    if (query && !matchesSearch(query, courseSearchNames(catalog, course, query))) return false
     if (filter.level && course.level !== filter.level) return false
     if (filter.format === 'corporate') return course.action === 'corporate'
     if (filter.format === 'offline') return Boolean(course.offline)

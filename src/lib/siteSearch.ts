@@ -52,7 +52,7 @@ export async function searchSite(query: string): Promise<SiteSearchResult> {
     query,
     catalog.courses.map((course) => ({
       ...(asksOffline(query) ? offlineCard(course) : course),
-      names: courseSearchNames(catalog, course),
+      names: courseSearchNames(catalog, course, query),
     })),
   )
   return {

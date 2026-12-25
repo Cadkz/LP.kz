@@ -47,6 +47,9 @@ test('профессию узнаём в поиске: начало слова, 
     ['бим', null],
     ['геодезист', 'geodezist'],
     ['revit', null],
+    // Слово из названия курса — не профессия: иначе находились бы все курсы архитектора.
+    ['интерьер', null],
+    ['дизайн интерьера', null],
   ])
     assert.equal(professionInQuery(query)?.slug ?? null, slug, query)
   assert.equal(professionBySlug('konstruktor')?.title, 'Конструктор')
