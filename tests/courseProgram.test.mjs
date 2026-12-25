@@ -130,7 +130,7 @@ test('«## Программа курса» дважды: берётся посл
   assert.equal(program?.intro, 'Цель курса:\nНаучиться.'.replace('Цель', '### Цель'))
   assert.deepEqual(
     program?.modules.map((m) => m.title),
-    ['ДЕНЬ 1', 'ДЕНЬ 2'],
+    ['День 1', 'День 2'],
   )
 })
 

@@ -29,12 +29,16 @@ import styles from './CourseView.module.css'
 type Data = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
 /** Разделы для оглавления — до шести (строка должна помещаться), только те, что есть у курса. */
-function navItems({ doc, trainers, card, groups }: Data, blocks: CourseBlocks, about: boolean) {
+function navItems(
+  { trainers, card, groups }: Data,
+  blocks: CourseBlocks,
+  { about, program }: { about: boolean; program: boolean },
+) {
   const dated = !card.recorded || groups.length > 0
   const items: (CourseNavItem | null)[] = [
     about ? { id: 'about', label: 'О курсе' } : null,
-    doc.description?.trim() ? { id: 'program', label: 'Программа' } : null,
-    dated ? { id: 'dates', label: 'Даты' } : null,
+    program ? { id: 'program', label: 'Программа' } : null,
+    dated ? { id: 'dates', label: groups.length ? 'Даты' : 'Когда старт' } : null,
     trainers.length ? { id: 'trainers', label: trainers.length > 1 ? 'Тренеры' : 'Тренер' } : null,
     blocks.reviews.length ? { id: 'reviews', label: 'Отзывы' } : null,
     blocks.faq.length ? { id: 'faq', label: 'Вопросы' } : null,
@@ -77,7 +81,9 @@ export function CourseView({
     intro: cleanAbout(split.intro, shown),
     lead: cleanAbout(split.lead, shown),
   }
-  const about = Boolean(blocks.audience.length || blocks.skills.length || program?.intro)
+  // Программы в тексте нет — описание одним блоком, без обрывков и повторов.
+  const text = program ? '' : cleanAbout(description ?? '', shown)
+  const about = Boolean(blocks.audience.length || blocks.skills.length || program?.intro || text)
   const running = launches.flatMap((launch) => (launch.state === 'running' ? [launch.period] : []))
   return (
     <PageShell>
@@ -94,13 +100,13 @@ export function CourseView({
             />
           </div>
           <div className={styles.main}>
-            <CourseNav items={navItems(data, blocks, about)} />
+            <CourseNav items={navItems(data, blocks, { about, program: Boolean(program) })} />
             {about && <div id="about" className={styles.anchor} />}
             <CourseSkills items={blocks.skills} />
             <CourseAudience items={blocks.audience} />
             {description && (
               <CourseDescription
-                markup={description}
+                markup={text}
                 program={program}
                 pdf={<CourseProgramPdf course={card.slug} />}
               />

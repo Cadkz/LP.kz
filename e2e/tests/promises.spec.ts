@@ -29,11 +29,29 @@ for (const [query, answer] of [
 
 test('курс без даты: ближайшая группа по той же программе и цена «от»', async ({ page }) => {
   await open(page, `/courses/${COURSES.noDate.slug}`)
-  const link = page.locator('#course-buy a', { hasText: 'Ближайшая группа по этой программе' })
+  const link = page.locator('#course-buy a', { hasText: 'Похожий курс уже с датой' })
   await expect(link).toContainText(/от \d/)
   await link.click()
   await expect(page).toHaveURL(/\/courses\/stend-(?!no-date)/)
   await expect(page.locator('main')).toContainText('Ближайшая группа')
+})
+
+test('программа сплошным текстом: разделы карточками, заголовок один, дат нет — так и сказано', async ({
+  page,
+}) => {
+  await open(page, `/courses/${COURSES.noDate.slug}`)
+  const program = page.locator('#program')
+  await expect(program.getByText('Программа курса', { exact: false })).toHaveCount(1)
+  await expect(program).toContainText('7 разделов · 21 тема')
+  await expect(program.getByText('Визуализация проекта')).toBeVisible()
+  await expect(program.getByText('Горячие клавиши')).toBeVisible()
+  const walls = program.getByText('Способы создания, построения и редактирования')
+  await expect(walls).toBeHidden()
+  await program.getByText('Основы моделирования зданий').click()
+  await expect(walls).toBeVisible()
+  await program.getByText('Вся программа, ещё 2').click()
+  await expect(program.getByText('Проверка модели')).toBeVisible()
+  await expect(page.locator('#dates')).toContainText('Дату ещё не назначили')
 })
 
 test('дни недели — в расписании, на странице курса и в корзине', async ({ page }) => {

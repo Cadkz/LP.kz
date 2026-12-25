@@ -48,3 +48,30 @@
 .each {
   font-weight: var(--weight-regular);
 }
+
+.wide {
+  background: var(--color-surface);
+}
+
+@media (min-width: 640px) {
+  .wide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+    align-items: baseline;
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .wide .label {
+    grid-column: 1 / -1;
+  }
+
+  .wide .when {
+    text-align: right;
+  }
+
+  .wide .price {
+    margin-top: 0;
+    text-align: right;
+  }
+}

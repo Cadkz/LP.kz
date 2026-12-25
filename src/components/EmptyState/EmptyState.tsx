@@ -8,10 +8,13 @@ import styles from './EmptyState.module.css'
  * mascot — поза Лайни справа (поиск без результатов, пустая корзина; от 640 px).
  */
 export function EmptyState({
+  title,
   text,
   actions,
   mascot,
 }: {
+  /** Главное одной фразой, крупнее пояснения. */
+  title?: string
   text: string
   actions?: ReactNode
   mascot?: MascotPose
@@ -19,6 +22,7 @@ export function EmptyState({
   return (
     <div className={mascot ? `${styles.empty} ${styles.withMascot}` : styles.empty}>
       <div className={styles.body}>
+        {title && <p className={styles.title}>{title}</p>}
         <p className={styles.text}>{text}</p>
         {actions && <div className={styles.actions}>{actions}</div>}
       </div>

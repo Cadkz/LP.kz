@@ -24,8 +24,7 @@ const NOTES = {
   sale: null,
   reserve:
     'Запись откроется позже. Запишитесь в резерв без оплаты — напишем, когда откроется, и менеджер позвонит.',
-  corporate:
-    'Ближайших дат нет. Оставьте заявку без оплаты — можно и на одного человека: менеджер сообщит, когда наберётся группа. Для компании от 5 человек соберём отдельную группу в удобные даты.',
+  corporate: 'Оставьте заявку — напишем, как только соберём группу. Платить сейчас не нужно.',
 } as const
 
 /** Курс в записи: группы не ждут, смотрят в своём темпе. */
@@ -59,7 +58,7 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
         </span>
         <div className={styles.when}>
           <span className={styles.date}>
-            {group ? group.period : card.recorded ? 'Курс в записи' : 'Даты по заявке'}
+            {group ? group.period : card.recorded ? 'Курс в записи' : 'Дату ещё не назначили'}
           </span>
           {group && <StateBadge state={group.state} />}
         </div>
@@ -93,7 +92,6 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
                 <span className={styles.costSum}>{formatKzt(group.reservePrice)}</span>
               </p>
             )}
-            {!group && nearest && <ProgramGroup group={nearest} />}
             <div data-buy>
               <CourseCartAction
                 course={card.slug}
@@ -110,6 +108,7 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
                 {card.recorded && !group ? RECORDED_NOTE : NOTES[action]}
               </p>
             )}
+            {!group && nearest && <ProgramGroup group={nearest} />}
           </>
         )}
       </div>

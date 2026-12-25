@@ -119,8 +119,12 @@
 .value {
   margin: 0;
   color: var(--color-text);
-  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
+}
+
+/* «Цель: дать представление…» — значение с большой буквы (25.12.2026). */
+.value::first-letter {
+  text-transform: uppercase;
 }
 
 @media (min-width: 640px) {

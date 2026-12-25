@@ -4,7 +4,7 @@ import { AddToCart } from '../AddToCart/AddToCart'
 const LABELS: Record<CourseActionKind, { md: string; sm: string }> = {
   sale: { md: 'Записаться на курс', sm: 'Записаться' },
   reserve: { md: 'Записаться в резерв', sm: 'В резерв' },
-  corporate: { md: 'Узнать ближайшие даты', sm: 'Заявка' },
+  corporate: { md: 'Узнать о старте', sm: 'Заявка' },
 }
 /** Курс в записи: дат у него не бывает (аудит 25.12.2026, № 5). */
 const RECORDED = { md: 'Узнать цену и условия', sm: 'Узнать цену' }

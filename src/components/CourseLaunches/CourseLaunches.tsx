@@ -6,6 +6,7 @@ import { seatsHint } from '@/domain/launchOffer.mjs'
 import type { CourseGroup, ProgramGroup as Group } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { ButtonLink } from '../Button/Button'
+import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { useCourseGroup } from '../CourseGroups/CourseGroups'
 import { CourseNoDate } from '../CourseNoDate/CourseNoDate'
 import { CourseSection } from '../CourseSection/CourseSection'
@@ -92,7 +93,9 @@ export function CourseLaunches({
   return (
     <CourseSection
       id="dates"
-      title={groups.length > 1 ? 'Выберите даты' : groups.length ? 'Ближайшая группа' : 'Даты'}
+      title={
+        groups.length > 1 ? 'Выберите даты' : groups.length ? 'Ближайшая группа' : 'Когда старт'
+      }
     >
       {groups.length > 0 ? (
         <>
@@ -123,26 +126,32 @@ export function CourseLaunches({
         </>
       ) : (
         <>
-          {nearest && <ProgramGroup group={nearest} />}
+          {/* Сначала правда об этом курсе, потом похожий с датой (владелец 25.12.2026: «дат нет, но они
+              написаны» — дата чужого курса стояла первой). */}
           <EmptyState
-            text="Дат пока нет. Оставьте заявку без оплаты — можно и на одного человека: менеджер сообщит, когда наберётся группа. Для компании от 5 человек соберём отдельную группу в удобные даты."
+            title="Дату ещё не назначили"
+            text="Оставьте заявку — напишем, как только соберём группу. Платить сейчас не нужно. Для компании от 5 человек назначим удобные вам даты."
             actions={
               <>
+                <CourseCartAction
+                  course={course}
+                  action="corporate"
+                  launch={null}
+                  size="lg"
+                  checkout="Перейти к заявке"
+                />
                 {whatsapp && (
-                  <ButtonLink href={whatsapp} variant="outline" size="sm" external>
+                  <ButtonLink href={whatsapp} variant="outline" external>
                     Спросить в WhatsApp
                   </ButtonLink>
                 )}
-                <ButtonLink
-                  href={`/request?kind=corporate&course=${course}`}
-                  variant="outline"
-                  size="sm"
-                >
+                <ButtonLink href={`/request?kind=corporate&course=${course}`} variant="outline">
                   Группа для компании
                 </ButtonLink>
               </>
             }
           />
+          {nearest && <ProgramGroup group={nearest} wide />}
         </>
       )}
     </CourseSection>

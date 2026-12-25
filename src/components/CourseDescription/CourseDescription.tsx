@@ -9,8 +9,8 @@ import { FoldText } from '../FoldText/FoldText'
 const LONG = 700
 
 /**
- * Описание курса: сначала программа нумерованным списком модулей, затем вступление, цели и
- * требования блоком «Подробнее о курсе» (длинный текст свёрнут), остальное — текстом. Программа не разбивается на модули — текст целиком, как в админке.
+ * Описание курса: сначала программа карточками, затем вступление, цели и
+ * требования блоком «Подробнее о курсе» (длинный текст свёрнут), остальное — текстом. Программы в тексте нет — только «Подробнее о курсе».
  * pdf — «Скачать PDF» у заголовка программы.
  */
 export function CourseDescription({
@@ -23,11 +23,11 @@ export function CourseDescription({
   pdf: ReactNode
 }) {
   if (!program)
-    return (
-      <CourseSection id="program" title="О курсе и программа" action={pdf}>
+    return markup ? (
+      <CourseSection id="intro" title="Подробнее о курсе" action={pdf}>
         <BodyText markup={markup} />
       </CourseSection>
-    )
+    ) : null
   const about = [program.intro, program.lead].filter(Boolean).join('\n\n')
   return (
     <>

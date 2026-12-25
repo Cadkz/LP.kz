@@ -16,7 +16,12 @@
 // - «Урок 2. (4 ак.часа)» — урок с часами: его темы «### 1. …» — пункты (18.12.2026);
 // - заголовков модулей нет, но вся программа — один сквозной список «1. … 57. …» — он и есть
 //   программа, компактным списком (18.12.2026).
-// Нет хотя бы двух модулей — null, страница показывает текст целиком, как раньше.
+// - дни и главы заголовком второго уровня («## День 1», «## 2. Трубопроводы») — тоже модули (25.12.2026);
+// - разделы набраны обычной строкой — looseProgram.mjs (25.12.2026).
+// Программы в тексте нет — null, страница показывает только «О курсе».
+
+import { looseProgram } from './looseProgram.mjs'
+import { calmCase } from './programTopics.mjs'
 
 const H2 = /^##\s+(.+?)\s*$/
 const H3 = /^###\s+(.+?)\s*$/
@@ -173,16 +178,57 @@ function firstLessonInside(lines) {
   return [...lines.slice(0, before), lines[heading] ?? '', '', lesson, ...lines.slice(heading + 1)]
 }
 
+/** «## День 1», «## 2. Трубопроводы» → «### …»: модули, а не блоки страницы. */
+const demote = (/** @type {string} */ markup) =>
+  markup.replace(/^##(?=\s+(?:\d+[.)]\s|(?:день|модуль|урок|тема)\s*\d))/gimu, '###')
+
+/**
+ * Один сквозной перечень, где часть пунктов набрана списком, а часть заголовком («1. …», «### 2. …»):
+ * всё приводим к заголовкам. Номера должны идти подряд с единицы.
+ */
+function sameNumbers(/** @type {string} */ markup) {
+  const numbers = [...markup.matchAll(/^(###\s+)?(\d+)[.)]\s+\S/gmu)]
+  const headings = numbers.filter((match) => match[1]).length
+  const inOrder = numbers.every((match, i) => Number(match[2]) === i + 1)
+  if (numbers.length < PLAIN_LIST_MIN || !inOrder || !headings || headings === numbers.length)
+    return markup
+  return markup.replace(/^(?=\d+[.)]\s+\S)/gmu, '### ')
+}
+
+/** Заголовок блока — один из двух, капс и точки старого сайта не нужны. */
+function polish(/** @type {Program} */ program) {
+  const generic = PROGRAM_WORDS.test(program.title)
+  return {
+    ...program,
+    title: /семинар/iu.test(program.title)
+      ? 'Программа семинара'
+      : generic
+        ? 'Программа курса'
+        : calmCase(program.title),
+    modules: program.modules.map((module) => ({
+      ...module,
+      title: calmCase(module.title).replace(/(?<!\.\p{L})[.:;]\s*$/u, ''),
+      subtitle: module.subtitle && calmCase(module.subtitle),
+    })),
+  }
+}
+
 /**
  * @param {string | null | undefined} markup описание курса (разметка сайта)
  * @returns {Program | null}
  */
 export function splitProgram(markup) {
-  const lines = firstLessonInside(
-    String(markup ?? '')
-      .replace(/\r\n?/g, '\n')
-      .split('\n'),
-  )
+  const text = sameNumbers(String(markup ?? '').replace(/\r\n?/g, '\n'))
+  const program = byHeadings(text) ?? byHeadings(demote(text)) ?? looseProgram(text)
+  return program && polish(program)
+}
+
+/**
+ * @param {string} markup
+ * @returns {Program | null}
+ */
+function byHeadings(markup) {
+  const lines = firstLessonInside(markup.split('\n'))
   const programHeadings = lines.flatMap((line, i) =>
     /программ/iu.test(H2.exec(line)?.[1] ?? '') ? [i] : [],
   )
