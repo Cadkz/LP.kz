@@ -1,6 +1,6 @@
 ## 25.12.2026 (вечер) — страница курса: программа, «Чему научитесь», даты, «Как проходит обучение»
 
-- **Посмотреть:** https://lp-kz.vercel.app/courses/autodesk-revit-dizayn-interera (на нём владелец и показал замечания); программа одним списком — `/courses/speckurs-nanocad` или любой курс без разделов.
+- **Посмотреть:** https://lp-kz.vercel.app/courses/autodesk-revit-dizayn-interera (на нём владелец и показал замечания); программа по разделам из сплошного текста — `/courses/praktikum-autodesk-revit-ov-vk`, на казахском — `/courses/zhanadan-bastaushylarga-arnalgan-kr-ezh-en-standarttary`.
 - **Код:** `looseProgram.mjs`, `programTopics.mjs`, `skillIcon.mjs` (тесты `tests/looseProgram.test.mjs`), `CourseProgram`, `ProgramTopics`, `CourseSkills`, `ProgramGroup wide`. PDF программы берёт те же разделы.
 - **База:** миграция `20261225_140000_course_page_texts` — тексты «Как проходит обучение», первый раздел «Дизайна интерьера» и подписи без картинок у «Revit ОВ и ВК». Таблицы не менялись.
 - **Проверено:** `pnpm check`, `pnpm e2e` — 231 из 231 (7 пропущены); все 114 курсов на живом сайте: заголовок программы один.
