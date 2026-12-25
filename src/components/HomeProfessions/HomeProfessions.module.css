@@ -1,0 +1,74 @@
+/* Плитки профессий: телефон — по две, 640 px — по три, 960 px — по пять в ряд (девять и «Все курсы»). */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: var(--control-height-lg);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  text-decoration: none;
+  transition: border-color var(--duration-card) var(--ease);
+}
+
+.tile:hover {
+  border-color: var(--color-accent);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.name {
+  color: var(--color-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.all {
+  background: var(--color-sand-soft);
+}
+
+.all .name {
+  color: var(--color-link);
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+@media (min-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .tile {
+    padding: var(--space-4);
+  }
+
+  .name {
+    font-size: var(--text-card-title);
+  }
+}

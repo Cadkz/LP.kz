@@ -3,6 +3,7 @@
 
 import config from '@payload-config'
 import { getPayload } from 'payload'
+import { lessonDays } from '../../src/domain/lessonDays.mjs'
 import { ADMIN } from './settings.mjs'
 
 /** День от сегодня, полдень UTC — так дату хранит сайт. */
@@ -43,9 +44,24 @@ const MAIN = [
     payNow: true,
     launch: 30,
   },
-  { slug: 'stend-revit', title: 'Revit. Курс стенда', price: 150_000, payNow: true, launch: 25 },
+  // workdays: занятия каждый будний день — дни недели выходят из таблицы точно.
+  {
+    slug: 'stend-revit',
+    title: 'Revit. Курс стенда',
+    price: 150_000,
+    payNow: true,
+    launch: 25,
+    workdays: true,
+  },
   { slug: 'stend-reserve', title: 'Civil 3D. Резерв стенда', price: 180_000, launch: 150 },
-  { slug: 'stend-no-date', title: 'Сметы АВС-KZ. Без даты', price: 90_000, launch: null },
+  // program: у Civil 3D есть группы — на странице курса «Ближайшая группа по этой программе».
+  {
+    slug: 'stend-no-date',
+    title: 'Сметы АВС-KZ. Без даты',
+    price: 90_000,
+    launch: null,
+    program: 2,
+  },
 ]
 const MORE = Array.from({ length: Number(process.env.E2E_COURSES) || 32 }, (_, i) => ({
   slug: `stend-kurs-${i + 1}`,
@@ -54,6 +70,18 @@ const MORE = Array.from({ length: Number(process.env.E2E_COURSES) || 32 }, (_, i
   payNow: i % 2 === 0,
   launch: i % 3 === 2 ? null : 5 + (i % 27) * 3,
 }))
+
+/** Последним: первые шесть курсов ведут тренеры (ниже), их порядок важен тестам. */
+const RECORDED = [
+  // Запись: ни группы, ни дат, ни занятий вживую.
+  {
+    slug: 'stend-zapisi',
+    title: 'Онлайн курс в записи «Отопление на стенде»',
+    price: null,
+    launch: null,
+    program: 1,
+  },
+]
 
 const payload = await getPayload({ config })
 const create = (collection, data) => payload.create({ collection, data, overrideAccess: true })
@@ -85,7 +113,7 @@ try {
       }),
     )
 
-  for (const [i, item] of [...MAIN, ...MORE].entries()) {
+  for (const [i, item] of [...MAIN, ...MORE, ...RECORDED].entries()) {
     const course = await create('courses', {
       title: item.title,
       slug: item.slug,
@@ -106,7 +134,7 @@ try {
       duration: '40 ак. часов',
       price: item.price,
       topics: [topics[i % topics.length].id],
-      software: [programs[i % programs.length].id],
+      software: [programs[item.program ?? i % programs.length].id],
     })
     if (item.launch === null) continue
     await create('launches', {
@@ -116,7 +144,12 @@ try {
       course: course.id,
       start: day(item.launch),
       end: day(item.launch + 10),
-      days: 6,
+      days: item.workdays
+        ? lessonDays({
+            start: day(item.launch).slice(0, 10),
+            end: day(item.launch + 10).slice(0, 10),
+          }).days.length
+        : 6,
       time: '18:30–21:00',
       format: i % 2 ? 'online' : 'offline',
       trainer: trainers[i % trainers.length].id,
@@ -189,7 +222,7 @@ try {
     data: { enabled: true },
     overrideAccess: true,
   })
-  console.log(`Стенд заполнен: ${MAIN.length + MORE.length} курсов.`)
+  console.log(`Стенд заполнен: ${MAIN.length + MORE.length + RECORDED.length} курсов.`)
 } catch (error) {
   console.error(error)
   process.exitCode = 1

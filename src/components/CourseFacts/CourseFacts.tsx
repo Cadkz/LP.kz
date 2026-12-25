@@ -1,14 +1,14 @@
-import { Award, Clock, MonitorPlay } from 'lucide-react'
-import { type CourseCard, FORMAT_LABELS } from '@/lib/catalog'
+import { Award, Clock } from 'lucide-react'
+import type { CourseCard } from '@/lib/catalog'
 import styles from './CourseFacts.module.css'
 
-/** Факты курса: длительность, формат, документ. Даты — в карточке записи: их можно выбрать. */
+/**
+ * Факты курса: длительность и документ. Даты и формат — в карточке записи: формат бывает разным у
+ * разных групп (аудит 25.12.2026, № 3).
+ */
 export function CourseFacts({ card, certificate }: { card: CourseCard; certificate: boolean }) {
   const facts = [
     card.duration ? { icon: Clock, text: card.duration } : null,
-    card.formats.length
-      ? { icon: MonitorPlay, text: card.formats.map((f) => FORMAT_LABELS[f]).join(' или ') }
-      : null,
     certificate ? { icon: Award, text: 'Сертификат' } : null,
   ].flatMap((fact) => (fact ? [fact] : []))
   return (

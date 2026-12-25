@@ -32,7 +32,10 @@ import { loadPromo, type PromoState } from './sales/promo'
 export type CartLine = {
   key: string
   slug: string
+  /** Короткое название — то же, что в каталоге и расписании (№ 18). */
   title: string
+  /** Полное название — в заказ, счёт и Битрикс24. */
+  fullTitle: string
   image: string
   launchId: number | null
   /** «1–14 декабря» или null у заявки без даты. */
@@ -44,6 +47,8 @@ export type CartLine = {
   /** Очная группа — меткой, как в расписании. */
   offline: boolean
   format: string | null
+  /** «по будням» — если дни группы точно известны. */
+  weekdays: string | null
   time: string | null
   /** Цена за слушателя (с наценкой рассрочки, решение 08.12); у заявки без даты — null. */
   price: number | null
@@ -148,7 +153,8 @@ export function cartLine(
   return {
     key: cartKey({ course: card.slug, launch: launch?.id ?? null }),
     slug: card.slug,
-    title: card.title,
+    title: card.shortTitle,
+    fullTitle: card.title,
     image: card.image,
     launchId: launch?.id ?? null,
     period: launch?.period ?? null,
@@ -157,6 +163,7 @@ export function cartLine(
     days: launch?.days ?? null,
     offline: launch?.format === 'offline',
     format: launch ? FORMAT_LABELS[launch.format] : null,
+    weekdays: launch?.weekdays ?? null,
     time: launch?.time ?? null,
     price,
     fullPrice,

@@ -6,6 +6,7 @@ import { CourseCard } from '../CourseCard/CourseCard'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { NewsGrid } from '../NewsGrid/NewsGrid'
 import { PageIntro } from '../PageIntro/PageIntro'
+import { SearchAnswers } from '../SearchAnswers/SearchAnswers'
 import { SearchBox } from '../SearchBox/SearchBox'
 import { SearchHints } from '../SearchHints/SearchHints'
 import { TrainerCard } from '../TrainerCard/TrainerCard'
@@ -37,7 +38,7 @@ export function SearchView({
   result: SiteSearchResult
   hints: SearchHint[]
 }) {
-  const { courses, trainers, news } = result
+  const { answers, courses, trainers, news } = result
   const total = courses.length + trainers.length + news.length
   const found = [
     courses.length && count(courses.length, 'курс', 'курса', 'курсов'),
@@ -54,7 +55,8 @@ export function SearchView({
         <SearchBox key={query} variant="hero" initial={query} autoFocus={!query} />
         <SearchHints hints={hints} />
       </div>
-      {query && total === 0 && (
+      <SearchAnswers answers={answers} />
+      {query && total === 0 && answers.length === 0 && (
         <EmptyState
           mascot="search"
           text={`По запросу «${query}» ничего не нашли. Попробуйте название программы или другое слово. Нужного курса нет — спросите нас: соберём группу или подскажем замену.`}

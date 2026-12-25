@@ -35,13 +35,39 @@ function unquote(/** @type {string} */ text) {
   return text
 }
 
+/** «Autodesk» перед именем программы: «Autodesk Revit» → «Revit» (у экзаменов Autodesk — остаётся). */
+const VENDOR =
+  /Autodesk\s+(?=(?:Revit|AutoCAD|Civil 3D|Navisworks|Inventor|Fusion|3ds|Advance Steel|Subassembly))/giu
+
+/** Форма занятий в названии: «Онлайн семинар «…»» → «Семинар «…»» — формат и так стоит у даты. */
+const ONLINE_KIND = /^онлайн[\s-]+(?=(?:семинар|практикум|интенсив))/iu
+
 /**
- * Короткое название: своё из админки, иначе название без приставки «Онлайн курс» и внешних кавычек.
- * «Онлайн курс «AutoCAD. Основы работы»» → «AutoCAD. Основы работы».
+ * Одно короткое название курса на весь сайт (аудит 25.12.2026, № 18): каталог, расписание, корзина,
+ * страница курса, поиск, кабинет. Своё из админки, иначе — название без «Онлайн курс», внешних кавычек
+ * и «Autodesk» перед программой: «Онлайн курс «Autodesk Revit для архитектора»» → «Revit для
+ * архитектора». Полное название остаётся в счёте, заказе, сертификате и под заголовком курса.
  * @param {string} title
  * @param {string | null | undefined} [own] поле курса «Короткое название»
  */
 export function shortCourseTitle(title, own) {
+  const custom = own?.trim()
+  if (custom) return custom
+  const plain = plainCourseTitle(title)
+    .replace(VENDOR, '')
+    .replace(ONLINE_KIND, '')
+    // «Advance Steel». Базовый курс → Advance Steel. Базовый курс.
+    .replace(/^«([^«»]+)»(?=\.)/u, '$1')
+  return plain[0] ? plain[0].toLocaleUpperCase('ru') + plain.slice(1) : title
+}
+
+/**
+ * Название без приставки «Онлайн курс» и внешних кавычек, но с производителем — для поисковиков:
+ * «Autodesk Revit» там набирают целиком.
+ * @param {string} title
+ * @param {string | null | undefined} [own] поле курса «Короткое название»
+ */
+export function plainCourseTitle(title, own) {
   const custom = own?.trim()
   if (custom) return custom
   const full = title.replace(/\s+/g, ' ').trim()
@@ -53,26 +79,4 @@ export function shortCourseTitle(title, own) {
     .trim()
   if (!short) return full
   return short[0].toLocaleUpperCase('ru') + short.slice(1)
-}
-
-/** Уровень в скобках в конце названия — по метке уровня курса. */
-const LEVEL_TAIL = {
-  start: /\s*\((?:для начинающих|с нуля|начальный|базовый)[^()]*\)\s*$/iu,
-  working: /\s*\((?:углубл[её]нный|продвинутый)[^()]*\)\s*$/iu,
-}
-
-/**
- * Название там, где программа и уровень уже стоят меткой рядом (первый экран курса, карточка):
- * без «(углубленный)» и без «Autodesk» перед названием программы (аудит 15.12.2026). В корзине,
- * расписании и документах название остаётся полным: там метки уровня нет.
- * @param {string} title
- * @param {{ level?: string | null, program?: string | null }} labels
- */
-export function titleBesideLabels(title, { level, program }) {
-  const tail = level === 'start' || level === 'working' ? LEVEL_TAIL[level] : null
-  const base = (tail ? title.replace(tail, '') : title).trim() || title
-  const vendor = 'Autodesk '
-  return program && base.toLowerCase().startsWith(`${vendor}${program}`.toLowerCase())
-    ? base.slice(vendor.length)
-    : base
 }

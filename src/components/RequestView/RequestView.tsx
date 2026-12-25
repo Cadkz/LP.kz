@@ -26,9 +26,9 @@ const LEADS = {
   question: 'Ответим в рабочее время по телефону или на почту.',
 } as const
 
-const FORMAT_TEXT = { online: 'онлайн в Zoom', offline: 'очно в учебном центре' } as const
+const FORMAT_TEXT = { online: 'онлайн', offline: 'очно в учебном центре' } as const
 
-/** Подпись запуска в выборе дат: «1–14 декабря, онлайн в Zoom, 120 000 ₸». */
+/** Подпись запуска в выборе дат: «1–14 декабря, онлайн, 120 000 ₸». */
 export function launchLabel(launch: NonNullable<Context['launch']>) {
   const price = launch.price ? `, ${formatKzt(launch.price)}` : ''
   return `${launch.period}, ${FORMAT_TEXT[launch.format]}${price}`

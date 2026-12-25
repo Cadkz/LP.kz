@@ -1,36 +1,22 @@
 import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { titleBesideLabels } from '@/domain/courseTitle.mjs'
-import { type CourseCard as Card, type Format, LEVEL_LABELS } from '@/lib/catalog'
+import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
+import { type CourseCard as Card, FORMAT_SHORT, LEVEL_LABELS } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseCard.module.css'
-
-/** Формат одним словом для строки мета: «Онлайн», «Очно», «Очно и онлайн». */
-function formatText(formats: Format[]) {
-  if (formats.includes('offline') && formats.includes('online')) return 'Очно и онлайн'
-  if (formats.includes('offline')) return 'Очно'
-  if (formats.includes('online')) return 'Онлайн'
-  return null
-}
 
 /** Часы коротко, чтобы мета влезла в строку и на телефоне: «40 ак. часов» → «40 ак. ч». */
 function hoursText(duration: string | null) {
   return duration?.replace(/(академических|ак\.?)\s*час(?:ов|а)?\.?/i, 'ак. ч') ?? null
 }
 
-const START = new Intl.DateTimeFormat('ru', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'Asia/Almaty',
-})
-
 /**
  * Продуктовая карточка курса (арт-дирекшн 08.12.2026): вся карточка — ссылка. На обложке —
  * статус набора; ниже надзаголовок «REVIT · С НУЛЯ», короткое название (до трёх строк),
- * результат курса (до двух строк) и нижняя зона на одном месте у всех карточек: часы · формат,
- * ближайший старт, цена за слушателя (решение 15.12; без дат — нет) и стрелка. Наведение — красная граница, обложка
+ * результат курса (до двух строк) и нижняя зона на одном месте у всех карточек: часы,
+ * ближайший старт с форматом этой группы и годом, если он не текущий (аудит 25.12.2026), цена за слушателя (решение 15.12; без дат — нет) и стрелка. Наведение — красная граница, обложка
  * чуть крупнее, стрелка на красном фоне.
  */
 export function CourseCard({
@@ -48,7 +34,8 @@ export function CourseCard({
   const overline = [course.program, course.level ? LEVEL_LABELS[course.level] : null].filter(
     Boolean,
   )
-  const meta = [hoursText(course.duration), formatText(course.formats)].filter(Boolean)
+  const hours = hoursText(course.duration)
+  const { next } = course
   return (
     <li
       className={variant === 'grid' ? styles.item : `${styles.item} ${styles[variant]}`}
@@ -67,29 +54,32 @@ export function CourseCard({
               variant === 'row' ? '200px' : variant === 'strip' ? '350px' : '115vw'
             }`}
           />
-          {course.next && (
+          {next && (
             <span className={styles.state}>
-              <StateBadge state={course.next.state} />
+              <StateBadge state={next.state} />
             </span>
           )}
         </div>
         <div className={styles.body}>
           {overline.length > 0 && <p className={styles.overline}>{overline.join(' · ')}</p>}
           <h3 className={styles.title} title={course.title}>
-            {titleBesideLabels(course.shortTitle, course)}
+            {course.shortTitle}
           </h3>
           {course.summary && <p className={styles.summary}>{course.summary}</p>}
           <div className={styles.foot}>
             <div className={styles.facts}>
-              {meta.length > 0 && <span>{meta.join(' · ')}</span>}
+              {hours && <span>{hours}</span>}
               <span className={styles.start}>
-                {course.next
-                  ? `Ближайший старт: ${START.format(new Date(course.next.start))}`
+                {next
+                  ? `Ближайший старт: ${dayText(next.start, astanaToday())}, ${FORMAT_SHORT[next.format].toLowerCase()}`
                   : 'Даты по заявке'}
               </span>
-              {course.next?.listPrice && (
-                <span className={styles.price}>{formatKzt(course.next.listPrice)}</span>
+              {next && (
+                <span className={styles.rowState}>
+                  <StateBadge state={next.state} short />
+                </span>
               )}
+              {next?.listPrice && <span className={styles.price}>{formatKzt(next.listPrice)}</span>}
             </div>
             <span className={styles.arrow} aria-hidden="true">
               <ArrowUpRight size={20} strokeWidth={1.75} />

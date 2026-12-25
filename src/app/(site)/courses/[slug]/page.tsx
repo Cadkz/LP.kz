@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { CourseView } from '@/components/CourseView/CourseView'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
-import { getCourse, getSimilarCourses } from '@/lib/catalog'
+import { getCourse, getProgramGroup, getSimilarCourses } from '@/lib/catalog'
 import { getCourseBlocks } from '@/lib/coursePage'
 import { courseJsonLd, courseMetadata } from '@/lib/courseSeo'
 import { manualRedirectFor } from '@/lib/legacy'
@@ -30,9 +30,10 @@ export default async function CoursePage({ params }: Props) {
     if (target) permanentRedirect(target)
     notFound()
   }
-  const [blocks, similar] = await Promise.all([
+  const [blocks, similar, nearest] = await Promise.all([
     getCourseBlocks(data.doc, data.card),
     getSimilarCourses(data.card),
+    getProgramGroup(data.card),
   ])
   return (
     <>
@@ -43,7 +44,7 @@ export default async function CoursePage({ params }: Props) {
           { name: data.card.shortTitle, path: `/courses/${data.card.slug}` },
         ])}
       />
-      <CourseView data={data} blocks={blocks} similar={similar} />
+      <CourseView data={data} blocks={blocks} similar={similar} nearest={nearest} />
     </>
   )
 }

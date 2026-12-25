@@ -43,6 +43,7 @@ import * as migration_20261222_055722_bonus_payments from './20261222_055722_bon
 import * as migration_20261222_060000_cabinet_on from './20261222_060000_cabinet_on'
 import * as migration_20261222_070000_course_audience_texts_3 from './20261222_070000_course_audience_texts_3'
 import * as migration_20261222_080000_course_doubles from './20261222_080000_course_doubles'
+import * as migration_20261225_080000_group_format_texts from './20261225_080000_group_format_texts'
 
 export const migrations = [
   {
@@ -269,5 +270,10 @@ export const migrations = [
     up: migration_20261222_080000_course_doubles.up,
     down: migration_20261222_080000_course_doubles.down,
     name: '20261222_080000_course_doubles',
+  },
+  {
+    up: migration_20261225_080000_group_format_texts.up,
+    down: migration_20261225_080000_group_format_texts.down,
+    name: '20261225_080000_group_format_texts',
   },
 ]

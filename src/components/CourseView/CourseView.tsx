@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import { isAutodeskCourse } from '@/domain/autodesk.mjs'
 import { splitProgram } from '@/domain/courseProgram.mjs'
-import type { CourseCard, getCourse } from '@/lib/catalog'
+import type { CourseCard, getCourse, ProgramGroup } from '@/lib/catalog'
 import type { CourseBlocks } from '@/lib/coursePage'
 import { BackLink } from '../BackLink/BackLink'
 import { CourseAudience } from '../CourseAudience/CourseAudience'
@@ -53,10 +53,13 @@ export function CourseView({
   data,
   blocks,
   similar,
+  nearest,
 }: {
   data: Data
   blocks: CourseBlocks
   similar: CourseCard[]
+  /** Дат нет — ближайшая группа по той же программе. */
+  nearest: ProgramGroup | null
 }) {
   const { doc, card, launches, trainers, topics, software, groups } = data
   const description = doc.description?.trim() ? doc.description : null
@@ -89,7 +92,12 @@ export function CourseView({
                 pdf={<CourseProgramPdf course={card.slug} />}
               />
             )}
-            <CourseLaunches running={running} course={card.slug} whatsapp={blocks.whatsapp} />
+            <CourseLaunches
+              running={running}
+              course={card.slug}
+              whatsapp={blocks.whatsapp}
+              nearest={nearest}
+            />
           </div>
           <div className={styles.aside}>
             <div className={styles.cover}>
@@ -103,7 +111,7 @@ export function CourseView({
               />
             </div>
             <div className={styles.buy}>
-              <CourseConditions card={card} whatsapp={blocks.whatsapp} />
+              <CourseConditions card={card} whatsapp={blocks.whatsapp} nearest={nearest} />
             </div>
           </div>
         </div>
@@ -129,7 +137,11 @@ export function CourseView({
           <CourseTags topics={topics} software={software} />
           <BackLink href="/courses">Все курсы</BackLink>
         </div>
-        <CourseMobileBar card={card} whatsapp={blocks.whatsapp} />
+        <CourseMobileBar
+          card={card}
+          whatsapp={blocks.whatsapp}
+          priceFrom={nearest?.price ?? null}
+        />
         <CourseTracker course={card.slug} />
       </CourseGroups>
     </PageShell>

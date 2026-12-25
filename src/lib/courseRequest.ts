@@ -38,7 +38,7 @@ export const BUTTON_LABELS: Record<CourseRequest['kind'], string> = {
   program: 'Скачать программу курса',
 }
 
-const FORMAT_TEXT = { online: 'онлайн в Zoom', offline: 'очно в учебном центре' } as const
+const FORMAT_TEXT = { online: 'онлайн', offline: 'очно в учебном центре' } as const
 
 /** Заявка из чата с Лайни — так её видит менеджер в поле «Кнопка» и в лиде. */
 const CHAT_BUTTON = 'Чат с Лайни: передать менеджеру'
@@ -72,7 +72,7 @@ async function markHandedOff(
 /** Тестовая копия или рабочий сайт — пометка у заявки в админке. */
 export const siteMode = () => (process.env.APP_MODE === 'demo' ? 'demo' : 'live')
 
-/** «1–14 декабря 2027, онлайн в Zoom» — запуск так, как его видел человек. */
+/** «1–14 декабря 2027, онлайн» — запуск так, как его видел человек. */
 export function launchText(launch: Launch, today = astanaToday()) {
   const start = dateToDay(launch.start)
   const end = dateToDay(launch.end) || start

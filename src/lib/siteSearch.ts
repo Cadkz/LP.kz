@@ -1,6 +1,14 @@
 import { normalizeSearch } from '../domain/courseSearch.mjs'
+import { searchAnswers } from '../domain/searchAnswers.mjs'
 import { rankSearch, SUGGEST_LIMITS } from '../domain/siteSearch.mjs'
-import { type CourseCard, FORMAT_SHORT, getCatalog } from './catalog'
+import {
+  asksOffline,
+  type CourseCard,
+  courseSearchNames,
+  FORMAT_SHORT,
+  getCatalog,
+  offlineCard,
+} from './catalog'
 import { getNews, type NewsItem } from './news'
 import { getTrainers, type TrainerCardData } from './trainers'
 
@@ -9,6 +17,8 @@ const NEWS_DEPTH = 200
 
 export type SiteSearchResult = {
   query: string
+  /** Короткие ответы: профессия, «очно», «сертификат», «рассрочка». */
+  answers: SearchSuggestion[]
   courses: CourseCard[]
   trainers: TrainerCardData[]
   news: NewsItem[]
@@ -19,6 +29,7 @@ export type SearchSuggestion = { href: string; title: string; note: string | nul
 
 export type SearchSuggestions = {
   query: string
+  answers: SearchSuggestion[]
   courses: SearchSuggestion[]
   trainers: SearchSuggestion[]
   news: SearchSuggestion[]
@@ -27,30 +38,26 @@ export type SearchSuggestions = {
 }
 
 /**
- * Поиск по сайту: курсы (название, программы, темы), тренеры (имя, должность), новости
+ * Поиск по сайту: курсы (название, программы, темы, профессии — courseSearchNames), тренеры (имя, должность), новости
  * (название, анонс). Порядок — src/domain/siteSearch.mjs.
  */
 export async function searchSite(query: string): Promise<SiteSearchResult> {
-  if (!normalizeSearch(query)) return { query, courses: [], trainers: [], news: [] }
+  if (!normalizeSearch(query)) return { query, answers: [], courses: [], trainers: [], news: [] }
   const [catalog, trainers, news] = await Promise.all([
     getCatalog(),
     getTrainers(),
     getNews(NEWS_DEPTH),
   ])
-  const softwareTitles = new Map(catalog.software.map((s) => [s.id, s.title]))
-  const topicTitles = new Map(catalog.topics.map((t) => [t.id, t.title]))
   const courses = rankSearch(
     query,
     catalog.courses.map((course) => ({
-      ...course,
-      names: [
-        ...course.software.flatMap((id) => softwareTitles.get(id) ?? []),
-        ...course.topics.flatMap((id) => topicTitles.get(id) ?? []),
-      ],
+      ...(asksOffline(query) ? offlineCard(course) : course),
+      names: courseSearchNames(catalog, course),
     })),
   )
   return {
     query,
+    answers: searchAnswers(query),
     courses,
     trainers: rankSearch(
       query,
@@ -63,14 +70,9 @@ export async function searchSite(query: string): Promise<SiteSearchResult> {
   }
 }
 
-/** Пометка курса в подсказке: ближайший старт или «Даты по заявке», и формат. */
-function courseNote(course: CourseCard) {
-  const when = course.next ? `Старт ${course.next.period}` : 'Даты по заявке'
-  const formats = course.formats
-    .map((f) => FORMAT_SHORT[f])
-    .join(' и ')
-    .toLowerCase()
-  return formats ? `${when} · ${formats[0]?.toUpperCase()}${formats.slice(1)}` : when
+/** Пометка курса в подсказке: ближайшая группа с её форматом или «Даты по заявке». */
+function courseNote({ next }: CourseCard) {
+  return next ? `Старт ${next.period} · ${FORMAT_SHORT[next.format]}` : 'Даты по заявке'
 }
 
 /** Короткие подсказки под полем: несколько строк каждого вида. */
@@ -78,9 +80,10 @@ export async function suggestSite(query: string): Promise<SearchSuggestions> {
   const found = await searchSite(query)
   return {
     query,
+    answers: found.answers,
     courses: found.courses.slice(0, SUGGEST_LIMITS.courses).map((course) => ({
       href: `/courses/${course.slug}`,
-      title: course.title,
+      title: course.shortTitle,
       note: courseNote(course),
     })),
     trainers: found.trainers.slice(0, SUGGEST_LIMITS.trainers).map((trainer) => ({

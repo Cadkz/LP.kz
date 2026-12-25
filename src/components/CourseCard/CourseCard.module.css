@@ -48,6 +48,11 @@
   display: flex;
 }
 
+/* Статус набора в строке каталога на телефоне: там миниатюра 80 px, на обложку метка не встаёт. */
+.rowState {
+  display: none;
+}
+
 .body {
   display: flex;
   flex: 1;
@@ -175,7 +180,7 @@
 }
 
 /* Телефон, строка каталога: миниатюра 80 × 80 слева, справа программа, название, часы и старт;
-   без описания, статуса на обложке и стрелки — 3–5 курсов в экране. */
+   без описания и стрелки, статус — под датой (аудит 25.12.2026, № 17) — 3–5 курсов в экране. */
 .row .card {
   flex-direction: row;
   align-items: flex-start;
@@ -195,6 +200,10 @@
 .row .summary,
 .row .arrow {
   display: none;
+}
+
+.row .rowState {
+  display: flex;
 }
 
 .row .body {
@@ -243,6 +252,10 @@
 
   .row .state {
     display: flex;
+  }
+
+  .row .rowState {
+    display: none;
   }
 
   .row .summary {

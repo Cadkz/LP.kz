@@ -3,13 +3,14 @@
 import { ChevronDown } from 'lucide-react'
 import { useId } from 'react'
 import { seatsHint } from '@/domain/launchOffer.mjs'
-import type { CourseGroup } from '@/lib/catalog'
+import type { CourseGroup, ProgramGroup as Group } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { ButtonLink } from '../Button/Button'
 import { useCourseGroup } from '../CourseGroups/CourseGroups'
 import { CourseNoDate } from '../CourseNoDate/CourseNoDate'
 import { CourseSection } from '../CourseSection/CourseSection'
 import { EmptyState } from '../EmptyState/EmptyState'
+import { ProgramGroup } from '../ProgramGroup/ProgramGroup'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseLaunches.module.css'
 
@@ -25,9 +26,12 @@ function same<T>(groups: CourseGroup[], pick: (group: CourseGroup) => T | null) 
 /** Группа строкой-переключателем: даты, время и формат (если разные), места, цена. */
 function GroupRow({ group, name, common }: { group: CourseGroup; name: string; common: string[] }) {
   const { group: chosen, select } = useCourseGroup()
-  const details = [group.time, group.formatLabel, group.days && `занятий: ${group.days}`].filter(
-    (text): text is string => Boolean(text) && !common.includes(String(text)),
-  )
+  const details = [
+    group.weekdays,
+    group.time,
+    group.formatLabel,
+    group.days && `занятий: ${group.days}`,
+  ].filter((text): text is string => Boolean(text) && !common.includes(String(text)))
   const price = group.offer?.price ?? group.reservePrice
   return (
     <label className={styles.row}>
@@ -64,15 +68,19 @@ export function CourseLaunches({
   running,
   course,
   whatsapp,
+  nearest,
 }: {
   /** Периоды уже идущих групп. */
   running: string[]
   course: string
   whatsapp: string | null
+  /** Дат нет — ближайшая группа по той же программе. */
+  nearest: Group | null
 }) {
   const { groups } = useCourseGroup()
   const name = useId()
   const common = [
+    same(groups, (group) => group.weekdays),
     same(groups, (group) => group.time),
     same(groups, (group) => group.formatLabel),
     same(groups, (group) => (group.days ? `занятий: ${group.days}` : null)),
@@ -114,25 +122,28 @@ export function CourseLaunches({
           <CourseNoDate course={course} whatsapp={whatsapp} />
         </>
       ) : (
-        <EmptyState
-          text="Дат пока нет. Оставьте заявку без оплаты — можно и на одного человека: менеджер сообщит, когда наберётся группа. Для компании от 5 человек соберём отдельную группу в удобные даты."
-          actions={
-            <>
-              {whatsapp && (
-                <ButtonLink href={whatsapp} variant="outline" size="sm" external>
-                  Спросить в WhatsApp
+        <>
+          {nearest && <ProgramGroup group={nearest} />}
+          <EmptyState
+            text="Дат пока нет. Оставьте заявку без оплаты — можно и на одного человека: менеджер сообщит, когда наберётся группа. Для компании от 5 человек соберём отдельную группу в удобные даты."
+            actions={
+              <>
+                {whatsapp && (
+                  <ButtonLink href={whatsapp} variant="outline" size="sm" external>
+                    Спросить в WhatsApp
+                  </ButtonLink>
+                )}
+                <ButtonLink
+                  href={`/request?kind=corporate&course=${course}`}
+                  variant="outline"
+                  size="sm"
+                >
+                  Группа для компании
                 </ButtonLink>
-              )}
-              <ButtonLink
-                href={`/request?kind=corporate&course=${course}`}
-                variant="outline"
-                size="sm"
-              >
-                Группа для компании
-              </ButtonLink>
-            </>
-          }
-        />
+              </>
+            }
+          />
+        </>
       )}
     </CourseSection>
   )

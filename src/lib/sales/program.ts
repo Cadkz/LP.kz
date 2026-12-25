@@ -54,7 +54,7 @@ async function loadBanner(src: string): Promise<Buffer | null> {
 
 const LEVELS = { start: 'С нуля', working: 'Для тех, кто уже работает в программе' } as const
 
-/** Строка запуска для таблицы групп: «15–28 декабря · 19:00–20:30 · Онлайн в Zoom». */
+/** Строка запуска для таблицы групп: «15–28 декабря · 19:00–20:30 · Онлайн». */
 function launchLine(launch: LaunchItem) {
   return [
     launch.period,

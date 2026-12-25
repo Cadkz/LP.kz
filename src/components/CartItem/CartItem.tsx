@@ -87,11 +87,15 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
           </button>
         </div>
         <p className={styles.facts}>
-          {line.time && <span className={styles.time}>{line.time}</span>}
+          {(line.time || line.weekdays) && (
+            <span className={styles.time}>
+              {[line.weekdays, line.time].filter(Boolean).join(' ')}
+            </span>
+          )}
           {line.offline ? (
             <span className={styles.offline}>Очно в Астане</span>
           ) : (
-            line.start && <span>онлайн в Zoom</span>
+            line.start && <span>онлайн</span>
           )}
           {length && <span>{length}</span>}
           {!line.start && <span>Дату и время согласует менеджер</span>}

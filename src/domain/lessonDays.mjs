@@ -108,6 +108,25 @@ export function lessonDays({ start, end, days }) {
   }
 }
 
+const WEEKDAYS = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
+
+/**
+ * Дни недели группы словами для посетителя (аудит 25.12.2026, № 8): «по будням», «пн, ср, пт», «по
+ * выходным». Только когда дни точно выходят из таблицы (`sure`); иначе null — на сайте ничего не
+ * пишем, не угадываем. Занятие одно — день недели и так виден у даты старта.
+ * @param {{ start: string, end?: string | null, days?: number | null }} launch
+ * @returns {string | null}
+ */
+export function lessonWeekdays(launch) {
+  const { days, sure } = lessonDays(launch)
+  if (!sure || days.length < 2) return null
+  const used = [...new Set(days.map(weekday))].sort((a, b) => a - b)
+  if (used.length === 7) return 'каждый день'
+  if (used.join() === '1,2,3,4,5') return 'по будням'
+  if (used.join() === '6,7') return 'по выходным'
+  return used.map((day) => WEEKDAYS[day]).join(', ')
+}
+
 /**
  * Лишние дни убираем сначала рядом с праздниками (их часто продлевают), потом с конца, но
  * последний день курса оставляем. Дней меньше, чем занятий, — сколько есть.

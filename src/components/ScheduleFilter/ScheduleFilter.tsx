@@ -20,7 +20,7 @@ type Props = {
 }
 
 const TIMES: Record<string, string> = { evening: 'Вечером', day: 'Днём' }
-const FORMATS: Record<string, string> = { online: 'Онлайн в Zoom', offline: 'Очно в Астане' }
+const FORMATS: Record<string, string> = { online: 'Онлайн', offline: 'Очно в Астане' }
 const VIEWS = [
   { key: 'list', label: 'Списком', Icon: List },
   { key: 'calendar', label: 'Календарём', Icon: CalendarDays },

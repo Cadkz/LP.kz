@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { shortCourseTitle, titleBesideLabels } from '../src/domain/courseTitle.mjs'
+import { plainCourseTitle, shortCourseTitle } from '../src/domain/courseTitle.mjs'
 
 const cases = [
   ['Онлайн курс «AutoCAD. Основы работы»', 'AutoCAD. Основы работы'],
@@ -46,7 +46,7 @@ const cases = [
 ]
 
 test('приставка «Онлайн курс» и внешние кавычки убираются', () => {
-  for (const [title, short] of cases) assert.equal(shortCourseTitle(title), short, title)
+  for (const [title, short] of cases) assert.equal(plainCourseTitle(title), short, title)
 })
 
 test('названия без приставки не меняются', () => {
@@ -56,7 +56,7 @@ test('названия без приставки не меняются', () => {
     'Autodesk Revit Architecture. Расширенный курс',
     'Курсы для проектировщиков',
   ])
-    assert.equal(shortCourseTitle(title), title)
+    assert.equal(plainCourseTitle(title), title)
 })
 
 test('своё короткое название из админки важнее', () => {
@@ -64,16 +64,29 @@ test('своё короткое название из админки важне�
   assert.equal(shortCourseTitle('Онлайн курс «SCAD office»', '   '), 'SCAD office')
 })
 
-test('рядом с метками программы и уровня название без их повтора', () => {
-  const civil = 'Autodesk Civil 3D. Проектирование внешних сетей (углубленный)'
-  assert.equal(
-    titleBesideLabels(civil, { level: 'working', program: 'Civil 3D' }),
-    'Civil 3D. Проектирование внешних сетей',
-  )
-  // Уровень другой или не указан, программа не та — не трогаем.
-  assert.equal(titleBesideLabels(civil, { level: 'start', program: null }), civil)
-  assert.equal(
-    titleBesideLabels('LIRA-FEM. Essentials (Для начинающих)', { level: 'start' }),
-    'LIRA-FEM. Essentials',
-  )
+test('короткое название одно на весь сайт: без «Autodesk» и «Онлайн»', () => {
+  for (const [title, short] of [
+    ['Онлайн курс «Autodesk Revit для архитектора»', 'Revit для архитектора'],
+    ['Autodesk Revit Structure 2027', 'Revit Structure 2027'],
+    [
+      'Онлайн курс «Autodesk Civil 3D. Проектирование внешних сетей» (углубленный)',
+      'Civil 3D. Проектирование внешних сетей (углубленный)',
+    ],
+    ['«Autodesk Advance Steel». Базовый курс', 'Advance Steel. Базовый курс'],
+    ['Практикум «Autodesk Revit ОВ и ВК»', 'Практикум «Revit ОВ и ВК»'],
+    [
+      'Онлайн семинар «Dynamo для проектировщиков: автоматизация задач в Autodesk Revit»',
+      'Семинар «Dynamo для проектировщиков: автоматизация задач в Revit»',
+    ],
+    [
+      'Проектирование автомобильных дорог в Autodesk Civil 3D',
+      'Проектирование автомобильных дорог в Civil 3D',
+    ],
+    [
+      'Сертификация Autodesk Certified Professional (ACP)',
+      'Сертификация Autodesk Certified Professional (ACP)',
+    ],
+    ['Полный онлайн курс «BIM-менеджер»', 'BIM-менеджер'],
+  ])
+    assert.equal(shortCourseTitle(title), short, title)
 })

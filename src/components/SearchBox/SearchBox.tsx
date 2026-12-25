@@ -60,7 +60,7 @@ export function SearchBox({ variant, hints, initial = '', autoFocus, onNavigate,
     const result = state.status === 'done' || state.status === 'loading' ? state.result : null
     if (!result) return { groups: [] as SearchGroup[], options: [] as SearchOption[], all: null }
     let n = 0
-    const groups: SearchGroup[] = (['courses', 'trainers', 'news'] as const)
+    const groups: SearchGroup[] = (['answers', 'courses', 'trainers', 'news'] as const)
       .filter((key) => result[key].length > 0)
       .map((key) => ({
         key,
@@ -148,7 +148,9 @@ export function SearchBox({ variant, hints, initial = '', autoFocus, onNavigate,
           value={value}
           maxLength={SEARCH_MAX}
           placeholder={
-            variant === 'inline' ? 'Найти курс, программу или тренера' : 'Курс или программа'
+            variant === 'inline'
+              ? 'Найти курс, программу или профессию'
+              : 'Курс, программа, профессия'
           }
           aria-label="Поиск курсов, тренеров и новостей"
           role="combobox"

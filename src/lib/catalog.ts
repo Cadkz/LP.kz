@@ -10,11 +10,15 @@ import {
 } from '../domain/cart.mjs'
 import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
+import { isRecordedCourse } from '../domain/courseKind.mjs'
 import { astanaToday, dayText, periodText, timeText } from '../domain/courseSchedule.mjs'
 import { matchesSearch } from '../domain/courseSearch.mjs'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { launchPrice, seatsLeft } from '../domain/launchOffer.mjs'
 import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
+import { lessonWeekdays } from '../domain/lessonDays.mjs'
+import { courseProfessions, professionBySlug, professionWords } from '../domain/professions.mjs'
+import { programGroup } from '../domain/programGroup.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
 import {
   COURSE_FIELDS,
@@ -32,8 +36,12 @@ import { loadPaymentSettings, type PaymentSettings } from './paymentSettings'
  */
 
 export type Format = 'online' | 'offline'
+/**
+ * Формат группы — у её даты, а не у курса (аудит 25.12.2026, № 3): группы занимаются онлайн, очно — по
+ * запросу и для компаний. Zoom в подписях не пишем (владелец, 25.12).
+ */
 export const FORMAT_LABELS: Record<Format, string> = {
-  online: 'Онлайн в Zoom',
+  online: 'Онлайн',
   offline: 'Очно в учебном центре',
 }
 
@@ -60,6 +68,8 @@ export type LaunchItem = {
   /** «1–14 декабря», «27 октября – 11 ноября». */
   period: string
   days: number | null
+  /** «по будням», «ср, чт» — только если дни точно выходят из таблицы (lessonWeekdays). */
+  weekdays: string | null
   time: string | null
   format: Format
   trainer: TrainerLink | null
@@ -77,6 +87,8 @@ export type LaunchItem = {
    * с наценкой рассрочки. Есть, только пока на запуск можно записаться или встать в резерв.
    */
   listPrice: number | null
+  /** По запуску есть рассрочка Kaspi. */
+  installment: boolean
   /** Мест в группе (из таблицы «Макс. мест»), если известно. */
   seatsMax: number | null
   state: SaleState
@@ -101,6 +113,14 @@ export type CourseCard = {
   software: number[]
   /** Ближайший запуск, на который можно записаться (или в резерв). */
   next: LaunchItem | null
+  /** Ближайшая очная группа — для отбора «Очно» и поиска по слову «очно». */
+  offline: LaunchItem | null
+  /** Профессии курса (src/domain/professions.mjs), адресами. */
+  professions: string[]
+  /** Есть рассрочка Kaspi (у группы, на которую можно записаться) — для поиска по слову. */
+  installment: boolean
+  /** Курс в записи: групп, дат и занятий вживую нет. */
+  recorded: boolean
   action: CourseActionKind
   featured: boolean
   /** Метка уровня на карточке: «С нуля» / «Продвинутый» (поле «Уровень» курса). */
@@ -123,9 +143,28 @@ type CoverLookup = {
   software: Map<number, unknown>
   topics: Map<number, unknown>
   programs: Map<number, string>
+  /** Адреса программ и тем по ID — для профессий. */
+  softwareSlugs: Map<number, string>
+  topicSlugs: Map<number, string>
 }
 
-const NO_COVERS: CoverLookup = { software: new Map(), topics: new Map(), programs: new Map() }
+const NO_COVERS: CoverLookup = {
+  software: new Map(),
+  topics: new Map(),
+  programs: new Map(),
+  softwareSlugs: new Map(),
+  topicSlugs: new Map(),
+}
+
+/** Адреса программ или тем курса: из записи (глубина 1) или из карты по ID (каталог, глубина 0). */
+const relSlugs = (
+  values: (number | { id: number; slug?: string | null })[] | null | undefined,
+  map: Map<number, string>,
+) =>
+  (values ?? []).flatMap((value) => (typeof value === 'object' ? value.slug : map.get(value)) ?? [])
+
+const slugMap = (docs: { id: number; slug?: string | null }[]) =>
+  new Map(docs.flatMap((doc) => (doc.slug ? [[doc.id, doc.slug] as const] : [])))
 
 /** Метка программы на карточке: без «Autodesk» — его логотипа и имени на обложке не надо. */
 function programLabel(
@@ -172,11 +211,12 @@ const loadPricing = cache(async (payload: Payload): Promise<Pricing> => {
   return { settings, programs: new Map(software.docs.map((doc) => [doc.id, doc.title])) }
 })
 
-/** Цена запуска для списков: по тому же правилу, что страница курса и корзина. */
+/** Цена запуска для списков и есть ли рассрочка: правило то же, что у страницы курса и корзины. */
 function listPrice(course: Course | null, state: SaleState, base: number | null, pricing: Pricing) {
-  if (!base || (state !== 'sale' && state !== 'reserve')) return null
-  if (!course) return null
-  return coursePrice(base, courseRule(course, base, pricing.settings, pricing.programs)).price
+  if (!base || !course || (state !== 'sale' && state !== 'reserve'))
+    return { listPrice: null, installment: false }
+  const rule = courseRule(course, base, pricing.settings, pricing.programs)
+  return { listPrice: coursePrice(base, rule).price, installment: Boolean(rule) }
 }
 
 function toLaunch(doc: Launch, today: string, pricing: Pricing): LaunchItem | null {
@@ -195,6 +235,7 @@ function toLaunch(doc: Launch, today: string, pricing: Pricing): LaunchItem | nu
     end,
     period: periodText({ start, end } as never, today),
     days: doc.days ?? null,
+    weekdays: lessonWeekdays({ start, end, days: doc.days ?? null }),
     time: doc.time ?? null,
     format: doc.format === 'offline' ? 'offline' : 'online',
     trainer: trainerLink(doc.trainer),
@@ -203,7 +244,7 @@ function toLaunch(doc: Launch, today: string, pricing: Pricing): LaunchItem | nu
     regularPrice: offer.regular,
     earlyUntil: offer.until,
     seatsLeft: left,
-    listPrice: listPrice(course, state, offer.price, pricing),
+    ...listPrice(course, state, offer.price, pricing),
     seatsMax: doc.seatsMax && doc.seatsMax > 0 ? doc.seatsMax : null,
     state,
     courseId: course?.id ?? (typeof doc.course === 'number' ? doc.course : null),
@@ -289,6 +330,14 @@ export function toCard(
     topics: topicIds,
     software: softwareIds,
     next,
+    offline: nextLaunch(launches.filter((launch) => launch.format === 'offline')),
+    professions: courseProfessions({
+      title: doc.title,
+      topics: relSlugs(doc.topics, covers.topicSlugs),
+      software: relSlugs(doc.software, covers.softwareSlugs),
+    }),
+    installment: Boolean(next?.installment),
+    recorded: isRecordedCourse(doc.title),
     action: courseAction(launches.map((launch) => launch.state)),
     featured: Boolean(doc.featured),
     level: doc.level === 'start' || doc.level === 'working' ? doc.level : null,
@@ -363,6 +412,8 @@ export const getCatalog = cache(async () => {
     software: coverMap(software.docs),
     topics: coverMap(topics.docs),
     programs: new Map(software.docs.map((doc) => [doc.id, doc.title])),
+    softwareSlugs: slugMap(software.docs),
+    topicSlugs: slugMap(topics.docs),
   }
   const cards = courses.docs.map((doc) => toCard(doc, grouped.get(doc.id) ?? [], covers))
   // Сначала курсы с ближайшим стартом, затем остальные по названию.
@@ -382,36 +433,59 @@ export type CatalogFilter = {
   software?: string
   level?: string
   format?: string
+  /** Профессия: /courses?who=konstruktor. */
+  who?: string
   /** Поиск по названию курса и программы. */
   q?: string
 }
 
-/** Фильтр каталога по теме, программе, формату (corporate — курсы без дат) и поиску по названию. */
-export function filterCourses(
-  catalog: Awaited<ReturnType<typeof getCatalog>>,
-  filter: CatalogFilter,
-) {
+type Catalog = Awaited<ReturnType<typeof getCatalog>>
+
+/**
+ * Слова, по которым находится курс (аудит 25.12.2026, № 10), — одни и те же в каталоге и в поиске по
+ * сайту: полное название, программы, темы, профессии, а также «очно», «онлайн», «сертификат» и
+ * «рассрочка» — только там, где это правда.
+ */
+export function courseSearchNames(catalog: Catalog, course: CourseCard) {
+  const titles = (list: { id: number; title: string }[], ids: number[]) =>
+    list.flatMap((item) => (ids.includes(item.id) ? [item.title] : []))
+  return [
+    course.title,
+    ...titles(catalog.software, course.software),
+    ...titles(catalog.topics, course.topics),
+    ...professionWords(course.professions),
+    ...(course.offline ? ['очно'] : []),
+    ...(course.next?.format === 'online' ? ['онлайн'] : []),
+    ...(course.recorded ? ['в записи'] : ['сертификат']),
+    ...(course.installment ? ['рассрочка Kaspi'] : []),
+  ]
+}
+
+/** Ищут очное обучение: «очно», «очные курсы Revit». */
+export const asksOffline = (query: string) => /(?<![а-яё])очн/iu.test(query)
+
+/** Карточка курса с очной группой вместо ближайшей онлайн: иначе в отборе «Очно» стоит «онлайн». */
+export const offlineCard = (course: CourseCard): CourseCard =>
+  course.offline ? { ...course, next: course.offline } : course
+
+/** Фильтр каталога: тема, программа, профессия, формат (corporate — курсы без дат) и поиск. */
+export function filterCourses(catalog: Catalog, filter: CatalogFilter) {
   const topic = catalog.topics.find((t) => t.slug === filter.topic)
   const program = catalog.software.find((s) => s.slug === filter.software)
-  const programTitles = new Map(catalog.software.map((s) => [s.id, s.title]))
   const query = filter.q ?? ''
-  return catalog.courses.filter((course) => {
+  const who = professionBySlug(filter.who)?.slug
+  const found = catalog.courses.filter((course) => {
     if (topic && !course.topics.includes(topic.id)) return false
     if (program && !course.software.includes(program.id)) return false
-    if (
-      query &&
-      !matchesSearch(query, [
-        course.title,
-        ...course.software.flatMap((id) => programTitles.get(id) ?? []),
-      ])
-    )
-      return false
+    if (who && !course.professions.includes(who)) return false
+    if (query && !matchesSearch(query, courseSearchNames(catalog, course))) return false
     if (filter.level && course.level !== filter.level) return false
     if (filter.format === 'corporate') return course.action === 'corporate'
-    if (filter.format === 'online' || filter.format === 'offline')
-      return course.formats.includes(filter.format)
+    if (filter.format === 'offline') return Boolean(course.offline)
+    if (filter.format === 'online') return course.formats.includes('online')
     return true
   })
+  return filter.format === 'offline' || asksOffline(query) ? found.map(offlineCard) : found
 }
 
 /** Курс для страницы: условия, запуски, тренеры, кнопка, платёж по рассрочке. */
@@ -564,6 +638,7 @@ export type CourseGroup = {
   id: number
   period: string
   time: string | null
+  weekdays: string | null
   days: number | null
   format: Format
   formatLabel: string
@@ -589,6 +664,7 @@ export function courseGroups(
             id: launch.id,
             period: launch.period,
             time: launch.time ? timeText(launch.time) : null,
+            weekdays: launch.weekdays,
             days: launch.days,
             format: launch.format,
             formatLabel: FORMAT_LABELS[launch.format],
@@ -605,6 +681,37 @@ export function courseGroups(
 export async function getSimilarCourses(card: CourseCard) {
   const catalog = await getCatalog()
   return similarCourses(card, catalog.courses)
+}
+
+/** «Ближайшая группа по этой программе» у курса без даты: чей это курс и сама группа. */
+export type ProgramGroup = {
+  slug: string
+  title: string
+  period: string
+  weekdays: string | null
+  time: string | null
+  formatLabel: string
+  state: 'sale' | 'reserve'
+  /** Цена места в этой группе (с наценкой рассрочки) — «от …» у курса без своей цены. */
+  price: number | null
+}
+
+/** Курсу без даты — ближайшая группа по той же программе (src/domain/programGroup.mjs); нет — null. */
+export async function getProgramGroup(card: CourseCard): Promise<ProgramGroup | null> {
+  if (card.next || card.recorded) return null
+  const found = programGroup(card, (await getCatalog()).courses)
+  const next = found?.next
+  if (!found || !next || (next.state !== 'sale' && next.state !== 'reserve')) return null
+  return {
+    slug: found.slug,
+    title: found.shortTitle,
+    period: next.period,
+    weekdays: next.weekdays,
+    time: next.time,
+    formatLabel: FORMAT_LABELS[next.format],
+    state: next.state,
+    price: next.listPrice,
+  }
 }
 
 /** «1 декабря» — для подписей. */

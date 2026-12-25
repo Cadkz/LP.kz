@@ -1,0 +1,50 @@
+/* Рамка-ссылка на бежевом: подсказка, а не вторая кнопка записи. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-sand-soft);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--duration-card) var(--ease);
+}
+
+.box:hover {
+  border-color: var(--color-accent);
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.label,
+.facts,
+.each {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.title {
+  color: var(--color-link);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.when {
+  color: var(--color-heading);
+}
+
+.price {
+  margin-top: var(--space-1);
+  color: var(--color-heading);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-bold);
+}
+
+.each {
+  font-weight: var(--weight-regular);
+}

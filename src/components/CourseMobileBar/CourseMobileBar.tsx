@@ -15,7 +15,16 @@ import styles from './CourseMobileBar.module.css'
  * WhatsApp с готовым текстом (мобильный аудит 08.12.2026). Липкая внутри страницы курса — до подвала.
  * Показывает выбранную группу; пока на экране сама карточка записи — спрятана (аудит 15.12.2026).
  */
-export function CourseMobileBar({ card, whatsapp }: { card: CourseCard; whatsapp: string | null }) {
+export function CourseMobileBar({
+  card,
+  whatsapp,
+  priceFrom,
+}: {
+  card: CourseCard
+  whatsapp: string | null
+  /** Дат нет — цена группы по той же программе, «от …». */
+  priceFrom: number | null
+}) {
   const { group } = useCourseGroup()
   const offer = group?.offer ?? null
   // Кнопка карточки записи в экране — полоса прячется, чтобы не было двух одинаковых кнопок.
@@ -50,7 +59,10 @@ export function CourseMobileBar({ card, whatsapp }: { card: CourseCard; whatsapp
             <span className={styles.period}>{group.period}</span>
           </>
         ) : (
-          <span className={styles.label}>Даты по заявке</span>
+          <>
+            <span className={styles.label}>Даты по заявке</span>
+            {priceFrom && <span className={styles.price}>от {formatKzt(priceFrom)}</span>}
+          </>
         )}
       </div>
       <div className={styles.actions}>

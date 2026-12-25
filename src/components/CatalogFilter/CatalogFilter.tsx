@@ -9,22 +9,22 @@ import { FilterToggle } from '../FilterToggle/FilterToggle'
 import styles from './CatalogFilter.module.css'
 
 type Option = { slug: string; title: string }
-type Props = { software: Option[]; value: Filter; count: number }
+type Props = { software: Option[]; professions: Option[]; value: Filter; count: number }
 
 const FORMATS = [
-  { slug: 'online', title: 'Онлайн в Zoom' },
-  { slug: 'offline', title: 'Очно в учебном центре' },
+  { slug: 'online', title: 'Онлайн' },
+  { slug: 'offline', title: 'Очно' },
   { slug: 'corporate', title: 'Даты по заявке' },
 ]
 const LEVELS = Object.entries(LEVEL_LABELS).map(([slug, title]) => ({ slug, title }))
 
 /**
- * Фильтр каталога одной строкой (18.12.2026): поиск, программа, уровень, формат. Выбор в списке
+ * Фильтр каталога одной строкой (18.12.2026): поиск, программа, профессия, уровень, формат. Выбор в списке
  * применяется сразу. Направление выбирают кнопками выше — второго списка «Тема» больше нет, выбранное
  * направление сохраняется. Форма GET: фильтр — в адресе, ссылкой можно поделиться. На телефоне
  * списки — под кнопкой «Фильтры».
  */
-export function CatalogFilter({ software, value, count }: Props) {
+export function CatalogFilter({ software, professions, value, count }: Props) {
   const select = (name: keyof Filter, label: string, options: Option[], any: string) => (
     <select
       name={name}
@@ -41,7 +41,7 @@ export function CatalogFilter({ software, value, count }: Props) {
       ))}
     </select>
   )
-  const chosen = [value.software, value.level, value.format].filter(Boolean).length
+  const chosen = [value.software, value.who, value.level, value.format].filter(Boolean).length
   return (
     <form
       method="get"
@@ -59,7 +59,7 @@ export function CatalogFilter({ software, value, count }: Props) {
           name="q"
           defaultValue={value.q ?? ''}
           maxLength={SEARCH_MAX}
-          placeholder="Название или программа"
+          placeholder="Курс, программа или профессия"
           aria-label="Поиск по названию"
           enterKeyHint="search"
           className={styles.input}
@@ -67,6 +67,7 @@ export function CatalogFilter({ software, value, count }: Props) {
       </span>
       <div className={styles.more}>
         {select('software', 'Программа', software, 'Все программы')}
+        {select('who', 'Профессия', professions, 'Любая профессия')}
         {select('level', 'Уровень', LEVELS, 'Любой уровень')}
         {select('format', 'Формат', FORMATS, 'Любой формат')}
         <noscript>

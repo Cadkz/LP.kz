@@ -151,7 +151,7 @@ function toCrmDeal(
     lines: priced.map((item) => {
       const launch = item.course.launches.find((l) => l.id === item.line.launchId)
       return {
-        course: item.line.title,
+        course: item.line.fullTitle,
         path: item.line.path,
         launch: item.line.period
           ? {
@@ -231,7 +231,7 @@ async function persist(
             path: item.line.path,
             course: item.course.doc.id,
             launch: item.line.launchId ?? undefined,
-            courseTitle: item.line.title,
+            courseTitle: item.line.fullTitle,
             launchText: [launch?.code, launchLabel(item.line)].filter(Boolean).join(', '),
             launchSnapshot: item.line.period
               ? { code: launch?.code ?? null, period: item.line.period, format: item.line.format }

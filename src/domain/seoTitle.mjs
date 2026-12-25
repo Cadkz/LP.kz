@@ -3,7 +3,7 @@
 // знаков: раньше у 157 страниц из 238 конец заголовка обрезался, а начиналось с «Онлайн курс «…».
 // Чистые функции — проверяет tests/seoTitle.test.mjs.
 
-import { shortCourseTitle } from './courseTitle.mjs'
+import { plainCourseTitle } from './courseTitle.mjs'
 
 /** Сколько знаков заголовка видно в выдаче. */
 export const TITLE_MAX = 70
@@ -30,7 +30,7 @@ const SELF_NAMED = /курс|семинар|вебинар|сертификац|
  * @param {readonly ('offline' | 'online')[]} formats
  */
 export function courseTitle(title, own, formats) {
-  const name = shortCourseTitle(title, own)
+  const name = plainCourseTitle(title, own)
   if (SELF_NAMED.test(name)) return fitting([`${name} — ${BRAND}`, name])
   const offline = formats.includes('offline')
   const online = formats.includes('online')

@@ -14,12 +14,12 @@ import {
 
 type CourseData = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 
-/** «Очно в Астане и онлайн в Zoom» — как курс проходит. */
+/** Как курс проходит: группы онлайн; очно — если такая группа есть. */
 function formatsText(formats: Format[]) {
   if (formats.includes('online') && formats.includes('offline'))
-    return 'Очно в Астане и онлайн в Zoom'
+    return 'Онлайн с тренером, есть группа очно в Астане'
   if (formats.includes('offline')) return 'Очно в Астане'
-  if (formats.includes('online')) return 'Онлайн в Zoom с тренером'
+  if (formats.includes('online')) return 'Онлайн с тренером'
   return null
 }
 

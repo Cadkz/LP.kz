@@ -4,6 +4,7 @@ import { CardSlider } from '@/components/CardSlider/CardSlider'
 import { CourseCard } from '@/components/CourseCard/CourseCard'
 import { HomeCorporate } from '@/components/HomeCorporate/HomeCorporate'
 import { HomeHero } from '@/components/HomeHero/HomeHero'
+import { HomeProfessions } from '@/components/HomeProfessions/HomeProfessions'
 import { HomePrograms } from '@/components/HomePrograms/HomePrograms'
 import { HomeReviews } from '@/components/HomeReviews/HomeReviews'
 import { HomeStats } from '@/components/HomeStats/HomeStats'
@@ -17,13 +18,13 @@ import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getDirections, getHomeBlocks } from '@/lib/homePage'
 import { getNews } from '@/lib/news'
-import { coursePrograms } from '@/lib/searchHints'
+import { courseProfessionLinks, coursePrograms } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
 import { getTrainerPhotos } from '@/lib/trainers'
 
 const HOME_TITLE = 'Лайн-Практик — курсы AutoCAD, Revit, ЛИРА, SCAD в Астане'
 const HOME_DESCRIPTION =
-  'Авторизованный учебный центр Autodesk в Астане: курсы AutoCAD, Revit, Civil 3D, ЛИРА, SCAD и 1С — очно и онлайн с тренером, с сертификатом.'
+  'Авторизованный учебный центр Autodesk в Астане: курсы AutoCAD, Revit, Civil 3D, ЛИРА, SCAD и 1С — онлайн с тренером, с сертификатом. Очно — по запросу и для компаний.'
 
 /** Главная в поиске: «Главная страница — для поисковиков» в «Контакты и подвал», иначе текст выше. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,7 +65,7 @@ async function organizationJsonLd() {
  * На телефоне (мобильный аудит 08.12.2026): первый экран без картинки, 3 запуска вместо 5,
  * популярные курсы лентой, тренеры на бежевой полосе по две карточки, одна новость.
  *
- * Главная (порядок — арт-дирекшн 08.12.2026): первый экран, цифры центра, выбор по программе (аудит
+ * Главная (порядок — арт-дирекшн 08.12.2026): первый экран, цифры центра, выбор по профессии (аудит 25.12.2026, № 10), по программе (аудит
  * 15.12.2026), направления обучения
  * (темы курсов), ближайшие запуски (на которые можно записаться), популярные курсы (сначала с галочкой «Популярный курс», затем остальные; без
  * курсов из «Ближайших запусков»), тренеры, обучение сотрудников, отзывы, новости. Блоки
@@ -83,6 +84,7 @@ export default async function HomePage() {
   const directions = await getDirections(catalog)
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
   const programs = coursePrograms(catalog)
+  const professions = courseProfessionLinks(catalog)
   const popular = popularCourses(
     catalog.courses,
     upcoming.map((launch) => launch.courseId),
@@ -92,6 +94,11 @@ export default async function HomePage() {
       <JsonLd data={organization} />
       <HomeHero {...blocks.hero} directions={directions} />
       <HomeStats stats={blocks.stats} />
+      {professions.length > 1 && (
+        <Section title="Кем вы работаете?">
+          <HomeProfessions professions={professions} total={catalog.courses.length} />
+        </Section>
+      )}
       {upcoming.length > 0 && (
         <Section
           title="Ближайшие запуски"

@@ -1,14 +1,18 @@
 'use client'
 
-import { ArrowRight, GraduationCap, Newspaper, UserRound } from 'lucide-react'
+import { ArrowRight, GraduationCap, Info, Newspaper, UserRound } from 'lucide-react'
 import Link from 'next/link'
 import type { SearchSuggestion } from '@/lib/siteSearch'
 import styles from './SearchSuggestions.module.css'
 
 export type SearchOption = { id: string; href: string; suggestion: SearchSuggestion | null }
-export type SearchGroup = { key: 'courses' | 'trainers' | 'news'; options: SearchOption[] }
+export type SearchGroup = {
+  key: 'answers' | 'courses' | 'trainers' | 'news'
+  options: SearchOption[]
+}
 
 const GROUPS = {
+  answers: { title: 'Коротко', Icon: Info },
   courses: { title: 'Курсы', Icon: GraduationCap },
   trainers: { title: 'Тренеры', Icon: UserRound },
   news: { title: 'Новости', Icon: Newspaper },
@@ -26,7 +30,7 @@ type Props = {
 }
 
 /**
- * Панель подсказок под полем поиска: группы «Курсы», «Тренеры», «Новости», строка «Все
+ * Панель подсказок под полем поиска: группы «Коротко» (ответ на вопрос), «Курсы», «Тренеры», «Новости», строка «Все
  * результаты». Ничего не нашлось — куда идти дальше. Выбор стрелками ведёт SearchBox.
  */
 export function SearchSuggestions({ listId, groups, all, activeId, query, status, onPick }: Props) {

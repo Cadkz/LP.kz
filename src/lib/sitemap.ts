@@ -1,4 +1,5 @@
 import type { Where } from 'payload'
+import { courseProfessions, PROFESSIONS } from '@/domain/professions.mjs'
 import { sitemapIndexXml, urlsetXml } from '@/domain/sitemapXml.mjs'
 import { visibleNow } from './news'
 import { cms } from './payload'
@@ -72,7 +73,7 @@ async function coursesSection(): Promise<Entry[]> {
       where: published,
       pagination: false,
       depth: 0,
-      select: { slug: true, updatedAt: true, topics: true, software: true },
+      select: { slug: true, title: true, updatedAt: true, topics: true, software: true },
     }),
     payload.find({
       collection: 'course-topics',
@@ -97,7 +98,24 @@ async function coursesSection(): Promise<Entry[]> {
     topics: new Set(courses.docs.flatMap((course) => ids(course.topics))),
     software: new Set(courses.docs.flatMap((course) => ids(course.software))),
   }
+  // Каталог по профессии (/courses?who=…) — где есть курсы.
+  const slugs = (docs: { id: number; slug?: string | null }[], list: unknown) => {
+    const own = new Set(ids(list))
+    return docs.flatMap((doc) => (doc.slug && own.has(doc.id) ? [doc.slug] : []))
+  }
+  const professions = new Set(
+    courses.docs.flatMap((course) =>
+      courseProfessions({
+        title: course.title,
+        topics: slugs(topics.docs, course.topics),
+        software: slugs(software.docs, course.software),
+      }),
+    ),
+  )
   const filters = [
+    ...PROFESSIONS.flatMap((item) =>
+      professions.has(item.slug) ? [entry(`/courses?who=${item.slug}`, 0.7)] : [],
+    ),
     ...topics.docs.flatMap((t) =>
       t.slug && used.topics.has(t.id) ? [entry(`/courses?topic=${t.slug}`, 0.7)] : [],
     ),

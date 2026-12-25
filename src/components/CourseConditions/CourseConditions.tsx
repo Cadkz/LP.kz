@@ -2,12 +2,13 @@
 
 import { Clock, MapPin, Video } from 'lucide-react'
 import Link from 'next/link'
-import type { CourseCard } from '@/lib/catalog'
+import type { CourseCard, ProgramGroup as Group } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
 import { useCourseGroup } from '../CourseGroups/CourseGroups'
 import { CoursePrice } from '../CoursePrice/CoursePrice'
 import { WhatsappIcon } from '../icons/icons'
+import { ProgramGroup } from '../ProgramGroup/ProgramGroup'
 import { StateBadge } from '../StateBadge/StateBadge'
 import styles from './CourseConditions.module.css'
 
@@ -15,6 +16,8 @@ type Props = {
   card: CourseCard
   /** Ссылка wa.me с готовым текстом про этот курс; нет номера — null. */
   whatsapp: string | null
+  /** Дат у курса нет — ближайшая группа по той же программе. */
+  nearest: Group | null
 }
 
 const NOTES = {
@@ -32,7 +35,7 @@ const NOTES = {
  * длительность одной строкой с иконками; ниже цена (запись открыта) или кнопка резерва / заявки;
  * внизу — WhatsApp (нет номера — «Задать вопрос о курсе»).
  */
-export function CourseConditions({ card, whatsapp }: Props) {
+export function CourseConditions({ card, whatsapp, nearest }: Props) {
   const { group } = useCourseGroup()
   const offer = group?.offer ?? null
   const action = group ? (group.state === 'reserve' ? 'reserve' : 'sale') : 'corporate'
@@ -44,7 +47,9 @@ export function CourseConditions({ card, whatsapp }: Props) {
             ? 'Старт · запись в резерв'
             : group && group.id !== card.next?.id
               ? 'Выбранная группа'
-              : 'Ближайшая группа'}
+              : group
+                ? 'Ближайшая группа'
+                : 'Старт курса'}
         </span>
         <div className={styles.when}>
           <span className={styles.date}>{group ? group.period : 'Даты по заявке'}</span>
@@ -52,10 +57,10 @@ export function CourseConditions({ card, whatsapp }: Props) {
         </div>
         {group && (
           <ul className={styles.facts}>
-            {group.time && (
+            {(group.time || group.weekdays) && (
               <li className={styles.fact}>
                 <Clock size={16} strokeWidth={1.75} aria-hidden />
-                {group.time}
+                {[group.weekdays, group.time].filter(Boolean).join(' ')}
               </li>
             )}
             <li className={styles.fact}>
@@ -80,6 +85,7 @@ export function CourseConditions({ card, whatsapp }: Props) {
                 <span className={styles.costSum}>{formatKzt(group.reservePrice)}</span>
               </p>
             )}
+            {!group && nearest && <ProgramGroup group={nearest} />}
             <div data-buy>
               <CourseCartAction
                 course={card.slug}

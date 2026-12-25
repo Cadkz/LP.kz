@@ -14,7 +14,7 @@ function testDeal(): CrmDeal {
       {
         course: 'Проверочный курс',
         path: 'pay',
-        launch: { code: 'TEST', period: '1–5 марта', format: 'онлайн в Zoom' },
+        launch: { code: 'TEST', period: '1–5 марта', format: 'онлайн' },
         seats: 2,
         price: 1000,
         mode: 'full',

@@ -7,7 +7,14 @@ import { suggestSite } from '@/lib/siteSearch'
 export async function GET(request: NextRequest) {
   const query = readSearch(request.nextUrl.searchParams.get('q'))
   if (!query || query.length < SUGGEST_MIN) {
-    return Response.json({ query: query ?? '', courses: [], trainers: [], news: [], more: false })
+    return Response.json({
+      query: query ?? '',
+      answers: [],
+      courses: [],
+      trainers: [],
+      news: [],
+      more: false,
+    })
   }
   return Response.json(await suggestSite(query))
 }

@@ -1,3 +1,4 @@
+import { PROFESSIONS } from '../domain/professions.mjs'
 import { getCatalog } from './catalog'
 
 /** Быстрая ссылка под полем поиска: программа → каталог её курсов. */
@@ -44,6 +45,18 @@ export function coursePrograms(catalog: Awaited<ReturnType<typeof getCatalog>>):
       href: `/courses?software=${item.slug}`,
       courses,
     }))
+}
+
+/** Профессии, для которых на сайте есть курсы, — плитки «Кем вы работаете?» на главной. */
+export function courseProfessionLinks(
+  catalog: Awaited<ReturnType<typeof getCatalog>>,
+): ProgramLink[] {
+  return PROFESSIONS.flatMap((item) => {
+    const courses = catalog.courses.filter((course) => course.professions.includes(item.slug))
+    return courses.length
+      ? [{ title: item.title, href: `/courses?who=${item.slug}`, courses: courses.length }]
+      : []
+  })
 }
 
 /**

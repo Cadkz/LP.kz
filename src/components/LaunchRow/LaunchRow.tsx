@@ -64,7 +64,11 @@ export function LaunchRow({
           </Link>
         )}
         <p className={styles.facts}>
-          {launch.time && <span className={styles.time}>{launch.time}</span>}
+          {(launch.time || launch.weekdays) && (
+            <span className={styles.time}>
+              {[launch.weekdays, launch.time].filter(Boolean).join(' ')}
+            </span>
+          )}
           {launch.format === 'offline' ? (
             <span className={styles.offline}>Очно в Астане</span>
           ) : (

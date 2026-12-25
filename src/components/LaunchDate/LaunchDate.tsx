@@ -1,5 +1,5 @@
 import { CalendarClock } from 'lucide-react'
-import { dayText } from '@/domain/courseSchedule.mjs'
+import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
 import { plural } from '@/domain/homeStats.mjs'
 import styles from './LaunchDate.module.css'
 
@@ -9,10 +9,10 @@ const WEEKDAY = new Intl.DateTimeFormat('ru', { weekday: 'short', timeZone: 'Asi
 
 type Span = { days?: number | null; start: string; end?: string | null }
 
-/** «12 занятий до 28 января»: день старта уже на листке календаря, повторять его незачем. */
+/** «12 занятий до 28 января 2027»: день старта уже на листке, год — если он не текущий. */
 export function launchLength({ days, start, end }: Span) {
   const count = days ? `${days} ${plural(days, 'занятие', 'занятия', 'занятий')}` : null
-  const until = end && end !== start ? `до ${dayText(end.slice(0, 10))}` : null
+  const until = end && end !== start ? `до ${dayText(end.slice(0, 10), astanaToday())}` : null
   return [count, until].filter(Boolean).join(' ') || null
 }
 
