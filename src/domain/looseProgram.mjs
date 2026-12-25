@@ -168,9 +168,11 @@ export function looseProgram(markup) {
     const topics = part.filter((row) => row.kind === 'list').map((row) => row.text)
     if (heading < 0 || topics.length < TOPICS_MIN) return null
     const parsed = topics.map(phrases)
-    modules = parsed.every((item) => item.topics >= PHRASES_MIN - 1)
-      ? parsed
-      : topics.map((text) => ({ title: text.replace(/[.;,:]\s*$/u, ''), body: '', topics: 0 }))
+    const long = parsed.filter((item) => item.topics >= PHRASES_MIN - 1).length
+    modules =
+      long > parsed.length / 2
+        ? parsed
+        : topics.map((text) => ({ title: text.replace(/[.;,:]\s*$/u, ''), body: '', topics: 0 }))
     rest = part.flatMap((row) => (row.kind === 'text' ? ['', row.text] : []))
   }
   const intro = [

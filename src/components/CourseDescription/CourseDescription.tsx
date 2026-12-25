@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Program } from '@/domain/courseProgram.mjs'
+import { bodyContent } from '@/lib/body'
 import { BodyText } from '../BodyText/BodyText'
 import { CourseProgram } from '../CourseProgram/CourseProgram'
 import { CourseSection } from '../CourseSection/CourseSection'
@@ -13,7 +14,13 @@ const LONG = 700
  * требования блоком «Подробнее о курсе» (длинный текст свёрнут), остальное — текстом. Программы в тексте нет — только «Подробнее о курсе».
  * pdf — «Скачать PDF» у заголовка программы.
  */
-export function CourseDescription({
+/** После программы осталось что показать: текст или картинка, которая есть в «Медиа». */
+async function hasContent(markup: string) {
+  const { blocks, pictures } = await bodyContent(markup)
+  return pictures.size > 0 || blocks.some((block) => !['image', 'gallery'].includes(block.type))
+}
+
+export async function CourseDescription({
   markup,
   program,
   pdf,
@@ -39,7 +46,7 @@ export function CourseDescription({
           </FoldText>
         </CourseSection>
       )}
-      {program.outro && (
+      {program.outro && (await hasContent(program.outro)) && (
         <section aria-label="Дополнительно">
           <BodyText markup={program.outro} />
         </section>

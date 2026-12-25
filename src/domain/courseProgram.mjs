@@ -192,7 +192,12 @@ function sameNumbers(/** @type {string} */ markup) {
   const inOrder = numbers.every((match, i) => Number(match[2]) === i + 1)
   if (numbers.length < PLAIN_LIST_MIN || !inOrder || !headings || headings === numbers.length)
     return markup
-  return markup.replace(/^(?=\d+[.)]\s+\S)/gmu, '### ')
+  return (
+    markup
+      .replace(/^(?=\d+[.)]\s+\S)/gmu, '### ')
+      // Заголовок всего перечня («Список задач») над первым пунктом — не раздел.
+      .replace(/^###\s+[^\d\s].*\n+(?=###\s+1[.)])/mu, '')
+  )
 }
 
 /** Заголовок блока — один из двух, капс и точки старого сайта не нужны. */
@@ -219,7 +224,11 @@ function polish(/** @type {Program} */ program) {
  */
 export function splitProgram(markup) {
   const text = sameNumbers(String(markup ?? '').replace(/\r\n?/g, '\n'))
-  const program = byHeadings(text) ?? byHeadings(demote(text)) ?? looseProgram(text)
+  const plain = byHeadings(text)
+  const demoted = byHeadings(demote(text))
+  // «### 1.», «### 2.», а дальше «## 3.» — вся программа только во втором прочтении.
+  const more = (demoted?.modules.length ?? 0) > (plain?.modules.length ?? 0)
+  const program = (more ? demoted : plain) ?? looseProgram(text)
   return program && polish(program)
 }
 
