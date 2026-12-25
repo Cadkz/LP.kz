@@ -121,8 +121,12 @@ export function cleanAbout(markup, shown) {
       i += count || (ROLE.test(textOf(blocks[i + 1])) ? 1 : 0)
       continue
     }
-    if (shown.audience && single && AUDIENCE_PHRASE.test(text) && ROLE.test(text.slice(0, 90)))
+    if (shown.audience && single && AUDIENCE_PHRASE.test(text) && ROLE.test(text.slice(0, 90))) {
+      // Повторяет «Для кого» только первая фраза: «…для пользователей 1С. Курс построен на примерах…».
+      const rest = (block.lines[0] ?? '').split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z])/u).slice(1)
+      if (rest.length) kept.push({ ...block, kind: 'text', lines: [rest.join(' ')] })
       continue
+    }
     if (shown.skills && single && text.length < 90 && SKILLS_LEAD.test(text)) {
       const count = enumeration(blocks, i + 1) || numberedHeadings(blocks, i + 1)
       if (count > 0) {
@@ -152,6 +156,11 @@ function withoutLoose(blocks) {
     const text = textOf(block)
     const single = block.lines.length === 1
     const bare = !next || next.kind === 'heading'
+    // «### 2. Овладеть методами…» — пункт перечисления, набранный заголовком: показываем строкой.
+    if (block.kind === 'heading' && /^\d+[.)]\s/.test(text)) {
+      out.unshift({ ...block, kind: 'text', lines: [text] })
+      continue
+    }
     if (block.kind === 'heading' && bare) {
       const answer = /:$/.test(textOf(blocks[i - 1])) || /предоставля|требу/iu.test(text)
       if (answer) out.unshift({ ...block, kind: 'text', lines: [text] })
