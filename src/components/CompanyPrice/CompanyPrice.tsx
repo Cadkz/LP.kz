@@ -22,7 +22,7 @@ export function CompanyPrice({ seatFrom }: { seatFrom: number | null }) {
         </ButtonLink>
       </div>
       <div className={styles.card}>
-        <h3 className={styles.name}>Меньше пяти — места в ближайших группах</h3>
+        <h3 className={styles.name}>Меньше пяти — места на курсах по расписанию</h3>
         {seatFrom && (
           <p className={styles.price}>
             от {formatKzt(seatFrom)} <span className={styles.each}>за человека</span>
