@@ -48,13 +48,19 @@ function Certificate({ course }: { course: CourseView }) {
 
 /** Ближайшее занятие и вход в Zoom — на телефоне это первый экран, а не конец списка уроков. */
 function Next({ course }: { course: CourseView }) {
-  const lesson = course.next
-  if (!lesson || course.phase === 'cancelled') return null
+  if (course.phase === 'cancelled') return null
+  // Дни не подтверждены, старт прошёл: день не называем, но вход в Zoom не прячем.
+  const lesson =
+    course.next ??
+    (course.daysUnsure ? course.lessons.find((one) => !one.day && !one.embed) : undefined)
+  if (!lesson) return null
   const zoom = lesson.slot === 'zoom' ? lesson.href : null
   return (
     <div className={`${styles.part} ${styles.next}`}>
       <p className={styles.nextLabel}>Ближайшее занятие</p>
-      <p className={styles.nextDay}>{[lesson.day, lesson.time].filter(Boolean).join(', ')}</p>
+      <p className={styles.nextDay}>
+        {lesson.day ? [lesson.day, lesson.time].filter(Boolean).join(', ') : 'Дни уточняются'}
+      </p>
       {zoom ? (
         <ButtonLink href={zoom} external block>
           <Video {...ICON} />
@@ -119,7 +125,7 @@ export function CabinetCourseAside({
       <Next course={course} />
       {course.phase !== 'cancelled' && course.total > 0 && (
         <div className={styles.part}>
-          <CabinetProgress passed={course.passed} total={course.total} />
+          <CabinetProgress passed={course.passed} total={course.total} unsure={course.daysUnsure} />
         </div>
       )}
       {course.program && (

@@ -113,9 +113,10 @@ export type CrmPayment = {
   /**
    * paid — оплачено; mismatch — банк сообщил об оплате, но сумма не совпала (проверить);
    * cancelled и refunded — менеджер отменил свою отметку (ошибка или деньги вернули клиенту);
-   * kaspi — денег нет: картой не вышло, клиент просит счёт в Kaspi.kz (28.12.2026).
+   * kaspi — денег нет: картой не вышло, клиент просит счёт в Kaspi.kz (28.12.2026);
+   * transfer — деньги прежние, человека перевели в другую группу: что поменялось — в `note`.
    */
-  state: 'paid' | 'mismatch' | 'cancelled' | 'refunded' | 'kaspi'
+  state: 'paid' | 'mismatch' | 'cancelled' | 'refunded' | 'kaspi' | 'transfer'
   amount: number
   invoiceId: string
   cardMask: string | null
@@ -141,6 +142,8 @@ export type CrmManualMark = {
   left: number
   /** Бонусы клиенту — только когда заказ оплачен полностью; 0 — не положены. */
   bonus: number
+  /** Отменили запись о возврате (ошиблись), а не отметку об оплате. */
+  undone?: boolean
 }
 
 /** Что лежит в очереди передачи: лид (заявка), сделка (заказ) или оплата по заказу. */

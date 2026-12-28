@@ -32,8 +32,19 @@ function Notes({ course, phone }: Pick<Props, 'course' | 'phone'>) {
     <>
       {course.phase === 'cancelled' && (
         <CabinetNote warning>
-          <p>Эта группа отменена. Менеджер свяжется с вами: вернём деньги или перенесём.</p>
+          <p>
+            Эта группа отменена. Менеджер свяжется с вами: перейдёте в другую группу или вернём
+            деньги — как вам удобнее.
+          </p>
           {call}
+        </CabinetNote>
+      )}
+      {course.daysUnsure && course.phase !== 'cancelled' && course.lessons.length > 1 && (
+        <CabinetNote>
+          <p>
+            Дни уточняются: точно известны старт и время, остальные дни занятий центр подтвердит
+            здесь.
+          </p>
         </CabinetNote>
       )}
       {course.access === 'expired' && (

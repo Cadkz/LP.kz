@@ -31,10 +31,12 @@ export function bonusLastDay(paidDay) {
 /**
  * День полной оплаты: последние из денег — карта или действующая отметка менеджера.
  * @param {string | null | undefined} cardAt
- * @param {{ state?: string | null, createdAt: string }[]} marks
+ * @param {{ state?: string | null, what?: string | null, createdAt: string }[]} marks
  */
 export function fullPaidAt(cardAt, marks) {
-  const times = marks.filter((mark) => mark.state === 'active').map((mark) => mark.createdAt)
+  const times = marks
+    .filter((mark) => mark.state === 'active' && mark.what !== 'refund')
+    .map((mark) => mark.createdAt)
   if (cardAt) times.push(cardAt)
   return times.sort().at(-1) ?? null
 }

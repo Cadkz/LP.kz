@@ -8,6 +8,8 @@ const FILTERS: { state: MoneyState; label: string }[] = [
   { state: 'partial', label: 'Ждут доплату' },
   { state: 'card', label: 'Ждут оплаты картой' },
   { state: 'paid', label: 'Оплачены' },
+  { state: 'none', label: 'Без оплаты' },
+  { state: 'refunded', label: 'Деньги вернули' },
   { state: 'check', label: 'Проверить платёж' },
   { state: 'closed', label: 'Не состоялись' },
 ]
@@ -22,7 +24,7 @@ function current(searchParams: ListViewServerPropsOnly['searchParams']) {
 
 /**
  * Быстрый отбор над списком заказов: «Ждут оплаты» — по кому проверить деньги в Kaspi и банке,
- * «Ждут доплату» — бронь есть, остатка нет. Рядом — сколько таких заказов.
+ * «Ждут доплату» — бронь есть, остатка нет, «Без оплаты» — резерв, заявки без даты и записи (№ 44). Рядом — сколько таких заказов.
  */
 export async function OrderFilters({ payload, searchParams }: ListViewServerPropsOnly) {
   const counts = await Promise.all(
@@ -42,8 +44,8 @@ export async function OrderFilters({ payload, searchParams }: ListViewServerProp
       </a>
       {FILTERS.map(({ state, label }, index) => {
         const count = counts[index]?.totalDocs ?? 0
-        // «Проверить платёж» — редкий случай: показываем, только когда такие заказы есть.
-        if (state === 'check' && !count) return null
+        // Редкие случаи показываем, только когда такие заказы есть.
+        if ((state === 'check' || state === 'refunded') && !count) return null
         return (
           <a
             key={state}

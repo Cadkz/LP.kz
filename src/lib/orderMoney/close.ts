@@ -2,15 +2,13 @@ import type { Payload } from 'payload'
 import { readReason } from '@/domain/orderMoney.mjs'
 import { syncPlaces } from '../sales/places'
 import { withOrder } from './lock'
-import { fail, type MoneyReply, type Who } from './mark'
 import { saveMoney } from './recalc'
-
-const NO_ORDER = fail(404, 'Заказ не найден.')
+import { fail, type MoneyReply, NO_ORDER, type Who } from './reply'
 
 /**
  * «Заказ не состоялся»: клиент передумал — заказ уходит из «Ждут оплаты», оплата картой по ссылке
  * закрывается, напоминания не идут, снятые места возвращаются. Деньги, если они были, остаются
- * в истории: возврат — отдельной отменой отметки.
+ * в истории: возврат — отдельной записью («Вернули деньги»).
  */
 export async function closeOrder(
   payload: Payload,

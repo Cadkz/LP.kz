@@ -20,6 +20,8 @@ type Props = {
   lastState: Payment['state'] | null
   /** Сколько можно заплатить картой сейчас; 0 — нельзя. */
   due: number
+  /** Группу отменили: брать деньги не за что. */
+  gone: boolean
   /** Оплата картой на сайте включена. */
   online: boolean
   test: boolean
@@ -38,7 +40,7 @@ type Props = {
 
 /** Курсы заказа с датами: за которые платят сейчас, иначе все. */
 function payCourses(order: Order) {
-  const items = order.items ?? []
+  const items = (order.items ?? []).filter((item) => !item.refusedAt)
   const now = items.filter((item) => item.path === 'pay' && (item.due ?? 0) > 0)
   if (!items.length) return [{ title: order.courseTitle ?? 'Курс', when: order.launchText }]
   return (now.length ? now : items).map((item) => ({
@@ -51,12 +53,17 @@ function payCourses(order: Order) {
 function heading(state: ReturnType<typeof status>, courses: number, company: boolean) {
   if (state === 'paid') return company ? 'Места закреплены' : 'Вы записаны'
   if (state === 'part') return 'Место забронировано'
+  if (state === 'gone') return 'Группа отменена'
+  if (state === 'refunded') return 'Деньги вернули'
   return courses > 1 ? 'Оплата курсов' : 'Оплата курса'
 }
 
 /** Что сказать о платеже — только то, что подтвердил банк. `part` — внесена бронь, есть остаток. */
-function status(order: Order, back: Props['back'], lastState: Props['lastState']) {
+function status(order: Order, props: Pick<Props, 'back' | 'lastState' | 'gone'>) {
+  const { back, lastState, gone } = props
   if (order.moneyState === 'closed') return 'closed'
+  if (order.moneyState === 'refunded') return 'refunded'
+  if (gone) return 'gone'
   if (order.moneyState === 'paid') return 'paid'
   if (order.paymentState === 'mismatch' || lastState === 'mismatch') return 'mismatch'
   if (order.kaspiAskedAt && order.moneyState === 'waiting') return 'kaspi'
@@ -67,13 +74,19 @@ function status(order: Order, back: Props['back'], lastState: Props['lastState']
 }
 
 /** Платить картой здесь уже (или пока) нельзя. */
-const NO_CARD = new Set<ReturnType<typeof status>>(['mismatch', 'closed', 'kaspi'])
+const NO_CARD = new Set<ReturnType<typeof status>>([
+  'mismatch',
+  'closed',
+  'kaspi',
+  'refunded',
+  'gone',
+])
 
 /** Страница оплаты заказа: что оплачивается, состояние платежа, кнопка на страницу Halyk Bank. */
 export function PayView(props: Props) {
-  const { order, payKey, back, lastState, due, online, test, phone, people } = props
+  const { order, payKey, due, online, test, phone, people } = props
   const { until, kaspiAt, kaspiNote, next } = props
-  const state = status(order, back, lastState)
+  const state = status(order, props)
   const part = (order.received ?? 0) > 0
   const received = state === 'paid' || state === 'part'
   const amount = due || (order.payNow ?? 0)
@@ -133,6 +146,16 @@ export function PayView(props: Props) {
             <p>
               Этот заказ закрыт, оплатить его уже нельзя. Если хотите учиться — оформите новый заказ
               или позвоните нам.
+            </p>
+          </div>
+        )}
+        {(state === 'refunded' || state === 'gone') && (
+          <div className={styles.note} role="status">
+            <CircleAlert size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <p>
+              {state === 'gone'
+                ? `Эта группа не состоится, платить за неё не нужно. Менеджер предложит другую группу${part ? ' или вернёт деньги — как вам удобнее' : ''}.`
+                : 'Деньги по этому заказу вернули. Хотите учиться — позвоните нам или оформите новый заказ.'}
             </p>
           </div>
         )}

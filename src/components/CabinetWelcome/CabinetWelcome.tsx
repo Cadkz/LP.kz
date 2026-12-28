@@ -8,22 +8,30 @@ type Props = {
   /** Курсов ещё нет; иначе — прошедшие курсы есть, предлагаем следующий. */
   newcomer: boolean
   orders: boolean
+  /** Среди заказов есть те, по которым ещё ждём оплату. */
+  waiting: boolean
   whatsapp: string | null
 }
 
 /** Что делать, когда впереди нет занятий: ближайшие группы, помощь с выбором, «уже учились у нас». */
-export function CabinetWelcome({ launches, newcomer, orders, whatsapp }: Props) {
+export function CabinetWelcome({ launches, newcomer, orders, waiting, whatsapp }: Props) {
   return (
     <div className={styles.blocks}>
       {newcomer && (
         <section className={styles.card} aria-labelledby="mine">
           <h2 id="mine" className={styles.heading}>
-            {orders ? 'Курс появится после оплаты' : 'Уже учились или записаны у нас?'}
+            {waiting
+              ? 'Курс появится после оплаты'
+              : orders
+                ? 'Действующих курсов нет'
+                : 'Уже учились или записаны у нас?'}
           </h2>
           <p>
-            {orders
+            {waiting
               ? 'Заказ мы получили. Курс откроется здесь сам, когда придёт оплата.'
-              : 'Здесь пока нет курсов на вашу почту. Если вы записаны с другой почты, вас записал работодатель или вы учились раньше — найдём.'}
+              : orders
+                ? 'Прежние заказы и возвраты — в «Моих заказах». Хотите учиться — выберите группу ниже.'
+                : 'Здесь пока нет курсов на вашу почту. Если вы записаны с другой почты, вас записал работодатель или вы учились раньше — найдём.'}
           </p>
           <div className={styles.actions}>
             {orders && <ButtonLink href="/cabinet/orders">Мои заказы</ButtonLink>}

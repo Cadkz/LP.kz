@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     orders: Order;
     'order-payments': OrderPayment;
+    'client-notices': ClientNotice;
     payments: Payment;
     'course-requests': CourseRequest;
     'course-subscriptions': CourseSubscription;
@@ -108,6 +109,7 @@ export interface Config {
   collectionsSelect: {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'order-payments': OrderPaymentsSelect<false> | OrderPaymentsSelect<true>;
+    'client-notices': ClientNoticesSelect<false> | ClientNoticesSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     'course-requests': CourseRequestsSelect<false> | CourseRequestsSelect<true>;
     'course-subscriptions': CourseSubscriptionsSelect<false> | CourseSubscriptionsSelect<true>;
@@ -196,7 +198,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
+ * Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. «Без оплаты» — резерв и заявки из корзины. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -245,6 +247,15 @@ export interface Order {
     | number
     | boolean
     | null;
+  transfers?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   items?:
     | {
         path: 'pay' | 'confirm' | 'reserve' | 'request';
@@ -269,6 +280,7 @@ export interface Order {
           | number
           | boolean
           | null;
+        refusedAt?: string | null;
         listeners?:
           | {
               name: string;
@@ -631,11 +643,20 @@ export interface Launch {
    */
   seatsFree?: number | null;
   /**
-   * Уходит в письмах накануне и в день старта тем, кто оплатил. Очно — пусто: в письме будет адрес центра.
+   * Стоит в личном кабинете у каждого урока и в письмах накануне и в день старта — тем, кто оплатил. Очно — пусто: в письме будет адрес центра.
    */
   lessonLink?: string | null;
   programLink?: string | null;
   sheetRow?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  changes?:
     | {
         [k: string]: unknown;
       }
@@ -728,7 +749,7 @@ export interface Media {
   focalY?: number | null;
 }
 /**
- * Что менеджеры отметили вручную: Kaspi, рассрочка, счёт организации. Отметить или отменить — в самом заказе.
+ * Что менеджеры отметили вручную: Kaspi, рассрочка, счёт организации — и возвраты клиентам. Отметить, вернуть или отменить — в самом заказе.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "order-payments".
@@ -738,12 +759,24 @@ export interface OrderPayment {
   orderNumber: string;
   order?: (number | null) | Order;
   amount: number;
-  what: 'booking' | 'full' | 'other';
-  method: 'kaspi' | 'kaspi-credit' | 'invoice' | 'bonus';
+  what: 'booking' | 'full' | 'other' | 'refund';
+  method: 'kaspi' | 'kaspi-credit' | 'invoice' | 'bonus' | 'card';
   state: 'active' | 'cancelled';
   mail?: ('sent' | 'failed' | 'off') | null;
   markedBy?: (number | null) | User;
   markedByName: string;
+  reason?: string | null;
+  place?: ('leave' | 'keep' | 'again') | null;
+  waived?: number | null;
+  refusedItems?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   cancelKind?: ('mistake' | 'refund') | null;
   cancelReason?: string | null;
   cancelledByName?: string | null;
@@ -790,6 +823,30 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Что и кому отправили о переносе, отмене, переводе и возврате. Отправить новое — в карточке группы или заказа.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "client-notices".
+ */
+export interface ClientNotice {
+  id: number;
+  subject?: string | null;
+  kind: 'move' | 'cancel' | 'restore' | 'transfer' | 'refund';
+  state: 'sending' | 'sent' | 'failed' | 'skipped';
+  sentAt?: string | null;
+  byName?: string | null;
+  name?: string | null;
+  email?: string | null;
+  order?: (number | null) | Order;
+  launch?: (number | null) | Launch;
+  text?: string | null;
+  key: string;
+  person?: string | null;
+  version?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Попытки оплаты картой (Halyk ePay). «Оплачено» ставит только подтверждение банка. Тестовые оплаты — с пометкой «Тестовый контур банка», денег за ними нет.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -808,6 +865,10 @@ export interface Payment {
   reference?: string | null;
   approvalCode?: string | null;
   reason?: string | null;
+  /**
+   * Ставит только ответ банка: кнопка «Проверить возврат в банке» в заказе.
+   */
+  refundedAmount?: number | null;
   paidAt?: string | null;
   checkedAt?: string | null;
   secretHash: string;
@@ -987,7 +1048,7 @@ export interface StudyGroup {
       }[]
     | null;
   /**
-   * Сайт ставит галочку, если не уверен в днях: число занятий в расписании не сошлось с датами или даты перенесли. Проверили — снимите.
+   * Сайт ставит галочку, если не уверен в днях: число занятий в расписании не сошлось с датами или даты перенесли. Пока она стоит, ученик видит «Дни уточняются» вместо дней уроков. Проверили — снимите.
    */
   checkDates?: boolean | null;
   updatedAt: string;
@@ -1002,7 +1063,7 @@ export interface StudyGroup {
 export interface GroupMember {
   id: number;
   /**
-   * Переносите ученика в другую группу — выберите её здесь.
+   * Добавили сами — другую группу выберите здесь. Ученика из заказа переводят в заказе: «Перевести в другую группу».
    */
   group: number | StudyGroup;
   name: string;
@@ -1476,6 +1537,10 @@ export interface PayloadLockedDocument {
         value: number | OrderPayment;
       } | null)
     | ({
+        relationTo: 'client-notices';
+        value: number | ClientNotice;
+      } | null)
+    | ({
         relationTo: 'payments';
         value: number | Payment;
       } | null)
@@ -1659,6 +1724,7 @@ export interface OrdersSelect<T extends boolean = true> {
   closedBy?: T;
   closeReason?: T;
   seatsTaken?: T;
+  transfers?: T;
   items?:
     | T
     | {
@@ -1676,6 +1742,7 @@ export interface OrdersSelect<T extends boolean = true> {
         installmentMonths?: T;
         bonus?: T;
         launchSnapshot?: T;
+        refusedAt?: T;
         listeners?:
           | T
           | {
@@ -1752,11 +1819,36 @@ export interface OrderPaymentsSelect<T extends boolean = true> {
   mail?: T;
   markedBy?: T;
   markedByName?: T;
+  reason?: T;
+  place?: T;
+  waived?: T;
+  refusedItems?: T;
   cancelKind?: T;
   cancelReason?: T;
   cancelledByName?: T;
   cancelledAt?: T;
   key?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "client-notices_select".
+ */
+export interface ClientNoticesSelect<T extends boolean = true> {
+  subject?: T;
+  kind?: T;
+  state?: T;
+  sentAt?: T;
+  byName?: T;
+  name?: T;
+  email?: T;
+  order?: T;
+  launch?: T;
+  text?: T;
+  key?: T;
+  person?: T;
+  version?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1776,6 +1868,7 @@ export interface PaymentsSelect<T extends boolean = true> {
   reference?: T;
   approvalCode?: T;
   reason?: T;
+  refundedAmount?: T;
   paidAt?: T;
   checkedAt?: T;
   secretHash?: T;
@@ -1973,6 +2066,7 @@ export interface LaunchesSelect<T extends boolean = true> {
   lessonLink?: T;
   programLink?: T;
   sheetRow?: T;
+  changes?: T;
   updatedAt?: T;
   createdAt?: T;
 }

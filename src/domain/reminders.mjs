@@ -61,6 +61,23 @@ export function dueReminders(launch, now) {
   return due
 }
 
+/**
+ * Напоминали ли уже об этом старте. Отметка — с датой старта: группу перенесли, и о новом дне напомним
+ * снова (аудит 28.12.2026, № 41). Отметки до 28.12.2026 — без даты: считаем их, если они поставлены
+ * накануне или в день этого же старта.
+ * @param {Record<string, string>} marks
+ * @param {number} launch
+ * @param {string} start ГГГГ-ММ-ДД
+ * @param {'day' | 'soon'} kind
+ */
+export function reminded(marks, launch, start, kind) {
+  if (marks[`${launch}:${start}:${kind}`]) return true
+  const old = marks[`${launch}:${kind}`]
+  if (!old) return false
+  const { day } = astanaClock(new Date(old))
+  return day === start || day === shiftDay(start, -1)
+}
+
 /** Утренняя сводка — в 8:00 по Астане, раз в день. */
 export const SUMMARY_AT_MIN = 8 * 60
 

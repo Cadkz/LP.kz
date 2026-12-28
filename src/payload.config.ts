@@ -14,6 +14,7 @@ import {
   studentSessions,
   studyGroups,
 } from './cms/collections/cabinet'
+import { clientNotices } from './cms/collections/clientNotices'
 import { pages, publications } from './cms/collections/content'
 import { courseStats } from './cms/collections/courseStats'
 import { courses, courseTopics, software } from './cms/collections/courses'
@@ -63,7 +64,13 @@ if (useS3 && S3_VARS.some((name) => !process.env[name]))
   )
 
 /** Менеджеру в админке — только заказы, оплаты и заявки (владелец, 15.12.2026). */
-const FOR_MANAGER = new Set(['orders', 'order-payments', 'payments', 'course-requests'])
+const FOR_MANAGER = new Set([
+  'orders',
+  'order-payments',
+  'payments',
+  'course-requests',
+  'client-notices',
+])
 const fromManager = ({ user }: { user: unknown }) =>
   (user as { role?: string } | null)?.role === 'manager'
 
@@ -124,6 +131,11 @@ export default buildConfig({
           path: '/schedule',
           meta: { title: 'Расписание курсов' },
         },
+        letters: {
+          Component: '/components/LettersView/LettersView#LettersView',
+          path: '/letters',
+          meta: { title: 'Письма о переменах' },
+        },
         bitrix24: {
           Component: '/components/Bitrix24View/Bitrix24View#Bitrix24View',
           path: '/bitrix24',
@@ -176,6 +188,7 @@ export default buildConfig({
   collections: [
     inMenu(orders),
     inMenu(orderPayments),
+    inMenu(clientNotices),
     inMenu(payments),
     inMenu(courseRequests),
     inMenu(courseSubscriptions),

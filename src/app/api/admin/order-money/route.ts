@@ -1,17 +1,20 @@
 import { adminRequest, reply } from '@/lib/adminApi'
+import { checkBankRefund } from '@/lib/orderMoney/cardRefund'
 import { closeOrder, reopenOrder } from '@/lib/orderMoney/close'
-import { cancelMark, type MoneyReply, markReceived } from '@/lib/orderMoney/mark'
+import { cancelMark, markReceived } from '@/lib/orderMoney/mark'
+import { refundMoney } from '@/lib/orderMoney/refund'
+import type { MoneyReply } from '@/lib/orderMoney/reply'
 import { loadOrderMoney } from '@/lib/orderMoney/view'
 
 export const maxDuration = 60
 
 /**
- * Блок «Оплата» в карточке заказа: показать деньги, отметить оплату, отменить отметку, закрыть
- * заказ и вернуть в работу. Смотреть может любой сотрудник, менять — только с галочкой «Может
+ * Блок «Оплата» в карточке заказа: показать деньги, отметить оплату, отменить отметку, записать возврат,
+ * спросить банк о возврате на карту, закрыть заказ и вернуть в работу. Смотреть может любой сотрудник, менять — только с галочкой «Может
  * отмечать оплату заказов» у пользователя (владелец, 15.12.2026). Суммы считает сервер.
  */
 export async function POST(request: Request) {
-  const checked = await adminRequest(request, 2000, ['admin', 'editor', 'manager'])
+  const checked = await adminRequest(request, 10_000, ['admin', 'editor', 'manager'])
   if ('error' in checked) return checked.error
   const { payload, data, user } = checked
   const orderId = Number(data.orderId)
@@ -33,10 +36,26 @@ export async function POST(request: Request) {
         },
         who,
       ),
-    cancel: () =>
-      cancelMark(
+    cancel: () => cancelMark(payload, { orderId, markId: data.markId, reason: data.reason }, who),
+    refund: () =>
+      refundMoney(
         payload,
-        { orderId, markId: data.markId, kind: data.kind, reason: data.reason },
+        {
+          orderId,
+          key: data.key,
+          method: data.method,
+          amount: data.amount,
+          place: data.place,
+          seats: data.seats,
+          reason: data.reason,
+          seen: data.seen,
+        },
+        who,
+      ),
+    'refund-check': () =>
+      checkBankRefund(
+        payload,
+        { orderId, place: data.place, seats: data.seats, reason: data.reason },
         who,
       ),
     close: () => closeOrder(payload, { orderId, reason: data.reason }, who),

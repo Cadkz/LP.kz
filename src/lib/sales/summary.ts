@@ -3,7 +3,8 @@ import { KIND_LABELS } from '@/domain/courseRequest.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import { morningSummary, type SummaryInput } from '@/domain/morningSummary.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
-import { MARK_METHODS } from '@/domain/orderMoney.mjs'
+import { METHOD_LABELS } from '@/domain/orderMoney.mjs'
+import { isLive } from '@/domain/orderPlaces.mjs'
 import { astanaClock, summarySince } from '@/domain/reminders.mjs'
 import { telegramSummary } from '@/domain/telegramSummary.mjs'
 import type { Order } from '../../../payload-types'
@@ -48,7 +49,13 @@ async function loadPayments(payload: Payload, after: string) {
     }),
     payload.find({
       collection: 'order-payments',
-      where: { and: [{ state: { equals: 'active' } }, { createdAt: { greater_than: after } }] },
+      where: {
+        and: [
+          { state: { equals: 'active' } },
+          { what: { not_equals: 'refund' } },
+          { createdAt: { greater_than: after } },
+        ],
+      },
       sort: 'createdAt',
       pagination: false,
       overrideAccess: true,
@@ -66,14 +73,14 @@ async function loadPayments(payload: Payload, after: string) {
     ...cards.docs.flatMap((card) => {
       const order = card.order
       if (!order || typeof order !== 'object' || order.mode !== mode) return []
-      return [line(order, card.amount, 'картой')]
+      return [line(order, card.amount - (card.refundedAmount ?? 0), 'картой')]
     }),
     ...marks.docs.flatMap((mark) => {
       const order = mark.order
       if (!order || typeof order !== 'object' || order.mode !== mode) return []
       // Бонусы — не деньги: в «всего пришло» им не место.
       if (mark.method === 'bonus') return []
-      return [line(order, mark.amount, MARK_METHODS[mark.method])]
+      return [line(order, mark.amount, METHOD_LABELS[mark.method])]
     }),
   ]
 }
@@ -113,7 +120,7 @@ async function loadDebts(payload: Payload, now: Date) {
   })
   return docs
     .map((order) => {
-      const days = (order.items ?? []).flatMap((item) => {
+      const days = (order.items ?? []).filter(isLive).flatMap((item) => {
         const id = item.launch && typeof item.launch === 'object' ? item.launch.id : item.launch
         return starts.get(id ?? 0) ?? []
       })

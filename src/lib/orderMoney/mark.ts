@@ -1,9 +1,8 @@
 import type { Payload, PayloadRequest } from 'payload'
 import type { CrmPayment } from '@/domain/integrations'
 import {
-  isCancelKind,
   isMarkMethod,
-  MARK_METHODS,
+  METHOD_LABELS,
   markAmount,
   markBlocked,
   readReason,
@@ -13,29 +12,17 @@ import { askBankNow } from '../halyk'
 import { afterCancel, afterMark, orderBonus } from './after'
 import { bonusBlocked } from './bonus'
 import { withOrder } from './lock'
-import { loadMarks, moneyOf, saveMoney } from './recalc'
+import { activeMarks, activeRefunds, isRefund, loadMarks, moneyOf, saveMoney } from './recalc'
+import { CHANGED, fail, type MoneyReply, NO_ORDER, type Who } from './reply'
 
 const options = { overrideAccess: true, depth: 0 } as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Кто нажал: учётная запись и имя, которое останется в истории. */
-export type Who = { id: number; name: string }
+const sumOf = (marks: OrderPayment[], method: OrderPayment['method']) =>
+  marks.filter((mark) => mark.method === method).reduce((sum, mark) => sum + mark.amount, 0)
 
-export type MoneyReply =
-  | { ok: true; message: string }
-  | { ok: false; status: 400 | 404 | 409 | 502; error: string }
-
-export const fail = (status: 400 | 404 | 409 | 502, error: string): MoneyReply => ({
-  ok: false,
-  status,
-  error,
-})
-
-const NO_ORDER = fail(404, 'Заказ не найден.')
-const CHANGED = fail(409, 'Заказ только что изменился. Посмотрите новые суммы и повторите.')
-
-/** Запись очереди Битрикс24 об отметке или её отмене — в той же транзакции, что и отметка. */
-async function queueCrm(
+/** Запись очереди Битрикс24 об отметке, возврате или отмене — в той же транзакции. */
+export async function queueCrm(
   payload: Payload,
   req: PayloadRequest,
   order: Order,
@@ -43,7 +30,9 @@ async function queueCrm(
   input: { state: CrmPayment['state']; by: string; first: boolean; bonus: number },
 ) {
   const undo = input.state !== 'paid'
-  const key = `${order.idempotencyKey}:mark:${mark.id}${undo ? ':cancel' : ''}`
+  // Запись о возврате может быть отменена: у неё в очереди свой ключ.
+  const undone = isRefund(mark) && input.state === 'cancelled'
+  const key = `${order.idempotencyKey}:mark:${mark.id}${undone ? ':undone' : undo ? ':cancel' : ''}`
   const snapshot: CrmPayment = {
     entity: 'payment',
     idempotencyKey: key,
@@ -51,19 +40,20 @@ async function queueCrm(
     orderNumber: order.number,
     state: input.state,
     amount: mark.amount,
-    invoiceId: `отметка ${mark.id}${undo ? ', отмена' : ''}`,
+    invoiceId: `${isRefund(mark) ? 'возврат' : 'отметка'} ${mark.id}${input.state === 'cancelled' ? ', отмена' : ''}`,
     cardMask: null,
     reference: null,
     at: new Date().toISOString(),
     test: order.mode === 'demo',
-    note: mark.cancelReason ?? null,
+    note: mark.cancelReason ?? mark.reason ?? null,
     manual: {
       by: input.by,
-      method: MARK_METHODS[mark.method],
+      method: METHOD_LABELS[mark.method],
       first: input.first,
       total: order.total,
       left: order.leftToPay ?? 0,
       bonus: input.bonus,
+      ...(undone ? { undone } : {}),
     },
   }
   await payload.create({
@@ -186,31 +176,42 @@ export async function markReceived(
 }
 
 /**
- * Отмена отметки менеджера с причиной: запись остаётся в истории, деньги по заказу считаются
- * заново. Оплат картой здесь нет — их подтверждает и возвращает только банк.
+ * Отмена ошибочной записи с причиной: отметки об оплате или возврата. Запись остаётся в истории, деньги
+ * считаются заново. Вернули деньги клиенту — это не отмена, а возврат (refund.ts). Возврат на карту
+ * записал банк — его не отменить.
  */
 export async function cancelMark(
   payload: Payload,
-  input: { orderId: number; markId: unknown; kind: unknown; reason: unknown },
+  input: { orderId: number; markId: unknown; reason: unknown },
   who: Who,
 ): Promise<MoneyReply> {
   const reason = readReason(input.reason)
-  const kind = input.kind
-  if (!isCancelKind(kind)) return fail(400, 'Выберите: отметили по ошибке или вернули деньги.')
   if (!reason) return fail(400, 'Напишите причину отмены.')
   const saved = await withOrder(payload, input.orderId, async (order, req) => {
-    const mark = (await loadMarks(payload, order.id, req)).find(
-      (item) => item.id === Number(input.markId),
-    )
-    if (!mark) return { reply: fail(404, 'Такой отметки в заказе нет.') }
+    const marks = await loadMarks(payload, order.id, req)
+    const mark = marks.find((item) => item.id === Number(input.markId))
+    if (!mark) return { reply: fail(404, 'Такой записи в заказе нет.') }
     if (mark.state === 'cancelled')
-      return { reply: { ok: true, message: 'Эта отметка уже отменена.' } as MoneyReply }
+      return { reply: { ok: true, message: 'Эта запись уже отменена.' } as MoneyReply }
+    if (mark.method === 'card')
+      return { reply: fail(409, 'Возврат на карту подтвердил банк — отменить его нельзя.') }
+    // Часть этих денег уже вернули клиенту: без отметки возврат повиснет в воздухе.
+    if (!isRefund(mark)) {
+      const left = marks.filter((item) => item.id !== mark.id)
+      const enough = activeRefunds(left)
+        .filter((item) => item.method === mark.method)
+        .reduce((sum, item) => sum - item.amount, sumOf(activeMarks(left), mark.method))
+      if (enough < 0)
+        return {
+          reply: fail(409, 'По этой оплате записан возврат. Сначала отмените запись о возврате.'),
+        }
+    }
     const cancelled = await payload.update({
       collection: 'order-payments',
       id: mark.id,
       data: {
         state: 'cancelled',
-        cancelKind: kind,
+        cancelKind: 'mistake',
         cancelReason: reason,
         cancelledByName: who.name,
         cancelledAt: new Date().toISOString(),
@@ -218,9 +219,18 @@ export async function cancelMark(
       req,
       ...options,
     })
-    const { order: next } = await saveMoney(payload, order, {}, req)
+    // Возврат записали по ошибке — курсы, от которых «отказались», снова действуют.
+    const back = new Set(Array.isArray(mark.refusedItems) ? mark.refusedItems.map(String) : [])
+    const items = back.size
+      ? {
+          items: order.items?.map((item) =>
+            back.has(String(item.id)) ? { ...item, refusedAt: null } : item,
+          ),
+        }
+      : {}
+    const { order: next } = await saveMoney(payload, order, items, req)
     const crmKey = await queueCrm(payload, req, next, cancelled, {
-      state: kind === 'refund' ? 'refunded' : 'cancelled',
+      state: 'cancelled',
       by: who.name,
       first: false,
       bonus: 0,
@@ -230,6 +240,8 @@ export async function cancelMark(
   if (!saved) return NO_ORDER
   if (saved.reply) return saved.reply
   await afterCancel(payload, saved.order, saved.mark, saved.crmKey)
+  if (isRefund(saved.mark))
+    return { ok: true, message: 'Запись о возврате отменена, деньги и место посчитаны заново.' }
   return {
     ok: true,
     message:

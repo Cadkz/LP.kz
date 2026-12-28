@@ -4,15 +4,19 @@ import {
   CANCEL_LABELS,
   MARK_METHODS,
   type MarkMethod,
+  METHOD_LABELS,
   MONEY_LABELS,
   type MoneyState,
   markBlocked,
+  REFUND_PLACES,
+  refundable,
 } from '@/domain/orderMoney.mjs'
+import { seatList } from '@/domain/orderPlaces.mjs'
 import type { Order, OrderPayment } from '../../../payload-types'
 import { formatDateTime } from '../format'
 import { orderBonus } from './after'
 import { buyerBonus } from './bonus'
-import { loadMarks, moneyOf } from './recalc'
+import { activeMarks, activeRefunds, isRefund, loadMarks, moneyOf } from './recalc'
 
 /** Строка истории: отметка менеджера или оплата картой (её не отменить). */
 export type HistoryLine = {
@@ -24,6 +28,10 @@ export type HistoryLine = {
   who: string
   at: string
   mail: string | null
+  /** Деньги не пришли, а вернули клиенту. */
+  refund: boolean
+  /** У возврата: что с местом и причина. */
+  note: string | null
   cancelled: { kind: string; reason: string; who: string; at: string } | null
 }
 
@@ -47,6 +55,15 @@ export type OrderMoneyView = {
   /** Сколько бонусов клиент может потратить на этот заказ. */
   bonusBalance: number
   history: HistoryLine[]
+  refund: {
+    /** Чем приходили деньги, кроме карты, и сколько из них ещё у центра. */
+    methods: { value: MarkMethod; label: string; amount: number }[]
+    /** Есть оплата картой: возврат по ней подтверждает банк. */
+    card: boolean
+    seats: { key: string; name: string }[]
+    /** От части курсов уже отказались. */
+    settled: boolean
+  }
   /** У вошедшего есть право отмечать оплату. */
   allowed: boolean
   admin: boolean
@@ -66,13 +83,22 @@ const BONUS_NOTES: Record<string, string | null> = {
   none: null,
 }
 
+/** «Отказался…. Причина: …»; банк сообщил сам — что ещё нужно решить. */
+const refundNote = (mark: OrderPayment) =>
+  mark.place
+    ? `${REFUND_PLACES[mark.place]}. Причина: ${mark.reason ?? 'не указана'}`
+    : 'Банк сообщил о возврате сам. Нажмите «Проверить возврат в банке» и укажите, что с местом.'
+
 /** История: отметки менеджера (новые сверху), ниже — оплаты картой. */
 async function loadHistory(payload: Payload, order: Order, marks: OrderPayment[]) {
   const history: HistoryLine[] = marks.map((mark) => ({
     id: `mark-${mark.id}`,
-    markId: mark.state === 'active' ? mark.id : null,
+    // Возврат на карту записал банк — отменить его нельзя.
+    markId: mark.state === 'active' && mark.method !== 'card' ? mark.id : null,
     amount: mark.amount,
-    method: MARK_METHODS[mark.method],
+    method: METHOD_LABELS[mark.method],
+    refund: isRefund(mark),
+    note: isRefund(mark) ? refundNote(mark) : null,
     who: mark.markedByName,
     at: formatDateTime(mark.createdAt),
     mail: mark.mail ? (MAIL_LABELS[mark.mail] ?? null) : null,
@@ -88,7 +114,7 @@ async function loadHistory(payload: Payload, order: Order, marks: OrderPayment[]
   }))
   const { docs: cards } = await payload.find({
     collection: 'payments',
-    where: { and: [{ order: { equals: order.id } }, { state: { equals: 'paid' } }] },
+    where: { and: [{ order: { equals: order.id } }, { state: { in: ['paid', 'refunded'] } }] },
     sort: '-paidAt',
     pagination: false,
     overrideAccess: true,
@@ -99,6 +125,10 @@ async function loadHistory(payload: Payload, order: Order, marks: OrderPayment[]
       id: `card-${card.id}`,
       markId: null,
       amount: card.amount,
+      refund: false,
+      note: card.refundedAmount
+        ? `Из них банк вернул клиенту ${money.format(card.refundedAmount)} ₸`
+        : null,
       method: card.cardMask ? `Картой ${card.cardMask}` : 'Картой',
       who: 'подтвердил банк',
       at: formatDateTime(card.paidAt),
@@ -137,7 +167,11 @@ export async function loadOrderMoney(
     left: current.leftToPay,
     booking: current.received === 0 ? bookingSum(order) : 0,
     method: order.payment in MARK_METHODS ? (order.payment as MarkMethod) : null,
-    blocked: markBlocked(state),
+    blocked:
+      markBlocked(state) ??
+      (state === 'refunded' && !current.leftToPay
+        ? 'Клиент отказался — доплаты не ждём. Передумал — пусть оформит новый заказ.'
+        : null),
     canClose:
       state === 'waiting' || state === 'card' || state === 'partial' || state === 'refunded',
     closed: order.closedAt
@@ -154,6 +188,22 @@ export async function loadOrderMoney(
         : (BONUS_NOTES[bonus.reason] ?? null),
     bonusBalance,
     history,
+    refund: {
+      methods: refundable(activeMarks(marks), activeRefunds(marks)).map((row) => ({
+        value: row.method,
+        label: MARK_METHODS[row.method],
+        amount: row.amount,
+      })),
+      card:
+        history.some((line) => line.id.startsWith('card-')) &&
+        (order.paymentState === 'paid' ||
+          activeRefunds(marks).some((mark) => mark.method === 'card' && !mark.place)),
+      seats: seatList(order.items ?? []).map((seat) => ({
+        key: seat.key,
+        name: `${seat.name}, «${seat.course}»`,
+      })),
+      settled: (order.items ?? []).some((item) => item.refusedAt),
+    },
     ...user,
   }
 }

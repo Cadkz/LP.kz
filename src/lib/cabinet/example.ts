@@ -70,6 +70,7 @@ export function exampleCourses(
     time: '10:00–13:00',
     offline: true,
     zoom: null,
+    daysUnsure: true,
   })
   const past = group(3, 'Основы сметного дела', workdays(addDays(today, -60), 5), { recorded: 5 })
   const old = group(4, 'Civil 3D. Генплан', workdays(addDays(today, -500), 10), { recorded: 10 })
@@ -92,7 +93,7 @@ export function exampleBonus(now: number) {
 export function exampleOrders(now: number): OrderView[] {
   const today = astanaToday(new Date(now))
   const day = (by: number) => dayText(addDays(today, by), today)
-  const base = { hint: null, invoice: null, card: null, bonus: null }
+  const base = { hint: null, invoice: null, card: null, bonus: null, change: true }
   return [
     {
       ...base,

@@ -1,7 +1,7 @@
 import { Plus, Search } from 'lucide-react'
 import Link from 'next/link'
 import type { AdminViewServerProps } from 'payload'
-import { adminHome } from '@/lib/adminHome'
+import { adminHome, LETTERS } from '@/lib/adminHome'
 import { ADMIN_MAIN, ADMIN_MORE, type AdminLink, adminSections } from '@/lib/adminMenu'
 import { ADMIN_ICONS } from '../AdminMenu/adminIcons'
 import styles from './AdminHome.module.css'
@@ -44,6 +44,7 @@ export async function AdminHome({ initPageResult }: AdminViewServerProps) {
     '/admin/collections/course-requests': home.requests,
   }
   const main = adminSections(ADMIN_MAIN, role)
+  const alerts = manager ? home.alerts.filter((alert) => alert.href === LETTERS) : home.alerts
   return (
     <div className={styles.root}>
       <header className={styles.head}>
@@ -77,13 +78,13 @@ export async function AdminHome({ initPageResult }: AdminViewServerProps) {
         </div>
       )}
 
-      {!manager && home.alerts.length > 0 && (
+      {alerts.length > 0 && (
         <section className={styles.alerts} aria-labelledby="admin-alerts">
           <h2 id="admin-alerts" className={styles.heading}>
             Требует внимания
           </h2>
           <ul className={styles.rows}>
-            {home.alerts.map((alert) => (
+            {alerts.map((alert) => (
               <li key={alert.href} className={styles.alert}>
                 {alert.text}
                 <Link href={alert.href}>{alert.action}</Link>

@@ -192,19 +192,48 @@ export function manualPaidMessage(order, mark) {
 }
 
 /**
- * Менеджер отменил отметку: ошибся или деньги вернули клиенту.
+ * Людей перевели в другую группу.
  * @param {OrderInput} order
- * @param {{ amount: number, by: string, reason: string, refund: boolean, left: number }} cancel
+ * @param {{ people: string[], from: string, to: string, by: string }} move
+ * @returns {TelegramMessage}
+ */
+export function transferMessage(order, move) {
+  return {
+    text: join([
+      '🔁 <b>Перевели в другую группу</b>',
+      `Заказ ${esc(order.number)}`,
+      move.people.length > 0 && `Кого: ${esc(move.people.join(', '))}`,
+      `Было: ${esc(move.from)}`,
+      `Стало: ${esc(move.to)}`,
+      `Перевёл: ${esc(move.by)}`,
+      BLANK,
+      ...buyerLines(order.buyer),
+      testLine(order.test),
+    ]),
+    buttons: [orderButton(order)],
+  }
+}
+
+const CANCEL_TITLES = {
+  cancel: 'Отметка об оплате отменена',
+  refund: 'Деньги вернули клиенту',
+  'refund-undone': 'Запись о возврате отменена',
+}
+
+/**
+ * Менеджер отменил отметку или запись о возврате либо деньги вернули клиенту — целиком или частью.
+ * @param {OrderInput} order
+ * @param {{ amount: number, by: string, reason: string, what: keyof typeof CANCEL_TITLES, left: number }} cancel
  * @returns {TelegramMessage}
  */
 export function cancelledMessage(order, cancel) {
   return {
     text: join([
-      `↩️ <b>${cancel.refund ? 'Деньги вернули клиенту' : 'Отметка об оплате отменена'}: ${kzt(cancel.amount)}</b>`,
+      `↩️ <b>${CANCEL_TITLES[cancel.what]}: ${kzt(cancel.amount)}</b>`,
       `Заказ ${esc(order.number)}`,
       ...courseLines(order),
       `Причина: ${esc(cancel.reason)}`,
-      `Отменил: ${esc(cancel.by)}`,
+      `${cancel.what === 'refund' ? 'Записал' : 'Отменил'}: ${esc(cancel.by)}`,
       cancel.left > 0 && `Осталось оплатить: ${kzt(cancel.left)}`,
       BLANK,
       ...buyerLines(order.buyer),

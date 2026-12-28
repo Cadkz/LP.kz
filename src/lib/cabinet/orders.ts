@@ -6,8 +6,9 @@ import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
 import { untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import type { MoneyState } from '@/domain/orderMoney.mjs'
-import type { Order, OrderPayment } from '../../../payload-types'
-import { siteMode } from '../courseRequest'
+import { isLive } from '@/domain/orderPlaces.mjs'
+import type { Launch, Order, OrderPayment } from '../../../payload-types'
+import { launchText, siteMode } from '../courseRequest'
 import { dueByCard, halykConfig, payPath } from '../halyk'
 import {
   type InvoiceAccess,
@@ -41,6 +42,8 @@ export type OrderView = {
   /** Оплата картой ещё доступна: сумма и ссылка (у сотрудника в просмотре ссылки нет). */
   card: { amount: number; href: string | null } | null
   bonus: { amount: number; until: string } | null
+  /** Можно попросить перенос или отказаться: решает менеджер (№ 37). */
+  change: boolean
 }
 
 const ORDER_STATES = {
@@ -54,12 +57,30 @@ const ORDER_STATES = {
   none: 'Платить пока ничего не нужно: менеджер свяжется с вами.',
 } satisfies Record<MoneyState, string | null>
 
+const relId = (value: number | { id: number } | null | undefined) =>
+  value && typeof value === 'object' ? value.id : (value ?? null)
+
+/** Даты — нынешние: группу могли перенести после заказа (№ 40). Отказались или отменили — так и пишем. */
+function itemWhen(item: NonNullable<Order['items']>[number], launch: Launch | undefined) {
+  if (item.refusedAt) return 'вы отказались от курса'
+  if (launch?.status === 'cancelled') return 'группа отменена'
+  if (launch) {
+    const { period, format } = launchText(launch)
+    return `${period}, ${format}`
+  }
+  return item.launchText ? clientLaunch(item.launchText) : null
+}
+
+/** Группы, за которые платят по заказу: действующие и отменённые. */
+const paidLaunches = (order: Order, launches: Map<number, Launch>) =>
+  (order.items ?? []).filter(isLive).flatMap((item) => launches.get(relId(item.launch) ?? 0) ?? [])
+
 /** Заказы до корзины (04–07.12) — на один курс, без строк. */
-const orderCourses = (order: Order) =>
+const orderCourses = (order: Order, launches: Map<number, Launch>) =>
   order.items?.length
     ? order.items.map((item) => ({
         title: item.courseTitle,
-        when: item.launchText ? clientLaunch(item.launchText) : null,
+        when: itemWhen(item, launches.get(relId(item.launch) ?? 0)),
         people: item.seats,
       }))
     : [
@@ -90,17 +111,25 @@ function orderView(
     online: boolean
     /** До какого дня доплатить: номер заказа → дата. */
     until: Map<number, string | null>
+    launches: Map<number, Launch>
   },
 ): Omit<OrderView, 'bonus'> {
   const state = order.moneyState ?? 'waiting'
   const key = order.invoiceToken ?? ''
   const open = state !== 'closed' && state !== 'refunded'
+  const groups = paidLaunches(order, context.launches)
+  const gone = groups.length > 0 && groups.every((launch) => launch.status === 'cancelled')
   const company = order.buyer.type === 'company'
   const invoice =
-    open && company && key && context.invoice !== 'off' && invoiceRows(order, 'now').length > 0
+    open &&
+    !gone &&
+    company &&
+    key &&
+    context.invoice !== 'off' &&
+    invoiceRows(order, 'now').length > 0
       ? invoicePath(order.number, key)
       : null
-  const due = key && context.online ? dueByCard(order) : 0
+  const due = key && context.online && !gone ? dueByCard(order) : 0
   const received = order.received ?? 0
   const left = order.leftToPay ?? Math.max(0, order.total - received)
   return {
@@ -109,18 +138,23 @@ function orderView(
     date: dayText(dateToDay(order.createdAt), context.today),
     state,
     stateLabel: CLIENT_STATES[state],
-    courses: orderCourses(order),
+    courses: orderCourses(order, context.launches),
     total: order.total,
     received,
     // По закрытому заказу и после возврата платить нечего.
-    left: open ? left : 0,
+    left: open && !gone ? left : 0,
     hint:
-      state === 'waiting' && invoice
-        ? 'Оплатите счёт. Место закрепится, когда придут деньги.'
-        : state === 'partial'
-          ? `Остаток нужно оплатить ${untilText(context.until.get(order.id) ?? null)}: ${due ? 'картой здесь или через менеджера' : 'менеджер пришлёт счёт или ссылку'}.`
-          : ORDER_STATES[state],
+      open && gone
+        ? 'Группа отменена. Менеджер предложит другую группу или возврат денег — как вам удобнее.'
+        : state === 'waiting' && invoice
+          ? 'Оплатите счёт. Место закрепится, когда придут деньги.'
+          : state === 'partial'
+            ? `Остаток нужно оплатить ${untilText(context.until.get(order.id) ?? null)}: ${due ? 'картой здесь или через менеджера' : 'менеджер пришлёт счёт или ссылку'}.`
+            : ORDER_STATES[state],
     invoice,
+    change:
+      open &&
+      groups.some((launch) => (dateToDay(launch.end) || dateToDay(launch.start)) >= context.today),
     card: due ? { amount: due, href: context.preview ? null : payPath(order.number, key) } : null,
   }
 }
@@ -142,10 +176,45 @@ export async function hasOrders(payload: Payload, subject: Subject) {
   return totalDocs > 0
 }
 
+/** Ждём ли ещё оплаты: закрытые и возвращённые заказы курса уже не откроют. */
+export async function awaitsPayment(payload: Payload, subject: Subject) {
+  if (subject.kind !== 'email') return false
+  const { totalDocs } = await payload.count({
+    collection: 'orders',
+    where: {
+      and: [ownOrders(subject.emails), { moneyState: { not_in: ['closed', 'refunded'] } }],
+    },
+    overrideAccess: true,
+  })
+  return totalDocs > 0
+}
+
 /** «Мои заказы»: заказы и сколько бонусов осталось — положено минус потрачено. */
 export type OrdersView = {
   orders: OrderView[]
   bonus: { balance: number; until: string | null }
+}
+
+async function loadLaunches(payload: Payload, orders: Order[]) {
+  const ids = orders.flatMap((order) =>
+    (order.items ?? []).flatMap((item) => relId(item.launch) ?? []),
+  )
+  if (!ids.length) return new Map<number, Launch>()
+  const { docs } = await payload.find({
+    collection: 'launches',
+    where: { id: { in: [...new Set(ids)] } },
+    pagination: false,
+    ...options,
+  })
+  return new Map(docs.map((launch) => [launch.id, launch]))
+}
+
+/** Заказ этого покупателя — для просьбы о переносе или отказе; чужой или закрытый — null. */
+export async function ownOrder(payload: Payload, subject: Subject, id: number) {
+  if (!Number.isSafeInteger(id) || id <= 0) return null
+  if (subject.kind === 'example') return null
+  const { orders } = await loadOrders(payload, { subject, preview: false, student: null })
+  return orders.find((order) => order.id === id && order.change) ?? null
 }
 
 const NO_ORDERS: OrdersView = { orders: [], bonus: { balance: 0, until: null } }
@@ -168,7 +237,7 @@ export async function loadOrders(
     ...options,
   })
   if (!docs.length) return NO_ORDERS
-  const [marks, settings, requisites, dates] = await Promise.all([
+  const [marks, settings, requisites, dates, launches] = await Promise.all([
     payload.find({
       collection: 'order-payments',
       where: { order: { in: docs.map((order) => order.id) } },
@@ -178,6 +247,7 @@ export async function loadOrders(
     loadPaymentSettings(payload),
     loadRequisites(payload),
     ordersUntil(payload, docs),
+    loadLaunches(payload, docs),
   ])
   const today = astanaToday()
   const context = {
@@ -186,6 +256,7 @@ export async function loadOrders(
     invoice: invoiceAccess(requisites),
     online: halykConfig() !== null,
     until: dates,
+    launches,
   }
   const own = marksByOrder(marks.docs)
   const { balance, until } = accountOf(docs, marks.docs, settings.installment, today)

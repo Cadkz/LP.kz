@@ -1,5 +1,5 @@
 import type { CollectionConfig, Field } from 'payload'
-import { CANCEL_LABELS, MARK_METHODS } from '../../domain/orderMoney.mjs'
+import { CANCEL_LABELS, METHOD_LABELS, REFUND_PLACES } from '../../domain/orderMoney.mjs'
 import { isStaff } from '../access'
 import { textField } from '../fields'
 
@@ -23,7 +23,8 @@ const MAIL: Field = {
  * Отметки «Оплата получена» (15.12.2026): журнал того, что менеджер отметил вручную, — Kaspi,
  * рассрочка, счёт организации. Запись не правят и не удаляют: ошибочную отменяют с причиной, и она
  * остаётся в истории. Создаёт только сервер (src/lib/orderMoney). Оплаты картой — отдельно,
- * «Оплаты картой»: их подтверждает банк.
+ * «Оплаты картой»: их подтверждает банк. Возвраты — такие же записи («Вернули клиенту»): возврат на карту
+ * записывает только ответ банка.
  */
 export const orderPayments: CollectionConfig = {
   slug: 'order-payments',
@@ -32,7 +33,7 @@ export const orderPayments: CollectionConfig = {
     useAsTitle: 'orderNumber',
     defaultColumns: ['orderNumber', 'amount', 'method', 'state', 'markedByName', 'createdAt'],
     description:
-      'Что менеджеры отметили вручную: Kaspi, рассрочка, счёт организации. Отметить или отменить — в самом заказе.',
+      'Что менеджеры отметили вручную: Kaspi, рассрочка, счёт организации — и возвраты клиентам. Отметить, вернуть или отменить — в самом заказе.',
   },
   defaultSort: '-createdAt',
   access: { read: isStaff, create: nobody, update: nobody, delete: nobody },
@@ -56,21 +57,23 @@ export const orderPayments: CollectionConfig = {
         { name: 'amount', label: 'Сумма, ₸', type: 'number', required: true },
         {
           name: 'what',
-          label: 'Что пришло',
+          label: 'Что это',
           type: 'select',
           required: true,
           options: [
             { label: 'Бронь', value: 'booking' },
             { label: 'Вся сумма или остаток', value: 'full' },
             { label: 'Другая сумма', value: 'other' },
+            // Не пришло, а вернули клиенту — целиком или частью (аудит 28.12.2026, № 43).
+            { label: 'Вернули клиенту', value: 'refund' },
           ],
         },
         {
           name: 'method',
-          label: 'Чем заплатили',
+          label: 'Чем заплатили или вернули',
           type: 'select',
           required: true,
-          options: options(MARK_METHODS),
+          options: options(METHOD_LABELS),
         },
       ],
     },
@@ -98,6 +101,24 @@ export const orderPayments: CollectionConfig = {
         { name: 'markedBy', label: 'Отметил', type: 'relationship', relationTo: 'users' },
         // Имя на момент отметки: учётную запись могут удалить или переименовать.
         textField('markedByName', 'Отметил (имя)', true),
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Возврат',
+      admin: { condition: (data) => data?.what === 'refund' },
+      fields: [
+        textField('reason', 'Причина возврата'),
+        {
+          name: 'place',
+          label: 'Что с местом',
+          type: 'select',
+          options: options(REFUND_PLACES),
+        },
+        // На сколько меньше клиент теперь должен: за курс, от которого отказался, остаток не ждём.
+        { name: 'waived', type: 'number', admin: { hidden: true } },
+        // Строки заказа, от которых отказались с этим возвратом: отмена записи возвращает их обратно.
+        { name: 'refusedItems', type: 'json', admin: { hidden: true } },
       ],
     },
     {

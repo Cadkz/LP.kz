@@ -7,7 +7,7 @@ import { OUTSIDE_PORT, SMTP_PORT } from './settings.mjs'
 
 /** @type {{ to: string[], raw: string }[]} */
 const letters = []
-/** @type {Map<string, { amount: number, status: string }>} */
+/** @type {Map<string, { amount: number, status: string, payout?: number }>} */
 const payments = new Map()
 
 /** Простейший SMTP: EHLO, AUTH, MAIL, RCPT, DATA. */
@@ -112,6 +112,15 @@ createServer(async (request, response) => {
     })
     return json({ ok: true })
   }
+  // Центр вернул деньги в кабинете банка: всю сумму или часть. Сайт об этом узнает, только если спросит.
+  if (url.pathname === '/bank/refund') {
+    const { invoiceId, amount } = JSON.parse(await bodyOf(request))
+    const paid = payments.get(invoiceId)
+    if (!paid) return json({ error: 'нет платежа' }, 404)
+    const payout = (paid.payout ?? 0) + amount
+    payments.set(invoiceId, { ...paid, payout, status: 'REFUND' })
+    return json({ ok: true })
+  }
   const status = url.pathname.match(/^\/bank\/check-status\/payment\/transaction\/(\d+)$/)
   if (status) {
     const paid = payments.get(status[1])
@@ -121,7 +130,9 @@ createServer(async (request, response) => {
       transaction: {
         id: `stand-${status[1]}`,
         statusName: paid.status,
-        amount: paid.amount,
+        amount: paid.amount - (paid.payout ?? 0),
+        payoutAmount: paid.payout ?? 0,
+        orgAmount: paid.amount,
         currency: 'KZT',
         cardMask: '440043...0000',
         reference: '1',

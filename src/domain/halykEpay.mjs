@@ -108,6 +108,7 @@ export function sameSecret(expected, received) {
  *   reference?: string,
  *   approvalCode?: string,
  *   reason?: string,
+ *   refunded?: number,
  * }} BankStatus
  */
 
@@ -141,6 +142,8 @@ export function readPaymentStatus(reply, expected) {
     approvalCode: tx.approvalCode ? String(tx.approvalCode) : undefined,
     reason: tx.reason ? String(tx.reason) : undefined,
   }
+  const refunded = refundedSum(tx, status, expected.amount)
+  if (refunded) return { ...details, state: 'refunded', refunded }
   if (status === 'CHARGE' || status === 'AUTH') {
     const amount = Number(tx.amount)
     // terminalID — идентификатор терминала, как в настройках; terminal — короткий номер точки
@@ -157,10 +160,31 @@ export function readPaymentStatus(reply, expected) {
       }
     return { ...details, state: status === 'CHARGE' ? 'paid' : 'hold' }
   }
-  if (status === 'REFUND') return { ...details, state: 'refunded' }
   if (['FAILED', 'REJECT', '3D', 'CANCEL', 'CANCEL_OLD'].includes(status))
     return { ...details, state: 'failed' }
   return { ...details, state: 'pending' }
+}
+
+/**
+ * Сколько банк вернул клиенту по платежу; 0 — не возвращал. В ответе банка: `orgAmount` — сколько списали
+ * сначала, `payoutAmount` — сколько вернули, `amount` — сколько осталось (пример в документации банка:
+ * 22,22 = 10 + 12,22). Состояние «возврат», а сумм нет или они не сходятся с платежом — вернули всё.
+ * @param {any} tx
+ * @param {string} status
+ * @param {number} paid сколько списали по нашему платежу
+ */
+function refundedSum(tx, status, paid) {
+  if (status !== 'REFUND' && status !== 'CHARGE') return 0
+  const near = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a - b) < 0.005
+  const payout = Number(tx.payoutAmount) || 0
+  const first = Number(tx.orgAmount) || 0
+  const now = Number(tx.amount) || 0
+  // Списано не полностью или возврат: оставшееся и возвращённое вместе дают весь платёж.
+  if (payout > 0 && payout <= paid + 0.005 && near(first, paid) && near(payout + now, paid))
+    return Math.round(payout)
+  if (status !== 'REFUND') return 0
+  if (near(first, paid) && now > 0 && now < paid - 0.005) return Math.round(paid - now)
+  return payout > 0 && payout < paid && near(payout + now, paid) ? Math.round(payout) : paid
 }
 
 /** Страница банка живёт около 20 минут (срок токена на платёж). */

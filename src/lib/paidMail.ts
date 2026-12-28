@@ -8,6 +8,7 @@ import { dueByCard, halykConfig, payUrl } from './halyk'
 import { mailConfigured, sendMail } from './mail'
 import { needsPeople, peopleUrl } from './orderPeople'
 import {
+  cabinetAddress,
   calendarParts,
   centerAddress,
   launchTrainers,
@@ -16,7 +17,6 @@ import {
   orderLessons,
   orderUntil,
 } from './sales/lessons'
-import { siteUrl } from './seo'
 
 type PaidInput = {
   amount: number
@@ -24,16 +24,6 @@ type PaidInput = {
   card?: { mask: string | null; test: boolean }
   credit?: boolean
   bonus?: boolean
-}
-
-/** Адрес личного кабинета; кабинет выключен — null. */
-async function cabinetUrl(payload: Payload) {
-  const { enabled } = await payload.findGlobal({
-    slug: 'cabinet-settings',
-    overrideAccess: true,
-    depth: 0,
-  })
-  return enabled ? `${siteUrl()}/cabinet` : null
 }
 
 /** Курсы заказа для письма: даты, время, место, тренер; имена — когда записан не только сам покупатель. */
@@ -84,9 +74,9 @@ export async function sendPaidMail(
     const [{ address, email }, lessons, cabinet] = await Promise.all([
       centerAddress(payload),
       orderLessons(payload, order),
-      cabinetUrl(payload),
+      cabinetAddress(payload),
     ])
-    const calendar = calendarParts(order, lessons, address)
+    const calendar = calendarParts(order, lessons, address, cabinet)
     const left = order.leftToPay ?? 0
     const until = left > 0 ? orderUntil(lessons) : null
     const method = input.card ? 'card' : input.credit ? 'credit' : input.bonus ? 'bonus' : 'manual'

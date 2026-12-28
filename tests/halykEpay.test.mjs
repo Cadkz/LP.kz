@@ -392,3 +392,18 @@ test('Битрикс24: клиент просит счёт в Kaspi — запи
   assert.equal(stageAfterPayment(asked, { paid: 'A', full: 'B' }), null)
   assert.match(paymentComment({ ...PAYMENT, note: 'Счёт не нужен.' }), /Счёт не нужен\./)
 })
+
+test('возврат в банке: вся сумма или часть — сколько вернули, говорит сам банк', () => {
+  const read = (fields) => readPaymentStatus(tx(fields), EXPECTED)
+  // Как в примере документации банка: списали orgAmount, вернули payoutAmount, осталось amount.
+  const part = read({ statusName: 'REFUND', orgAmount: 20000, payoutAmount: 5000, amount: 15000 })
+  assert.deepEqual([part.state, part.refunded], ['refunded', 5000])
+  const charge = read({ statusName: 'CHARGE', orgAmount: 20000, payoutAmount: 5000, amount: 15000 })
+  assert.deepEqual([charge.state, charge.refunded], ['refunded', 5000])
+  // Сумм в ответе нет — вернули всё.
+  assert.equal(read({ statusName: 'REFUND' }).refunded, 20000)
+  assert.equal(read({ statusName: 'REFUND', orgAmount: 20000, amount: 0 }).refunded, 20000)
+  // Обычная оплата с теми же полями — не возврат; списали меньше, чем ждали, — «проверить».
+  assert.equal(read({ statusName: 'CHARGE', orgAmount: 20000, payoutAmount: 0 }).state, 'paid')
+  assert.equal(read({ statusName: 'CHARGE', orgAmount: 20000, amount: 100 }).state, 'mismatch')
+})

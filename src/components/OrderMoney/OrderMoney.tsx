@@ -3,12 +3,14 @@
 import { useDocumentInfo } from '@payloadcms/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { adminCall } from '@/lib/adminCall'
+import { ORDER_CHANGED, orderChanged } from '@/lib/orderChanged'
 import type { OrderMoneyView } from '@/lib/orderMoney/view'
 import { AdminButton } from '../AdminButton/AdminButton'
 import { OrderMoneyClose } from '../OrderMoneyClose/OrderMoneyClose'
 import { OrderMoneyForm } from '../OrderMoneyForm/OrderMoneyForm'
 import { OrderMoneyHistory } from '../OrderMoneyHistory/OrderMoneyHistory'
 import { OrderMoneySums } from '../OrderMoneySums/OrderMoneySums'
+import { OrderRefund } from '../OrderRefund/OrderRefund'
 import styles from './OrderMoney.module.css'
 
 const URL = '/api/admin/order-money'
@@ -18,7 +20,7 @@ export type RunAction = (action: string, data?: Record<string, unknown>) => Prom
 
 /**
  * Блок «Оплата» вверху карточки заказа (админка, 15.12.2026): сколько всего, оплачено и осталось,
- * кнопка «Оплата получена», история отметок, бонусы, «Заказ не состоялся». Цифры — с сервера:
+ * кнопка «Оплата получена», возврат, история, бонусы, «Заказ не состоялся». Цифры — с сервера:
  * после каждого действия он возвращает их заново.
  */
 export function OrderMoney() {
@@ -26,7 +28,7 @@ export function OrderMoney() {
   const [money, setMoney] = useState<OrderMoneyView | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null)
-  const [open, setOpen] = useState<'mark' | 'close' | null>(null)
+  const [open, setOpen] = useState<'mark' | 'close' | 'refund' | 'bank' | null>(null)
   // Второй клик успевает раньше, чем кнопка погаснет: состояние React обновляется не сразу.
   const running = useRef(false)
 
@@ -36,7 +38,12 @@ export function OrderMoney() {
   }, [id])
 
   useEffect(() => {
-    if (id) load().catch((error: Error) => setMessage({ text: error.message, failed: true }))
+    if (!id) return
+    const refresh = () =>
+      load().catch((error: Error) => setMessage({ text: error.message, failed: true }))
+    refresh()
+    window.addEventListener(ORDER_CHANGED, refresh)
+    return () => window.removeEventListener(ORDER_CHANGED, refresh)
   }, [id, load])
 
   const run: RunAction = async (action, data = {}) => {
@@ -49,6 +56,7 @@ export function OrderMoney() {
       setMoney(reply.money)
       setMessage({ text: reply.message ?? 'Готово.', failed: false })
       setOpen(null)
+      orderChanged()
       return true
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : 'Не получилось.', failed: true })
@@ -79,6 +87,16 @@ export function OrderMoney() {
               {money.received > 0 ? 'Доплата получена' : 'Оплата получена'}
             </AdminButton>
           )}
+          {money.refund.methods.length > 0 && (
+            <AdminButton secondary onClick={() => setOpen('refund')} disabled={busy}>
+              Вернули деньги
+            </AdminButton>
+          )}
+          {money.refund.card && (
+            <AdminButton secondary onClick={() => setOpen('bank')} disabled={busy}>
+              Проверить возврат в банке
+            </AdminButton>
+          )}
           {money.canClose && (
             <AdminButton secondary onClick={() => setOpen('close')} disabled={busy}>
               Заказ не состоялся
@@ -95,6 +113,16 @@ export function OrderMoney() {
         <OrderMoneyForm
           key={money.received}
           money={money}
+          busy={busy}
+          run={run}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {(open === 'refund' || open === 'bank') && (
+        <OrderRefund
+          key={`${open}-${money.received}`}
+          money={money}
+          bank={open === 'bank'}
           busy={busy}
           run={run}
           onClose={() => setOpen(null)}

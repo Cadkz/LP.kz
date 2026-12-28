@@ -6,7 +6,9 @@
 import { coursePrice, installmentRule } from './cart.mjs'
 
 /** @typedef {'kaspi' | 'kaspi-credit' | 'invoice' | 'bonus'} MarkMethod */
+/** @typedef {MarkMethod | 'card'} MoneyMethod   чем пришли или вернулись деньги; карту ведёт банк */
 /** @typedef {'booking' | 'full' | 'other'} MarkWhat */
+/** @typedef {'leave' | 'keep' | 'again'} RefundPlace */
 /** @typedef {'mistake' | 'refund'} CancelKind */
 /** @typedef {'none' | 'waiting' | 'card' | 'check' | 'partial' | 'paid' | 'refunded' | 'closed'} MoneyState */
 
@@ -16,6 +18,16 @@ export const MARK_METHODS = /** @type {Record<MarkMethod, string>} */ ({
   'kaspi-credit': 'Рассрочка Kaspi',
   invoice: 'Счёт организации',
   bonus: 'Бонусы',
+})
+
+/** @type {Record<MoneyMethod, string>} */
+export const METHOD_LABELS = { ...MARK_METHODS, card: 'Карта' }
+
+/** Что с местом после возврата (аудит 28.12.2026, № 43): от этого зависят остаток, группа и доступ. */
+export const REFUND_PLACES = /** @type {Record<RefundPlace, string>} */ ({
+  leave: 'Отказался: место освобождается, уроки закрываются',
+  keep: 'Учится дальше: вернули лишнее или сделали скидку',
+  again: 'Заплатит заново другим способом',
 })
 
 /** Состояние денег по заказу — в списке заказов и в блоке «Оплата». */
@@ -39,10 +51,12 @@ export const REASON_MIN = 3
 export const REASON_MAX = 300
 
 /**
- * Деньги есть, место за клиентом: напоминания о старте, места в группе.
+ * Деньги есть, место за клиентом: напоминания о старте, места в группе. «Деньги вернули» при части
+ * суммы: клиент отказался, центр удержал расходы — места за ним уже нет.
  * @param {{ received?: number | null, moneyState?: string | null }} order
  */
-export const placeHeld = (order) => (order.received ?? 0) > 0 && order.moneyState !== 'closed'
+export const placeHeld = (order) =>
+  (order.received ?? 0) > 0 && order.moneyState !== 'closed' && order.moneyState !== 'refunded'
 
 /**
  * @typedef {object} OrderMoney
@@ -74,28 +88,90 @@ export function cardDue(order) {
 }
 
 /**
+ * Возврат денег клиенту. `waived` — на сколько меньше клиент теперь должен: отказался от курса — его
+ * неоплаченную часть больше не ждём.
+ * @typedef {{ amount: number, method: MoneyMethod, place: RefundPlace | null, waived: number }} Refund
+ */
+
+const sum = (/** @type {Refund[]} */ rows, /** @type {(row: Refund) => boolean} */ fits) =>
+  rows.filter(fits).reduce((total, row) => total + row.amount, 0)
+
+/**
  * Итог по деньгам. `marked` — сумма действующих отметок менеджера; `refunded` — последняя
- * отменённая отметка была возвратом денег; `closed` — заказ закрыт («не состоялся»).
+ * отменённая отметка была возвратом денег; `closed` — заказ закрыт («не состоялся»); `refunds` —
+ * возвраты, целиком или частью; `left` — клиент отказался от всех курсов заказа.
+ * Возврат не делает из клиента должника: остаток снова ждём, только если он заплатит заново (`again`).
+ * Возврат на карту банк уже вычел из `paidAmount`.
  * Пришло больше стоимости (клиент заплатил и картой, и в Kaspi) — «проверить», а не «оплачен».
  * @param {OrderMoney} order
- * @param {{ marked: number, refunded: boolean, closed: boolean }} extra
+ * @param {{ marked: number, refunded: boolean, closed: boolean, refunds?: Refund[], left?: boolean }} extra
  * @returns {{ received: number, leftToPay: number, moneyState: MoneyState }}
  */
 export function orderMoney(order, extra) {
-  const received = cardReceived(order) + extra.marked
-  const leftToPay = Math.max(0, order.total - received)
-  const refunded = extra.refunded || order.paymentState === 'refunded'
+  const refunds = extra.refunds ?? []
+  const came = cardReceived(order) + extra.marked
+  const received = came - sum(refunds, (row) => row.method !== 'card')
+  const paid =
+    came +
+    sum(refunds, (row) => row.method === 'card') -
+    sum(refunds, (row) => row.place === 'again')
+  const waived = refunds.reduce((total, row) => total + row.waived, 0)
+  const leftToPay = extra.left ? 0 : Math.max(0, order.total - waived - paid)
+  const refunded = extra.refunded || refunds.length > 0 || order.paymentState === 'refunded'
   /** @returns {MoneyState} */
   const state = () => {
     if (extra.closed) return 'closed'
     if (order.total <= 0) return 'none'
-    if (order.paymentState === 'mismatch' || received > order.total) return 'check'
+    if (order.paymentState === 'mismatch') return 'check'
+    if (extra.left) return 'refunded'
+    if (received > order.total) return 'check'
     if (received > 0) return leftToPay > 0 ? 'partial' : 'paid'
     if (refunded) return 'refunded'
     return order.payment === 'card' && order.paymentState ? 'card' : 'waiting'
   }
   return { received, leftToPay, moneyState: state() }
 }
+
+/**
+ * Сколько ещё можно вернуть каждым способом: пришло минус уже возвращённое. Карты здесь нет — на карту
+ * возвращает банк.
+ * @param {{ amount: number, method: MoneyMethod }[]} marks действующие отметки об оплате
+ * @param {{ amount: number, method: MoneyMethod }[]} refunds действующие возвраты
+ * @returns {{ method: MarkMethod, amount: number }[]}
+ */
+export function refundable(marks, refunds) {
+  const methods = /** @type {MarkMethod[]} */ (Object.keys(MARK_METHODS))
+  const total = (
+    /** @type {{ amount: number, method: MoneyMethod }[]} */ rows,
+    /** @type {MarkMethod} */ method,
+  ) => rows.filter((row) => row.method === method).reduce((all, row) => all + row.amount, 0)
+  return methods
+    .map((method) => ({ method, amount: total(marks, method) - total(refunds, method) }))
+    .filter((row) => row.amount > 0)
+}
+
+/**
+ * Можно ли записать возврат. Ошибка — текстом, null — можно. `received` — сколько по заказу есть сейчас.
+ * @param {{ amount: unknown, place: unknown }} input
+ * @param {{ available: number, received: number }} money
+ * @returns {string | null}
+ */
+export function refundError(input, money) {
+  const amount = Number(input.amount)
+  if (!Number.isSafeInteger(amount) || amount <= 0) return 'Впишите сумму в тенге, без копеек.'
+  if (amount > money.available)
+    return `Этим способом пришло ${kzt(money.available)}. Больше вернуть нельзя.`
+  if (!isRefundPlace(input.place)) return 'Выберите, что с местом на курсе.'
+  if (input.place === 'keep' && amount >= money.received)
+    return 'Вернули все деньги — значит, клиент отказался или заплатит заново. Выберите одно из двух.'
+  return null
+}
+
+/** @param {unknown} value @returns {value is RefundPlace} */
+export const isRefundPlace = (value) => typeof value === 'string' && value in REFUND_PLACES
+
+const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
+const kzt = (/** @type {number} */ value) => `${money.format(value)} ₸`
 
 /**
  * Сумма брони, которую ждём первой: у заказа с бронью — всё, кроме остатка; иначе брони нет.
@@ -134,9 +210,6 @@ export function markAmount(input, order, money) {
 /** @param {unknown} value @returns {value is MarkMethod} */
 export const isMarkMethod = (value) => typeof value === 'string' && value in MARK_METHODS
 
-/** @param {unknown} value @returns {value is CancelKind} */
-export const isCancelKind = (value) => value === 'mistake' || value === 'refund'
-
 /** Причина отмены или закрытия: обязательна, в одну строку. @param {unknown} value */
 export function readReason(value) {
   const text = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
@@ -157,14 +230,19 @@ export function markBlocked(state) {
   return null
 }
 
+/** Курс, за который платят (не резерв и не заявка без даты). @param {{ path?: string | null }} item */
+export const isPaidItem = (item) => item.path === 'pay' || item.path === 'confirm'
+
 /**
  * Бонусы клиенту после полной оплаты. Рассрочка Kaspi — бонусов нет, организации — скидка уже
  * в цене. Оформлял рассрочку, а заплатил сразу — бонус считаем по наценке из настроек. Часть заказа
- * оплатили бонусами — новые бонусы только за ту долю, что пришла деньгами.
+ * оплатили бонусами — новые бонусы только за ту долю, что пришла деньгами. Вернули часть денег, а
+ * человек учится дальше, — бонусы тоже за остальное; от курса отказались — за него бонусов нет.
  * @param {{ bonus?: number | null, payment: string, company: boolean, total: number,
- *   paidByBonus: number,
- *   items: { price?: number | null, seats: number, path: string, bonus?: number | null,
+ *   paidByBonus: number, givenBack?: number,
+ *   items: { refusedAt?: string | null, price?: number | null, seats: number, path: string, bonus?: number | null,
  *     installmentMonths?: number | null, courseTitle: string }[] }} order
+ *   `givenBack` — вернули деньгами тем, кто учится дальше
  * @param {MarkMethod[]} methods  чем платили (действующие отметки)
  * @param {import('./cart.mjs').InstallmentSettings} settings
  * @returns {{ amount: number, reason: 'ok' | 'credit' | 'company' | 'none' }}
@@ -172,15 +250,20 @@ export function markBlocked(state) {
 export function bonusDue(order, methods, settings) {
   if (order.company) return { amount: 0, reason: 'company' }
   if (methods.includes('kaspi-credit')) return { amount: 0, reason: 'credit' }
-  let amount = order.bonus ?? 0
+  const items = order.items.filter((item) => isPaidItem(item) && !item.refusedAt)
+  const refused = order.items.filter((item) => isPaidItem(item) && item.refusedAt)
+  const total = order.total - refused.reduce((all, item) => all + (item.price ?? 0) * item.seats, 0)
+  let amount = refused.length
+    ? items.reduce((all, item) => all + (item.bonus ?? 0), 0)
+    : (order.bonus ?? 0)
   if (order.payment === 'kaspi-credit')
-    amount = order.items.reduce((sum, item) => {
-      if (item.path !== 'pay' && item.path !== 'confirm') return sum
-      if (!item.installmentMonths || !item.price) return sum + (item.bonus ?? 0)
-      return sum + bonusInPrice(item.price, item.courseTitle, settings) * item.seats
+    amount = items.reduce((all, item) => {
+      if (!item.installmentMonths || !item.price) return all + (item.bonus ?? 0)
+      return all + bonusInPrice(item.price, item.courseTitle, settings) * item.seats
     }, 0)
-  if (order.paidByBonus > 0 && order.total > 0)
-    amount = Math.floor((amount * Math.max(0, order.total - order.paidByBonus)) / order.total)
+  const notMoney = order.paidByBonus + (order.givenBack ?? 0)
+  if (notMoney > 0 && total > 0)
+    amount = Math.floor((amount * Math.max(0, total - notMoney)) / total)
   return amount > 0 ? { amount, reason: 'ok' } : { amount: 0, reason: 'none' }
 }
 

@@ -21,9 +21,11 @@ import type { CrmPayment } from '@/domain/integrations'
 import { cardDue } from '@/domain/orderMoney.mjs'
 import type { Order, Payment } from '../../payload-types'
 import { passToCrm } from './crm/pass'
+import { recordCardRefund } from './orderMoney/cardRefund'
 import { lockOrder, withOrder } from './orderMoney/lock'
 import { saveMoney } from './orderMoney/recalc'
 import { sendPaidMail } from './paidMail'
+import { groupGone } from './sales/lessons'
 import { syncPlaces } from './sales/places'
 import { siteUrl } from './seo'
 import { notifyMismatch, notifyOverpaid, notifyPaid } from './telegram/notify'
@@ -110,7 +112,8 @@ export async function startPayment(
   if (!order) return { status: 'not_found' }
   if (order.moneyState === 'paid') return { status: 'paid' }
   const amount = dueByCard(order)
-  if (!amount) return { status: 'not_payable' }
+  // Группу отменили — денег за неё не берём: менеджер предложит другую или вернёт оплату (№ 40).
+  if (!amount || (await groupGone(payload, order))) return { status: 'not_payable' }
   const client = halykClient()
   const config = halykConfig()
   if (!client || !config) return { status: 'off' }
@@ -243,12 +246,30 @@ async function applyBankState(payload: Payload, attempt: Payment, result: BankSt
     reason: result.reason ?? attempt.reason ?? undefined,
     checkedAt: new Date().toISOString(),
   }
+  // Возврат: сумму и место в заказе записывает recordCardRefund. Платёж вернули, а об оплате мы узнать не
+  // успели — сначала оплата, иначе возвращать было бы нечего.
+  if (result.state === 'refunded' && attempt.state !== 'refunded') {
+    const total = result.refunded ?? attempt.amount
+    const whole = total >= attempt.amount
+    // Вернули всё, а об оплате сайт не знал: в заказе менять нечего, письма «Вы записаны» не нужно.
+    const unknown = attempt.state !== 'paid'
+    if (unknown && !whole) await markPaid(payload, attempt, details)
+    else
+      await payload.update({
+        collection: 'payments',
+        id: attempt.id,
+        data: { ...details, ...(unknown ? { state: 'refunded' as const } : {}) },
+        ...options,
+      })
+    if (!unknown || !whole) await recordCardRefund(payload, attempt.id, total, null)
+    return whole ? ('refunded' as const) : ('paid' as const)
+  }
   // pending и hold (списание не подтвердилось) — ждём; оплаченное не откатываем ничем, кроме возврата.
   const next: Payment['state'] =
     result.state === 'pending' || result.state === 'hold'
       ? attempt.state
-      : attempt.state === 'paid' && result.state !== 'refunded'
-        ? 'paid'
+      : attempt.state === 'paid' || attempt.state === 'refunded'
+        ? attempt.state
         : result.state
   if (next === 'paid' && attempt.state !== 'paid') return markPaid(payload, attempt, details)
   if (next === 'mismatch' && attempt.state !== 'mismatch')
@@ -259,25 +280,13 @@ async function applyBankState(payload: Payload, attempt: Payment, result: BankSt
     data: { ...details, state: next },
     ...options,
   })
-  const ownerId = orderId(attempt)
-  if (next === 'refunded' && attempt.state === 'paid' && ownerId) {
-    await withOrder(payload, ownerId, async (order, req) => {
-      // Бронь и остаток — два платежа: вернули один, второй остаётся.
-      const paidAmount = await paidByCard(payload, ownerId, req)
-      const patch = paidAmount
-        ? { paymentState: 'paid' as const, paidAmount }
-        : { paymentState: 'refunded' as const }
-      return saveMoney(payload, order, patch, req)
-    })
-    await syncPlaces(payload, ownerId)
-  }
   return next
 }
 
 const orderId = (attempt: Payment) =>
   (attempt.order && typeof attempt.order === 'object' ? attempt.order.id : attempt.order) ?? null
 
-/** Всего пришло картой по заказу: все платежи, которые подтвердил банк. */
+/** Сколько по карте сейчас у центра: все платежи, которые подтвердил банк, без возвращённого. */
 async function paidByCard(payload: Payload, id: number, req: PayloadRequest) {
   const { docs } = await payload.find({
     collection: 'payments',
@@ -286,7 +295,7 @@ async function paidByCard(payload: Payload, id: number, req: PayloadRequest) {
     req,
     ...options,
   })
-  return docs.reduce((sum, item) => sum + item.amount, 0)
+  return docs.reduce((sum, item) => sum + item.amount - (item.refundedAmount ?? 0), 0)
 }
 
 type Details = Partial<Payment>

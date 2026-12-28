@@ -5,6 +5,7 @@
 
 import { clientLetter, coursesTitle } from './clientLetter.mjs'
 import { untilText } from './invoiceTime.mjs'
+import { LINK_IN_CABINET } from './lessonLink.mjs'
 
 const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
 /** @param {number} n */
@@ -51,7 +52,7 @@ export function paidLetter(input) {
       ]
     : [
         cabinetUrl
-          ? `${online ? 'Ссылка на Zoom появится в личном кабинете перед занятием, там же будут записи уроков и сертификат.' : 'Расписание, записи уроков и сертификат — в личном кабинете.'} Накануне старта пришлём напоминание.`
+          ? `${online ? `${LINK_IN_CABINET}, там же будут записи уроков и сертификат.` : 'Расписание, записи уроков и сертификат — в личном кабинете.'} Накануне старта пришлём напоминание.`
           : `Накануне старта пришлём напоминание${online ? ' со ссылкой на занятие' : ' с адресом'}.`,
       ]
   const signIn = input.company

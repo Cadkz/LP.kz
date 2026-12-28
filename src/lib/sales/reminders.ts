@@ -4,12 +4,15 @@ import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { googleCalendarLink } from '@/domain/eventCalendar.mjs'
 import { lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay, dayToDate } from '@/domain/launchSync.mjs'
-import { astanaClock, dueReminders } from '@/domain/reminders.mjs'
+import { linkText } from '@/domain/lessonLink.mjs'
+import { isLive } from '@/domain/orderPlaces.mjs'
+import { astanaClock, dueReminders, reminded } from '@/domain/reminders.mjs'
 import type { Launch, Order } from '../../../payload-types'
 import { siteMode } from '../courseRequest'
 import { formatKzt } from '../format'
 import { mailConfigured, sendMail } from '../mail'
 import {
+  cabinetAddress,
   centerAddress,
   lessonEvent,
   lessonLink,
@@ -49,21 +52,27 @@ function letter(
   item: Item,
   launch: Launch,
   address: string | null,
+  cabinetUrl: string | null,
   left = 0,
 ) {
   const at = startTimeText(launch.time)
   const when = kind === 'day' ? 'Завтра' : 'Сегодня'
   const link = lessonLink(order, launch)
   const offline = launch.format === 'offline'
-  const place = onlyBooked(order)
-    ? 'Ссылка на занятие откроется после полной оплаты заказа. Если платите не вы, уточните у того, кто вас записал.'
-    : 'Ссылку на занятие пришлёт менеджер или тренер перед началом. Если её нет за 30 минут до старта — ответьте на это письмо.'
+  // Те же слова, что в письме об оплате: ссылка — в кабинете (аудит 28.12.2026, № 39).
+  const place = linkText({
+    cabinet: Boolean(cabinetUrl),
+    booked: onlyBooked(order),
+    link: Boolean(link),
+  })
   const blocks: LetterBlock[] = [
     { kind: 'title', text: `${when}${at ? ` ${at}` : ''} — первое занятие` },
     { kind: 'facts', title: item.courseTitle, rows: lessonRows(launch, address) },
   ]
   if (!offline && link) blocks.push({ kind: 'button', label: 'Войти в Zoom', url: link })
-  if (!offline && !link) blocks.push({ kind: 'text', text: place })
+  if (!offline && place) blocks.push({ kind: 'text', text: place })
+  if (!offline && !link && cabinetUrl)
+    blocks.push({ kind: 'button', label: 'Открыть личный кабинет', url: cabinetUrl })
   if (left > 0)
     blocks.push({
       kind: 'text',
@@ -82,7 +91,7 @@ function letter(
       items: [
         {
           label: 'Google Календарь',
-          url: googleCalendarLink(lessonEvent(order, { item, launch }, address)),
+          url: googleCalendarLink(lessonEvent(order, { item, launch }, address, cabinetUrl)),
         },
       ],
     })
@@ -130,7 +139,7 @@ export async function sendReminders(payload: Payload, now: Date) {
         { 'items.launch': { in: [...byId.keys()] } },
         // Деньги пришли картой или их отметил менеджер (Kaspi, рассрочка, счёт), заказ не закрыт.
         { received: { greater_than: 0 } },
-        { moneyState: { not_equals: 'closed' } },
+        { moneyState: { not_in: ['closed', 'refunded'] } },
         { mode: { equals: siteMode() } },
       ],
     },
@@ -138,28 +147,32 @@ export async function sendReminders(payload: Payload, now: Date) {
     ...options,
   })
   if (!orders.length) return 0
-  const { address } = await centerAddress(payload)
+  const [{ address }, cabinetUrl] = await Promise.all([
+    centerAddress(payload),
+    cabinetAddress(payload),
+  ])
   let sent = 0
   for (const order of orders) {
     const marks: Sent = { ...((order.reminders as Sent | null) ?? {}) }
     const queue: { kind: 'day' | 'soon'; item: Item; launch: Launch }[] = []
     for (const item of order.items ?? []) {
-      if (item.path !== 'pay' && item.path !== 'confirm') continue
+      if (!isLive(item)) continue
       const launch = byId.get(relId(item.launch) ?? 0)
       if (!launch) continue
+      const start = dateToDay(launch.start)
       const due = dueReminders(
         {
-          start: dateToDay(launch.start),
+          start,
           time: launch.time ?? null,
           sent: {
-            day: Boolean(marks[`${launch.id}:day`]),
-            soon: Boolean(marks[`${launch.id}:soon`]),
+            day: reminded(marks, launch.id, start, 'day'),
+            soon: reminded(marks, launch.id, start, 'soon'),
           },
         },
         now,
       )
       for (const kind of due) {
-        marks[`${launch.id}:${kind}`] = now.toISOString()
+        marks[`${launch.id}:${start}:${kind}`] = now.toISOString()
         queue.push({ kind, item, launch })
       }
     }
@@ -173,7 +186,7 @@ export async function sendReminders(payload: Payload, now: Date) {
     for (const { kind, item, launch } of queue) {
       for (const { to, left } of groups(order, item, kind)) {
         if (!to.length) continue
-        const mail = letter(kind, order, item, launch, address, left)
+        const mail = letter(kind, order, item, launch, address, cabinetUrl, left)
         const result = await sendMail({ to, ...mail })
         if (result.ok) sent += 1
       }

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import type {
-  CollectionAfterChangeHook,
-  CollectionBeforeChangeHook,
-  CollectionConfig,
-  Field,
-  PayloadRequest,
-  Validate,
+import {
+  APIError,
+  type CollectionAfterChangeHook,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+  type Field,
+  type PayloadRequest,
+  type Validate,
 } from 'payload'
 import type { Launch, StudyGroup } from '../../../payload-types'
 import { isEmail, normalizeEmail, safeLink } from '../../domain/cabinet.mjs'
@@ -170,7 +171,7 @@ export const studyGroups: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description:
-          'Сайт ставит галочку, если не уверен в днях: число занятий в расписании не сошлось с датами или даты перенесли. Проверили — снимите.',
+          'Сайт ставит галочку, если не уверен в днях: число занятий в расписании не сошлось с датами или даты перенесли. Пока она стоит, ученик видит «Дни уточняются» вместо дней уроков. Проверили — снимите.',
       },
     },
   ],
@@ -183,6 +184,19 @@ const memberBeforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, ope
   if ('email' in data) data.email = normalizeEmail(data.email) || null
   if (data.accessUntil) data.accessUntil = dayToDate(dateToDay(data.accessUntil))
   if (!req.context?.enrolling) {
+    // Перенести только в кабинете — напоминания и место остались бы в прежней группе (№ 41).
+    if (
+      operation === 'update' &&
+      originalDoc?.source === 'order' &&
+      'group' in data &&
+      relId(data.group) !== relId(originalDoc.group)
+    )
+      throw new APIError(
+        'Этот ученик пришёл из заказа. Чтобы перевести его, откройте заказ и нажмите «Перевести в другую группу»: вместе с ним перейдут место, напоминания и письма.',
+        409,
+        null,
+        true,
+      )
     if (operation === 'create')
       Object.assign(data, { source: 'manual', order: null, seatKey: null })
     else for (const name of SITE_FIELDS) data[name] = relId(originalDoc?.[name]) ?? null
@@ -223,7 +237,10 @@ export const groupMembers: CollectionConfig = {
       relationTo: 'study-groups',
       required: true,
       index: true,
-      admin: { description: 'Переносите ученика в другую группу — выберите её здесь.' },
+      admin: {
+        description:
+          'Добавили сами — другую группу выберите здесь. Ученика из заказа переводят в заказе: «Перевести в другую группу».',
+      },
     },
     textField('name', 'ФИО', true),
     {

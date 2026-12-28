@@ -111,8 +111,14 @@ test('забыли пароль: код на почту, новый пароль
   await page.locator('input[name="consent"]').check()
   await page.getByRole('button', { name: 'Открыть кабинет' }).click()
   await expect(page.locator('main')).toContainText('Ближайшие группы')
-  await page.getByRole('button', { name: /Выйти/ }).first().click()
-  await expect(page.locator('#cabinet-password')).toBeVisible()
+  // Кабинет только что открылся заново: первое нажатие может прийтись на ещё не ожившую страницу.
+  await pressUntil(
+    async () => {
+      const exit = page.getByRole('button', { name: /Выйти/ }).first()
+      if (await exit.isEnabled({ timeout: 500 }).catch(() => false)) await exit.click()
+    },
+    () => expect(page.locator('#cabinet-password')).toBeVisible({ timeout: 3000 }),
+  )
 
   const code = await codeFor(page, person.email, 'Забыли пароль?', /код для нового пароля/)
   await page.locator('#cabinet-code').fill(code)

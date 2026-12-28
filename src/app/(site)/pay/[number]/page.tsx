@@ -8,6 +8,7 @@ import { canAskKaspi } from '@/lib/orderMoney/kaspi'
 import { needsPeople, peoplePath } from '@/lib/orderPeople'
 import { cms } from '@/lib/payload'
 import { kaspiNote, payNext } from '@/lib/payNext'
+import { groupGone } from '@/lib/sales/lessons'
 
 export const metadata: Metadata = {
   title: 'Оплата курса',
@@ -42,7 +43,8 @@ export default async function PayPage({ params, searchParams }: Props) {
   }
   const [attempt, contacts] = await Promise.all([lastPayment(payload, order.id), getContacts()])
   const config = halykConfig()
-  const due = dueByCard(order)
+  const gone = await groupGone(payload, order)
+  const due = gone ? 0 : dueByCard(order)
   const next = await payNext(payload, order, config ? due : 0)
   return (
     <PayView
@@ -51,6 +53,7 @@ export default async function PayPage({ params, searchParams }: Props) {
       back={back === 'ok' || back === 'fail' ? back : null}
       lastState={attempt?.state ?? null}
       due={due}
+      gone={gone}
       online={config !== null}
       test={config?.mode === 'test'}
       phone={contacts.callPhone}

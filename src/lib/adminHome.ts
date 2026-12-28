@@ -2,9 +2,24 @@ import type { Payload } from 'payload'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { shortCourseTitle } from '@/domain/courseTitle.mjs'
 import { dateToDay, dayToDate, saleState } from '@/domain/launchSync.mjs'
+import { untoldLaunches, untoldOrders } from './changes/pending'
 
 /** Строка «Требует внимания»: что случилось и куда нажать. */
 export type AdminAlert = { text: string; href: string; action: string }
+
+/** Письма о переменах: эту строку видит и менеджер. */
+export const LETTERS = '/admin/letters'
+
+/** Сколько групп и заказов поменялись, а людям не сказали. Сбой счёта рабочий стол не ломает. */
+async function untoldCount(payload: Payload) {
+  try {
+    const [launches, orders] = await Promise.all([untoldLaunches(payload), untoldOrders(payload)])
+    return { launches: launches.length, orders: orders.length }
+  } catch (error) {
+    console.error('Рабочий стол: перемены не посчитаны', error)
+    return { launches: 0, orders: 0 }
+  }
+}
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
 
@@ -20,7 +35,8 @@ export async function adminHome(payload: Payload) {
     where: NonNullable<Parameters<Payload['count']>[0]['where']>,
   ) => payload.count({ collection, where, overrideAccess: true }).then((r) => r.totalDocs)
 
-  const [orders, requests, noCourse, failed, noTrainer, launches] = await Promise.all([
+  const [untold, orders, requests, noCourse, failed, noTrainer, launches] = await Promise.all([
+    untoldCount(payload),
     count('orders', { createdAt: { greater_than: since } }),
     count('course-requests', { createdAt: { greater_than: since } }),
     count('launches', {
@@ -68,6 +84,17 @@ export async function adminHome(payload: Payload) {
   ])
 
   const alerts: AdminAlert[] = []
+  if (untold.launches || untold.orders)
+    alerts.push({
+      text: `Людям ещё не сообщили о переменах. ${[
+        untold.launches ? `Групп: ${untold.launches}` : '',
+        untold.orders ? `${untold.launches ? 'заказов' : 'Заказов'}: ${untold.orders}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ')}.`,
+      href: LETTERS,
+      action: 'Проверить и отправить',
+    })
   if (noCourse)
     alerts.push({
       text: `Групп в расписании без курса на сайте: ${noCourse}. Посетители их не видят.`,

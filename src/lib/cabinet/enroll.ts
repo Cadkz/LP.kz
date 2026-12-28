@@ -4,6 +4,7 @@ import { accessLastDay, normalizeEmail } from '@/domain/cabinet.mjs'
 import { dateToDay, dayToDate } from '@/domain/launchSync.mjs'
 import { lessonDays, refreshLessons } from '@/domain/lessonDays.mjs'
 import { placeHeld } from '@/domain/orderMoney.mjs'
+import { isLive } from '@/domain/orderPlaces.mjs'
 import type { Launch, Order, StudyGroup } from '../../../payload-types'
 import { siteMode } from '../courseRequest'
 import { withOrder } from '../orderMoney/lock'
@@ -27,7 +28,7 @@ type Seat = {
 function orderSeats(order: Order): Seat[] {
   // Заказы до корзины (04–07.12) — на один курс, без строк.
   const items = order.items?.length
-    ? order.items.filter((item) => item.path === 'pay' || item.path === 'confirm')
+    ? order.items.filter(isLive)
     : [{ id: 'one', launch: order.launch, seats: order.seats ?? 1, listeners: order.listeners }]
   return items.flatMap((item, row) => {
     const launch = relId(item.launch)
@@ -81,7 +82,7 @@ async function addSeats(req: PayloadRequest, order: Order, groupId: number, seat
 }
 
 /** Группа запуска: есть — она, нет — новая с уроками по дням. Отменённый запуск группы не получает. */
-async function ensureGroup(req: PayloadRequest, launchId: number) {
+export async function ensureGroup(req: PayloadRequest, launchId: number) {
   const { docs } = await req.payload.find({
     collection: 'study-groups',
     where: { launch: { equals: launchId } },
@@ -167,11 +168,11 @@ export async function enrollLaunch(req: PayloadRequest, group: StudyGroup) {
 export async function enrollMissing(payload: Payload) {
   const { rows } = await (payload.db as unknown as PostgresAdapter).drizzle.execute(sql`
     select o.id from orders o
-    where o.received > 0 and o.money_state <> 'closed' and o.mode = ${siteMode()}
+    where o.received > 0 and o.money_state not in ('closed', 'refunded') and o.mode = ${siteMode()}
       and not exists (select 1 from group_members m where m.order_id = o.id)
       and (o.launch_id is not null or exists (
         select 1 from orders_items i join launches l on l.id = i.launch_id
-        where i._parent_id = o.id and i.path in ('pay', 'confirm') and l.status <> 'cancelled'))
+        where i._parent_id = o.id and i.path in ('pay', 'confirm') and i.refused_at is null and l.status <> 'cancelled'))
     order by o.id desc limit 50`)
   let added = 0
   for (const row of rows)

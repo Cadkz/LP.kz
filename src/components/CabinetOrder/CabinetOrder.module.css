@@ -38,6 +38,18 @@
   font-size: var(--text-sm);
 }
 
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.change a {
+  text-decoration: underline;
+}
+
 .state {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);

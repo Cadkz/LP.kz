@@ -13,6 +13,7 @@ export type AdminLink = {
 export type AdminIcon =
   | 'orders'
   | 'requests'
+  | 'letters'
   | 'courses'
   | 'dates'
   | 'trainers'
@@ -34,15 +35,22 @@ export const ADMIN_MAIN: AdminSection[] = [
       {
         href: list('orders'),
         label: 'Заказы',
-        note: 'Кто купил, что оплачено, счета',
+        note: 'Оплата, резерв и заявки из корзины, счета',
         icon: 'orders',
         manager: true,
       },
       {
         href: list('course-requests'),
         label: 'Заявки',
-        note: 'Вопросы, резерв, обучение сотрудников',
+        note: 'Вопросы, обучение сотрудников, сообщить о старте',
         icon: 'requests',
+        manager: true,
+      },
+      {
+        href: '/admin/letters',
+        label: 'Письма о переменах',
+        note: 'Перенос, отмена, перевод, возврат: кому ещё не сообщили',
+        icon: 'letters',
         manager: true,
       },
     ],

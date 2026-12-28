@@ -81,7 +81,7 @@ export function invoiceRows(order: Order, scope: 'now' | 'all'): InvoiceRow[] {
   }
   return items.flatMap((item) => {
     const paid = item.path === 'pay' || (scope === 'all' && item.path === 'confirm')
-    if (!paid || !item.due || !item.seats) return []
+    if (!paid || item.refusedAt || !item.due || !item.seats) return []
     const snapshot = item.launchSnapshot as Snapshot
     const booking = item.mode === 'booking'
     return [

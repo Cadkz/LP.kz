@@ -9,6 +9,8 @@ import {
 import type { Student } from '../../../payload-types'
 import { saveCourseRequest } from '../courseRequest'
 import { passToCrm } from '../crm/pass'
+import { siteUrl } from '../seo'
+import { ownOrder } from './orders'
 
 /**
  * Обращение из кабинета — обычная заявка-вопрос: «Заявки», лид в Битрикс24, Telegram. Почты и ФИО
@@ -17,9 +19,14 @@ import { passToCrm } from '../crm/pass'
 export async function sendHelp(
   payload: Payload,
   student: Student,
-  { topic, phone, message }: ReturnType<typeof checkHelp>['value'],
+  { topic, phone, message, order: orderId }: ReturnType<typeof checkHelp>['value'],
   clientHash: string,
 ) {
+  const emails = (student.emails ?? []).map((row) => row.email)
+  // Заказ — только свой: номер из адреса страницы сам по себе ничего не значит.
+  const order = orderId
+    ? await ownOrder(payload, { kind: 'email', email: student.email, emails }, orderId)
+    : null
   const saved = await saveCourseRequest(
     payload,
     {
@@ -34,8 +41,14 @@ export async function sendHelp(
       seats: null,
       comment: [
         `Личный кабинет: ${HELP_TOPICS[topic]}.`,
+        ...(order
+          ? [
+              `Заказ ${order.number}: ${order.courses.map((course) => [course.title, course.when].filter(Boolean).join(', ')).join('; ')}. ${order.stateLabel}.`,
+              `Открыть заказ: ${siteUrl()}/admin/collections/orders/${order.id}`,
+            ]
+          : []),
         message,
-        `Почты в кабинете: ${(student.emails ?? []).map((row) => row.email).join(', ')}`,
+        `Почты в кабинете: ${emails.join(', ')}`,
       ]
         .filter(Boolean)
         .join('\n'),

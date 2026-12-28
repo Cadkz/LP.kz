@@ -7,6 +7,7 @@ import {
   type Field,
 } from 'payload'
 import { astanaToday } from '../../domain/courseSchedule.mjs'
+import { addChange, launchState } from '../../domain/launchChanges.mjs'
 import { dateToDay, dayToDate, SHEET_FIELDS, saleState } from '../../domain/launchSync.mjs'
 import { moveLessons } from '../../lib/cabinet/enroll'
 import { checkOpenings } from '../../lib/courseOpening'
@@ -70,6 +71,17 @@ const beforeChange: CollectionBeforeChangeHook = ({ data, originalDoc, operation
       if (changed) data.manualEdit = true
     }
   }
+  // Дату, время, формат поменяли или группу отменили (в админке или таблицей): помним, какой она была, —
+  // по этому видно, кого ещё не предупредили. Из браузера поле не берём: страница могла устареть.
+  data.changes =
+    operation === 'update' && originalDoc
+      ? addChange(
+          originalDoc.changes,
+          launchState(originalDoc),
+          launchState({ ...originalDoc, ...data }),
+          new Date().toISOString(),
+        )
+      : null
   const code = data.code ?? originalDoc?.code
   const start = dateToDay((data.start ?? originalDoc?.start) as string | null)
   const title = data.titleInSheet ?? originalDoc?.titleInSheet
@@ -136,6 +148,12 @@ export const launches: CollectionConfig = {
       name: 'groupLink',
       type: 'ui',
       admin: { components: { Field: '/components/LaunchGroup/LaunchGroup#LaunchGroup' } },
+    },
+    {
+      // Кого касается перенос или отмена и готовое письмо им (аудит 28.12.2026, № 40).
+      name: 'lettersPanel',
+      type: 'ui',
+      admin: { components: { Field: '/components/LaunchLetters/LaunchLetters#LaunchLetters' } },
     },
     {
       // Запуск на сайте виден всегда, кроме отменённых и пропавших из таблицы (src/lib/launches.ts).
@@ -312,10 +330,10 @@ export const launches: CollectionConfig = {
           ],
         },
         {
-          ...textField('lessonLink', 'Ссылка на занятие (Zoom) для напоминаний'),
+          ...textField('lessonLink', 'Ссылка на занятие (Zoom)'),
           admin: {
             description:
-              'Уходит в письмах накануне и в день старта тем, кто оплатил. Очно — пусто: в письме будет адрес центра.',
+              'Стоит в личном кабинете у каждого урока и в письмах накануне и в день старта — тем, кто оплатил. Очно — пусто: в письме будет адрес центра.',
           },
         } as Field,
       ],
@@ -326,5 +344,7 @@ export const launches: CollectionConfig = {
     } as Field,
     // Последняя прочитанная строка таблицы: из неё «Вернуть как в таблице».
     { name: 'sheetRow', type: 'json', admin: { hidden: true } },
+    // Какой группа была до каждой перемены (src/domain/launchChanges.mjs).
+    { name: 'changes', type: 'json', admin: { hidden: true } },
   ],
 }

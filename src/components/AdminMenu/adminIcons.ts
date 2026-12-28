@@ -4,6 +4,7 @@ import {
   GraduationCap,
   House,
   Inbox,
+  Mail,
   MessageSquareQuote,
   Newspaper,
   Phone,
@@ -15,6 +16,7 @@ import {
 export const ADMIN_ICONS = {
   orders: ShoppingBag,
   requests: Inbox,
+  letters: Mail,
   courses: GraduationCap,
   dates: CalendarDays,
   trainers: UserRound,

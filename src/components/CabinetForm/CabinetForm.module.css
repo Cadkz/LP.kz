@@ -30,6 +30,10 @@
   overflow-wrap: anywhere;
 }
 
+.text a {
+  text-decoration: underline;
+}
+
 .error,
 .done {
   margin: 0;

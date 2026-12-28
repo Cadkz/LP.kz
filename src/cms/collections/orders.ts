@@ -91,6 +91,13 @@ const items: Field = {
       ],
     },
     { name: 'launchSnapshot', label: 'Запуск для счёта', type: 'json', admin: { hidden: true } },
+    {
+      // Клиент отказался от этого курса, деньги вернули: места, уроков и напоминаний больше нет.
+      name: 'refusedAt',
+      label: 'Отказался от курса',
+      type: 'date',
+      admin: { readOnly: true, condition: (_, item) => Boolean(item?.refusedAt) },
+    },
     listenersField('Слушатели (для сертификатов)'),
   ],
 }
@@ -153,18 +160,20 @@ export const orders: CollectionConfig = {
     defaultColumns: [
       'number',
       'createdAt',
+      'courses',
       'buyer.name',
+      'buyer.phone',
       'moneyState',
       'total',
-      'received',
       'leftToPay',
-      'payment',
     ],
+    // Клиент звонит — ищут по имени, телефону или почте, номера заказа он не помнит.
+    listSearchableFields: ['number', 'buyer.name', 'buyer.phone', 'buyer.email', 'buyer.company'],
     components: {
       beforeListTable: ['/components/OrderFilters/OrderFilters#OrderFilters'],
     },
     description:
-      'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
+      'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. «Без оплаты» — резерв и заявки из корзины. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
   },
   defaultSort: '-createdAt',
   access: { read: isStaff, create: nobody, update: nobody, delete: isAdmin },
@@ -174,6 +183,24 @@ export const orders: CollectionConfig = {
       name: 'moneyPanel',
       type: 'ui',
       admin: { components: { Field: '/components/OrderMoney/OrderMoney#OrderMoney' } },
+    },
+    {
+      // Перевод в другую группу и письма о переменах (аудит 28.12.2026, № 40, 41, 43).
+      name: 'changesPanel',
+      type: 'ui',
+      admin: { components: { Field: '/components/OrderChanges/OrderChanges#OrderChanges' } },
+    },
+    {
+      // Только колонка списка: названия курсов заказа (№ 44).
+      name: 'courses',
+      label: 'Курс',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: false,
+          Cell: '/components/OrderCoursesCell/OrderCoursesCell#OrderCoursesCell',
+        },
+      },
     },
     { name: 'number', label: 'Номер', type: 'text', unique: true, required: true, index: true },
     {
@@ -278,8 +305,10 @@ export const orders: CollectionConfig = {
     { name: 'closedAt', type: 'date', admin: { hidden: true } },
     { name: 'closedBy', type: 'text', admin: { hidden: true } },
     { name: 'closeReason', type: 'text', admin: { hidden: true } },
-    // Сколько мест сайт снял у запусков за этот заказ: [{ launch, seats }]. Пусто — ещё не снимал.
+    // Сколько мест сайт снял у групп за этот заказ: [{ launch, seats, item }]. Пусто — ещё не снимал.
     { name: 'seatsTaken', type: 'json', admin: { hidden: true } },
+    // Переводы в другую группу: кто, когда, откуда и куда (src/lib/changes/transfer.ts).
+    { name: 'transfers', type: 'json', admin: { hidden: true } },
     items,
     {
       type: 'row',
@@ -376,7 +405,8 @@ export const orders: CollectionConfig = {
           name: 'launchSnapshot',
           label: 'Запуск для счёта (код, даты, формат)',
           type: 'json',
-          admin: readOnly,
+          // Показ поля тянул редактор кода с чужого сервера при каждом открытии заказа.
+          admin: { hidden: true },
         },
         textField('invoiceToken', 'Ключ ссылки на счёт'),
         textField('clientHash', 'Отметка адреса (для лимита частоты)'),

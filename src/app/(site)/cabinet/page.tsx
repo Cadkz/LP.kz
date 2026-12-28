@@ -10,6 +10,7 @@ import { CabinetSignup } from '@/components/CabinetSignup/CabinetSignup'
 import { CabinetSteps } from '@/components/CabinetSteps/CabinetSteps'
 import { CabinetWelcome } from '@/components/CabinetWelcome/CabinetWelcome'
 import { PageShell } from '@/components/PageShell/PageShell'
+import { awaitsPayment } from '@/lib/cabinet/orders'
 import { coursesOf, ordersOf } from '@/lib/cabinet/sections'
 import { consentPoints, knownName } from '@/lib/cabinet/students'
 import {
@@ -71,10 +72,11 @@ async function Entry() {
 }
 
 async function Welcome({ viewer, newcomer }: { viewer: Viewer; newcomer: boolean }) {
-  const [launches, contacts, orders] = await Promise.all([
+  const [launches, contacts, orders, waiting] = await Promise.all([
     getLaunches({ course: { exists: true } }),
     getContacts(),
     ordersOf(viewer.subject),
+    awaitsPayment(await cms(), viewer.subject),
   ])
   return (
     <CabinetWelcome
@@ -83,6 +85,7 @@ async function Welcome({ viewer, newcomer }: { viewer: Viewer; newcomer: boolean
         .slice(0, NEXT_GROUPS)}
       newcomer={newcomer}
       orders={orders}
+      waiting={waiting}
       whatsapp={contacts.whatsappHref}
     />
   )

@@ -1,4 +1,5 @@
 import { BookOpen, CreditCard, FileText } from 'lucide-react'
+import Link from 'next/link'
 import type { OrderView } from '@/lib/cabinet/orders'
 import { formatKzt } from '@/lib/format'
 import { BonusIcon } from '../BonusIcon/BonusIcon'
@@ -112,6 +113,14 @@ export function CabinetOrder({ order }: { order: OrderView }) {
             <p className={styles.bonus}>
               <BonusIcon />
               Бонусы за заказ: {formatKzt(order.bonus.amount)}, действуют до {order.bonus.until}
+            </p>
+          )}
+          {order.change && (
+            <p className={styles.change}>
+              <Link href={`/cabinet/help?about=transfer&order=${order.id}`}>
+                Перенести на другую дату
+              </Link>
+              <Link href={`/cabinet/help?about=refund&order=${order.id}`}>Отказаться от курса</Link>
             </p>
           )}
           <p className={styles.number}>

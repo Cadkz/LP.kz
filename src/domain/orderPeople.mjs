@@ -4,18 +4,17 @@
 // tests/orderPeople.test.mjs; запись — src/lib/orderPeople.ts.
 
 import { asObject, checkListener } from './order.mjs'
+import { isPaidItem } from './orderMoney.mjs'
 
 /** @typedef {{ name: string, phone: string, email: string }} Person */
 /**
  * @typedef {{ id?: string | null, path?: string | null, seats: number,
- *   listeners?: { name?: string | null }[] | null }} PeopleItem
+ *   refusedAt?: string | null, listeners?: { name?: string | null }[] | null }} PeopleItem
  */
 
 /** Сколько мест строки заказа ещё без имени: у резерва и заявки сотрудников не спрашиваем. */
 export const emptySeats = (/** @type {PeopleItem} */ item) =>
-  item.path === 'pay' || item.path === 'confirm'
-    ? Math.max(0, item.seats - (item.listeners?.length ?? 0))
-    : 0
+  isPaidItem(item) && !item.refusedAt ? Math.max(0, item.seats - (item.listeners?.length ?? 0)) : 0
 
 /** Мест без имени во всём заказе. @param {PeopleItem[] | null | undefined} items */
 export const emptyPlaces = (items) => (items ?? []).reduce((sum, item) => sum + emptySeats(item), 0)

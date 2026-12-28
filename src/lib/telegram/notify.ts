@@ -16,6 +16,7 @@ import {
   requestMessage,
   surveyMessage,
   type TelegramMessage,
+  transferMessage,
   unpaidMessage,
 } from '@/domain/telegram.mjs'
 import type { CartDraft, CourseRequest, Order } from '../../../payload-types'
@@ -114,7 +115,7 @@ export const notifyManualPaid = (
 export const notifyCancelled = (
   payload: Payload,
   order: Order,
-  markId: number,
+  markId: string,
   cancel: Parameters<typeof cancelledMessage>[1],
 ) =>
   notify(payload, `mark-cancel:${order.number}:${markId}`, () =>
@@ -180,6 +181,17 @@ export const notifySurvey = (
   payload: Payload,
   survey: Parameters<typeof surveyMessage>[0] & { id: number },
 ) => notify(payload, `survey:${survey.id}`, () => surveyMessage(survey))
+
+/** Менеджер перевёл людей в другую группу. */
+export const notifyTransfer = (
+  payload: Payload,
+  order: Order,
+  transferId: string,
+  move: Parameters<typeof transferMessage>[1],
+) =>
+  notify(payload, `transfer:${order.number}:${transferId}`, () =>
+    transferMessage(orderInput(order), move),
+  )
 
 /** Организация вписала сотрудников после оплаты. Ключ — сколько мест осталось: частями — по письму на часть. */
 export const notifyPeople = (

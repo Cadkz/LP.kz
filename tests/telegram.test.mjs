@@ -62,9 +62,12 @@ test('отметка менеджера: бронь, доплата с бону�
   assert.match(booking, /Отметил: Антон &lt;b&gt;/)
   const rest = manualPaidMessage(order, { ...mark, first: false, left: 0, bonus: 62_000 }).text
   assert.match(rest, /Доплата получена[\s\S]*оплачен полностью[\s\S]*Положено бонусов: 62\s000 ₸/)
-  const cancel = { amount: 1000, by: 'Антон', reason: 'не тот заказ', refund: false, left: 1000 }
+  const cancel = { amount: 1000, by: 'Антон', reason: 'не тот заказ', what: 'cancel', left: 1000 }
   assert.match(cancelledMessage(order, cancel).text, /отменена: 1\s000 ₸[\s\S]*не тот заказ/)
-  assert.match(cancelledMessage(order, { ...cancel, refund: true }).text, /Деньги вернули клиенту/)
+  assert.match(
+    cancelledMessage(order, { ...cancel, what: 'refund' }).text,
+    /Деньги вернули клиенту/,
+  )
 })
 
 test('заказ, заявка из корзины, неоплаченный заказ', () => {

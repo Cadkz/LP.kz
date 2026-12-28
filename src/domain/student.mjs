@@ -144,6 +144,8 @@ export function checkProfile(raw, today) {
 /** Обращение из кабинета: тема — для менеджера. */
 export const HELP_TOPICS = /** @type {const} */ ({
   find: 'Не вижу свой курс',
+  transfer: 'Перенести на другую дату',
+  refund: 'Отказаться от курса',
   certificate: 'Ошибка в сертификате',
   delete: 'Удалить мои данные',
   other: 'Другой вопрос',
@@ -157,6 +159,11 @@ export const helpTopic = (value) =>
     : 'other'
 
 const HELP_MAX = 700
+/** Причину отказа и удаления данных можно не писать. */
+const NO_MESSAGE = new Set(['delete', 'refund'])
+
+/** Просьба о заказе: перенести или отказаться. Решает менеджер. @param {HelpTopic} topic */
+export const aboutOrder = (topic) => topic === 'transfer' || topic === 'refund'
 
 /**
  * @param {unknown} raw
@@ -171,6 +178,8 @@ export function checkHelp(raw) {
     typeof input.message === 'string' ? input.message.replace(/\r\n?/g, '\n').trim() : ''
   if (message.length > HELP_MAX || hasControl(message))
     errors.message = `Не длиннее ${HELP_MAX} символов`
-  else if (topic !== 'delete' && message.length < 5) errors.message = 'Напишите хотя бы пару слов'
-  return { errors, value: { topic, phone, message } }
+  else if (!NO_MESSAGE.has(topic) && message.length < 5)
+    errors.message = 'Напишите хотя бы пару слов'
+  const order = aboutOrder(topic) ? Number(input.order) || 0 : 0
+  return { errors, value: { topic, phone, message, order } }
 }

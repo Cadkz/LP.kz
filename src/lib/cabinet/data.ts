@@ -53,6 +53,8 @@ export type GroupFacts = {
   /** Общая ссылка на занятие из запуска. */
   zoom: string | null
   cancelled: boolean
+  /** Дни уроков сотрудник ещё не подтвердил: точными их не показываем (№ 36). */
+  daysUnsure?: boolean
   trainer: { title: string; slug: string | null } | null
   lessons: {
     date: string | null
@@ -109,6 +111,8 @@ export type CourseView = {
   time: string | null
   offline: boolean
   trainer: GroupFacts['trainer']
+  /** Дни уроков ещё не подтвердили: точно известен только старт. */
+  daysUnsure: boolean
   /** Занятий всего и уже прошло — полоска «4 из 10». После конца доступа уроков нет, счёт остаётся. */
   total: number
   passed: number
@@ -156,10 +160,18 @@ export function courseView(
   const today = astanaToday(new Date(now))
   const open = access === 'ok' || access === 'booked'
   const time = group.time ? timeText(group.time) : null
-  const nextIndex = group.lessons.findIndex(
+  // Дни не подтверждены — верим только старту из расписания, у остальных уроков дня не показываем. После
+  // курса занятия прошли, в какие бы дни они ни были.
+  const unsure = group.daysUnsure === true
+  const ended = today > group.end
+  const plan = group.lessons.map((lesson, i) => {
+    const date = unsure && i === 0 ? group.start : unsure && !ended ? null : lesson.date
+    return { ...lesson, date, shown: unsure && i > 0 ? null : date }
+  })
+  const nextIndex = plan.findIndex(
     (lesson) => lesson.date && !lessonOver({ date: lesson.date, time: group.time }, now),
   )
-  const lessons = (open ? group.lessons : []).map((lesson, i): LessonView => {
+  const lessons = (open ? plan : []).map((lesson, i): LessonView => {
     const zoom = safeLink(lesson.zoom) ?? group.zoom
     const recording = safeLink(lesson.recording)
     const slot = lessonSlot(
@@ -176,8 +188,8 @@ export function courseView(
     return {
       n: i + 1,
       title: lesson.title?.trim() || null,
-      date: lesson.date,
-      day: lesson.date ? dayName(lesson.date, today) : null,
+      date: lesson.shown,
+      day: lesson.shown ? dayName(lesson.shown, today) : null,
       time: group.time,
       slot,
       href: slot === 'zoom' ? zoom : slot === 'recording' ? recording : null,
@@ -207,13 +219,15 @@ export function courseView(
     offline: group.offline,
     trainer: group.trainer,
     total: group.lessons.length,
-    passed: group.lessons.filter(
+    daysUnsure: unsure && !ended,
+    passed: plan.filter(
       (lesson) => lesson.date && lessonOver({ date: lesson.date, time: group.time }, now),
     ).length,
     program: group.program,
     until: until && access === 'ok' ? dayText(until, today) : null,
     paysOther: extra.paysOther === true,
-    left: access === 'booked' && !extra.paysOther ? (extra.left ?? null) : null,
+    // Группу отменили — доплачивать за неё не просим.
+    left: access === 'booked' && !extra.paysOther && !group.cancelled ? (extra.left ?? null) : null,
     leftUntil: extra.leftUntil ?? null,
     payHref: extra.payHref ?? '/cabinet/orders',
     certificate: extra.certificate ?? null,
@@ -250,6 +264,7 @@ function groupFacts(
     offline: launch?.format === 'offline',
     zoom: safeLink(launch?.lessonLink),
     cancelled: launch?.status === 'cancelled',
+    daysUnsure: group.checkDates === true,
     trainer: trainer
       ? {
           title: trainer.title,
@@ -304,6 +319,15 @@ export async function loadGroups(payload: Payload, ids: (number | null)[]) {
   )
 }
 
+/** От этого курса отказались, деньги вернули: для этого места заказ — как возвращённый целиком (№ 43). */
+function memberOrder(member: GroupMember, order: Order | undefined) {
+  const row = member.seatKey?.split(':')[1]
+  const refused = row && order?.items?.some((item) => item.id === row && item.refusedAt)
+  return refused && order
+    ? { ...order, received: 0, leftToPay: 0, moneyState: 'refunded' as const }
+    : order
+}
+
 /** Доступ записи ученика: заказ чужого режима сайта (тестовый на рабочем) доступа не даёт. */
 export function accessOf(
   member: GroupMember,
@@ -311,7 +335,7 @@ export function accessOf(
   orders: Map<number, Order>,
   today: string,
 ) {
-  const order = orders.get(relId(member.order) ?? 0)
+  const order = memberOrder(member, orders.get(relId(member.order) ?? 0))
   const until = accessLastDay(dateToDay(member.accessUntil) || null, group.end)
   return {
     until,

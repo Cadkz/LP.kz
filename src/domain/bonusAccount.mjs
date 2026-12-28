@@ -44,3 +44,24 @@ export function bonusAccount(earned, spent, today) {
     until: left[0]?.until ?? null,
   }
 }
+
+/**
+ * Чем из бонусов заплатили за заказ: отметки «Бонусы» минус бонусы, которые вернули. Возвращаем с последних.
+ * @param {{ state?: string | null, what?: string | null, method: string, amount: number, createdAt: string }[]} marks
+ *   отметки одного заказа
+ * @returns {{ amount: number, createdAt: string }[]}
+ */
+export function spentBonus(marks) {
+  const own = marks.filter((mark) => mark.state === 'active' && mark.method === 'bonus')
+  let back = own
+    .filter((mark) => mark.what === 'refund')
+    .reduce((sum, mark) => sum + mark.amount, 0)
+  return own
+    .filter((mark) => mark.what !== 'refund')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .flatMap(({ amount, createdAt }) => {
+      const off = Math.min(amount, back)
+      back -= off
+      return amount > off ? [{ amount: amount - off, createdAt }] : []
+    })
+}

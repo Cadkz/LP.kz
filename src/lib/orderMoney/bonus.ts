@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload, PayloadRequest } from 'payload'
-import { bonusAccount } from '@/domain/bonusAccount.mjs'
+import { bonusAccount, spentBonus } from '@/domain/bonusAccount.mjs'
 import { normalizeEmail } from '@/domain/cabinet.mjs'
 import { bonusLastDay, fullPaidAt } from '@/domain/cabinetOrders.mjs'
 import type { InstallmentSettings } from '@/domain/cart.mjs'
@@ -41,9 +41,9 @@ export function accountOf(
   const own = marksByOrder(marks)
   return bonusAccount(
     orders.flatMap((order) => bonusLot(order, own.get(order.id) ?? [], installment) ?? []),
-    marks
-      .filter((mark) => mark.state === 'active' && mark.method === 'bonus')
-      .map((mark) => ({ amount: mark.amount, day: dateToDay(mark.createdAt) })),
+    [...own.values()]
+      .flatMap(spentBonus)
+      .map((spend) => ({ amount: spend.amount, day: dateToDay(spend.createdAt) })),
     today,
   )
 }

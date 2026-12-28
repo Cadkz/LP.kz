@@ -24,6 +24,7 @@ function status(course: CourseView, featured: boolean) {
     return 'Заполните анкету слушателя — по ней выпишем сертификат.'
   if (course.next && !featured)
     return `${course.phase === 'soon' ? 'Первое занятие' : 'Ближайшее'}: ${course.next.day ?? ''}`
+  if (course.daysUnsure && course.phase === 'running') return 'Дни занятий уточняются.'
   if (course.phase === 'past' && course.until) return `Записи уроков открыты до ${course.until}`
   return null
 }
@@ -69,7 +70,7 @@ export function CabinetCourseRow({ course, featured }: { course: CourseView; fea
       </div>
       <div className={styles.progress}>
         {course.phase !== 'cancelled' && (
-          <CabinetProgress passed={course.passed} total={course.total} />
+          <CabinetProgress passed={course.passed} total={course.total} unsure={course.daysUnsure} />
         )}
       </div>
       <div className={styles.actions}>

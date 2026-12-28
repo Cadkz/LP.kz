@@ -86,6 +86,7 @@ export function CabinetLesson({ lesson }: { lesson: LessonView }) {
             )}
           </p>
         )}
+        {!lesson.day && !over && <p className={styles.when}>Дни уточняются</p>}
         {lesson.slot === 'recording' && lesson.href && (
           <p className={styles.rule}>
             <ShieldAlert size={16} strokeWidth={1.75} aria-hidden />

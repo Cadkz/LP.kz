@@ -88,6 +88,15 @@ export const payments: CollectionConfig = {
     },
     textField('reason', 'Пояснение банка'),
     {
+      name: 'refundedAmount',
+      label: 'Из них банк вернул клиенту, ₸',
+      type: 'number',
+      admin: {
+        condition: (data) => Boolean(data?.refundedAmount),
+        description: 'Ставит только ответ банка: кнопка «Проверить возврат в банке» в заказе.',
+      },
+    },
+    {
       type: 'row',
       fields: [
         {

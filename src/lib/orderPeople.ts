@@ -3,6 +3,7 @@ import { normalizeEmail } from '@/domain/cabinet.mjs'
 import { clientLaunch } from '@/domain/clientLetter.mjs'
 import { placeHeld } from '@/domain/orderMoney.mjs'
 import { emptyPlaces, emptySeats, type Person, readPeople } from '@/domain/orderPeople.mjs'
+import { isLive } from '@/domain/orderPlaces.mjs'
 import type { Order } from '../../payload-types'
 import { enrollOrder } from './cabinet/enroll'
 import { orderByKey } from './halyk'
@@ -33,7 +34,7 @@ export type PeopleCourse = {
 
 export const peopleCourses = (order: Order): PeopleCourse[] =>
   (order.items ?? []).flatMap((item) =>
-    item.id && (item.path === 'pay' || item.path === 'confirm')
+    item.id && isLive(item)
       ? [
           {
             id: item.id,

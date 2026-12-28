@@ -35,8 +35,10 @@ function cardNext(payment) {
 /** @param {CrmPayment} payment */
 export function paymentMark(payment) {
   if (payment.state === 'kaspi') return 'Клиент просит счёт в Kaspi.kz вместо карты'
+  if (payment.state === 'transfer') return `Перевели в другую группу (${payment.invoiceId})`
   if (!payment.manual) return `${PAID_MARK}, платёж ${payment.invoiceId}`
   if (payment.state === 'refunded') return `Деньги вернули клиенту (${payment.invoiceId})`
+  if (payment.manual.undone) return `Запись о возврате отменена (${payment.invoiceId})`
   if (payment.state === 'cancelled') return `Отметка об оплате отменена (${payment.invoiceId})`
   return `Оплата отмечена менеджером (${payment.invoiceId})`
 }
@@ -50,11 +52,13 @@ function manualComment(payment, manual) {
   const test = payment.test ? ' (ТЕСТ: заказ с тестовой копии сайта)' : ''
   const rest = manual.left
     ? `Осталось оплатить: ${kzt(manual.left)} из ${kzt(manual.total)}.`
-    : 'Заказ оплачен полностью.'
+    : payment.state === 'refunded'
+      ? 'Доплачивать клиенту ничего не нужно.'
+      : 'Заказ оплачен полностью.'
   if (undone(payment))
     return [
-      `[b]${paymentMark(payment)}: −${kzt(payment.amount)}[/b]${test}`,
-      `Заказ ${payment.orderNumber}. Отменил: ${manual.by}. Причина: ${payment.note ?? 'не указана'}.`,
+      `[b]${paymentMark(payment)}: ${manual.undone ? '' : '−'}${kzt(payment.amount)}[/b]${test}`,
+      `Заказ ${payment.orderNumber}, ${manual.method}. ${payment.state === 'refunded' ? 'Записал' : 'Отменил'}: ${manual.by}. Причина: ${payment.note ?? 'не указана'}.`,
       `${rest} Проверьте стадию сделки — сайт её назад не двигает.`,
     ].join('\n')
   return [
@@ -71,6 +75,12 @@ function manualComment(payment, manual) {
  */
 export function paymentComment(payment) {
   if (payment.manual) return manualComment(payment, payment.manual)
+  if (payment.state === 'transfer')
+    return [
+      `[b]${paymentMark(payment)}[/b]${payment.test ? ' (ТЕСТ: заказ с тестовой копии сайта)' : ''}`,
+      payment.note ?? '',
+      `Заказ ${payment.orderNumber}. Оплата не изменилась.`,
+    ].join('\n')
   if (payment.state === 'kaspi')
     return [
       `[b]${paymentMark(payment)}: ${kzt(payment.amount)}[/b]${payment.test ? ' (ТЕСТ: заказ с тестовой копии сайта)' : ''}`,
@@ -106,7 +116,7 @@ function todoTitle(payment) {
   if (payment.state === 'kaspi') return `Выставить счёт в Kaspi.kz: ${kzt(payment.amount)}`
   if (payment.manual)
     return undone(payment)
-      ? `Отметка об оплате отменена: ${kzt(payment.amount)} — проверить сделку`
+      ? `${payment.state === 'refunded' ? 'Деньги вернули клиенту' : payment.manual.undone ? 'Запись о возврате отменена' : 'Отметка об оплате отменена'}: ${kzt(payment.amount)} — проверить сделку`
       : `Оплата получена: ${kzt(payment.amount)} — подтвердить места`
   return payment.state === 'paid'
     ? `${PAID_MARK}: ${kzt(payment.amount)} — подтвердить места`
@@ -118,7 +128,9 @@ function todoTitle(payment) {
  * @param {CrmPayment} payment
  */
 export const needsTodo = (payment) =>
-  payment.manual ? undone(payment) || payment.manual.first === true : !cardRest(payment)
+  payment.manual
+    ? undone(payment) || payment.manual.first === true
+    : payment.state !== 'transfer' && !cardRest(payment)
 
 /**
  * Дело менеджеру в сделке.

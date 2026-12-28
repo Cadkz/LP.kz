@@ -1,28 +1,25 @@
 'use client'
 
 import { useState } from 'react'
-import { CANCEL_LABELS, type CancelKind, REASON_MAX, REASON_MIN } from '@/domain/orderMoney.mjs'
+import { REASON_MAX, REASON_MIN } from '@/domain/orderMoney.mjs'
 import { formatKzt } from '@/lib/format'
 import type { HistoryLine, OrderMoneyView } from '@/lib/orderMoney/view'
 import { AdminButton } from '../AdminButton/AdminButton'
-import { AdminChoice } from '../AdminChoice/AdminChoice'
 import type { RunAction } from '../OrderMoney/OrderMoney'
 import styles from '../OrderMoney/OrderMoney.module.css'
 
 type Props = { money: OrderMoneyView; busy: boolean; run: RunAction }
 
-const KINDS = (Object.keys(CANCEL_LABELS) as CancelKind[]).map((value) => ({
-  value,
-  label: CANCEL_LABELS[value],
-}))
-
-/** Отмена отметки: ошибка или возврат денег, причина обязательна. */
+/** Отмена ошибочной записи, причина обязательна. Вернули деньги клиенту — это «Вернули деньги» выше. */
 function CancelForm({ line, busy, run, onClose }: Omit<Props, 'money'> & CancelProps) {
-  const [kind, setKind] = useState<CancelKind | null>(null)
   const [reason, setReason] = useState('')
   return (
     <div className={styles.form}>
-      <AdminChoice legend="Почему отменяете" value={kind} options={KINDS} onChange={setKind} />
+      <p className={styles.note}>
+        {line.refund
+          ? 'Только если возврат записали по ошибке: деньги и место вернутся как были.'
+          : 'Только если отметили по ошибке. Вернули деньги клиенту — нажмите выше «Вернули деньги».'}
+      </p>
       <label className={styles.field}>
         Причина
         <input
@@ -33,12 +30,14 @@ function CancelForm({ line, busy, run, onClose }: Omit<Props, 'money'> & CancelP
       </label>
       <div className={styles.actions}>
         <AdminButton
-          disabled={busy || !kind || reason.trim().length < REASON_MIN}
+          disabled={busy || reason.trim().length < REASON_MIN}
           onClick={async () => {
-            if (await run('cancel', { markId: line.markId, kind, reason })) onClose()
+            if (await run('cancel', { markId: line.markId, reason })) onClose()
           }}
         >
-          {busy ? 'Отменяю…' : `Отменить отметку на ${formatKzt(line.amount)}`}
+          {busy
+            ? 'Отменяю…'
+            : `Отменить ${line.refund ? 'запись о возврате' : 'отметку'} на ${formatKzt(line.amount)}`}
         </AdminButton>
         <AdminButton secondary disabled={busy} onClick={onClose}>
           Не отменять
@@ -50,7 +49,7 @@ function CancelForm({ line, busy, run, onClose }: Omit<Props, 'money'> & CancelP
 
 type CancelProps = { line: HistoryLine; onClose: () => void }
 
-/** История оплат заказа: кто, когда, сколько и чем; отменённые — зачёркнуты, с причиной. */
+/** История оплат и возвратов заказа: кто, когда, сколько и чем; отменённые — зачёркнуты, с причиной. */
 export function OrderMoneyHistory({ money, busy, run }: Props) {
   const [cancelling, setCancelling] = useState<string | null>(null)
   if (!money.history.length) return null
@@ -59,10 +58,12 @@ export function OrderMoneyHistory({ money, busy, run }: Props) {
       {money.history.map((line) => (
         <li key={line.id} className={styles.line}>
           <p className={line.cancelled ? styles.struck : undefined}>
+            {line.refund ? 'Вернули ' : ''}
             {formatKzt(line.amount)}, {line.method}.{' '}
-            {line.markId || line.cancelled ? 'Отметил: ' : ''}
+            {line.markId || line.cancelled ? (line.refund ? 'Записал: ' : 'Отметил: ') : ''}
             {line.who}, {line.at}
           </p>
+          {line.note && !line.cancelled && <p className={styles.note}>{line.note}</p>}
           {line.mail && !line.cancelled && <p className={styles.note}>{line.mail}</p>}
           {line.cancelled && (
             <p className={styles.note}>
@@ -76,7 +77,7 @@ export function OrderMoneyHistory({ money, busy, run }: Props) {
               <CancelForm line={line} busy={busy} run={run} onClose={() => setCancelling(null)} />
             ) : (
               <AdminButton secondary disabled={busy} onClick={() => setCancelling(line.id)}>
-                Отменить отметку
+                {line.refund ? 'Записали по ошибке' : 'Отменить отметку'}
               </AdminButton>
             ))}
         </li>

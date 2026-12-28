@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
-import { HELP_TOPICS, type HelpTopic } from '@/domain/student.mjs'
+import { aboutOrder, HELP_TOPICS, type HelpTopic } from '@/domain/student.mjs'
 import { type CabinetReply, cabinetCall } from '@/lib/cabinetCall'
 import { Button } from '../Button/Button'
 import {
@@ -14,15 +15,23 @@ import { requestFieldStyles as field, RequestField } from '../RequestField/Reque
 
 const HINTS: Record<HelpTopic, string> = {
   find: 'Какой курс, когда учились или оплатили, на какое имя и почту. Есть номер заказа — напишите его.',
+  transfer: 'Когда вам удобно: месяц, дни недели, время.',
+  refund: 'По желанию: почему отказываетесь.',
   certificate: 'Какой курс и что исправить.',
   delete: 'По желанию: почему удаляете. Удалятся кабинет и доступ к курсам, вернуть их нельзя.',
   other: 'Напишите вопрос, менеджер ответит.',
 }
 
-type Props = { topic: HelpTopic; phone: string; disabled: boolean }
+type Props = {
+  topic: HelpTopic
+  phone: string
+  disabled: boolean
+  /** Заказ, из которого пришли: «Revit, 11–22 января 2027». */
+  order: { id: number; text: string } | null
+}
 
 /** Обращение к менеджеру из кабинета: почты и ФИО подставит сайт. */
-export function CabinetHelp({ topic: initial, phone: known, disabled }: Props) {
+export function CabinetHelp({ topic: initial, phone: known, disabled, order }: Props) {
   const [topic, setTopic] = useState<HelpTopic>(initial)
   const [phone, setPhone] = useState(known)
   const [message, setMessage] = useState('')
@@ -32,7 +41,15 @@ export function CabinetHelp({ topic: initial, phone: known, disabled }: Props) {
   async function submit() {
     if (busy) return
     setBusy(true)
-    setReply(await cabinetCall('profile', { action: 'help', topic, phone, message }))
+    setReply(
+      await cabinetCall('profile', {
+        action: 'help',
+        topic,
+        phone,
+        message,
+        order: order?.id,
+      }),
+    )
     setBusy(false)
   }
 
@@ -42,6 +59,7 @@ export function CabinetHelp({ topic: initial, phone: known, disabled }: Props) {
         <p className={styles.text}>
           <strong>Отправили, номер {reply.number}.</strong> Менеджер свяжется с вами в рабочее
           время.
+          {aboutOrder(topic) && ' До его ответа запись и оплата остаются как есть.'}
         </p>
       </div>
     )
@@ -61,12 +79,26 @@ export function CabinetHelp({ topic: initial, phone: known, disabled }: Props) {
           ))}
         </select>
       </RequestField>
+      {aboutOrder(topic) && (
+        <p className={styles.text}>
+          {order && (
+            <>
+              Заказ: {order.text}.<br />
+            </>
+          )}
+          Это просьба: решение примет менеджер и свяжется с вами. Условия —{' '}
+          <Link href="/about/refund" target="_blank">
+            правила возврата и переноса
+          </Link>
+          .
+        </p>
+      )}
       <RequestField
         id="message"
         label="Подробнее"
         hint={HINTS[topic]}
         error={reply.errors?.message}
-        required={topic !== 'delete'}
+        required={topic !== 'delete' && topic !== 'refund'}
       >
         <textarea
           id="message"
