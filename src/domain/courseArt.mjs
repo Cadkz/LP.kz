@@ -87,7 +87,7 @@ const ART = new Map([
   ['sertifikaciya-autodesk-certified-professional-acp', 80], // Сертификация Autodesk Certified Professional (ACP)
   ['specialnyy-revit-metallicheskie-konstrukcii', 81], // Специальный курс «Revit. Металлические конструкции»
   ['specialnyy-revit-proektirovanie-konstrukciy-lep', 82], // Специальный курс Revit проектирование конструкций ЛЭП
-  ['formirovanie-raschetnyh-shem-analiz-rezultatov-rascheta', 83], // Формирование расчетных схем … в SCAD Office v23 по СП РК EN для начинающих
+  ['formirovanie-raschetnyh-shem-analiz-rezultatov-rascheta', 83], // Формирование расчетных схем … в SCAD Office по СП РК EN для начинающих
   ['autodesk-civil-3d', 84], // Autodesk Civil 3D
   ['autodesk-revit-architecture-rasshirennyy', 85], // Autodesk Revit Architecture. Расширенный курс
   ['autodesk-revit-mep-slabotochnye-seti', 86], // Autodesk Revit MEP: слаботочные сети

@@ -49,6 +49,7 @@ import * as migration_20261225_140000_course_page_texts from './20261225_140000_
 import * as migration_20261225_160000_course_about from './20261225_160000_course_about'
 import * as migration_20261225_161000_course_about_texts from './20261225_161000_course_about_texts'
 import * as migration_20261225_162000_course_names_program from './20261225_162000_course_names_program'
+import * as migration_20261228_060000_licence_and_versions from './20261228_060000_licence_and_versions'
 
 export const migrations = [
   {
@@ -305,5 +306,10 @@ export const migrations = [
     up: migration_20261225_162000_course_names_program.up,
     down: migration_20261225_162000_course_names_program.down,
     name: '20261225_162000_course_names_program',
+  },
+  {
+    up: migration_20261228_060000_licence_and_versions.up,
+    down: migration_20261228_060000_licence_and_versions.down,
+    name: '20261228_060000_licence_and_versions',
   },
 ]
