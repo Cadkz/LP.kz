@@ -58,17 +58,6 @@ const PAGES = [
   },
 ]
 
-const NEWS = {
-  title: 'Новый сайт учебного центра — тестовая версия',
-  kind: 'news',
-  excerpt: 'Собираем новый сайт: каталог курсов, расписание, запись и оплата онлайн.',
-  body: [
-    'Это демоновость тестовой копии нового сайта «Лайн-Практик».',
-    'Дальше по плану: курсы и тренеры со старого сайта, расписание из Google-таблицы, ' +
-      'запись на курс с передачей заявки в Битрикс24, оплата картой и ИИ-консультант.',
-  ].join('\n\n'),
-}
-
 const payload = await getPayload({ config })
 try {
   const onlyIfEmpty = process.env.SEED_ONLY_IF_EMPTY === '1'
@@ -89,14 +78,7 @@ try {
         await payload.update({ collection: 'pages', id: docs[0].id, data, overrideAccess: true })
       else await payload.create({ collection: 'pages', data, overrideAccess: true })
     }
-    const news = await payload.count({ collection: 'publications', overrideAccess: true })
-    if (news.totalDocs === 0)
-      await payload.create({
-        collection: 'publications',
-        data: { ...NEWS, status: 'published' },
-        overrideAccess: true,
-      })
-    console.log('Демоданные загружены: контакты, 3 страницы, новость.')
+    console.log('Демоданные загружены: контакты, 3 страницы.')
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)

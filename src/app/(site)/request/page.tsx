@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { type RequestHelp, RequestView } from '@/components/RequestView/RequestView'
+import { RequestView } from '@/components/RequestView/RequestView'
+import { requestTopic } from '@/domain/requestTopic.mjs'
 import { getRequestContext } from '@/lib/catalog'
 import { getContacts } from '@/lib/contacts'
-import { getHomeBlocks } from '@/lib/homePage'
 
 export const metadata: Metadata = {
   title: 'Заявка',
@@ -16,7 +16,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 /**
- * Заявка с сайта: /request?kind=signup|reserve|corporate|question&course=<адрес>&launch=<ID>.
+ * Заявка с сайта: /request?kind=signup|reserve|corporate|question&course=<адрес>&launch=<ID>&topic=exam.
  * Курса нет или снят с публикации — в каталог (кроме общего вопроса и обучения сотрудников без курса).
  */
 export default async function RequestPage({ searchParams }: Props) {
@@ -29,23 +29,18 @@ export default async function RequestPage({ searchParams }: Props) {
     Number.isSafeInteger(launch) && launch > 0 ? launch : null,
   )
   if (!context) redirect('/courses')
-  const page = context.course ? `/courses/${context.course.slug}` : '/request'
-  return <RequestView context={context} page={page} help={await requestHelp(context)} />
-}
-
-/** Справа от формы без курса: пункты «Обучения сотрудников» (как на главной) и контакты. */
-async function requestHelp(context: {
-  kind: string
-  course: unknown
-}): Promise<RequestHelp | undefined> {
-  if (context.course) return undefined
-  const [contacts, blocks] = await Promise.all([
-    getContacts(),
-    context.kind === 'corporate' ? getHomeBlocks() : null,
-  ])
-  return {
-    points: blocks?.corporate.points ?? [],
-    phone: contacts.callPhone,
-    whatsapp: contacts.whatsappHref,
-  }
+  // Обучение сотрудников без курса — форма внизу страницы «Компаниям» (аудит 25.12.2026, № 35).
+  if (context.kind === 'corporate' && !context.course) redirect('/companies#request')
+  if (context.course)
+    return <RequestView context={context} page={`/courses/${context.course.slug}`} />
+  const topic = requestTopic(one(params.topic))
+  const contacts = await getContacts()
+  return (
+    <RequestView
+      context={context}
+      page={topic?.page ?? '/request'}
+      topic={topic}
+      help={{ phone: contacts.callPhone, whatsapp: contacts.whatsappHref }}
+    />
+  )
 }

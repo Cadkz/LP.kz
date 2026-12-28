@@ -9,6 +9,7 @@ type Props = {
   launch: number | null
   errors: Record<string, string>
   emailRequired: boolean
+  topic?: { text: string; hint: string } | null
 }
 
 const COMMENT: Record<RequestKind, { label: string; hint?: string }> = {
@@ -26,9 +27,9 @@ const described = (id: string, error?: string, hint?: string) =>
   error ? `${id}-error` : hint ? `${id}-hint` : undefined
 
 /** Поля формы заявки: какие показывать — по виду заявки. */
-export function RequestFields({ kind, launches, launch, errors, emailRequired }: Props) {
+export function RequestFields({ kind, launches, launch, errors, emailRequired, topic }: Props) {
   const range = seatsRange(kind)
-  const comment = COMMENT[kind]
+  const comment = topic ? { ...COMMENT[kind], hint: topic.hint } : COMMENT[kind]
   const emailHint = emailRequired ? 'На неё придёт письмо, когда откроется запись' : undefined
   return (
     <div className={styles.grid}>
@@ -136,6 +137,7 @@ export function RequestFields({ kind, launches, launch, errors, emailRequired }:
             name="comment"
             rows={4}
             maxLength={1000}
+            defaultValue={topic?.text}
             className={`${field.input} ${field.textarea}`}
             aria-invalid={Boolean(errors.comment)}
             aria-describedby={described('comment', errors.comment, comment.hint)}

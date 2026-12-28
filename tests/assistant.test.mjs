@@ -148,7 +148,7 @@ test('правила: Лайни, без продажи ПО и прайсов, 
     ASSISTANT_TOOLS.map((tool) => tool.name),
     ['searchCourses', 'courseDetails', 'courseSchedule', 'handoffToManager', 'showSitePage'],
   )
-  assert.equal(sitePageCard('corporate')?.href, '/request?kind=corporate')
+  assert.equal(sitePageCard('corporate')?.href, '/companies')
   assert.equal(sitePageCard('nope'), null)
 })
 

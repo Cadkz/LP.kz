@@ -57,6 +57,27 @@
   line-height: var(--leading-normal);
 }
 
+/* «468 отзывов слушателей» (аудит 25.12.2026, № 11). */
+.reviews {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand);
+  text-underline-offset: 4px;
+}
+
+.reviews svg {
+  flex: none;
+  color: var(--color-link);
+}
+
+.reviews:hover {
+  text-decoration-color: currentcolor;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -34,7 +34,7 @@
    | `BOOTSTRAP_ADMIN_EMAIL` | ваша почта для входа в админку |
    | `BOOTSTRAP_ADMIN_PASSWORD` | пароль для админки, не короче 16 символов |
 
-6. Нажмите «Deploy» и подождите 3–5 минут. Когда сборка закончится, Vercel покажет «Congratulations!» → «Continue to Dashboard». На странице проекта в строке «Domains» — адрес сайта вида `lp-kz-….vercel.app`, рядом кнопка «Visit». Этот адрес и есть ссылка на тестовый сайт. Первая сборка сама создаст таблицы, загрузит демоданные (контакты со старого l-p.kz, «О центре», одну новость) и заведёт вас администратором.
+6. Нажмите «Deploy» и подождите 3–5 минут. Когда сборка закончится, Vercel покажет «Congratulations!» → «Continue to Dashboard». На странице проекта в строке «Domains» — адрес сайта вида `lp-kz-….vercel.app`, рядом кнопка «Visit». Этот адрес и есть ссылка на тестовый сайт. Первая сборка сама создаст таблицы, загрузит демоданные (контакты со старого l-p.kz, «О центре») и заведёт вас администратором.
 7. Хранилище картинок: в проекте вкладка «Storage» → «Create Database» → «Blob», доступ «Public», галочка «Add a read-write token env var…», «Create» и подключить к проекту `lp-kz`. В «Settings» → «Environment Variables» появится `BLOB_READ_WRITE_TOKEN`.
 8. «Deployments» → у верхней записи три точки → «Redeploy», чтобы сайт увидел хранилище.
 9. Когда всё работает — в «Settings» → «Environment Variables» удалите `BOOTSTRAP_ADMIN_EMAIL` и `BOOTSTRAP_ADMIN_PASSWORD`.

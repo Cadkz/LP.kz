@@ -1,4 +1,5 @@
 import {
+  Building2,
   CalendarDays,
   GraduationCap,
   House,
@@ -20,5 +21,6 @@ export const ADMIN_ICONS = {
   reviews: MessageSquareQuote,
   news: Newspaper,
   home: House,
+  companies: Building2,
   contacts: Phone,
 } as const

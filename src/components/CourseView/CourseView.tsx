@@ -101,6 +101,7 @@ export function CourseView({
               software={software}
               trainers={trainers}
               certificate={Boolean(blocks.certificate)}
+              reviews={{ own: blocks.reviewsTotal, total: blocks.reviewsAll }}
             />
           </div>
           <div className={styles.main}>

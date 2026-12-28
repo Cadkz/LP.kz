@@ -1,0 +1,49 @@
+.section {
+  display: grid;
+  gap: var(--title-gap);
+}
+
+.title {
+  font-size: var(--text-course-h2);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.name {
+  font-size: var(--text-h4);
+  line-height: var(--leading-snug);
+}
+
+.text {
+  margin: 0;
+  line-height: var(--leading-normal);
+}
+
+.price {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--text-price);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.each {
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: var(--space-6);
+  }
+}

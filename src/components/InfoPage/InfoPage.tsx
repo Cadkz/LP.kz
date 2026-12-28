@@ -12,16 +12,19 @@ import { TextRows } from '../TextRows/TextRows'
 export function InfoPage({
   page,
   cta,
+  actions,
   children,
 }: {
   page: Page
   cta?: PageCtaData
+  /** Кнопки под заголовком. */
+  actions?: ReactNode
   /** Блок после текста, до плашки с действием (документы на «Сертификации»). */
   children?: ReactNode
 }) {
   return (
     <PageShell>
-      <PageIntro title={page.title} lead={page.lead} />
+      <PageIntro title={page.title} lead={page.lead} actions={actions} />
       <TextRows markup={page.body} />
       {children}
       {cta && <PageCta {...cta} />}

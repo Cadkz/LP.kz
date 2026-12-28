@@ -123,6 +123,21 @@ button {
   white-space: nowrap;
 }
 
+/* Зона нажатия 44 px у ссылки-строки (аудит 25.12.2026, № 38): невидимая, вёрстку не двигает. */
+:where(.touch-zone) {
+  display: inline-block;
+}
+
+.touch-zone {
+  position: relative;
+}
+
+.touch-zone::after {
+  position: absolute;
+  inset: min(0px, calc(50% - var(--touch-target) / 2)) 0;
+  content: "";
+}
+
 /* Первый Tab на странице: мимо шапки и меню сразу к содержанию. Виден, только пока в фокусе. */
 .skip-link {
   position: fixed;

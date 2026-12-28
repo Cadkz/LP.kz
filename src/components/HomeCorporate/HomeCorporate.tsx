@@ -13,7 +13,7 @@ type Props = {
 
 /**
  * «Обучение сотрудников» на главной: тёмный блок — заголовок, текст и пункты слева, справа
- * заявка (форма /request?kind=corporate) и телефоном. Тексты — админка «Главная страница».
+ * заявка (форма внизу страницы «Компаниям»), ссылка на саму страницу и телефон. Тексты — админка «Главная страница».
  */
 export function HomeCorporate({ title, text, points, phone }: Props) {
   return (
@@ -38,8 +38,11 @@ export function HomeCorporate({ title, text, points, phone }: Props) {
             Напишите, сколько человек и каким программам нужно обучить — менеджер свяжется,
             согласует даты, формат и стоимость.
           </p>
-          <ButtonLink href="/request?kind=corporate" block>
+          <ButtonLink href="/companies#request" block>
             Оставить заявку
+          </ButtonLink>
+          <ButtonLink href="/companies" variant="ghostDark" block>
+            Подробнее об обучении
           </ButtonLink>
           {phone && (
             <a href={phone.href} className={styles.phone}>

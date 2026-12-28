@@ -12,7 +12,7 @@ export function Logo({ tone = 'red' }: { tone?: 'red' | 'white' }) {
   return (
     <Link
       href="/"
-      className={tone === 'red' ? styles.header : styles.footer}
+      className={`${tone === 'red' ? styles.header : styles.footer} touch-zone`}
       aria-label="Учебный центр «Лайн-Практик» — на главную"
     >
       <Image src={tone === 'red' ? red : white} alt="" priority={tone === 'red'} sizes="120px" />

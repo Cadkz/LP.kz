@@ -36,7 +36,7 @@ export default async function AboutPage() {
         text: 'Курсы с тренером онлайн, очно — по запросу и для компаний. Сертификат по окончании. Для компании от 5 человек соберём отдельную группу.',
         links: [
           { label: 'Выбрать курс', href: '/courses' },
-          { label: 'Обучение сотрудников', href: '/request?kind=corporate' },
+          { label: 'Обучение сотрудников', href: '/companies' },
         ],
       }}
     />

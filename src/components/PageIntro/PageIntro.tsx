@@ -11,11 +11,14 @@ export function PageIntro({
   lead,
   meta,
   overline,
+  actions,
 }: {
   title: string
   lead?: string | null
   meta?: ReactNode
   overline?: string
+  /** Кнопки под вводным абзацем — главное действие страницы на первом экране. */
+  actions?: ReactNode
 }) {
   return (
     <header className={styles.intro}>
@@ -23,6 +26,7 @@ export function PageIntro({
       <h1 className={overline ? styles.plain : styles.title}>{title}</h1>
       {lead && <p className={styles.lead}>{lead}</p>}
       {meta && <p className={styles.meta}>{meta}</p>}
+      {actions && <div className={styles.actions}>{actions}</div>}
     </header>
   )
 }

@@ -20,6 +20,17 @@
   color: var(--color-text-muted);
 }
 
+.link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand);
+  text-underline-offset: 4px;
+}
+
+.link:hover {
+  text-decoration-color: currentcolor;
+}
+
 @media (min-width: 640px) {
   .facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));

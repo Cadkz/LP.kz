@@ -53,8 +53,19 @@
     display: inline-flex;
   }
 
+  /* До 1200 px короткому меню и кнопке вместе тесно: «Курсы» ведут туда же, куда кнопка. */
+  :global(header[data-nav="true"]) .cta {
+    display: none;
+  }
+
   /* Кнопка ниже обычной маленькой (36 px): в строке шапки она выглядела тяжёлой. */
   .cta > a {
     height: var(--header-cta-height);
+  }
+}
+
+@media (min-width: 1200px) {
+  :global(header[data-nav="true"]) .cta {
+    display: inline-flex;
   }
 }

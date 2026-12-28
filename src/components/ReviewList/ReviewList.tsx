@@ -12,7 +12,7 @@ function ReviewCard({ review, showCourse }: { review: HomeReview; showCourse: bo
       </p>
       <ReviewText text={review.text} />
       {showCourse && review.course && (
-        <Link href={`/courses/${review.course.slug}`} className={styles.course}>
+        <Link href={`/courses/${review.course.slug}`} className={`${styles.course} touch-zone`}>
           {review.course.title}
         </Link>
       )}

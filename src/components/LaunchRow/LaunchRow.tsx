@@ -20,7 +20,7 @@ function TrainerCell({ name, slug, photo }: Trainer) {
         </span>
       )}
       {slug ? (
-        <Link href={`/trainers/${slug}`} className={styles.name}>
+        <Link href={`/trainers/${slug}`} className={`${styles.name} touch-zone`}>
           {name}
         </Link>
       ) : (
@@ -59,7 +59,11 @@ export function LaunchRow({
       </span>
       <div className={styles.info}>
         {course && (
-          <Link href={`/courses/${course.slug}`} className={styles.course} title={course.title}>
+          <Link
+            href={`/courses/${course.slug}`}
+            className={`${styles.course} touch-zone`}
+            title={course.title}
+          >
             {course.shortTitle}
           </Link>
         )}

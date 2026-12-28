@@ -19,6 +19,7 @@ export type AdminIcon =
   | 'reviews'
   | 'news'
   | 'home'
+  | 'companies'
   | 'contacts'
 export type AdminSection = { title: string; links: AdminLink[] }
 
@@ -89,6 +90,12 @@ export const ADMIN_MAIN: AdminSection[] = [
         label: 'Главная страница',
         note: 'Заголовок, цифры, тренеры, отзывы',
         icon: 'home',
+      },
+      {
+        href: settings('companies-page'),
+        label: 'Компаниям',
+        note: 'Обучение сотрудников: условия, шаги, вопросы',
+        icon: 'companies',
       },
       {
         href: settings('site-settings'),

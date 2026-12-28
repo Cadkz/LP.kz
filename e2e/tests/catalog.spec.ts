@@ -16,7 +16,7 @@ const PAGES = [
   '/certification',
   '/cart',
   '/request?kind=question',
-  '/request?kind=corporate',
+  '/companies',
   '/search?q=Revit',
   '/cabinet',
 ]

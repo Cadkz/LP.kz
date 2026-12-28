@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { pickReviews, reviewFilters } from '../domain/reviewCourses.mjs'
 import { getCatalog } from './catalog'
 import { type HomeReview, toReview } from './homePage'
@@ -54,6 +55,16 @@ export async function getReviewsPage(query: ReviewQuery) {
     reviews: found.slice(0, query.show),
   }
 }
+
+/** Сколько отзывов на сайте — у заголовка главной и на странице курса (аудит 25.12.2026, № 11). */
+export const countReviews = cache(async () => {
+  const payload = await cms()
+  const { totalDocs } = await payload.count({
+    collection: 'reviews',
+    where: { status: { equals: 'published' } },
+  })
+  return totalDocs
+})
 
 /** Сколько отзывов показать на странице тренера. */
 const TRAINER_REVIEWS = 6

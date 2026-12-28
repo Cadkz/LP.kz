@@ -10,12 +10,17 @@ export const MAIN_NAV = [
   { title: 'Курсы', href: '/courses' },
   { title: 'Расписание', href: '/schedule' },
   { title: 'Тренеры', href: '/trainers' },
-  { title: 'Компаниям', href: '/request?kind=corporate' },
+  { title: 'Компаниям', href: '/companies' },
   { title: 'Сертификация', href: '/certification' },
   { title: 'Отзывы', href: '/reviews' },
   { title: 'О центре', href: '/about' },
   { title: 'Контакты', href: '/contacts' },
 ]
+
+/** Короткое меню в закреплённой строке шапки, когда полное уехало (аудит 25.12.2026, № 15). */
+export const SHORT_NAV = MAIN_NAV.filter((item) =>
+  ['/courses', '/schedule', '/companies'].includes(item.href),
+)
 
 /** Колонки ссылок в подвале. */
 export const FOOTER_COLUMNS = [
@@ -26,7 +31,7 @@ export const FOOTER_COLUMNS = [
       { title: 'Расписание', href: '/schedule' },
       { title: 'Тренеры', href: '/trainers' },
       { title: 'Сертификация Autodesk', href: '/certification' },
-      { title: 'Обучение сотрудников', href: '/request?kind=corporate' },
+      { title: 'Обучение сотрудников', href: '/companies' },
     ],
   },
   {

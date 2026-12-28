@@ -150,6 +150,7 @@ export interface Config {
   globals: {
     'site-settings': SiteSetting;
     'home-page': HomePage;
+    'companies-page': CompaniesPage;
     'cabinet-settings': CabinetSetting;
     'course-page': CoursePage;
     'payment-settings': PaymentSetting;
@@ -159,6 +160,7 @@ export interface Config {
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'home-page': HomePageSelect<false> | HomePageSelect<true>;
+    'companies-page': CompaniesPageSelect<false> | CompaniesPageSelect<true>;
     'cabinet-settings': CabinetSettingsSelect<false> | CabinetSettingsSelect<true>;
     'course-page': CoursePageSelect<false> | CoursePageSelect<true>;
     'payment-settings': PaymentSettingsSelect<false> | PaymentSettingsSelect<true>;
@@ -2522,13 +2524,71 @@ export interface HomePage {
       }[]
     | null;
   /**
-   * Лентой со стрелками, в этом порядке. Пусто — до 10 тренеров с фото.
+   * Лентой со стрелками, в этом порядке. Пусто — до 10 тренеров с фото: чья группа раньше, тот первый.
    */
   trainers?: (number | Trainer)[] | null;
   /**
    * В этом порядке, лучше 3 или 6. Пусто — три последних отзыва.
    */
   reviews?: (number | Review)[] | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Страница «Обучение сотрудников» (/companies). Программы, цена места, документы и форма заявки подставляются сами. Пустое поле — текст по умолчанию.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "companies-page".
+ */
+export interface CompaniesPage {
+  id: number;
+  title?: string | null;
+  /**
+   * Одно-два предложения. Пусто — текст по умолчанию.
+   */
+  lead?: string | null;
+  licenceTitle?: string | null;
+  /**
+   * Всегда уточняйте: лицензия действует только на время обучения.
+   */
+  licenceText?: string | null;
+  /**
+   * Карточки, лучше 6. Пусто — по умолчанию.
+   */
+  benefits?:
+    | {
+        title: string;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Шаги по порядку. Пусто — по умолчанию.
+   */
+  steps?:
+    | {
+        title: string;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Вопросы компаний. Пусто — по умолчанию.
+   */
+  faq?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Пусто — берутся название и короткое описание. Title до 60 знаков, description до 160.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2777,6 +2837,46 @@ export interface HomePageSelect<T extends boolean = true> {
       };
   trainers?: T;
   reviews?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "companies-page_select".
+ */
+export interface CompaniesPageSelect<T extends boolean = true> {
+  title?: T;
+  lead?: T;
+  licenceTitle?: T;
+  licenceText?: T;
+  benefits?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  steps?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  faq?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

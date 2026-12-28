@@ -1,13 +1,26 @@
-import { Award, Clock } from 'lucide-react'
+import { Award, Clock, MessageSquareText } from 'lucide-react'
+import Link from 'next/link'
 import { durationText } from '@/domain/duration.mjs'
+import { courseReviewsText } from '@/domain/reviewsCount.mjs'
 import type { CourseCard } from '@/lib/catalog'
 import styles from './CourseFacts.module.css'
 
 /**
- * Факты курса: длительность и документ. Даты и формат — в карточке записи: формат бывает разным у
+ * Факты курса: длительность, документ и отзывы (№ 11: свои отзывы — ниже на странице, без своих —
+ * страница «Отзывы»). Даты и формат — в карточке записи: формат бывает разным у
  * разных групп (аудит 25.12.2026, № 3).
  */
-export function CourseFacts({ card, certificate }: { card: CourseCard; certificate: boolean }) {
+export function CourseFacts({
+  card,
+  certificate,
+  reviews,
+}: {
+  card: CourseCard
+  certificate: boolean
+  /** own — отзывы об этом курсе, total — все отзывы на сайте. */
+  reviews: { own: number; total: number }
+}) {
+  const reviewsNote = courseReviewsText(reviews.total, reviews.own)
   const facts = [
     card.duration ? { icon: Clock, text: durationText(card.duration) } : null,
     certificate ? { icon: Award, text: 'Сертификат' } : null,
@@ -20,6 +33,17 @@ export function CourseFacts({ card, certificate }: { card: CourseCard; certifica
           {text}
         </li>
       ))}
+      {reviewsNote && (
+        <li className={styles.fact}>
+          <MessageSquareText size={20} strokeWidth={1.75} aria-hidden className={styles.icon} />
+          <Link
+            href={reviews.own > 0 ? '#reviews' : '/reviews'}
+            className={`${styles.link} touch-zone`}
+          >
+            {reviewsNote}
+          </Link>
+        </li>
+      )}
     </ul>
   )
 }

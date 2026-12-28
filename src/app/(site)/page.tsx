@@ -18,6 +18,7 @@ import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getDirections, getHomeBlocks } from '@/lib/homePage'
 import { getNews } from '@/lib/news'
+import { countReviews } from '@/lib/reviews'
 import { courseProfessionLinks, coursePrograms } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
 import { getTrainerPhotos } from '@/lib/trainers'
@@ -67,20 +68,22 @@ async function organizationJsonLd() {
  *
  * Главная (порядок — арт-дирекшн 08.12.2026): первый экран, цифры центра, выбор по профессии (аудит 25.12.2026, № 10), по программе (аудит
  * 15.12.2026), направления обучения
- * (темы курсов), ближайшие запуски (на которые можно записаться), популярные курсы (сначала с галочкой «Популярный курс», затем остальные; без
+ * (темы курсов), ближайшие запуски (на которые можно записаться), популярные курсы с открытой записью (сначала с галочкой «Популярный курс», затем остальные; без
  * курсов из «Ближайших запусков»), тренеры, обучение сотрудников, отзывы, новости. Блоки
  * «Обучение сотрудников», тренеры и отзывы — админка «Главная страница».
  */
 export default async function HomePage() {
-  const [news, launches, catalog, organization, blocks, contacts, photos] = await Promise.all([
-    getNews(3),
-    getLaunches({ course: { exists: true } }),
-    getCatalog(),
-    organizationJsonLd(),
-    getHomeBlocks(),
-    getContacts(),
-    getTrainerPhotos(),
-  ])
+  const [news, launches, catalog, organization, blocks, contacts, photos, reviews] =
+    await Promise.all([
+      getNews(3),
+      getLaunches({ course: { exists: true } }),
+      getCatalog(),
+      organizationJsonLd(),
+      getHomeBlocks(),
+      getContacts(),
+      getTrainerPhotos(),
+      countReviews(),
+    ])
   const directions = await getDirections(catalog)
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
   const programs = coursePrograms(catalog)
@@ -92,7 +95,7 @@ export default async function HomePage() {
   return (
     <main>
       <JsonLd data={organization} />
-      <HomeHero {...blocks.hero} directions={directions} />
+      <HomeHero {...blocks.hero} directions={directions} reviews={reviews} />
       <HomeStats stats={blocks.stats} />
       {professions.length > 1 && (
         <Section title="Кем вы работаете?">

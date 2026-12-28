@@ -52,6 +52,16 @@
   white-space: pre-line;
 }
 
+.groups {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.groupsTitle {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-h3);
+}
+
 .block {
   margin-top: var(--section-gap);
 }
@@ -74,7 +84,7 @@
   .withPhoto {
     grid-template-columns: var(--sidebar) minmax(0, 1fr);
     gap: var(--space-12);
-    align-items: center;
+    align-items: start;
   }
 
   .photo {

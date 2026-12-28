@@ -48,7 +48,7 @@ test('тренеры: кнопка программы оставляет тол�
   await expect(cards).toHaveCount(7)
 })
 
-test('тренер: сначала о нём, затем группы и отзывы о его курсах', async ({ page }) => {
+test('тренер: группы рядом с фото, затем резюме и отзывы о его курсах', async ({ page }) => {
   await page.goto('/trainers')
   // У курса этого тренера на стенде есть отзыв (seed.mjs: отзывы у первых курсов).
   await page.locator('main li a[href^="/trainers/"]', { hasText: 'Примеров' }).click()
@@ -57,7 +57,11 @@ test('тренер: сначала о нём, затем группы и отз�
   await expect(reviews).toBeVisible()
   const top = async (name: RegExp) =>
     (await page.getByRole('heading', { name }).first().boundingBox())?.y ?? 0
-  expect(await top(/Отзывы о курсах/)).toBeGreaterThan(await top(/Ближайшие группы/))
+  expect(await top(/Отзывы о курсах/)).toBeGreaterThan(await top(/Ближайш(ие|ая) групп/))
+  // Не больше двух групп — в начале страницы, рядом с именем (аудит 25.12.2026, № 37).
+  const groups = page.locator('main header li[id^="g-"]')
+  expect(await groups.count()).toBeGreaterThan(0)
+  expect(await groups.count()).toBeLessThanOrEqual(2)
 })
 
 test('расписание: программа, время и вид не сбрасывают друг друга', async ({ page }) => {

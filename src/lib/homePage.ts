@@ -5,7 +5,7 @@ import { defaultStats } from '../domain/homeStats.mjs'
 import type { getCatalog } from './catalog'
 import { COURSE_LINK_FIELDS, TRAINER_FIELDS } from './listFields'
 import { cms } from './payload'
-import { type TrainerCardData, trainerCard, trainerPhoto } from './trainers'
+import { getTrainers, type TrainerCardData, trainerCard } from './trainers'
 
 /** Первый экран по умолчанию — пока в админке «Главная страница» пусто (решение 15.12.2026). */
 const HERO = {
@@ -18,7 +18,7 @@ const CORPORATE = {
   title: 'Обучение сотрудников',
   text: 'Для компании от 5 человек соберём отдельную группу: даты и время — под ваш график, онлайн или очно, с тренером.',
   points: [
-    'Отдельная группа для ваших сотрудников — от 5 человек',
+    'Лицензии на программы даём на время обучения — на всех курсах, кроме теоретических',
     'Онлайн или очно в учебном центре',
     'Расписание под ваш график — без отрыва от работы',
     'Сертификат каждому слушателю, счёт на организацию',
@@ -128,22 +128,16 @@ const isTrainer = (value: number | Trainer): value is Trainer =>
 const isReview = (value: number | Review): value is Review =>
   typeof value === 'object' && value.status === 'published'
 
-/** Тренеры главной (лента): выбранные в админке; пусто — до 10 с фото (по алфавиту). */
+/**
+ * Тренеры главной (лента): выбранные в админке; пусто — до 10 с фото, чья группа раньше — тот первый,
+ * как на странице «Тренеры» (аудит 25.12.2026, № 13: по алфавиту первым стоял тренер без открытой записи).
+ */
 async function homeTrainers(chosen: (number | Trainer)[]): Promise<TrainerCardData[]> {
   const picked = chosen.filter(isTrainer)
   if (picked.length) return picked.map(trainerCard)
-  const payload = await cms()
-  const { docs } = await payload.find({
-    collection: 'trainers',
-    where: { status: { equals: 'published' } },
-    sort: 'title',
-    pagination: false,
-    depth: 1,
-    select: TRAINER_FIELDS,
-    populate: { courses: COURSE_LINK_FIELDS },
-  })
-  const withPhoto = docs.filter((doc) => trainerPhoto(doc))
-  return (withPhoto.length ? withPhoto : docs).slice(0, TRAINERS_DEFAULT).map(trainerCard)
+  const all = await getTrainers()
+  const withPhoto = all.filter((trainer) => trainer.photo)
+  return (withPhoto.length ? withPhoto : all).slice(0, TRAINERS_DEFAULT)
 }
 
 export type HomeStat = { value: string; label: string }

@@ -51,6 +51,17 @@
   color: var(--color-link);
 }
 
+/* Короткое меню: появляется, когда вторая строка шапки уехала. */
+.short {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  :global(header[data-nav="true"]) .short {
+    display: flex;
+  }
+}
+
 @media (min-width: 1200px) {
   .inline {
     gap: var(--space-1);

@@ -5,6 +5,7 @@ import type { CourseCard } from './catalog'
 import { getContacts } from './contacts'
 import { cms } from './payload'
 import { type Picture, toPicture } from './pictures'
+import { countReviews } from './reviews'
 
 /** Образец сертификата слушателя (размытые данные) — `public/images/certificates`. */
 const CERTIFICATE_SAMPLE: Picture = {
@@ -92,9 +93,10 @@ const ABOUT_GROUP = /пропущ|даты|дата|групп/iu
 
 /** Всё для блоков страницы курса. У курса в записи — без текстов о живых занятиях и группе. */
 export async function getCourseBlocks(doc: Course, card: CourseCard) {
-  const [common, { reviews, total }, contacts] = await Promise.all([
+  const [common, { reviews, total }, reviewsAll, contacts] = await Promise.all([
     getCommonBlocks(),
     courseReviews(doc.id),
+    countReviews(),
     getContacts(),
   ])
   const message = whatsappMessage(common.whatsappText, {
@@ -115,6 +117,7 @@ export async function getCourseBlocks(doc: Course, card: CourseCard) {
     certificate: common.certificate,
     reviews,
     reviewsTotal: total,
+    reviewsAll,
     whatsapp: whatsappLink(contacts.whatsappHref, message),
   }
 }

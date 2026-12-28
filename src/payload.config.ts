@@ -33,6 +33,7 @@ import { telegramMessages } from './cms/collections/telegram'
 import { trainers } from './cms/collections/trainers'
 import { users } from './cms/collections/users'
 import { cabinetSettings } from './cms/globals/cabinetSettings'
+import { companiesPage } from './cms/globals/companiesPage'
 import { coursePage } from './cms/globals/coursePage'
 import { homePage } from './cms/globals/homePage'
 import { invoiceSettings } from './cms/globals/invoiceSettings'
@@ -214,6 +215,10 @@ export default buildConfig({
     {
       ...homePage,
       admin: { ...homePage.admin, group: false, hideAPIURL: true, hidden: fromManager },
+    },
+    {
+      ...companiesPage,
+      admin: { ...companiesPage.admin, group: false, hideAPIURL: true, hidden: fromManager },
     },
     {
       ...cabinetSettings,

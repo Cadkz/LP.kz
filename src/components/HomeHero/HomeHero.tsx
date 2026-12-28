@@ -1,4 +1,7 @@
+import { MessageSquareText } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { reviewsText } from '@/domain/reviewsCount.mjs'
 import type { Direction } from '@/lib/homePage'
 import autodesk from '../../../public/images/brand/autodesk-training-center-white-tight.png'
 import { ButtonLink } from '../Button/Button'
@@ -11,6 +14,8 @@ type Props = {
   title: string
   lead: string
   directions: Direction[]
+  /** Сколько отзывов на сайте — ссылкой под текстом. */
+  reviews: number
 }
 
 /**
@@ -19,13 +24,19 @@ type Props = {
  * Справа — модель направления без подложки, под ней выбор направления. Знак Autodesk — в ряд
  * с кнопками, а не отдельной строкой. Поиск — в шапке.
  */
-export function HomeHero({ title, lead, directions }: Props) {
+export function HomeHero({ title, lead, directions, reviews }: Props) {
   return (
     <section className={styles.hero}>
       <Container className={styles.inner}>
         <div className={styles.text}>
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.lead}>{lead}</p>
+          {reviews > 0 && (
+            <Link href="/reviews" className={`${styles.reviews} touch-zone`}>
+              <MessageSquareText size={20} strokeWidth={1.75} aria-hidden="true" />
+              {reviewsText(reviews)} слушателей
+            </Link>
+          )}
           <div className={styles.actions}>
             <ButtonLink href="/courses">Выбрать курс</ButtonLink>
             <ButtonLink href="/schedule" variant="outline">

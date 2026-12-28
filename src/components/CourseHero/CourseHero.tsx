@@ -16,6 +16,7 @@ type Props = {
   software: Item[]
   trainers: Trainer[]
   certificate: boolean
+  reviews: { own: number; total: number }
 }
 
 /**
@@ -25,7 +26,7 @@ type Props = {
  * «…»» с тем же названием — нет: повтор заголовка, аудит 14.12.2026). Цена и запись — в
  * «Условиях обучения» справа.
  */
-export function CourseHero({ card, title, lead, software, trainers, certificate }: Props) {
+export function CourseHero({ card, title, lead, software, trainers, certificate, reviews }: Props) {
   const program = software[0]
   const trainer = trainers[0]
   // Полное название, которое отличается от заголовка только словами «Онлайн курс» и кавычками, —
@@ -37,11 +38,15 @@ export function CourseHero({ card, title, lead, software, trainers, certificate 
       <nav aria-label="Где вы находитесь">
         <ol className={styles.path}>
           <li>
-            <Link href="/courses">Каталог</Link>
+            <Link href="/courses" className="touch-zone">
+              Каталог
+            </Link>
           </li>
           {program?.slug && (
             <li>
-              <Link href={`/courses?software=${program.slug}`}>{program.title}</Link>
+              <Link href={`/courses?software=${program.slug}`} className="touch-zone">
+                {program.title}
+              </Link>
             </li>
           )}
           {card.level && <li>{LEVEL_LABELS[card.level]}</li>}
@@ -50,11 +55,13 @@ export function CourseHero({ card, title, lead, software, trainers, certificate 
       <h1 className={styles.title}>{card.shortTitle}</h1>
       {fullTitle && <p className={styles.full}>{fullTitle}</p>}
       {lead && <p className={styles.lead}>{lead}</p>}
-      <CourseFacts card={card} certificate={certificate} />
+      <CourseFacts card={card} certificate={certificate} reviews={reviews} />
       {trainer?.slug && (
         <p className={styles.trainer}>
           {trainers.length > 1 ? 'Тренеры: ' : 'Ваш тренер: '}
-          <Link href={`/trainers/${trainer.slug}`}>{trainerName(trainer.title)}</Link>
+          <Link href={`/trainers/${trainer.slug}`} className="touch-zone">
+            {trainerName(trainer.title)}
+          </Link>
           {trainers.length === 1 && trainer.experience?.trim()
             ? ` — ${trainer.experience.trim()}`
             : null}

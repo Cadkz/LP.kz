@@ -12,6 +12,10 @@
   letter-spacing: var(--tracking-tight);
 }
 
+.small {
+  font-size: var(--text-course-h2);
+}
+
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

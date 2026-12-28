@@ -17,6 +17,8 @@ type Props = {
   launches: LaunchOption[]
   launch: number | null
   page: string
+  /** О чём вопрос: готовый текст и подсказка в поле. */
+  topic?: { text: string; hint: string } | null
 }
 
 const SUBMIT: Record<RequestKind, string> = {
@@ -31,7 +33,7 @@ const SUBMIT: Record<RequestKind, string> = {
  * те же правила, что на сервере (src/domain/courseRequest.mjs). Ключ повтора один на попытку:
  * повторное нажатие или обрыв связи не создают вторую заявку.
  */
-export function RequestForm({ kind, course, launches, launch, page }: Props) {
+export function RequestForm({ kind, course, launches, launch, page, topic = null }: Props) {
   const key = useRef<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -93,6 +95,7 @@ export function RequestForm({ kind, course, launches, launch, page }: Props) {
         launch={launch}
         errors={errors}
         emailRequired={emailRequired(kind)}
+        topic={topic}
       />
       <label className={styles.consent}>
         <input type="checkbox" name="consent" className={styles.check} />

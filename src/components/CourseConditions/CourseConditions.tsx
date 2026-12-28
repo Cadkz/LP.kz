@@ -114,12 +114,20 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
       </div>
       <div className={styles.asks}>
         {whatsapp ? (
-          <a href={whatsapp} target="_blank" rel="noopener" className={styles.whatsapp}>
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noopener"
+            className={`${styles.whatsapp} touch-zone`}
+          >
             <WhatsappIcon size={20} aria-hidden />
             Спросить в WhatsApp
           </a>
         ) : (
-          <Link href={`/request?kind=question&course=${card.slug}`} className={styles.ask}>
+          <Link
+            href={`/request?kind=question&course=${card.slug}`}
+            className={`${styles.ask} touch-zone`}
+          >
             Задать вопрос о курсе
           </Link>
         )}

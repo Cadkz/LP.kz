@@ -1,11 +1,11 @@
-import { Check, Phone } from 'lucide-react'
 import Link from 'next/link'
 import { durationText } from '@/domain/duration.mjs'
+import type { RequestTopic } from '@/domain/requestTopic.mjs'
 import type { getRequestContext } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
-import { WhatsappIcon } from '../icons/icons'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
+import { RequestContacts } from '../RequestContacts/RequestContacts'
 import { RequestForm } from '../RequestForm/RequestForm'
 import styles from './RequestView.module.css'
 
@@ -35,30 +35,31 @@ export function launchLabel(launch: NonNullable<Context['launch']>) {
   return `${launch.period}, ${FORMAT_TEXT[launch.format]}${price}`
 }
 
-/** Справа от формы без курса (обучение сотрудников, вопрос): что входит и как связаться быстрее. */
+/** Справа от формы без курса: как связаться быстрее. */
 export type RequestHelp = {
-  points: string[]
   phone: { label: string; href: string } | null
   whatsapp: string | null
 }
 
 /**
- * Страница заявки: слева форма, справа — какой курс и даты выбраны; без курса — что входит в
- * обучение сотрудников и телефон с WhatsApp (аудит навигации 14.12.2026: была голая форма).
+ * Страница заявки: слева форма, справа — какой курс и даты выбраны; без курса — телефон и WhatsApp.
+ * topic — о чём вопрос («цена экзамена»): свой заголовок и готовый текст, его можно дописать.
  */
 export function RequestView({
   context,
   page,
   help,
+  topic,
 }: {
   context: Context
   page: string
   help?: RequestHelp
+  topic?: RequestTopic | null
 }) {
   const { kind, course, launches, launch } = context
   return (
     <PageShell>
-      <PageIntro title={TITLES[kind]} lead={LEADS[kind]} />
+      <PageIntro title={topic?.title ?? TITLES[kind]} lead={topic?.lead ?? LEADS[kind]} />
       <div className={styles.layout}>
         <div className={styles.main}>
           <RequestForm
@@ -67,6 +68,7 @@ export function RequestView({
             launches={launches.map((item) => ({ id: item.id, label: launchLabel(item) }))}
             launch={launch?.id ?? null}
             page={page}
+            topic={topic ?? null}
           />
         </div>
         {course && (
@@ -83,29 +85,7 @@ export function RequestView({
         )}
         {!course && help && (
           <aside className={styles.help} aria-label="Как связаться">
-            {help.points.length > 0 && (
-              <ul className={styles.points}>
-                {help.points.map((point) => (
-                  <li key={point} className={styles.point}>
-                    <Check size={20} strokeWidth={1.75} aria-hidden="true" />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className={styles.label}>Быстрее — позвоните или напишите</p>
-            {help.phone && (
-              <a href={help.phone.href} className={styles.contact}>
-                <Phone size={20} strokeWidth={1.75} aria-hidden="true" />
-                {help.phone.label}
-              </a>
-            )}
-            {help.whatsapp && (
-              <a href={help.whatsapp} className={styles.contact} target="_blank" rel="noreferrer">
-                <WhatsappIcon size={20} />
-                Написать в WhatsApp
-              </a>
-            )}
+            <RequestContacts {...help} />
           </aside>
         )}
       </div>

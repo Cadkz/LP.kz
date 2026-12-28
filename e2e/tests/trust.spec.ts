@@ -1,0 +1,143 @@
+import type { Page } from '@playwright/test'
+import { COURSES, expect, open, test } from './stand'
+
+// UX-аудит 25.12.2026, пачка 4: доверие.
+
+test('число отзывов — у заголовка главной и на странице курса', async ({ page }) => {
+  await open(page, '/')
+  await page
+    .locator('main')
+    .getByRole('link', { name: /^\d+ отзыв\S* слушателей$/ })
+    .click()
+  await expect(page).toHaveURL(/\/reviews$/)
+  await open(page, `/courses/${COURSES.autocad.slug}`)
+  await expect(
+    page.getByRole('list', { name: 'Коротко о курсе' }).getByRole('link', { name: /^\d+ отзыв/ }),
+  ).toBeVisible()
+})
+
+test('главная: в популярных только открытая запись, первый тренер — с ближайшей группой', async ({
+  page,
+}) => {
+  await open(page, '/')
+  const popular = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Популярные курсы' }),
+  })
+  if (await popular.count()) await expect(popular).not.toContainText(/Резерв|резерв/)
+  const trainers = page.locator('section', {
+    has: page.getByRole('heading', { name: 'Учитесь у практиков' }),
+  })
+  await expect(trainers.locator('li').first()).toContainText('Группа ')
+})
+
+test('короткое меню в закреплённой шапке', async ({ page }, info) => {
+  await open(page, '/courses')
+  const short = page.getByRole('navigation', { name: 'Главные разделы' })
+  await expect(short).toBeHidden()
+  await page.mouse.wheel(0, 900)
+  if (info.project.name === '390') {
+    await expect(short).toBeHidden()
+    return
+  }
+  await expect(short.getByRole('link')).toHaveText(['Курсы', 'Расписание', 'Компаниям'])
+  await short.getByRole('link', { name: 'Компаниям' }).click()
+  await expect(page).toHaveURL(/\/companies$/)
+})
+
+test('шапка с коротким меню помещается на 960 и 1200', async ({ page }, info) => {
+  test.skip(info.project.name !== '1440', 'ширина задаётся в самой проверке')
+  for (const width of [960, 1024, 1200]) {
+    await page.setViewportSize({ width, height: 800 })
+    await open(page, '/courses')
+    await page.mouse.wheel(0, 900)
+    await expect(page.getByRole('navigation', { name: 'Главные разделы' })).toBeVisible()
+    await open(page, '/courses')
+  }
+})
+
+test('компаниям: довод о лицензиях, цена места и заявка внизу страницы', async ({
+  page,
+  person,
+}) => {
+  // Прежний адрес формы ведёт на новую страницу.
+  await page.goto('/request?kind=corporate')
+  await expect(page).toHaveURL(/\/companies#request$/)
+  await open(page, '/companies')
+  await expect(page.locator('main')).toContainText('только на время обучения')
+  await expect(page.locator('main')).toContainText(/от [\d\s]+₸ за человека/)
+  await page.getByRole('link', { name: 'Оставить заявку' }).click()
+  await expect(page.locator('#request')).toBeInViewport()
+  await page.locator('#name').fill(person.name)
+  await page.locator('#phone').fill(person.phone)
+  await page.locator('#company').fill('ТОО «Выдуманная компания»')
+  await page.locator('input[name="consent"]').check()
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Отправить заявку' }).click()
+  await expect(page.locator('#request')).toContainText(/Заявка принята[\s\S]*Номер заявки: /)
+})
+
+test('сертификация: кнопка о цене экзамена на первом экране, вопрос уже написан', async ({
+  page,
+  person,
+}) => {
+  await open(page, '/certification')
+  const price = page.getByRole('link', { name: 'Узнать цену экзамена' }).first()
+  await expect(price).toBeInViewport()
+  await price.click()
+  await expect(page.locator('h1')).toHaveText('Цена экзамена Autodesk')
+  await expect(page.locator('#comment')).toHaveValue(/Сколько стоит экзамен/)
+  await page.locator('#name').fill(person.name)
+  await page.locator('#phone').fill(person.phone)
+  await page.locator('input[name="consent"]').check()
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Отправить вопрос' }).click()
+  await expect(page.locator('main')).toContainText(/Заявка принята[\s\S]*Номер заявки: /)
+})
+
+/** Ссылки-строки, по которым труднее попасть пальцем: зона нажатия ниже 40 px. Ссылки в тексте — не в счёт. */
+const smallLinks = (page: Page) =>
+  page.evaluate(() => {
+    const small: string[] = []
+    for (const link of document.querySelectorAll<HTMLElement>('main a[href], header a[href]')) {
+      if (!link.checkVisibility({ visibilityProperty: true })) continue
+      if (link.closest('dialog, [popover]') || link.closest('[data-inline]')) continue
+      const text = link.parentElement?.textContent?.trim() ?? ''
+      if (link.parentElement?.matches('p, li, td') && text.length > link.innerText.length + 40)
+        continue
+      link.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const box = link.getBoundingClientRect()
+      if (!box.height || box.height >= 40) continue
+      const after = getComputedStyle(link, '::after')
+      if (after.content !== 'none' && Number.parseFloat(after.height) >= 40) continue
+      small.push(`${Math.round(box.height)} px: ${link.innerText.trim()}`)
+    }
+    return small
+  })
+
+test('телефон: по ссылкам легко попасть пальцем', async ({ page }, info) => {
+  test.skip(info.project.name !== '390', 'только для телефона')
+  for (const path of [
+    '/',
+    '/courses',
+    `/courses/${COURSES.autocad.slug}`,
+    `/courses/${COURSES.noDate.slug}`,
+    '/schedule',
+    '/trainers',
+    '/reviews',
+    '/news',
+    '/contacts',
+    '/companies',
+    '/search?q=Revit',
+  ]) {
+    await open(page, path)
+    expect(await smallLinks(page), path).toEqual([])
+  }
+})
+
+test('время, формат и число занятий — 16 px', async ({ page }) => {
+  await open(page, '/schedule')
+  const facts = page.locator('main li[id^="g-"] p', { hasText: 'онлайн' }).first()
+  await expect(facts).toHaveCSS('font-size', '16px')
+  await open(page, `/courses/${COURSES.revit.slug}`)
+  await expect(page.locator('#course-buy li', { hasText: '18:30' })).toHaveCSS('font-size', '16px')
+})

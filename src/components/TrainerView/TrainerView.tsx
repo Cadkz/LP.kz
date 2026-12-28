@@ -24,10 +24,13 @@ type Props = {
   reviews: { reviews: HomeReview[]; total: number }
 }
 
+/** Сколько групп рядом с фото. */
+const NEAREST = 2
+
 /**
- * Страница тренера (владелец 18.12.2026, вечер: сначала кто он, потом куда записаться): портрет,
- * имя, должность и квалификация; резюме строками «раздел — текст»; ближайшие группы; отзывы о его
- * курсах; курсы карточками.
+ * Страница тренера: портрет, рядом имя, должность, квалификация и две ближайшие группы (аудит
+ * 25.12.2026, № 37: под длинным резюме их не находили); резюме строками «раздел — текст»; остальные
+ * группы; отзывы о его курсах; курсы карточками.
  */
 export function TrainerView({ data, courses, launches, reviews }: Props) {
   const { trainer, card } = data
@@ -47,23 +50,31 @@ export function TrainerView({ data, courses, launches, reviews }: Props) {
           </div>
         )}
         <div className={styles.about}>
-          <Link href="/trainers" className={styles.back}>
+          <Link href="/trainers" className={`${styles.back} touch-zone`}>
             Тренеры
           </Link>
           <h1 className={styles.name}>{trainer.title}</h1>
           {lead && <p className={styles.lead}>{lead}</p>}
           {trainer.qualification && <p className={styles.qualification}>{trainer.qualification}</p>}
+          {launches.length > 0 && (
+            <section className={styles.groups} aria-labelledby="trainer-launches">
+              <h2 id="trainer-launches" className={styles.groupsTitle}>
+                {launches.length > 1 ? 'Ближайшие группы' : 'Ближайшая группа'}
+              </h2>
+              <LaunchList launches={launches.slice(0, NEAREST)} showTrainer={false} zone />
+            </section>
+          )}
         </div>
       </header>
       <div className={styles.resume}>
         <TextRows markup={trainer.resume} />
       </div>
-      {launches.length > 0 && (
-        <section className={styles.block} aria-labelledby="trainer-launches">
-          <h2 id="trainer-launches" className={styles.title}>
-            Ближайшие группы
+      {launches.length > NEAREST && (
+        <section className={styles.block} aria-labelledby="trainer-more">
+          <h2 id="trainer-more" className={styles.title}>
+            Другие группы тренера
           </h2>
-          <LaunchList launches={launches.slice(0, 5)} showTrainer={false} zone />
+          <LaunchList launches={launches.slice(NEAREST, 5)} showTrainer={false} />
         </section>
       )}
       <TrainerReviews {...reviews} courses={data.courses} />

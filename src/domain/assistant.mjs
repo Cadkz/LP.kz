@@ -43,8 +43,8 @@ export const SITE_PAGES = /** @type {const} */ ({
   reviews: { title: 'Отзывы и документы центра', href: '/reviews', note: 'Авторизация Autodesk' },
   corporate: {
     title: 'Обучение сотрудников',
-    href: '/request?kind=corporate',
-    note: 'Заявка на группу от 5 человек',
+    href: '/companies',
+    note: 'Условия и заявка на группу от 5 человек',
   },
   cart: { title: 'Корзина', href: '/cart', note: 'Проверить курсы и оформить' },
   contacts: { title: 'Контакты', href: '/contacts', note: 'Адрес, телефон, WhatsApp' },
@@ -790,7 +790,7 @@ export const ASSISTANT_TOOLS = [
           description:
             'catalog — каталог курсов; schedule — расписание; trainers — тренеры; ' +
             'certification — экзамены Autodesk ACP/ACE; reviews — отзывы и документы центра ' +
-            '(авторизация Autodesk); corporate — заявка на обучение сотрудников; cart — ' +
+            '(авторизация Autodesk); corporate — обучение сотрудников: условия и заявка; cart — ' +
             'корзина; contacts — адрес и телефоны; offer — договор-оферта; requisites — реквизиты',
         },
       },

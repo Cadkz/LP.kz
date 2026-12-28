@@ -12,7 +12,9 @@ export function NewsHero({ item, lead }: { item: NewsItem; lead: string | null }
     <header className={styles.hero}>
       <div className={styles.text}>
         <p className={styles.meta}>
-          <Link href="/news">Новости</Link>
+          <Link href="/news" className="touch-zone">
+            Новости
+          </Link>
           {item.kind !== 'news' && <span>{item.kindLabel}</span>}
           {item.date && <time dateTime={item.dateIso ?? undefined}>{item.date}</time>}
         </p>

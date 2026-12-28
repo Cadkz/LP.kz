@@ -23,7 +23,10 @@ export function HomeReviews({ reviews }: { reviews: HomeReview[] }) {
           </div>
           <ReviewText text={review.text} />
           {review.course && (
-            <Link href={`/courses/${review.course.slug}#reviews`} className={styles.course}>
+            <Link
+              href={`/courses/${review.course.slug}#reviews`}
+              className={`${styles.course} touch-zone`}
+            >
               {review.course.title}
             </Link>
           )}
