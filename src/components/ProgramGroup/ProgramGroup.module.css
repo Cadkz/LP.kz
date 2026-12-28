@@ -37,6 +37,12 @@
   line-height: var(--leading-snug);
 }
 
+.difference {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
 .when {
   color: var(--color-heading);
 }
@@ -65,7 +71,8 @@
     padding: var(--space-5) var(--space-6);
   }
 
-  .wide .label {
+  .wide .label,
+  .wide .difference {
     grid-column: 1 / -1;
   }
 

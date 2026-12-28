@@ -2,6 +2,7 @@
 
 import { Clock, MapPin, Video } from 'lucide-react'
 import Link from 'next/link'
+import { closedTitle } from '@/domain/closedGroup.mjs'
 import type { CourseCard, ProgramGroup as Group } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { CourseCartAction } from '../CourseCartAction/CourseCartAction'
@@ -26,6 +27,10 @@ const NOTES = {
     'Запись откроется позже. Запишитесь в резерв без оплаты — напишем, когда откроется, и менеджер позвонит.',
   corporate: 'Оставьте заявку — напишем, как только соберём группу. Платить сейчас не нужно.',
 } as const
+
+/** Группа была, но заполнена или отменена (аудит 28.12.2026, № 19). */
+const CLOSED_NOTE =
+  'Оставьте заявку — напишем, как только назначим новую дату. Платить сейчас не нужно.'
 
 /** Курс в записи: группы не ждут, смотрят в своём темпе. */
 const RECORDED_NOTE =
@@ -58,7 +63,13 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
         </span>
         <div className={styles.when}>
           <span className={styles.date}>
-            {group ? group.period : card.recorded ? 'Курс в записи' : 'Дату ещё не назначили'}
+            {group
+              ? group.period
+              : card.recorded
+                ? 'Курс в записи'
+                : card.closed
+                  ? closedTitle(card.closed)
+                  : 'Дату ещё не назначили'}
           </span>
           {group && <StateBadge state={group.state} />}
         </div>
@@ -105,7 +116,11 @@ export function CourseConditions({ card, whatsapp, nearest }: Props) {
             </div>
             {NOTES[action] && (
               <p className={styles.note}>
-                {card.recorded && !group ? RECORDED_NOTE : NOTES[action]}
+                {card.recorded && !group
+                  ? RECORDED_NOTE
+                  : card.closed && !group
+                    ? CLOSED_NOTE
+                    : NOTES[action]}
               </p>
             )}
             {!group && nearest && <ProgramGroup group={nearest} />}

@@ -424,6 +424,10 @@ export interface Course {
    */
   outcome?: string | null;
   /**
+   * Для похожих курсов: чем этот отличается от соседних — одной строкой и только по программе. Например «С нуля: от стен до листов, есть визуализация». Видно в каталоге, поиске и «Похожих курсах». Пусто — строки нет.
+   */
+  difference?: string | null;
+  /**
    * 2–3 карточки: кто вы и что даст курс.
    */
   audience?:
@@ -1992,6 +1996,7 @@ export interface CoursesSelect<T extends boolean = true> {
   description?: T;
   about?: T;
   outcome?: T;
+  difference?: T;
   audience?:
     | T
     | {
@@ -2723,6 +2728,10 @@ export interface CoursePage {
     | {
         title: string;
         text: string;
+        /**
+         * Показывается вместо общего, когда на странице выбрана очная группа. Пусто — общий текст.
+         */
+        textOffline?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -2735,7 +2744,7 @@ export interface CoursePage {
    */
   certificateImage?: (number | null) | Media;
   /**
-   * Общие для всех курсов. Свои вопросы курса показываются выше общих.
+   * Общие для всех курсов. Свои вопросы курса показываются выше общих. На вопрос о рассрочке сайт отвечает сам — по цене выбранной группы.
    */
   faq?:
     | {
@@ -3001,6 +3010,7 @@ export interface CoursePageSelect<T extends boolean = true> {
     | {
         title?: T;
         text?: T;
+        textOffline?: T;
         id?: T;
       };
   certificateText?: T;

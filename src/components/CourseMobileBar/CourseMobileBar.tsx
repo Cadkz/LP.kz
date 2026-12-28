@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { closedTitle } from '@/domain/closedGroup.mjs'
 import type { CourseCard } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { AddToCart } from '../AddToCart/AddToCart'
@@ -61,7 +62,11 @@ export function CourseMobileBar({
         ) : (
           <>
             <span className={styles.label}>
-              {card.recorded ? 'Курс в записи' : 'Даты по заявке'}
+              {card.recorded
+                ? 'Курс в записи'
+                : card.closed
+                  ? closedTitle(card.closed)
+                  : 'Даты по заявке'}
             </span>
             {priceFrom && <span className={styles.price}>от {formatKzt(priceFrom)}</span>}
           </>

@@ -6,9 +6,15 @@ import { CatalogTopics } from '@/components/CatalogTopics/CatalogTopics'
 import { EmptyState } from '@/components/EmptyState/EmptyState'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
 import { PageShell } from '@/components/PageShell/PageShell'
+import { SearchFixed } from '@/components/SearchFixed/SearchFixed'
 import { readSearch } from '@/domain/courseSearch.mjs'
 import { PROFESSIONS, professionBySlug } from '@/domain/professions.mjs'
-import { type CatalogFilter as Filter, filterCourses, getCatalog } from '@/lib/catalog'
+import {
+  type CatalogFilter as Filter,
+  filterCourses,
+  fixCourseQuery,
+  getCatalog,
+} from '@/lib/catalog'
 import { pageMetadata } from '@/lib/seo'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -73,7 +79,11 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function CoursesPage({ searchParams }: Props) {
   const filter = readFilter(await searchParams)
   const catalog = await getCatalog()
-  const courses = filterCourses(catalog, filter)
+  // «цена revit» ищет Revit, «автокат» — «автокад»; спрашивают только об условиях — ищем как написано.
+  const { text, fixed } = filter.q
+    ? fixCourseQuery(catalog, filter.q)
+    : { text: undefined, fixed: null }
+  const courses = filterCourses(catalog, { ...filter, q: text ?? filter.q })
   return (
     <PageShell>
       <PageIntro
@@ -88,6 +98,7 @@ export default async function CoursesPage({ searchParams }: Props) {
         value={filter}
         count={courses.length}
       />
+      {fixed && courses.length > 0 && <SearchFixed query={fixed} />}
       {courses.length ? (
         <CatalogParts courses={courses} />
       ) : (

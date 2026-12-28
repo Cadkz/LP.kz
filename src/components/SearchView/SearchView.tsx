@@ -8,6 +8,7 @@ import { NewsGrid } from '../NewsGrid/NewsGrid'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { SearchAnswers } from '../SearchAnswers/SearchAnswers'
 import { SearchBox } from '../SearchBox/SearchBox'
+import { SearchFixed } from '../SearchFixed/SearchFixed'
 import { SearchHints } from '../SearchHints/SearchHints'
 import { TrainerCard } from '../TrainerCard/TrainerCard'
 import styles from './SearchView.module.css'
@@ -55,6 +56,7 @@ export function SearchView({
         <SearchBox key={query} variant="hero" initial={query} autoFocus={!query} />
         <SearchHints hints={hints} />
       </div>
+      {result.fixed && (total > 0 || answers.length > 0) && <SearchFixed query={result.fixed} />}
       <SearchAnswers answers={answers} />
       {query && total === 0 && answers.length === 0 && (
         <EmptyState

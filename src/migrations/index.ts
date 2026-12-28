@@ -56,6 +56,8 @@ import * as migration_20261228_073000_versions_back from './20261228_073000_vers
 import * as migration_20261228_120000_legal_pages from './20261228_120000_legal_pages'
 import * as migration_20261228_171646_order_kaspi_asked from './20261228_171646_order_kaspi_asked'
 import * as migration_20261228_191633_group_changes from './20261228_191633_group_changes'
+import * as migration_20261228_210944_course_difference from './20261228_210944_course_difference'
+import * as migration_20261228_211500_course_difference_texts from './20261228_211500_course_difference_texts'
 
 export const migrations = [
   {
@@ -347,5 +349,15 @@ export const migrations = [
     up: migration_20261228_191633_group_changes.up,
     down: migration_20261228_191633_group_changes.down,
     name: '20261228_191633_group_changes',
+  },
+  {
+    up: migration_20261228_210944_course_difference.up,
+    down: migration_20261228_210944_course_difference.down,
+    name: '20261228_210944_course_difference',
+  },
+  {
+    up: migration_20261228_211500_course_difference_texts.up,
+    down: migration_20261228_211500_course_difference_texts.down,
+    name: '20261228_211500_course_difference_texts',
   },
 ]

@@ -19,8 +19,13 @@ export function ProgramGroup({ group, wide = false }: { group: Group; wide?: boo
       href={`/courses/${group.slug}`}
       className={wide ? `${styles.box} ${styles.wide}` : styles.box}
     >
-      <span className={styles.label}>Не хотите ждать? Похожий курс уже с датой</span>
+      <span className={styles.label}>
+        {group.soon ? 'Не хотите ждать? Похожий курс уже с датой' : 'Похожий курс уже с датой'}
+      </span>
       <span className={styles.title}>{group.title}</span>
+      {group.difference && (
+        <span className={styles.difference}>Чем отличается: {group.difference}</span>
+      )}
       <span className={styles.when}>
         {group.period}
         {group.state === 'reserve' && ' · запись в резерв'}

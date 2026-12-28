@@ -4,6 +4,7 @@
 
 import { isRecordedCourse } from './courseKind.mjs'
 import { titleScore } from './courseSchedule.mjs'
+import { courseThemes, sharesTheme } from './courseThemes.mjs'
 
 /**
  * @typedef {{ id: number, title: string, level: string | null, software: number[],
@@ -21,9 +22,21 @@ const sameWords = (/** @type {string} */ title) =>
 const near = (/** @type {number} */ score) => (score >= 0.6 ? 0 : score >= 0.4 ? 1 : 2)
 
 /**
- * Курс той же программы (ПО), на группу которого можно записаться или встать в резерв. Сначала — та
- * же форма (курс или семинар), та же профессия и похожее название, потом тот же уровень, открытая
- * запись и ближайшая дата. Нет такой программы в расписании — null: чужую не предлагаем.
+ * Можно ли предложить item вместо course (аудит 28.12.2026, № 18). У курса есть тема (дороги, генплан,
+ * ОВ и ВК) — только с той же темой. Общий курс программы — любой, но не продвинутый тому, кто ищет
+ * «с нуля». Лучше промолчать, чем предложить чужое.
+ * @param {GroupCandidate} course
+ * @param {GroupCandidate} item
+ */
+function fits(course, item) {
+  if (courseThemes(course.title).length) return sharesTheme(course.title, item.title)
+  return !(course.level === 'start' && item.level === 'working')
+}
+
+/**
+ * Курс той же программы (ПО) и той же темы, на группу которого можно записаться или встать в резерв.
+ * Сначала — та же форма (курс или семинар), та же профессия и похожее название, потом тот же уровень,
+ * открытая запись и ближайшая дата. Ничего похожего в расписании — null.
  * @template {GroupCandidate} T
  * @param {GroupCandidate} course
  * @param {T[]} all
@@ -44,7 +57,8 @@ export function programGroup(course, all) {
         item.id !== course.id &&
         item.next &&
         !isRecordedCourse(item.title) &&
-        item.software.some((id) => course.software.includes(id)),
+        item.software.some((id) => course.software.includes(id)) &&
+        fits(course, item),
     )
     .map((item) => ({ item, rank: rank(item), start: item.next?.start ?? '' }))
     .sort((a, b) => {

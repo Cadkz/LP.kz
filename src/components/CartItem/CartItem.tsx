@@ -2,6 +2,7 @@ import { Minus, Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import {
   CART_PATH_TEXT,
+  CLOSED_NOTE,
   OWN_GROUP_FROM,
   type PayMode,
   RECORDED_NOTE,
@@ -22,6 +23,8 @@ type Props = {
   error?: string
   onSeats: (seats: number) => void
   onRemove: () => void
+  /** Курсов несколько — «Оставить только этот»; один — нет. */
+  onKeep?: () => void
 }
 
 const seatWord = (n: number) => {
@@ -96,7 +99,7 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
  * дальше («Оплата на сайте» или «После звонка менеджера»), места и сумма. «Вся сумма или бронь»
  * выбирается один раз под списком курсов (аудит 25.12). У резерва и заявки места — сколько человек.
  */
-export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props) {
+export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }: Props) {
   const text = CART_PATH_TEXT[line.path]
   const paid = line.path === 'pay' || line.path === 'confirm'
   const length = line.start
@@ -139,7 +142,13 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
       <div className={styles.more}>
         <p className={styles.next}>
           <span className={`${styles.path} ${styles[line.path]}`}>{text.label}</span>
-          <span>{line.recorded ? RECORDED_NOTE : text.note}</span>
+          <span>
+            {line.closed
+              ? `${line.closed}. ${CLOSED_NOTE}`
+              : line.recorded
+                ? RECORDED_NOTE
+                : text.note}
+          </span>
         </p>
         <div className={styles.foot}>
           <div className={styles.seats}>
@@ -174,6 +183,11 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
           <p className={styles.error} role="alert">
             {error}
           </p>
+        )}
+        {onKeep && (
+          <button type="button" className={styles.keep} onClick={onKeep}>
+            Оставить только этот<span className="visually-hidden">: {line.title}</span>
+          </button>
         )}
       </div>
     </article>

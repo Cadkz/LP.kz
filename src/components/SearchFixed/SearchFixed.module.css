@@ -1,0 +1,8 @@
+.fixed {
+  margin: 0 0 var(--space-6);
+  color: var(--color-text);
+}
+
+.fixed strong {
+  color: var(--color-heading);
+}

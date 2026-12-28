@@ -5,3 +5,10 @@
 .title {
   margin-bottom: var(--title-gap);
 }
+
+/* Строка об этом курсе между заголовком и карточками. */
+.own {
+  max-width: var(--measure);
+  margin: calc(var(--space-2) * -1) 0 var(--title-gap);
+  line-height: var(--leading-normal);
+}

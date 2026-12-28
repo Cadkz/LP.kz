@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { closedTitle } from '@/domain/closedGroup.mjs'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
 import { durationShort } from '@/domain/duration.mjs'
 import { trainerName } from '@/domain/trainerName.mjs'
@@ -31,7 +32,8 @@ function trainersText({ next, trainers }: Card) {
  * статус набора; ниже надзаголовок «REVIT · С НУЛЯ», короткое название (до трёх строк),
  * результат курса (до двух строк) и нижняя зона на одном месте у всех карточек: тренер, часы,
  * ближайший старт с форматом этой группы и годом, если он не текущий (аудит 25.12.2026), цена за слушателя (решение 15.12; без дат — нет) и стрелка. Наведение — красная граница, обложка
- * чуть крупнее, стрелка на красном фоне.
+ * чуть крупнее, стрелка на красном фоне. У похожих курсов вместо результата — «Чем отличается»: результаты у
+ * них почти одинаковые (аудит 28.12.2026, № 17); эта строка есть и на телефоне.
  */
 export function CourseCard({
   course,
@@ -80,7 +82,13 @@ export function CourseCard({
           <h3 className={styles.title} title={course.title}>
             {course.shortTitle}
           </h3>
-          {course.summary && <p className={styles.summary}>{course.summary}</p>}
+          {course.difference ? (
+            <p className={styles.difference}>
+              <span className={styles.differenceLabel}>Чем отличается:</span> {course.difference}
+            </p>
+          ) : (
+            course.summary && <p className={styles.summary}>{course.summary}</p>
+          )}
           <div className={styles.foot}>
             <div className={styles.facts}>
               {trainer && <span>{trainer}</span>}
@@ -90,7 +98,9 @@ export function CourseCard({
                   ? `Ближайший старт: ${dayText(next.start, astanaToday())}, ${FORMAT_SHORT[next.format].toLowerCase()}`
                   : course.recorded
                     ? 'Курс в записи'
-                    : 'Даты по заявке'}
+                    : course.closed
+                      ? closedTitle(course.closed)
+                      : 'Даты по заявке'}
               </span>
               {next && (
                 <span className={styles.rowState}>

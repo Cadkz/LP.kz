@@ -235,6 +235,27 @@
   color: var(--color-link-hover);
 }
 
+/* «Оставить только этот» — тихой ссылкой в конце карточки: главная кнопка страницы другая. */
+.keep {
+  align-self: flex-start;
+  min-height: var(--touch-target);
+  margin-bottom: calc(var(--space-2) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.keep:hover {
+  color: var(--color-link-hover);
+}
+
 @media (min-width: 640px) {
   .item {
     grid-template-areas:

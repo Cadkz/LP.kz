@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { whatsappLink, whatsappMessage } from '@/domain/courseWhatsapp.mjs'
+import { isInstallmentQuestion } from '@/domain/installmentAnswer.mjs'
 import type { Course } from '../../payload-types'
 import type { CourseCard } from './catalog'
 import { getContacts } from './contacts'
@@ -31,8 +32,18 @@ export type Review = {
   company: string | null
   text: string
 }
-export type Faq = { question: string; answer: string }
-export type Step = { title: string; text: string }
+export type Faq = {
+  question: string
+  answer: string
+  /** Общий вопрос о рассрочке: ответ — про этот курс (InstallmentAnswer). */
+  installment?: boolean
+}
+export type Step = {
+  title: string
+  text: string
+  /** Текст для очной группы; нет — общий. */
+  offline?: string | null
+}
 
 /** Сколько отзывов курса показать сразу; остальные — под «Показать ещё». */
 const REVIEWS_LIMIT = 24
@@ -54,7 +65,7 @@ export const getCommonBlocks = cache(async () => {
   const howItWorks: Step[] = (doc.howItWorks ?? []).flatMap((row) => {
     const title = nonEmpty(row.title)
     const text = nonEmpty(row.text)
-    return title && text ? [{ title, text }] : []
+    return title && text ? [{ title, text, offline: nonEmpty(row.textOffline) || null }] : []
   })
   // Своя картинка из админки, иначе — образец сертификата из файлов сайта (тот же, что на /reviews):
   // загружать его в «Медиа» не нужно (решение 08.12.2026).
@@ -63,7 +74,9 @@ export const getCommonBlocks = cache(async () => {
   return {
     howItWorks: shown ? howItWorks : [],
     certificate: shown ? { text: nonEmpty(doc.certificateText), image: certificateImage } : null,
-    faq: shown ? toFaq(doc.faq) : [],
+    faq: shown
+      ? toFaq(doc.faq).map((row) => ({ ...row, installment: isInstallmentQuestion(row.question) }))
+      : [],
     whatsappText: doc.whatsappText ?? null,
   }
 })
@@ -91,7 +104,13 @@ async function courseReviews(courseId: number) {
 /** Общие вопросы о группе — не для курса в записи: «Пропущу занятие», «Не подходят даты». */
 const ABOUT_GROUP = /пропущ|даты|дата|групп/iu
 
-/** Всё для блоков страницы курса. У курса в записи — без текстов о живых занятиях и группе. */
+/** Сообщение в WhatsApp со страницы ваучера: курса и старта у него нет. */
+const EXAM_MESSAGE = 'Здравствуйте! Вопрос о ваучере: {курс}.'
+
+/**
+ * Всё для блоков страницы курса. У курса в записи — без текстов о живых занятиях и группе; у ваучера на
+ * экзамен (аудит 28.12.2026, № 22) — ни занятий, ни вопросов о них, ни сертификата после курса.
+ */
 export async function getCourseBlocks(doc: Course, card: CourseCard) {
   const [common, { reviews, total }, reviewsAll, contacts] = await Promise.all([
     getCommonBlocks(),
@@ -99,7 +118,7 @@ export async function getCourseBlocks(doc: Course, card: CourseCard) {
     countReviews(),
     getContacts(),
   ])
-  const message = whatsappMessage(common.whatsappText, {
+  const message = whatsappMessage(card.exam ? EXAM_MESSAGE : common.whatsappText, {
     course: doc.title,
     start: card.next?.period ?? null,
   })
@@ -111,10 +130,12 @@ export async function getCourseBlocks(doc: Course, card: CourseCard) {
     skills: (doc.skills ?? []).flatMap((row) => (nonEmpty(row.text) ? [nonEmpty(row.text)] : [])),
     faq: [
       ...toFaq(doc.faq),
-      ...common.faq.filter((row) => !card.recorded || !ABOUT_GROUP.test(row.question)),
+      ...(card.exam
+        ? []
+        : common.faq.filter((row) => !card.recorded || !ABOUT_GROUP.test(row.question))),
     ],
-    howItWorks: card.recorded ? [] : common.howItWorks,
-    certificate: common.certificate,
+    howItWorks: card.recorded || card.exam ? [] : common.howItWorks,
+    certificate: card.exam ? null : common.certificate,
     reviews,
     reviewsTotal: total,
     reviewsAll,

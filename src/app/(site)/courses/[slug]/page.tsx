@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 import { CourseView } from '@/components/CourseView/CourseView'
+import { ExamView } from '@/components/ExamView/ExamView'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { getCourse, getProgramGroup, getSimilarCourses } from '@/lib/catalog'
 import { getCourseBlocks } from '@/lib/coursePage'
@@ -29,6 +30,26 @@ export default async function CoursePage({ params }: Props) {
     const target = await manualRedirectFor(await cms(), `/courses/${slug}`)
     if (target) permanentRedirect(target)
     notFound()
+  }
+  // Ваучер на экзамен — не курс: своя страница, без разметки курса для поисковиков.
+  if (data.card.exam) {
+    const { whatsapp } = await getCourseBlocks(data.doc, data.card)
+    return (
+      <>
+        <JsonLd
+          data={breadcrumbsJsonLd([
+            { name: 'Сертификация', path: '/certification' },
+            { name: data.card.shortTitle, path: `/courses/${data.card.slug}` },
+          ])}
+        />
+        <ExamView
+          card={data.card}
+          lead={data.doc.outcome?.trim() || data.doc.summary || null}
+          markup={data.doc.description ?? ''}
+          whatsapp={whatsapp}
+        />
+      </>
+    )
   }
   const [blocks, similar, nearest] = await Promise.all([
     getCourseBlocks(data.doc, data.card),

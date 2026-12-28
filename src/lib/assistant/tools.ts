@@ -6,8 +6,9 @@ import {
   sitePageCard,
 } from '@/domain/assistant.mjs'
 import { bookingFee, coursePrice, installmentPlan, installmentRule } from '@/domain/cart.mjs'
+import { closedTitle } from '@/domain/closedGroup.mjs'
 import { astanaToday, timeText } from '@/domain/courseSchedule.mjs'
-import { matchesSearch, normalizeSearch, queryForms } from '@/domain/courseSearch.mjs'
+import { correctQuery, matchesSearch, normalizeSearch, queryForms } from '@/domain/courseSearch.mjs'
 import { normalizePhone } from '@/domain/phone.mjs'
 import type { Course } from '../../../payload-types'
 import {
@@ -64,7 +65,7 @@ function intField(input: unknown, name: string) {
 
 /** Ближайшая группа одной строкой — подпись карточки курса под ответом. */
 function courseNote(course: CourseCard) {
-  if (!course.next) return 'Даты по заявке'
+  if (!course.next) return course.closed ? closedTitle(course.closed) : 'Даты по заявке'
   const start = course.next.state === 'reserve' ? 'Резерв' : 'Старт'
   return `${start} ${course.next.period} · ${FORMAT_SHORT[course.next.format]}`
 }
@@ -105,6 +106,9 @@ export function findCourses(courses: CourseCard[], query: string) {
   if (!normalizeSearch(query)) return courses.slice(0, SEARCH_LIMIT)
   const exact = courses.filter((course) => matchesSearch(query, courseNamesForSearch(course)))
   if (exact.length) return exact.slice(0, SEARCH_LIMIT)
+  // Опечатка — ищем исправленное: «автокат» → «автокад».
+  const fixed = correctQuery(query, courses.flatMap(courseNamesForSearch))
+  if (fixed) return findCourses(courses, fixed)
   const words = [...new Set(queryWords(query))]
   if (!words.length) return []
   return courses
@@ -229,7 +233,12 @@ export function createTools(payload: Payload): ToolRunner {
                 next.state === 'sale' ? groupPrice(docs.get(course.id), next.price, payment) : null,
               )
             : null,
-          ...(next ? {} : { noDates: 'дат нет — заявка без оплаты или группа для компании' }),
+          ...(next
+            ? {}
+            : {
+                noDates: `${course.closed ? closedTitle(course.closed) : 'дат нет'} — заявка без оплаты или группа для компании`,
+              }),
+          ...(course.difference ? { difference: course.difference } : {}),
         }
       }),
       note: 'Курс в ответе называй точно как title — под ответом будет его карточка. Все группы и цены — courseSchedule с id.',

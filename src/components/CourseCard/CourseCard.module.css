@@ -96,6 +96,24 @@
   line-clamp: 2;
 }
 
+/* «Чем отличается» — у похожих курсов вместо результата; на телефоне не прячем. */
+.difference {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-card-summary);
+  line-height: var(--leading-normal);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.differenceLabel {
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
 /* Нижняя зона — на одном месте у всех карточек ряда: часы · формат, старт, стрелка. */
 .foot {
   display: flex;

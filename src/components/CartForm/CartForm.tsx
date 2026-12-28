@@ -125,9 +125,10 @@ export function CartForm({
           seats={cart.seats}
           modes={cart.modes}
           errors={errors}
-          removed={cart.removed?.title ?? null}
+          removed={cart.removed}
           onSeats={cart.setSeats}
           onRemove={cart.remove}
+          onKeep={cart.keepOnly}
           onUndo={cart.undo}
           payMode={
             cart.canBook && fee < full ? (

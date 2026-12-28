@@ -2,6 +2,8 @@
 // «Похожие курсы» внизу страницы курса: та же программа (ПО) или та же тема. Чистая функция
 // без базы — её проверяет tests/similarCourses.test.mjs.
 
+import { sharesTheme } from './courseThemes.mjs'
+
 /**
  * @typedef {{ id: number, title: string, topics: number[], software: number[],
  *   next: { start: string, state: string } | null }} SimilarCandidate
@@ -16,7 +18,8 @@ const shared = (/** @type {number[]} */ a, /** @type {number[]} */ b) =>
 
 /**
  * Похожие курсы: общая программа весит больше общей темы (Revit → другие курсы Revit, потом
- * остальные BIM). При равенстве — сначала с ближайшим стартом (идёт набор, затем резерв, по
+ * остальные BIM). Среди курсов программы первыми — про то же самое (sharesTheme, аудит 28.12.2026):
+ * у «Revit для архитектора» — архитектура, а не электрика. При равенстве — сначала с ближайшим стартом (идёт набор, затем резерв, по
  * дате), потом по названию. Курсы без общей программы и темы не попадают.
  * @template {SimilarCandidate} T
  * @param {T} course
@@ -26,7 +29,9 @@ const shared = (/** @type {number[]} */ a, /** @type {number[]} */ b) =>
  */
 export function similarCourses(course, all, limit = SIMILAR_LIMIT) {
   const rank = (/** @type {T} */ item) =>
-    shared(course.software, item.software) * 10 + shared(course.topics, item.topics)
+    shared(course.software, item.software) * 10 +
+    shared(course.topics, item.topics) +
+    (shared(course.software, item.software) && sharesTheme(course.title, item.title) ? 5 : 0)
   const launchRank = (/** @type {T} */ item) =>
     item.next ? (item.next.state === 'sale' ? 0 : 1) : 2
   return all

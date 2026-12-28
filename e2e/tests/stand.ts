@@ -8,7 +8,7 @@ export const COURSES = {
   autocad: { slug: 'stend-autocad', title: 'AutoCAD. Курс стенда' },
   revit: { slug: 'stend-revit', title: 'Revit. Курс стенда' },
   reserve: { slug: 'stend-reserve', title: 'Civil 3D. Резерв стенда' },
-  noDate: { slug: 'stend-no-date', title: 'Сметы АВС-KZ. Без даты' },
+  noDate: { slug: 'stend-no-date', title: 'Civil 3D. Без даты' },
   recorded: { slug: 'stend-zapisi', title: 'Отопление на стенде' },
   // Для проверок, где оплачивают или считают места: группа на 10 мест, у AutoCAD они бы закончились.
   paid: { slug: 'stend-kurs-7', title: 'Учебный курс стенда № 7' },

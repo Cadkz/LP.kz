@@ -2,6 +2,7 @@
 
 import { ChevronDown } from 'lucide-react'
 import { useId } from 'react'
+import { type ClosedGroup, closedTitle } from '@/domain/closedGroup.mjs'
 import { seatsHint } from '@/domain/launchOffer.mjs'
 import type { CourseGroup, ProgramGroup as Group } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
@@ -70,6 +71,7 @@ export function CourseLaunches({
   course,
   whatsapp,
   nearest,
+  closed,
 }: {
   /** Периоды уже идущих групп. */
   running: string[]
@@ -77,8 +79,12 @@ export function CourseLaunches({
   whatsapp: string | null
   /** Дат нет — ближайшая группа по той же программе. */
   nearest: Group | null
+  /** Все группы заполнены или отменены — так и говорим (аудит 28.12.2026, № 19). */
+  closed: ClosedGroup | null
 }) {
-  const { groups } = useCourseGroup()
+  const { groups: all } = useCourseGroup()
+  // Записаться не на что — вместо списка из одних «Мест нет» причина и заявка.
+  const groups = closed ? [] : all
   const name = useId()
   const common = [
     same(groups, (group) => group.weekdays),
@@ -129,8 +135,8 @@ export function CourseLaunches({
           {/* Сначала правда об этом курсе, потом похожий с датой (владелец 25.12.2026: «дат нет, но они
               написаны» — дата чужого курса стояла первой). */}
           <EmptyState
-            title="Дату ещё не назначили"
-            text="Оставьте заявку — напишем, как только соберём группу. Платить сейчас не нужно. Для компании от 5 человек назначим удобные вам даты."
+            title={closed ? closedTitle(closed) : 'Дату ещё не назначили'}
+            text={`${closed ? 'Новую дату пока не назначили. ' : ''}Оставьте заявку — напишем, как только соберём группу. Платить сейчас не нужно. Для компании от 5 человек назначим удобные вам даты.`}
             actions={
               <>
                 <CourseCartAction

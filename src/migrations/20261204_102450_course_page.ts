@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { type MigrateDownArgs, type MigrateUpArgs, sql } from '@payloadcms/db-postgres'
 
 /**
@@ -58,7 +59,7 @@ const DRAFT = {
   whatsappText: 'Здравствуйте! Вопрос по курсу «{курс}», старт {старт}.',
 }
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_reviews_status" AS ENUM('draft', 'published');
   CREATE TABLE "courses_audience" (
@@ -199,7 +200,43 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "course_page_locales_locale_parent_id_unique" ON "course_page_locales" USING btree ("_locale","_parent_id");
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_reviews_fk" FOREIGN KEY ("reviews_id") REFERENCES "public"."reviews"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "payload_locked_documents_rels_reviews_id_idx" ON "payload_locked_documents_rels" USING btree ("reviews_id");`)
-  await payload.updateGlobal({ slug: 'course-page', data: DRAFT, locale: 'ru', req })
+  await seedDraft(db)
+}
+
+/**
+ * Черновик — запросами, а не через Payload (29.12.2026): Payload читает блоки по нынешней схеме, и на
+ * чистой базе миграция падала бы на столбцах, которые добавлены позже. На сайте она давно применена.
+ */
+async function seedDraft(db: MigrateUpArgs['db']) {
+  const id = () => randomBytes(12).toString('hex')
+  await db.execute(
+    sql`insert into course_page (id, confirmed, updated_at, created_at) values (1, false, now(), now())`,
+  )
+  await db.execute(sql`select setval('course_page_id_seq', 1)`)
+  await db.execute(
+    sql`insert into course_page_locales (certificate_text, whatsapp_text, _locale, _parent_id)
+        values (${DRAFT.certificateText}, ${DRAFT.whatsappText}, 'ru', 1)`,
+  )
+  for (const [i, { title, text }] of DRAFT.howItWorks.entries()) {
+    const row = id()
+    await db.execute(
+      sql`insert into course_page_how_it_works (_order, _parent_id, id) values (${i + 1}, 1, ${row})`,
+    )
+    await db.execute(
+      sql`insert into course_page_how_it_works_locales (title, text, _locale, _parent_id)
+          values (${title}, ${text}, 'ru', ${row})`,
+    )
+  }
+  for (const [i, { question, answer }] of DRAFT.faq.entries()) {
+    const row = id()
+    await db.execute(
+      sql`insert into course_page_faq (_order, _parent_id, id) values (${i + 1}, 1, ${row})`,
+    )
+    await db.execute(
+      sql`insert into course_page_faq_locales (question, answer, _locale, _parent_id)
+          values (${question}, ${answer}, 'ru', ${row})`,
+    )
+  }
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {

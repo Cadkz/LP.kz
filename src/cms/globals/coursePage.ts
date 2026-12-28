@@ -50,6 +50,15 @@ export const coursePage: GlobalConfig = {
       fields: [
         translated(textField('title', 'Заголовок', true)),
         translated({ name: 'text', label: 'Текст', type: 'textarea', required: true }),
+        translated({
+          name: 'textOffline',
+          label: 'Текст для очной группы',
+          type: 'textarea',
+          admin: {
+            description:
+              'Показывается вместо общего, когда на странице выбрана очная группа. Пусто — общий текст.',
+          },
+        }),
       ],
     },
     {
@@ -71,7 +80,9 @@ export const coursePage: GlobalConfig = {
         },
       ],
     },
-    faqField('Общие для всех курсов. Свои вопросы курса показываются выше общих.'),
+    faqField(
+      'Общие для всех курсов. Свои вопросы курса показываются выше общих. На вопрос о рассрочке сайт отвечает сам — по цене выбранной группы.',
+    ),
     translated({
       name: 'whatsappText',
       label: 'Текст сообщения в WhatsApp',

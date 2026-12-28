@@ -13,6 +13,14 @@ const TOPICS = {
     hint: 'Допишите, по какой программе нужен экзамен: Revit, AutoCAD, Civil 3D, Fusion, Inventor',
     text: 'Сколько стоит экзамен Autodesk и как на него записаться?',
   },
+  // Со страницы ваучера: цена там уже написана (аудит 28.12.2026, № 22).
+  voucher: {
+    page: '/certification',
+    title: 'Ваучер на экзамен ACP',
+    lead: 'Оставьте телефон — менеджер расскажет, как оплатить ваучер и записаться на экзамен.',
+    hint: 'Допишите, по какой программе нужен экзамен: Revit, AutoCAD, Civil 3D',
+    text: 'Хочу купить ваучер на экзамен Autodesk Certified Professional (ACP).',
+  },
 }
 
 /** @param {string | undefined} key */

@@ -31,9 +31,7 @@ export function useCart(source: CartLine[]) {
   const [method, setMethod] = useState<CartMethod>(
     memory.method ?? (memory.type === 'company' ? 'invoice' : 'card'),
   )
-  const [removed, setRemoved] = useState<{ entry: CartEntry; index: number; title: string } | null>(
-    null,
-  )
+  const [removed, setRemoved] = useState<{ entry: CartEntry; index: number; title: string }[]>([])
 
   // Организации — цена без наценки вместо бонусов (forBuyer); сервер считает так же.
   const lines = source.map((line) => forBuyer(line, buyerType))
@@ -58,6 +56,18 @@ export function useCart(source: CartLine[]) {
   // Чаще всего человек учится сам — «Я сам(а)» у первого слушателя каждого курса (14.12).
   const listenersOf = (key: string): Listener[] =>
     listeners[key] ?? [{ ...EMPTY_LISTENER, self: true }]
+
+  /** Убрать курсы, запомнив места, — для «Вернуть». */
+  function take(chosen: (entry: CartEntry) => boolean) {
+    const list = store.entries.flatMap((entry, index) =>
+      chosen(entry)
+        ? [{ entry, index, title: lines.find((line) => line.key === cartKey(entry))?.title ?? '' }]
+        : [],
+    )
+    if (!list.length) return
+    setRemoved(list)
+    for (const { entry } of list) store.remove(cartKey(entry))
+  }
 
   const sums = cartSums(
     lines.map((line) => ({
@@ -95,7 +105,8 @@ export function useCart(source: CartLine[]) {
     /** Что выбрал человек; method — то, что из этого подходит курсам в корзине. */
     picked: method,
     method: chosen,
-    removed,
+    /** Названия убранных курсов — для строки «Вернуть». */
+    removed: removed.map(({ title }) => title),
     paidLines,
     sums,
     monthly,
@@ -121,17 +132,12 @@ export function useCart(source: CartLine[]) {
       setBuyerType(type)
       setMethod(type === 'company' ? 'invoice' : 'card')
     },
-    remove: (key: string) => {
-      const index = store.entries.findIndex((entry) => cartKey(entry) === key)
-      const entry = store.entries[index]
-      if (!entry) return
-      setRemoved({ entry, index, title: lines.find((line) => line.key === key)?.title ?? '' })
-      store.remove(key)
-    },
+    remove: (key: string) => take((entry) => cartKey(entry) === key),
+    /** «Оставить только этот»: убираем остальные; «Вернуть» возвращает всё на свои места. */
+    keepOnly: (key: string) => take((entry) => cartKey(entry) !== key),
     undo: () => {
-      if (!removed) return
-      store.restore(removed.entry, removed.index)
-      setRemoved(null)
+      for (const { entry, index } of removed) store.restore(entry, index)
+      setRemoved([])
     },
   }
 }

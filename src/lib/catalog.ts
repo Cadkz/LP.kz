@@ -9,22 +9,32 @@ import {
   installmentPlan,
   installmentRule,
 } from '../domain/cart.mjs'
+import { type ClosedGroup, closedGroup } from '../domain/closedGroup.mjs'
 import { courseArtSrc } from '../domain/courseArt.mjs'
 import { type CoverKey, coverSrc, pickCover } from '../domain/courseCover.mjs'
 import { isExam, isRecordedCourse } from '../domain/courseKind.mjs'
 import { astanaToday, dayText, periodText, timeText } from '../domain/courseSchedule.mjs'
-import { matchesSearch } from '../domain/courseSearch.mjs'
+import { correctQuery, levelWords, matchesSearch } from '../domain/courseSearch.mjs'
 import { shortCourseTitle } from '../domain/courseTitle.mjs'
 import { launchPrice, seatsLeft } from '../domain/launchOffer.mjs'
-import { courseAction, dateToDay, dayToDate, saleState } from '../domain/launchSync.mjs'
+import {
+  addMonths,
+  courseAction,
+  dateToDay,
+  dayToDate,
+  RESERVE_MONTHS,
+  saleState,
+} from '../domain/launchSync.mjs'
 import { lessonWeekdays } from '../domain/lessonDays.mjs'
 import {
   courseProfessions,
+  PROFESSIONS,
   professionBySlug,
   professionInQuery,
   professionWords,
 } from '../domain/professions.mjs'
 import { programGroup } from '../domain/programGroup.mjs'
+import { courseQuery } from '../domain/searchAnswers.mjs'
 import { similarCourses } from '../domain/similarCourses.mjs'
 import {
   COURSE_FIELDS,
@@ -121,6 +131,10 @@ export type CourseCard = {
   software: number[]
   /** Ближайший запуск, на который можно записаться (или в резерв). */
   next: LaunchItem | null
+  /** Записаться не на что, но группа была: заполнена или отменена (аудит 28.12.2026, № 19). */
+  closed: ClosedGroup | null
+  /** «Чем отличается» от похожих курсов — одной строкой, по программе (№ 17). */
+  difference: string | null
   /** Ближайшая очная группа — для отбора «Очно» и поиска по слову «очно». */
   offline: LaunchItem | null
   /** Профессии курса (src/domain/professions.mjs), адресами. */
@@ -131,6 +145,8 @@ export type CourseCard = {
   trainers: string[]
   /** Курс в записи: групп, дат и занятий вживую нет. */
   recorded: boolean
+  /** Не курс, а ваучер на экзамен: ни групп, ни дат, ни занятий (№ 22). */
+  exam: boolean
   action: CourseActionKind
   featured: boolean
   /** Метка уровня на карточке: «С нуля» / «Продвинутый» (поле «Уровень» курса). */
@@ -316,6 +332,7 @@ export function toCard(
   launches: LaunchItem[],
   covers: CoverLookup = NO_COVERS,
   trainers: string[] = [],
+  closed: ClosedGroup | null = null,
 ): CourseCard {
   const next = nextLaunch(launches)
   const softwareIds = relIds(doc.software)
@@ -346,6 +363,8 @@ export function toCard(
     topics: topicIds,
     software: softwareIds,
     next,
+    closed: next ? null : closed,
+    difference: doc.difference?.trim() || null,
     offline: nextLaunch(launches.filter((launch) => launch.format === 'offline')),
     professions: courseProfessions({
       title: doc.title,
@@ -355,6 +374,7 @@ export function toCard(
     installment: Boolean(next?.installment),
     trainers,
     recorded: isRecordedCourse(doc.title),
+    exam: isExam(doc.title),
     action: courseAction(launches.map((launch) => launch.state)),
     featured: Boolean(doc.featured),
     level: doc.level === 'start' || doc.level === 'working' ? doc.level : null,
@@ -371,6 +391,41 @@ function byCourse(launches: LaunchItem[]) {
     if (launch.courseId != null)
       map.set(launch.courseId, [...(map.get(launch.courseId) ?? []), launch])
   return map
+}
+
+/** Почему на курс нельзя записаться — по курсам: группы заполнены или отменены. */
+function closedByCourse(docs: Launch[], today: string) {
+  const grouped = new Map<number, Launch[]>()
+  for (const doc of docs) {
+    const id = typeof doc.course === 'object' ? doc.course?.id : doc.course
+    if (id != null) grouped.set(id, [...(grouped.get(id) ?? []), doc])
+  }
+  return new Map(
+    [...grouped].flatMap(([id, own]) => {
+      const found = closedGroup(own, today)
+      return found ? [[id, found] as const] : []
+    }),
+  )
+}
+
+/** То же для нескольких курсов — страница курса и корзина. */
+export async function getClosedGroups(courses: number[]) {
+  if (!courses.length) return new Map<number, ClosedGroup>()
+  const payload = await cms()
+  const today = astanaToday()
+  const { docs } = await payload.find({
+    collection: 'launches',
+    where: {
+      and: [
+        { course: { in: courses } },
+        { start: { greater_than_equal: dayToDate(today) } },
+        { missing: { not_equals: true } },
+      ],
+    },
+    pagination: false,
+    depth: 0,
+  })
+  return closedByCourse(docs, today)
 }
 
 /**
@@ -394,7 +449,6 @@ export const getCatalog = cache(async () => {
       where: {
         and: [
           { end: { greater_than_equal: dayToDate(today) } },
-          { status: { not_equals: 'cancelled' } },
           { missing: { not_equals: true } },
           { course: { exists: true } },
         ],
@@ -433,6 +487,7 @@ export const getCatalog = cache(async () => {
     return item ? [item] : []
   })
   const grouped = byCourse(launches)
+  const closed = closedByCourse(launchDocs.docs, today)
   const covers = {
     software: coverMap(software.docs),
     topics: coverMap(topics.docs),
@@ -445,7 +500,9 @@ export const getCatalog = cache(async () => {
   // Экзамен — не курс: его страница открывается из «Сертификации» (аудит 25.12.2026, № 20).
   const cards = courses.docs
     .filter((doc) => !isExam(doc.title))
-    .map((doc) => toCard(doc, grouped.get(doc.id) ?? [], covers, teachers(doc.id)))
+    .map((doc) =>
+      toCard(doc, grouped.get(doc.id) ?? [], covers, teachers(doc.id), closed.get(doc.id) ?? null),
+    )
   // Сначала курсы с ближайшим стартом, затем остальные по названию.
   cards.sort((a, b) => {
     if (a.next && b.next) return a.next.start.localeCompare(b.next.start)
@@ -492,6 +549,26 @@ export function courseSearchNames(catalog: Catalog, course: CourseCard, query: s
   ]
 }
 
+/** Слова, равные названию: уровень («с нуля») — такие курсы выше найденных по программе. */
+export const courseOwnNames = (course: CourseCard) => levelWords(course.level)
+
+/**
+ * Запрос, по которому ищем курсы (аудит 28.12.2026, № 27, 29): без слов об условиях («цена revit») и
+ * с исправленной опечаткой. text — null, если спрашивают только об условиях.
+ */
+export function fixCourseQuery(catalog: Catalog, query: string) {
+  const text = courseQuery(query)
+  if (!text) return { text: null, fixed: null }
+  const fixed = correctQuery(text, [
+    ...catalog.courses.flatMap((course) => [
+      ...courseSearchNames(catalog, course, ''),
+      ...courseOwnNames(course),
+    ]),
+    ...professionWords(PROFESSIONS.map((item) => item.slug)),
+  ])
+  return { text: fixed ?? text, fixed }
+}
+
 /** Ищут очное обучение: «очно», «очные курсы Revit». */
 export const asksOffline = (query: string) => /(?<![а-яё])очн/iu.test(query)
 
@@ -509,7 +586,15 @@ export function filterCourses(catalog: Catalog, filter: CatalogFilter) {
     if (topic && !course.topics.includes(topic.id)) return false
     if (program && !course.software.includes(program.id)) return false
     if (who && !course.professions.includes(who)) return false
-    if (query && !matchesSearch(query, courseSearchNames(catalog, course, query))) return false
+
+    if (
+      query &&
+      !matchesSearch(query, [
+        ...courseSearchNames(catalog, course, query),
+        ...courseOwnNames(course),
+      ])
+    )
+      return false
     if (filter.level && course.level !== filter.level) return false
     if (filter.format === 'corporate') return course.action === 'corporate'
     if (filter.format === 'offline') return Boolean(course.offline)
@@ -545,7 +630,8 @@ export async function getCourse(slug: string) {
   const doc = docs[0]
   if (!doc) return null
   const launches = await getLaunches({ course: { equals: doc.id } })
-  const card = toCard(doc, launches)
+  const closed = nextLaunch(launches) ? null : (await getClosedGroups([doc.id])).get(doc.id)
+  const card = toCard(doc, launches, NO_COVERS, [], closed ?? null)
   const { docs: own } = await payload.find({
     collection: 'trainers',
     where: { and: [{ courses: { in: [doc.id] } }, { status: { equals: 'published' } }] },
@@ -582,6 +668,8 @@ export async function getCourse(slug: string) {
     software: (doc.software ?? []).flatMap((s) => (typeof s === 'object' ? [s] : [])),
     offer: courseOffer(doc, card.next, settings),
     groups: courseGroups(doc, launches, settings),
+    /** Рассрочка у курса возможна: цены ещё нет, но в настройках и у курса она не выключена. */
+    installmentPossible: settings.installment.enabled && !doc.installment?.off,
   }
 }
 
@@ -693,6 +781,8 @@ export type CourseGroup = {
   offer: CourseOffer | null
   /** Цена курса в резерве: платить, когда откроется запись. */
   reservePrice: number | null
+  /** У курса этой группы есть рассрочка Kaspi — и в резерве, до цены в корзине. */
+  installment: boolean
 }
 
 /** Группы, из которых выбирают на странице курса (уже идущие — нет). */
@@ -717,6 +807,7 @@ export function courseGroups(
             seatsLeft: launch.seatsLeft,
             offer: courseOffer(doc, launch, settings),
             reservePrice: reservePrice(doc, launch, settings),
+            installment: launch.installment,
           },
         ],
   )
@@ -724,6 +815,7 @@ export function courseGroups(
 
 /** «Похожие курсы» внизу страницы курса: та же программа или тема, до трёх карточек. */
 export async function getSimilarCourses(card: CourseCard) {
+  if (card.exam) return []
   const catalog = await getCatalog()
   return similarCourses(card, catalog.courses)
 }
@@ -739,11 +831,15 @@ export type ProgramGroup = {
   state: 'sale' | 'reserve'
   /** Цена места в этой группе (с наценкой рассрочки) — «от …» у курса без своей цены. */
   price: number | null
+  /** Старт в ближайшие месяцы: про далёкую дату «Не хотите ждать?» не спрашиваем. */
+  soon: boolean
+  /** «Чем отличается» тот курс. */
+  difference: string | null
 }
 
 /** Курсу без даты — ближайшая группа по той же программе (src/domain/programGroup.mjs); нет — null. */
 export async function getProgramGroup(card: CourseCard): Promise<ProgramGroup | null> {
-  if (card.next || card.recorded) return null
+  if (card.next || card.recorded || card.exam) return null
   const found = programGroup(card, (await getCatalog()).courses)
   const next = found?.next
   if (!found || !next || (next.state !== 'sale' && next.state !== 'reserve')) return null
@@ -756,6 +852,8 @@ export async function getProgramGroup(card: CourseCard): Promise<ProgramGroup | 
     formatLabel: FORMAT_LABELS[next.format],
     state: next.state,
     price: next.listPrice,
+    soon: next.start <= addMonths(astanaToday(), RESERVE_MONTHS),
+    difference: found.difference,
   }
 }
 

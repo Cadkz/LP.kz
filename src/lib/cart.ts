@@ -12,6 +12,7 @@ import {
   isPaidPath,
 } from '@/domain/cart.mjs'
 import type { CartLineInfo } from '@/domain/cartOrder.mjs'
+import { closedGroup, closedTitle } from '@/domain/closedGroup.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { ORDER_SEATS_MAX } from '@/domain/order.mjs'
 import { type Promo, promoBase, promoFits } from '@/domain/promo.mjs'
@@ -20,6 +21,7 @@ import {
   type CourseCard,
   courseNames,
   FORMAT_LABELS,
+  getClosedGroups,
   getLaunches,
   type LaunchItem,
   nextLaunch,
@@ -44,6 +46,8 @@ export type CartLine = {
   start: string | null
   end: string | null
   days: number | null
+  /** Заявка без даты, а группа была: «Группа 9–20 марта заполнена» (аудит 28.12.2026, № 19). */
+  closed: string | null
   /** Курс в записи, без группы и дат. */
   recorded: boolean
   /** Очная группа — меткой, как в расписании. */
@@ -78,7 +82,15 @@ export type CartLine = {
 /** Почему строка корзины поменялась, пока лежала в браузере. */
 export type CartChange =
   | { kind: 'gone'; key: string; title: string | null }
-  | { kind: 'moved'; key: string; to: string; title: string; period: string | null }
+  | {
+      kind: 'moved'
+      key: string
+      to: string
+      title: string
+      period: string | null
+      /** Что стало с прежней группой: «Группу 9–20 марта отменили»; просто прошла — null. */
+      was: string | null
+    }
 
 export type CartQuote = {
   lines: CartLine[]
@@ -105,9 +117,16 @@ async function loadCourses(payload: Payload, slugs: string[]) {
   })
   const launches = docs.length ? await getLaunches({ course: { in: docs.map((d) => d.id) } }) : []
   const map = new Map<string, CartCourse>()
-  for (const doc of docs) {
-    const own = launches.filter((launch) => launch.courseId === doc.id)
-    const card = toCard(doc, own)
+  const owned = docs.map((doc) => ({
+    doc,
+    own: launches.filter((launch) => launch.courseId === doc.id),
+  }))
+  // Причину узнаём только у курсов, на которые сейчас не записаться.
+  const closed = await getClosedGroups(
+    owned.flatMap(({ doc, own }) => (nextLaunch(own) ? [] : [doc.id])),
+  )
+  for (const { doc, own } of owned) {
+    const card = toCard(doc, own, undefined, [], closed.get(doc.id) ?? null)
     map.set(card.slug, { doc, card, launches: own })
   }
   return map
@@ -163,6 +182,7 @@ export function cartLine(
     start: launch?.start ?? null,
     end: launch?.end ?? null,
     days: launch?.days ?? null,
+    closed: !launch && card.closed ? closedTitle(card.closed) : null,
     recorded: card.recorded && !launch,
     offline: launch?.format === 'offline',
     format: launch ? FORMAT_LABELS[launch.format] : null,
@@ -185,6 +205,25 @@ export function cartLine(
   }
 }
 
+/** Группы, с которых корзина ушла: заполнены или отменены — словами. По ID запуска. */
+async function closedLaunches(payload: Payload, ids: number[]) {
+  if (!ids.length) return new Map<number, string>()
+  const today = astanaToday()
+  const { docs } = await payload.find({
+    collection: 'launches',
+    where: { id: { in: ids } },
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return new Map(
+    docs.flatMap((doc) => {
+      const found = closedGroup([doc], today)
+      return found ? [[doc.id, closedTitle(found)] as const] : []
+    }),
+  )
+}
+
 /**
  * Корзина из браузера → строки с ценами (сервер считает всё сам) и что изменилось с тех пор,
  * как курс положили: курс сняли с сайта, запуск прошёл или отменён, у заявки появились даты.
@@ -204,6 +243,7 @@ export async function quoteCart(
   ])
   const lines: CartLine[] = []
   const changes: CartChange[] = []
+  const moved: (Extract<CartChange, { kind: 'moved' }> & { launch: number | null })[] = []
   const seen = new Set<string>()
   for (const entry of entries) {
     const key = cartKey(entry)
@@ -220,9 +260,23 @@ export async function quoteCart(
     }
     seen.add(line.key)
     if (line.key !== key)
-      changes.push({ kind: 'moved', key, to: line.key, title: line.title, period: line.period })
+      moved.push({
+        kind: 'moved',
+        key,
+        to: line.key,
+        title: line.title,
+        period: line.period,
+        was: null,
+        launch: entry.launch,
+      })
     lines.push(line)
   }
+  const closed = await closedLaunches(
+    payload,
+    moved.flatMap(({ launch }) => launch ?? []),
+  )
+  for (const { launch, ...change } of moved)
+    changes.push({ ...change, was: (launch && closed.get(launch)) || null })
   return {
     lines,
     changes,

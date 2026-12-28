@@ -93,7 +93,7 @@ const MAIN = [
   // program: у Civil 3D есть группы — на странице курса «Ближайшая группа по этой программе».
   {
     slug: 'stend-no-date',
-    title: 'Сметы АВС-KZ. Без даты',
+    title: 'Civil 3D. Без даты',
     price: 90_000,
     launch: null,
     program: 2,
@@ -227,6 +227,47 @@ try {
         course: course.id,
         text: 'Выдуманный отзыв для автопроверки: занятия понятные, тренер отвечал на вопросы.',
         received: 2026,
+      })
+  }
+  // Для проверок пачки «Найти и выбрать» (e2e/tests/find.spec.ts): группа заполнена, группу отменили, у
+  // курса есть и онлайн-, и очная группа. Программы своей нет — в подсказки соседних курсов не попадают.
+  for (const item of [
+    { slug: 'stend-full', title: 'Геология. Мест нет на стенде', free: 0, status: 'open' },
+    { slug: 'stend-cancelled', title: 'Геодезия. Отмена на стенде', free: 10, status: 'cancelled' },
+    {
+      slug: 'stend-offline',
+      title: 'Сканирование на стенде',
+      free: 10,
+      status: 'open',
+      both: true,
+    },
+  ]) {
+    const course = await create('courses', {
+      title: item.title,
+      slug: item.slug,
+      status: 'published',
+      payNow: true,
+      level: 'start',
+      outcome: 'Разберёте учебный пример стенда.',
+      difference: 'учебный пример со своей строкой отличия.',
+      duration: '20 ак. часов',
+      price: 100_000,
+      topics: [topics[0].id],
+    })
+    for (const format of item.both ? ['online', 'offline'] : ['online'])
+      await create('launches', {
+        status: item.status,
+        source: 'admin',
+        code: `НВ-${item.slug}-${format}`,
+        course: course.id,
+        start: day(format === 'online' ? 40 : 60),
+        end: day(format === 'online' ? 50 : 70),
+        days: 6,
+        time: '10:00–13:00',
+        format,
+        price: 100_000,
+        seatsMax: 12,
+        seatsFree: item.free,
       })
   }
   // Тренеры ведут курсы разных программ: на «Тренерах» есть из чего выбирать.

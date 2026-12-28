@@ -124,6 +124,7 @@ export function CourseView({
                 course={card.slug}
                 whatsapp={blocks.whatsapp}
                 nearest={nearest}
+                closed={card.closed}
               />
             )}
           </div>
@@ -158,9 +159,12 @@ export function CourseView({
             </div>
           )}
           <CourseReviews reviews={blocks.reviews} total={blocks.reviewsTotal} course={card.slug} />
-          <CourseFaq items={blocks.faq} />
+          <CourseFaq
+            items={blocks.faq}
+            installment={{ possible: data.installmentPossible, recorded: card.recorded }}
+          />
         </div>
-        <CourseSimilar courses={similar} />
+        <CourseSimilar courses={similar} difference={card.difference} />
         <div className={styles.end}>
           <CourseTags topics={topics} software={software} />
           <BackLink href="/courses">Все курсы</BackLink>

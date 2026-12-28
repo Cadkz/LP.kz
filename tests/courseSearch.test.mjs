@@ -44,6 +44,6 @@ test('длинный запрос обрезается', () => {
 })
 
 test('порядок в поиске: русское имя программы заменяется латинским, основа — нет', () => {
-  assert.deepEqual(queryForms('ревит 3д'), ['ревит 3д', 'revit 3д'])
+  assert.deepEqual(queryForms('ревит 3д'), ['ревит 3d', 'revit 3d'])
   assert.deepEqual(queryForms('сметы'), ['сметы'])
 })
