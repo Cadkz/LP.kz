@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 /** Сертификаты ученика в одном месте. Нет ни одного — раздела нет. */
 export default async function CabinetCertificatesPage() {
   const viewer = await requireViewer()
-  const items = diplomas(await coursesOf(viewer.subject), viewer.student)
+  const items = diplomas(await coursesOf(viewer), viewer.student)
   if (!items.length) redirect('/cabinet')
   return (
     <CabinetFrame viewer={viewer} active="certificates">

@@ -6,6 +6,7 @@ import {
   type LessonEvent,
   parseLessonTime,
 } from '@/domain/eventCalendar.mjs'
+import { payUntil } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import type { Launch, Order } from '../../../payload-types'
 
@@ -42,6 +43,25 @@ export async function orderLessons(
     const launch = byId.get(relId(item.launch) ?? 0)
     return launch && launch.status !== 'cancelled' ? [{ item, launch }] : []
   })
+}
+
+/**
+ * До какого дня доплатить остаток — «10 января 2027» (аудит 28.12.2026, № 3): по нынешнему старту
+ * группы, тем же правилом, что в корзине. Курсы с разными стартами или срок прошёл — null.
+ */
+export const orderUntil = (lessons: OrderLesson[], today = astanaToday()) =>
+  payUntil(
+    lessons.map(({ item, launch }) => ({ start: dateToDay(launch.start), rest: item.rest })),
+    today,
+  )
+
+/** То же сразу для многих заказов (кабинет): номер заказа → дата. Оплаченные целиком не считаем. */
+export async function ordersUntil(payload: Payload, orders: Iterable<Order>) {
+  const owing = [...orders].filter((order) => (order.leftToPay ?? 0) > 0)
+  const dates = await Promise.all(
+    owing.map(async (order) => [order.id, orderUntil(await orderLessons(payload, order))] as const),
+  )
+  return new Map(dates)
 }
 
 /** Внесли бронь, остаток ещё не оплачен. */

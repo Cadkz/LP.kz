@@ -1,18 +1,20 @@
 'use client'
 
-import { type FormEvent, useEffect, useRef } from 'react'
-import { bookingShort } from '@/domain/cart.mjs'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { bookingShort, waitingKinds } from '@/domain/cart.mjs'
 import { emailOptional } from '@/domain/cartOrder.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
-import { invoiceTime, lastPayDay } from '@/domain/invoiceTime.mjs'
-import { ORDER_CONSENT_TEXT } from '@/domain/order.mjs'
+import { invoiceTime, payUntil } from '@/domain/invoiceTime.mjs'
 import type { CartLine } from '@/lib/cart'
 import { cartAction } from '@/lib/cartAction'
+import { type KnownBuyer, readCartMemory, useCartMemory } from '@/lib/cartMemory'
 import { focusFirstError } from '@/lib/formFocus'
 import type { PromoState } from '@/lib/sales/promo'
+import { useCabinetBuyer } from '@/lib/useCabinetBuyer'
 import { useCart } from '@/lib/useCart'
 import { draftToken, useCartDraft } from '@/lib/useCartDraft'
 import { useCartSubmit } from '@/lib/useCartSubmit'
+import { CartConsent } from '../CartConsent/CartConsent'
 import type { CartDoneResult } from '../CartDone/CartDone'
 import { CartItems } from '../CartItems/CartItems'
 import { CartListeners } from '../CartListeners/CartListeners'
@@ -72,16 +74,21 @@ export function CartForm({
   const cart = useCart(lines)
   const { submit, errors, clearErrors, busy, result } = useCartSubmit(onRefresh)
   const { sums, paidLines } = cart
+  // Вписанное раньше в этой вкладке; корзина из письма — главнее.
+  const [known, setKnown] = useState<KnownBuyer>(() => ({
+    ...readCartMemory().buyer,
+    ...initialBuyer,
+  }))
+  const [comment] = useState(() => readCartMemory().comment)
+  const waiting = waitingKinds(cart.lines)
   const paid = paidLines.length > 0
   const company = cart.buyerType === 'company'
   const steps = { listeners: paid ? 3 : 0, payment: paid ? (company ? 3 : 4) : 0 }
   const invoiceAt = invoiceTime(new Date(), contact.hours)
-  // Последний день доплаты — день перед стартом; старты разные — даты у каждого курса свои.
-  const today = astanaToday()
-  const ends = new Set(
-    paidLines.flatMap((line) => (line.bookingFee ? [lastPayDay(line.start, today)] : [])),
+  const restUntil = payUntil(
+    paidLines.map((line) => ({ start: line.start, rest: line.bookingFee })),
+    astanaToday(),
   )
-  const restUntil = ends.size === 1 ? ([...ends][0] ?? null) : null
   const count = (key: string) => cart.seats[key] ?? 1
   const full = paidLines.reduce((sum, line) => sum + (line.price ?? 0) * count(line.key), 0)
   const fee = paidLines.reduce(
@@ -92,10 +99,12 @@ export function CartForm({
   const refundable = paidLines.some((line) => line.bookingRefund)
   const form = useRef<HTMLFormElement>(null)
   useCartDraft(form, cart, promo)
+  useCartMemory(form, cart)
+  useCabinetBuyer(form)
 
   useEffect(() => {
-    if (result) onDone(result)
-  }, [result, onDone])
+    if (result) onDone({ ...result, waiting: waitingKinds(lines) })
+  }, [result, onDone, lines])
 
   // После «Оформить заказ» с ошибками — к первому полю с ошибкой (на телефоне его не видно).
   useEffect(() => {
@@ -140,13 +149,16 @@ export function CartForm({
           title="Ваши данные"
           type={cart.buyerType}
           onType={(type) => {
+            // Поля организации появляются и исчезают — вписанное в них берём из памяти вкладки.
+            setKnown(readCartMemory().buyer)
             cart.setBuyer(type)
             clearErrors()
           }}
           seatsOnly={paid}
           errors={errors}
           emailOptional={emailOptional(cart.lines)}
-          initial={initialBuyer ?? null}
+          application={!paid}
+          initial={known}
         />
         <CartListeners
           step={steps.listeners}
@@ -176,14 +188,22 @@ export function CartForm({
           invoiceReady={invoiceReady}
           error={errors.payment}
         />
-        <details className={styles.comment} open={Boolean(errors.comment) || undefined}>
+        <details
+          className={styles.comment}
+          open={Boolean(errors.comment) || Boolean(comment) || undefined}
+        >
           <summary className={styles.commentToggle}>+ Добавить комментарий</summary>
-          <RequestField id="comment" label="Комментарий к заказу" error={errors.comment}>
+          <RequestField
+            id="comment"
+            label={paid ? 'Комментарий к заказу' : 'Комментарий к заявке'}
+            error={errors.comment}
+          >
             <textarea
               id="comment"
               name="comment"
               rows={3}
               maxLength={1000}
+              defaultValue={comment}
               className={`${field.input} ${field.textarea}`}
               aria-invalid={Boolean(errors.comment)}
             />
@@ -221,7 +241,9 @@ export function CartForm({
           rest={sums.rest}
           restUntil={restUntil}
           invoiceAt={invoiceAt}
-          waiting={sums.waiting}
+          waiting={waiting}
+          waitingCount={sums.waiting}
+          emailOptional={emailOptional(cart.lines)}
           method={cart.method}
           monthly={cart.monthly}
           bonus={cart.bonus}
@@ -240,35 +262,8 @@ export function CartForm({
             ) : null
           }
           consent={
-            <div className={styles.consentBox}>
-              <label className={styles.consent}>
-                <input
-                  type="checkbox"
-                  name="consent"
-                  className={styles.check}
-                  aria-invalid={Boolean(errors.consent)}
-                />
-                <span>
-                  {ORDER_CONSENT_TEXT}{' '}
-                  <a href="/about/oferta" target="_blank" rel="noreferrer">
-                    Договор-оферта
-                  </a>
-                  {', '}
-                  <a href="/about/refund" target="_blank" rel="noreferrer">
-                    возврат
-                  </a>
-                  {', '}
-                  <a href="/about/consent" target="_blank" rel="noreferrer">
-                    полный текст согласия
-                  </a>
-                </span>
-              </label>
-              {errors.consent && (
-                <p className={styles.error} role="alert">
-                  {errors.consent}
-                </p>
-              )}
-            </div>
+            // Заявка ↔ заказ: тексты разные, поэтому отметку под другим текстом не переносим.
+            <CartConsent key={paid ? 'order' : 'apply'} paid={paid} error={errors.consent} />
           }
         />
       </div>

@@ -1,11 +1,15 @@
 import type { Payload } from 'payload'
+import { type WaitingKind, waitingKinds, waitingText } from '@/domain/cart.mjs'
 import {
   clientLaunch,
   clientLetter,
   coursesTitle,
   type LetterBlock,
 } from '@/domain/clientLetter.mjs'
-import { invoiceTime } from '@/domain/invoiceTime.mjs'
+import { isRecordedCourse } from '@/domain/courseKind.mjs'
+import { astanaToday } from '@/domain/courseSchedule.mjs'
+import { invoiceTime, lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
+import { dateToDay } from '@/domain/launchSync.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import type { Order } from '../../payload-types'
 import { formatKzt } from './format'
@@ -20,6 +24,13 @@ import {
 } from './invoice'
 import { renderInvoice } from './invoicePdf'
 import { mailConfigured, sendMail } from './mail'
+import { type OrderLesson, orderLessons, orderUntil } from './sales/lessons'
+
+const recorded = (item: Item) => item.path === 'request' && isRecordedCourse(item.courseTitle)
+
+/** Какие курсы заказа ждут без оплаты: резерв, заявка без даты, запись. */
+const orderWaiting = (order: Order): WaitingKind[] =>
+  waitingKinds((order.items ?? []).map((item) => ({ path: item.path, recorded: recorded(item) })))
 
 /** Что будет дальше — по способу оплаты. Онлайн-оплата картой подключается на этапе 5. */
 function nextText(order: Order, hours: string | null, invoice: boolean): string {
@@ -43,9 +54,13 @@ function nextText(order: Order, hours: string | null, invoice: boolean): string 
     case 'card':
       return 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank) и подтвердит места.'
     default:
-      return 'Платить сейчас ничего не нужно: менеджер свяжется с вами. Когда откроется запись на курс из резерва, мы напишем.'
+      return `Платить сейчас ничего не нужно. ${waitingText(orderWaiting(order))}`
   }
 }
+
+type Item = NonNullable<Order['items']>[number]
+
+const RECORDED_TEXT = 'курс в записи — менеджер расскажет о цене и доступе'
 
 const PATH_TEXT = {
   pay: 'можно оплатить сейчас',
@@ -54,13 +69,13 @@ const PATH_TEXT = {
   request: 'заявка — менеджер подберёт даты',
 } as const
 
-type Item = NonNullable<Order['items']>[number]
-
-/** Курс в письме: даты, места и деньги, слушатели. */
-function itemBlock(item: Item): LetterBlock {
+/** Курс в письме: даты, места и деньги, слушатели. `start` — старт группы, от него срок доплаты. */
+function itemBlock(item: Item, start: string | null): LetterBlock {
   const paid = (item.path === 'pay' || item.path === 'confirm') && item.price
-  const rows: [string, string][] = [['Когда', clientLaunch(item.launchText)]]
-  if (item.path !== 'pay') rows.push(['Запись', PATH_TEXT[item.path]])
+  const rows: [string, string][] = recorded(item)
+    ? [['Формат', RECORDED_TEXT]]
+    : [['Когда', clientLaunch(item.launchText)]]
+  if (item.path !== 'pay' && !recorded(item)) rows.push(['Запись', PATH_TEXT[item.path]])
   if (paid)
     rows.push([
       'Стоимость',
@@ -70,7 +85,10 @@ function itemBlock(item: Item): LetterBlock {
     ])
   else if (item.seats > 1) rows.push(['Человек', String(item.seats)])
   if (paid && item.mode === 'booking' && item.due)
-    rows.push(['Бронь', `${formatKzt(item.due)}, остаток ${formatKzt(item.rest ?? 0)} — до старта`])
+    rows.push([
+      'Бронь',
+      `${formatKzt(item.due)}, остаток ${formatKzt(item.rest ?? 0)} — ${untilText(lastPayDay(start, astanaToday()))}`,
+    ])
   if (paid && item.installmentMonthly && item.installmentMonths)
     rows.push([
       'Рассрочка Kaspi',
@@ -92,9 +110,26 @@ const singleBlock = (order: Order): LetterBlock => ({
   ],
 })
 
+/** Как назвать письмо: заказ, заявка без оплаты или счёт в Kaspi вместо карты по тому же заказу. */
+const letterTitle = (order: Order) =>
+  order.payment === 'none'
+    ? 'Заявка принята'
+    : order.kaspiAskedAt
+      ? 'Пришлём счёт в Kaspi.kz'
+      : 'Заказ принят'
+
 /** Письмо о заказе: курсы и даты, что дальше, сумма; номер заказа — в конце. */
-function letter(order: Order, invoiceLink: string | null, hours: string | null) {
+function letter(
+  order: Order,
+  invoiceLink: string | null,
+  hours: string | null,
+  lessons: OrderLesson[],
+) {
   const items = order.items ?? []
+  const starts = new Map(lessons.map(({ item, launch }) => [item.id, dateToDay(launch.start)]))
+  const until = orderUntil(lessons)
+  const title = letterTitle(order)
+  const waiting = orderWaiting(order)
   const titles = items.length
     ? items.map((item) => item.courseTitle)
     : [order.courseTitle ?? 'курс']
@@ -105,7 +140,8 @@ function letter(order: Order, invoiceLink: string | null, hours: string | null) 
   const money: [string, string][] = []
   if (order.payNow && order.payNow !== order.total) money.push(['Сейчас', formatKzt(order.payNow)])
   if (order.afterConfirm) money.push(['После подтверждения мест', formatKzt(order.afterConfirm)])
-  if (order.rest) money.push(['Остаток до старта', formatKzt(order.rest)])
+  if (order.rest)
+    money.push([until ? `Остаток — не позже ${until}` : 'Остаток до старта', formatKzt(order.rest)])
   if (order.total) money.push(['Всего', formatKzt(order.total)])
   if (money.length) money.push(['Способ', PAYMENT_LABELS[order.payment]])
   if (order.bonus)
@@ -114,8 +150,10 @@ function letter(order: Order, invoiceLink: string | null, hours: string | null) 
       `${formatKzt(order.bonus)} после полной оплаты — на следующие курсы, действуют 12 месяцев`,
     ])
   const blocks: LetterBlock[] = [
-    { kind: 'title', text: 'Заказ принят' },
-    ...(items.length ? items.map(itemBlock) : [singleBlock(order)]),
+    { kind: 'title', text: title },
+    ...(items.length
+      ? items.map((item) => itemBlock(item, starts.get(item.id) ?? null))
+      : [singleBlock(order)]),
     ...(money.length ? [{ kind: 'facts', title: 'Оплата', rows: money } as const] : []),
     ...(online
       ? ([
@@ -126,16 +164,19 @@ function letter(order: Order, invoiceLink: string | null, hours: string | null) 
           },
         ] as const)
       : [{ kind: 'text', text: nextText(order, hours, Boolean(invoiceLink)) } as const]),
+    ...(order.payment !== 'none' && waiting.length
+      ? [{ kind: 'text', text: `Курсы без оплаты. ${waitingText(waiting)}` } as const]
+      : []),
     ...(invoiceLink ? [{ kind: 'button', label: 'Открыть счёт', url: invoiceLink } as const] : []),
     {
       kind: 'small',
       lines: [
         'В данных ошибка или есть вопрос — просто ответьте на это письмо.',
-        `Номер заказа: ${order.number}.`,
+        `${order.payment === 'none' ? 'Номер заявки' : 'Номер заказа'}: ${order.number}.`,
       ],
     },
   ]
-  return { subject: `Заказ принят: ${coursesTitle(titles)}`, ...clientLetter(blocks) }
+  return { subject: `${title}: ${coursesTitle(titles)}`, ...clientLetter(blocks) }
 }
 
 /**
@@ -177,7 +218,7 @@ export async function sendOrderMail(payload: Payload, number: string) {
       const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
       const sent = await sendMail({
         to: [email],
-        ...letter(order, link, settings.hours ?? null),
+        ...letter(order, link, settings.hours ?? null, await orderLessons(payload, order)),
         replyTo: settings.email || undefined,
         attachments,
       })

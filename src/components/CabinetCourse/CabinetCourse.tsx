@@ -1,3 +1,4 @@
+import { untilText } from '@/domain/invoiceTime.mjs'
 import type { CourseView } from '@/lib/cabinet/data'
 import { formatKzt } from '@/lib/format'
 import { ButtonLink } from '../Button/Button'
@@ -64,11 +65,13 @@ function Notes({ course, phone }: Pick<Props, 'course' | 'phone'>) {
             <>
               <p>
                 Место забронировано.
-                {course.left ? ` Осталось оплатить ${formatKzt(course.left)} до старта курса.` : ''}{' '}
+                {course.left
+                  ? ` Осталось оплатить ${formatKzt(course.left)} ${untilText(course.leftUntil)}.`
+                  : ''}{' '}
                 После полной оплаты здесь откроются{' '}
                 {course.offline ? 'записи уроков' : 'ссылки на занятия в Zoom и записи уроков'}.
               </p>
-              <ButtonLink href="/cabinet/orders">Оплатить остаток</ButtonLink>
+              <ButtonLink href={course.payHref}>Оплатить остаток</ButtonLink>
             </>
           )}
         </CabinetNote>

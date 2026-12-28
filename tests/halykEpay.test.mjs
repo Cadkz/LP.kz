@@ -3,6 +3,7 @@ import test from 'node:test'
 import { paymentComment, toBitrix24PaymentTodo } from '../src/domain/bitrix24Payment.mjs'
 import { movesForward, readStages, stageAfterPayment } from '../src/domain/bitrix24Stage.mjs'
 import {
+  attemptBusy,
   createEpayClient,
   EPAY_PUBLIC_TEST,
   EpayError,
@@ -361,4 +362,33 @@ test('Битрикс24: отметка менеджера, доплата без
   await client.deliver(MARK)
   assert.equal(portal.state.stage, 'C3:STUDY')
   assert.match(portal.comments[3].COMMENT, /отменена[\s\S]*Причина: не тот заказ/)
+})
+
+test('счёт в Kaspi вместо карты: ждём, пока банк закончит с платежом', () => {
+  const now = new Date('2026-12-28T10:00:00Z')
+  const attempt = {
+    state: 'new',
+    bankStatus: '107',
+    checkedAt: '2026-12-28T09:59:00Z',
+    createdAt: '2026-12-28T09:55:00Z',
+  }
+  // Платежа в банке нет — можно.
+  assert.equal(attemptBusy(attempt, now), false)
+  assert.equal(attemptBusy({ ...attempt, state: 'failed' }, now), false)
+  // Платёж начат, деньги заблокированы или банк ещё не спрашивали — рано.
+  assert.equal(attemptBusy({ ...attempt, bankStatus: 'NEW' }, now), true)
+  assert.equal(attemptBusy({ ...attempt, checkedAt: null, bankStatus: null }, now), true)
+  const old = { ...attempt, createdAt: '2026-12-28T08:00:00Z' }
+  assert.equal(attemptBusy({ ...old, bankStatus: 'NEW' }, now), false)
+  assert.equal(attemptBusy({ ...old, bankStatus: 'AUTH' }, now), true)
+})
+
+test('Битрикс24: клиент просит счёт в Kaspi — запись и дело, стадию не двигаем', () => {
+  const asked = { ...PAYMENT, state: 'kaspi', invoiceId: 'счёт в Kaspi.kz', test: false }
+  assert.match(paymentComment(asked), /просит счёт в Kaspi\.kz вместо карты/)
+  assert.match(paymentComment(asked), /второго заказа нет/)
+  const todo = toBitrix24PaymentTodo(asked, { dealId: '5', now: new Date() })
+  assert.match(todo.params.title, /^Выставить счёт в Kaspi\.kz/)
+  assert.equal(stageAfterPayment(asked, { paid: 'A', full: 'B' }), null)
+  assert.match(paymentComment({ ...PAYMENT, note: 'Счёт не нужен.' }), /Счёт не нужен\./)
 })

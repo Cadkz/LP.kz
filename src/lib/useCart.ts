@@ -16,17 +16,21 @@ import { type CartMethod, cartMethods } from '@/domain/cartOrder.mjs'
 import { EMPTY_LISTENER, type Listener } from '../components/CartListeners/CartListeners'
 import { useCartStore } from '../components/CartProvider/CartProvider'
 import type { CartLine } from './cart'
+import { readCartMemory } from './cartMemory'
 
 /**
  * Состояние оформления корзины в браузере. Курсы, места и «полностью / бронь» живут в корзине
- * браузера (переживают перезагрузку), слушатели, покупатель и способ оплаты — только на странице.
+ * браузера; слушатели, покупатель и способ оплаты — в памяти этой вкладки до оформления (cartMemory).
  * Суммы — показ; заказ считает и сверяет сервер.
  */
 export function useCart(source: CartLine[]) {
   const store = useCartStore()
-  const [listeners, setListeners] = useState<Record<string, Listener[]>>({})
-  const [buyerType, setBuyerType] = useState<'person' | 'company'>('person')
-  const [method, setMethod] = useState<CartMethod>('card')
+  const [memory] = useState(readCartMemory)
+  const [listeners, setListeners] = useState<Record<string, Listener[]>>(memory.listeners)
+  const [buyerType, setBuyerType] = useState<'person' | 'company'>(memory.type)
+  const [method, setMethod] = useState<CartMethod>(
+    memory.method ?? (memory.type === 'company' ? 'invoice' : 'card'),
+  )
   const [removed, setRemoved] = useState<{ entry: CartEntry; index: number; title: string } | null>(
     null,
   )
@@ -85,8 +89,11 @@ export function useCart(source: CartLine[]) {
     modes,
     payMode,
     canBook,
+    listeners,
     listenersOf,
     buyerType,
+    /** Что выбрал человек; method — то, что из этого подходит курсам в корзине. */
+    picked: method,
     method: chosen,
     removed,
     paidLines,

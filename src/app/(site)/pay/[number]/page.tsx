@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PayView } from '@/components/PayView/PayView'
+import { invoiceTime } from '@/domain/invoiceTime.mjs'
 import { getContacts } from '@/lib/contacts'
 import { checkOrderPayment, dueByCard, halykConfig, lastPayment, orderByKey } from '@/lib/halyk'
+import { canAskKaspi } from '@/lib/orderMoney/kaspi'
 import { needsPeople, peoplePath } from '@/lib/orderPeople'
 import { cms } from '@/lib/payload'
+import { kaspiNote, payNext } from '@/lib/payNext'
 
 export const metadata: Metadata = {
   title: 'Оплата курса',
@@ -31,23 +34,31 @@ export default async function PayPage({ params, searchParams }: Props) {
   const payload = await cms()
   let order = await orderByKey(payload, decodeURIComponent(number), key)
   if (!order) notFound()
-  if ((back || order.paymentState === 'mismatch') && order.moneyState !== 'paid') {
+  // Попросили счёт в Kaspi, а страница банка осталась открытой: вдруг картой всё же заплатили.
+  const kaspiWaits = Boolean(order.kaspiAskedAt) && order.moneyState === 'waiting'
+  if ((back || order.paymentState === 'mismatch' || kaspiWaits) && order.moneyState !== 'paid') {
     await checkOrderPayment(payload, order)
     order = (await orderByKey(payload, order.number, key)) ?? order
   }
   const [attempt, contacts] = await Promise.all([lastPayment(payload, order.id), getContacts()])
   const config = halykConfig()
+  const due = dueByCard(order)
+  const next = await payNext(payload, order, config ? due : 0)
   return (
     <PayView
       order={order}
       payKey={key}
       back={back === 'ok' || back === 'fail' ? back : null}
       lastState={attempt?.state ?? null}
-      due={dueByCard(order)}
+      due={due}
       online={config !== null}
       test={config?.mode === 'test'}
       phone={contacts.callPhone}
       people={needsPeople(order) ? peoplePath(order.number, key) : null}
+      until={next?.until ?? null}
+      kaspiAt={canAskKaspi(order) ? invoiceTime(new Date(), contacts.hours) : null}
+      kaspiNote={kaspiNote(order, contacts.hours)}
+      next={next?.info ?? null}
     />
   )
 }

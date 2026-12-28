@@ -1,4 +1,5 @@
 import { bookingTerms, type PayMode } from '@/domain/cart.mjs'
+import { untilText } from '@/domain/invoiceTime.mjs'
 import { formatKzt } from '@/lib/format'
 import styles from './CartPayMode.module.css'
 
@@ -39,7 +40,7 @@ export function CartPayMode({
       mode: 'booking' as const,
       label: 'Только бронь',
       sum: formatKzt(booking),
-      note: `остаток ${formatKzt(full - booking).replaceAll(' ', '\u00a0')} — ${restUntil ? `не позже ${restUntil}` : 'до старта'}`,
+      note: `остаток ${formatKzt(full - booking).replaceAll(' ', '\u00a0')} — ${untilText(restUntil)}`,
     },
   ]
   return (

@@ -45,6 +45,51 @@ export const CART_PATH_TEXT = /** @type {const} */ ({
 export const RECORDED_NOTE =
   'Это курс в записи, без группы и дат. Менеджер сообщит цену и условия доступа. Платить сейчас не нужно.'
 
+/** @typedef {'reserve' | 'request' | 'recorded'} WaitingKind */
+
+/**
+ * Что будет дальше с курсом без оплаты — одними словами в корзине, после отправки и в письме
+ * (аудит 28.12.2026, № 5): заявке без даты и записи раньше отвечали про «курс из резерва».
+ * @type {Record<WaitingKind, string>}
+ */
+export const WAITING_NEXT = {
+  reserve: 'Когда откроется запись, напишем вам на почту и менеджер позвонит.',
+  request: 'Менеджер подберёт ближайшую группу и позвонит.',
+  recorded: 'Менеджер позвонит и расскажет о цене и условиях доступа к записи.',
+}
+
+/**
+ * Какие курсы заказа ждут без оплаты: резерв, заявка без даты, запись. Оплачиваемые не считаем.
+ * @param {{ path: CartPath, recorded: boolean }[]} lines
+ * @returns {WaitingKind[]}
+ */
+export function waitingKinds(lines) {
+  const kinds = lines.flatMap((line) => {
+    if (isPaidPath(line.path)) return []
+    if (line.path === 'reserve') return [/** @type {const} */ ('reserve')]
+    return [line.recorded ? /** @type {const} */ ('recorded') : /** @type {const} */ ('request')]
+  })
+  return [...new Set(kinds)]
+}
+
+/** Одной строкой: «Менеджер подберёт…». @param {WaitingKind[]} kinds */
+export const waitingText = (kinds) => kinds.map((kind) => WAITING_NEXT[kind]).join(' ')
+
+/** С пяти человек — своя группа: программа и даты под компанию (страница «Компаниям»). */
+export const OWN_GROUP_FROM = 5
+
+/**
+ * Почему «+» больше не нажимается (аудит 28.12.2026, № 8).
+ * @param {{ seatsLeft: number | null, seatsMax: number, launchId: number | null }} line
+ */
+export function seatsLimitText({ seatsLeft, seatsMax, launchId }) {
+  if (launchId && seatsLeft && seatsMax === seatsLeft)
+    return `Свободных мест в этой группе — ${seatsMax}.`
+  return launchId && seatsMax < ORDER_SEATS_MAX
+    ? `Мест в этой группе — не больше ${seatsMax}.`
+    : `В одном заказе — не больше ${seatsMax} мест.`
+}
+
 /**
  * Путь курса в корзине: нет запуска — заявка; запуск далеко (резерв) — резерв; запись открыта —
  * сразу к оплате, если у курса стоит галочка «Можно оплатить сразу», иначе — с подтверждением.

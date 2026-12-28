@@ -2,11 +2,12 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
-import { cartKey, readCartEntry } from '@/domain/cart.mjs'
+import { cartKey, isPaidPath, readCartEntry } from '@/domain/cart.mjs'
 import type { CartChange } from '@/lib/cart'
+import { moveCartMemory } from '@/lib/cartMemory'
 import { useCartQuote } from '@/lib/useCartQuote'
 import { ButtonLink } from '../Button/Button'
-import { CartDone, type CartDoneResult } from '../CartDone/CartDone'
+import { CartDone, type CartDoneResult, isApplication } from '../CartDone/CartDone'
 import { type CartContact, CartForm } from '../CartForm/CartForm'
 import { useCartStore } from '../CartProvider/CartProvider'
 import { EmptyState } from '../EmptyState/EmptyState'
@@ -114,25 +115,36 @@ function useRestore(setPromo: (code: string) => void) {
   return { buyer, busy }
 }
 
-/** «Корзина» — пока пусто; лежат курсы — «Оформление заказа» (аудит 15.12.2026); оформлен — итог. */
+/**
+ * «Корзина» — пока пусто; лежат курсы — «Оформление заказа» (аудит 15.12.2026); оформлен — итог. Платить
+ * не за что (нет даты, резерв, запись) — «Заявка на курс», а не заказ (аудит 28.12.2026, № 4).
+ */
 export function CartView(props: Props) {
   const store = useCartStore()
   const [done, setDone] = useState<CartDoneResult | null>(null)
+  // До пересчёта заявку видно по строкам без запуска, резерв — только по ответу сервера.
+  const [paid, setPaid] = useState<boolean | null>(null)
+  const application = paid === null ? store.entries.every((entry) => !entry.launch) : !paid
   const adding = useSearchParams().has('add')
   const empty = store.ready && !store.entries.length && !adding
   return (
     <div className={styles.screen}>
       {done ? (
-        <PageIntro title="Заказ принят" />
+        <PageIntro title={isApplication(done) ? 'Заявка принята' : 'Заказ принят'} />
       ) : empty ? (
         <PageIntro title="Корзина" />
+      ) : application && store.ready && !adding ? (
+        <PageIntro
+          title={store.entries.length > 1 ? 'Заявка на курсы' : 'Заявка на курс'}
+          lead="Оставьте контакты — платить сейчас не нужно. Есть вопросы — позвоните, поможем."
+        />
       ) : (
         <PageIntro
           title="Оформление заказа"
           lead="Проверьте курс и заполните данные. Есть вопросы — позвоните, поможем оформить."
         />
       )}
-      <CartContent {...props} done={done} setDone={setDone} />
+      <CartContent {...props} done={done} setDone={setDone} setPaid={setPaid} />
     </div>
   )
 }
@@ -147,7 +159,12 @@ function CartContent({
   invoiceReady,
   done,
   setDone,
-}: Props & { done: CartDoneResult | null; setDone: (result: CartDoneResult) => void }) {
+  setPaid,
+}: Props & {
+  done: CartDoneResult | null
+  setDone: (result: CartDoneResult) => void
+  setPaid: (paid: boolean) => void
+}) {
   const store = useCartStore()
   const { promo, setPromo } = usePromo()
   const restored = useRestore(setPromo)
@@ -174,11 +191,16 @@ function CartContent({
       if (change.kind === 'gone') remove(change.key)
       else {
         const line = quote.lines.find((item) => item.key === change.to)
+        moveCartMemory(change.key, change.to)
         move(change.key, { launch: line?.launchId ?? null })
       }
     }
     setNotices((prev) => [...new Set([...prev, ...quote.changes.map(changeText)])])
   }, [quote, move, remove])
+
+  useEffect(() => {
+    if (quote?.lines.length) setPaid(quote.lines.some((line) => isPaidPath(line.path)))
+  }, [quote, setPaid])
 
   const onDone = useCallback(
     (result: CartDoneResult) => {

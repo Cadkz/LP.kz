@@ -1,5 +1,6 @@
 import { ArrowRight, MapPin, Video } from 'lucide-react'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
+import { untilText } from '@/domain/invoiceTime.mjs'
 import { addDays } from '@/domain/lessonDays.mjs'
 import type { CourseView, LessonView } from '@/lib/cabinet/data'
 import { formatKzt } from '@/lib/format'
@@ -51,7 +52,7 @@ export function CabinetNextLesson({ course }: { course: CourseView & { next: Les
         ) : (
           <p className={styles.state}>
             {course.left ? (
-              `Место забронировано. Осталось оплатить ${formatKzt(course.left)}`
+              `Место забронировано. Осталось оплатить ${formatKzt(course.left)} ${untilText(course.leftUntil)}`
             ) : lesson.slot === 'place' ? (
               <>
                 <MapPin {...ICON} />
@@ -64,7 +65,7 @@ export function CabinetNextLesson({ course }: { course: CourseView & { next: Les
             )}
           </p>
         )}
-        {course.left && <ButtonLink href="/cabinet/orders">Оплатить остаток</ButtonLink>}
+        {course.left && <ButtonLink href={course.payHref}>Оплатить остаток</ButtonLink>}
         <ButtonLink href={`/cabinet/courses/${course.id}`} variant="outline">
           Открыть курс
           <ArrowRight {...ICON} />

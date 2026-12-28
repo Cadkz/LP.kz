@@ -1,7 +1,8 @@
 'use client'
 
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { cabinetCall } from '@/lib/cabinetCall'
+import { readCodeStep } from '@/lib/cabinetStep'
 import { Button } from '../Button/Button'
 import { CabinetCodeFlow } from '../CabinetCodeFlow/CabinetCodeFlow'
 import { PasswordInput } from '../PasswordInput/PasswordInput'
@@ -20,9 +21,20 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [sentAt, setSentAt] = useState<number | null>(null)
+
+  // Страница обновилась, пока человек искал письмо, — возвращаем к вводу кода.
+  useEffect(() => {
+    const step = readCodeStep()
+    if (!step) return
+    setEmail(step.email)
+    setSentAt(step.at)
+    setMode(step.purpose)
+  }, [])
 
   function go(next: Mode) {
     setMode(next)
+    setSentAt(null)
     setError(null)
     setPassword('')
   }
@@ -46,6 +58,7 @@ export function CabinetLogin({ phone }: { phone: { label: string; href: string }
         email={email}
         onEmail={setEmail}
         onBack={() => go('login')}
+        sentAt={sentAt}
         phone={phone}
       />
     )

@@ -35,6 +35,10 @@ const MAX_ATTEMPTS = 30
 /** Незавершённые попытки моложе стольких минут перед новой проверяем в банке: вдруг уже оплачено. */
 const RECENT_MS = 3 * 60 * 60 * 1000
 
+/** Клиент попросил счёт в Kaspi, но успел заплатить картой на открытой раньше странице банка. */
+const KASPI_NOT_NEEDED =
+  'Клиент просил счёт в Kaspi.kz — теперь он не нужен: не выставляйте, а если выставили — отмените.'
+
 /** Настройки оплаты картой; null — выключена. */
 export const halykConfig = () => epayConfig(process.env)
 
@@ -339,7 +343,7 @@ async function markPaid(payload: Payload, attempt: Payment, details: Details) {
         reference: details.reference ?? null,
         at: now,
         test: attempt.env === 'test',
-        note: null,
+        note: first && found.kaspiAskedAt ? KASPI_NOT_NEEDED : null,
         first,
         left: order.leftToPay ?? 0,
       }

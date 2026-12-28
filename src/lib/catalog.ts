@@ -5,6 +5,7 @@ import {
   bookingFee,
   bookingRefundable,
   coursePrice,
+  forBuyer,
   installmentPlan,
   installmentRule,
 } from '../domain/cart.mjs'
@@ -92,6 +93,8 @@ export type LaunchItem = {
    * с наценкой рассрочки. Есть, только пока на запуск можно записаться или встать в резерв.
    */
   listPrice: number | null
+  /** То же место для организации: без наценки рассрочки (forBuyer) — страница «Компаниям». */
+  companyPrice: number | null
   /** По запуску есть рассрочка Kaspi. */
   installment: boolean
   /** Мест в группе (из таблицы «Макс. мест»), если известно. */
@@ -221,9 +224,14 @@ const loadPricing = cache(async (payload: Payload): Promise<Pricing> => {
 /** Цена запуска для списков и есть ли рассрочка: правило то же, что у страницы курса и корзины. */
 function listPrice(course: Course | null, state: SaleState, base: number | null, pricing: Pricing) {
   if (!base || !course || (state !== 'sale' && state !== 'reserve'))
-    return { listPrice: null, installment: false }
+    return { listPrice: null, companyPrice: null, installment: false }
   const rule = courseRule(course, base, pricing.settings, pricing.programs)
-  return { listPrice: coursePrice(base, rule).price, installment: Boolean(rule) }
+  const price = coursePrice(base, rule)
+  return {
+    listPrice: price.price,
+    companyPrice: forBuyer(price, 'company').price,
+    installment: Boolean(rule),
+  }
 }
 
 function toLaunch(doc: Launch, today: string, pricing: Pricing): LaunchItem | null {

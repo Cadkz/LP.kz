@@ -10,6 +10,9 @@ export const COURSES = {
   reserve: { slug: 'stend-reserve', title: 'Civil 3D. Резерв стенда' },
   noDate: { slug: 'stend-no-date', title: 'Сметы АВС-KZ. Без даты' },
   recorded: { slug: 'stend-zapisi', title: 'Отопление на стенде' },
+  // Для проверок, где оплачивают или считают места: группа на 10 мест, у AutoCAD они бы закончились.
+  paid: { slug: 'stend-kurs-7', title: 'Учебный курс стенда № 7' },
+  seats: { slug: 'stend-kurs-5', title: 'Учебный курс стенда № 5' },
 }
 
 const number = (length: number) =>
@@ -102,7 +105,9 @@ export async function putInCart(page: Page, course: { slug: string; title: strin
     .first()
     .click()
   await expect(page).toHaveURL(/\/cart$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Оформление заказа')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /^(Оформление заказа|Заявка на курсы?)$/,
+  )
   await expect(page.getByText(course.title).first()).toBeVisible()
 }
 
@@ -119,11 +124,19 @@ export const submitButton = (page: Page) =>
  * Подставная страница банка: скрипт Halyk заменён своим — «покупатель платит» нужную сумму, и
  * браузер возвращается на сайт, как после настоящей страницы банка.
  */
-export async function useBank(page: Page, options: { amount?: number; pays?: boolean } = {}) {
+export async function useBank(
+  page: Page,
+  options: { amount?: number; pays?: boolean; status?: string } = {},
+) {
   await page.context().route('https://test-epay.epayment.kz/**', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `window.halyk = { pay: async (payment) => {
+        ${
+          options.status
+            ? `await fetch('${OUTSIDE_URL}/bank/pay', { method: 'POST', body: JSON.stringify({ payment, status: '${options.status}' }) });`
+            : ''
+        }
         ${
           options.pays === false
             ? 'location.href = payment.failureBackLink; return;'
@@ -136,6 +149,34 @@ export async function useBank(page: Page, options: { amount?: number; pays?: boo
 }
 
 export { SITE_URL }
+
+/** Регистрация в кабинете по коду из письма: дальше страница открыта от имени этого человека. */
+export async function register(page: Page, person: Person, password = 'Весна в Астане 2027') {
+  await open(page, '/cabinet')
+  await pressUntil(
+    () => page.getByRole('button', { name: 'Зарегистрироваться' }).click(),
+    () => expect(page.getByRole('button', { name: 'Получить код' })).toBeVisible({ timeout: 1500 }),
+  )
+  await page.locator('#cabinet-email').fill(person.email)
+  await page.getByRole('button', { name: 'Получить код' }).click()
+  await expect(page.locator('#cabinet-code')).toBeVisible()
+  const code = (await letterTo(person.email, /код для регистрации/)).subject.slice(0, 6)
+  await page.locator('#cabinet-code').fill(code)
+  await page.getByRole('button', { name: 'Продолжить' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
+  await expect(async () => {
+    await page.locator('input[name="name"]').fill(person.name)
+    await page.locator('#password').fill(password)
+    await page.locator('input[name="consent"]').check()
+    await page.getByRole('button', { name: 'Открыть кабинет' }).click()
+    await expect(page.locator('main nav').first()).toBeVisible({ timeout: 3000 })
+  }).toPass({ timeout: 20_000 })
+  // Имя в шапке — страница ожила и запомнила вход.
+  await expect(page.locator('header a[href="/cabinet"]').first()).toHaveAttribute(
+    'title',
+    /^Личный кабинет: /,
+  )
+}
 
 /** Нажимает, пока не появится ожидаемое: первое нажатие может прийтись на ещё не загруженную страницу. */
 export async function pressUntil(press: () => Promise<void>, appeared: () => Promise<void>) {

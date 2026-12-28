@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type CabinetReply, cabinetCall } from '@/lib/cabinetCall'
+import { codePauseLeft, forgetCodeStep, saveCodeStep } from '@/lib/cabinetStep'
 import { Button } from '../Button/Button'
 import { CabinetTestCode } from '../CabinetForm/CabinetForm'
 import loginStyles from '../CabinetLogin/CabinetLogin.module.css'
@@ -11,8 +12,8 @@ import { requestFieldStyles as field, RequestField } from '../RequestField/Reque
 const PAUSE_S = 60
 
 /** Секунды до нового письма: кнопка «Прислать ещё раз» ждёт минуту. */
-function usePause() {
-  const [left, setLeft] = useState(0)
+function usePause(initial: number) {
+  const [left, setLeft] = useState(initial)
   useEffect(() => {
     if (left <= 0) return
     const timer = setTimeout(() => setLeft(left - 1), 1000)
@@ -28,6 +29,8 @@ type Props = {
   onEmail: (email: string) => void
   onBack: () => void
   phone: { label: string; href: string } | null
+  /** Код уже отправили до обновления страницы — когда. */
+  sentAt?: number | null
 }
 
 const TEXT = {
@@ -42,13 +45,14 @@ const TEXT = {
 }
 
 /** Код на почту: регистрация или новый пароль. Ошибки — обычным кеглем: их читают люди в возрасте. */
-export function CabinetCodeFlow({ purpose, email, onEmail, onBack, phone }: Props) {
-  const [sent, setSent] = useState(false)
+export function CabinetCodeFlow(props: Props) {
+  const { purpose, email, onEmail, onBack, phone, sentAt = null } = props
+  const [sent, setSent] = useState(sentAt !== null)
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [reply, setReply] = useState<CabinetReply>({})
   const [busy, setBusy] = useState(false)
-  const pause = usePause()
+  const pause = usePause(sentAt === null ? 0 : codePauseLeft(sentAt))
   const codeInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -63,6 +67,7 @@ export function CabinetCodeFlow({ purpose, email, onEmail, onBack, phone }: Prop
     if (result.error) return setReply(result)
     setReply({ testCode: result.testCode })
     setSent(true)
+    saveCodeStep({ purpose, email })
     setCode('')
     pause.start()
   }
@@ -78,7 +83,10 @@ export function CabinetCodeFlow({ purpose, email, onEmail, onBack, phone }: Prop
         ? { step: 'reset', email, code, password }
         : { step: 'check', email, code }
     const result = await cabinetCall('login', body)
-    if (!result.error) return window.location.assign('/cabinet')
+    if (!result.error) {
+      forgetCodeStep()
+      return window.location.assign('/cabinet')
+    }
     setBusy(false)
     setReply({ ...result, testCode: reply.testCode })
   }
@@ -166,6 +174,7 @@ export function CabinetCodeFlow({ purpose, email, onEmail, onBack, phone }: Prop
           variant="text"
           onClick={() => {
             setSent(false)
+            forgetCodeStep()
             setReply({})
           }}
         >

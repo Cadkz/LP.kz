@@ -1,6 +1,7 @@
 /* Вторая строка шапки: только от 960 px (на телефоне разделы и контакты — в меню). */
 .subnav {
   display: none;
+  container-type: inline-size;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -69,10 +70,6 @@
     margin-left: calc(var(--space-3) * -1);
   }
 
-  .phone:not(:last-child) {
-    display: inline-flex;
-  }
-
   /* Ровно на 1200 px два телефона вылезали за рамку на 7 px — шаги чуть меньше (18.12.2026). */
   .row {
     gap: var(--space-4);
@@ -80,5 +77,13 @@
 
   .contacts {
     gap: var(--space-4);
+  }
+}
+
+/* Второй телефон — по настоящей ширине строки, а не экрана: полоса прокрутки Windows забирает 15 px,
+   и на экране 1200 строка — 1185 px, два телефона не помещались (аудит 28.12.2026, № 32). */
+@container (min-width: 1200px) {
+  .phone:not(:last-child) {
+    display: inline-flex;
   }
 }

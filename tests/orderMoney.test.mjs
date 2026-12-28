@@ -195,3 +195,24 @@ test('бонусы: тратим те, что сгорят раньше; воз�
   assert.equal(bonusAccount(lots.slice(0, 1), early, '2027-04-01').balance, 20_000)
   assert.deepEqual(bonusAccount([], early, '2027-04-01'), { balance: 0, until: null })
 })
+
+test('письмо о брони: остаток с датой, а когда даты у курсов разные — «до старта»', () => {
+  const base = {
+    number: 'LP-1',
+    amount: 20_000,
+    left: 100_000,
+    cardMask: null,
+    method: 'card',
+    company: false,
+    test: false,
+    courses: [],
+    cabinetUrl: null,
+    payUrl: null,
+    calendar: [],
+  }
+  assert.match(
+    paidLetter({ ...base, until: '10 января 2027' }).text,
+    /Осталось оплатить 100.000 ₸ не позже 10 января 2027\./,
+  )
+  assert.match(paidLetter(base).text, /Осталось оплатить 100.000 ₸ до старта\./)
+})

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default async function CabinetCoursePage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireViewer()
   const { id } = await params
-  const course = (await coursesOf(viewer.subject)).find((item) => item.id === id)
+  const course = (await coursesOf(viewer)).find((item) => item.id === id)
   if (!course) notFound()
   const contacts = await getContacts()
   return (

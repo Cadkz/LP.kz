@@ -1,4 +1,5 @@
 import { CircleCheck, FileText } from 'lucide-react'
+import { type WaitingKind, waitingText } from '@/domain/cart.mjs'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
 import { invoiceTime } from '@/domain/invoiceTime.mjs'
 import { formatKzt } from '@/lib/format'
@@ -8,8 +9,8 @@ import { HalykPayButton } from '../HalykPayButton/HalykPayButton'
 import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './CartDone.module.css'
 
-/** Ответ сервера на оформленный заказ. */
-export type CartDoneResult = {
+/** Ответ сервера на оформленный заказ или заявку. */
+export type CartReply = {
   number: string
   payNow: number
   total: number
@@ -25,8 +26,22 @@ export type CartDoneResult = {
   pay?: string | null
 }
 
+/** Итог на странице: ответ сервера и какие курсы ждут без оплаты. */
+export type CartDoneResult = CartReply & { waiting: WaitingKind[] }
+
+/** Ни за один курс не платят: это заявка, а не заказ (аудит 28.12.2026, № 4). */
+export const isApplication = (result: CartDoneResult) => result.payment === 'none'
+
 /** Передан ли заказ менеджеру — только правда (как у заявок). */
-function crmText({ crm, mode }: CartDoneResult) {
+function crmText(result: CartDoneResult) {
+  const { crm, mode } = result
+  if (isApplication(result)) {
+    if (crm === 'sent') return 'Заявка уже у менеджера.'
+    if (crm === 'queued') return 'Менеджер получит заявку в ближайшие минуты.'
+    return mode === 'demo'
+      ? 'Это тестовая копия сайта: заявка сохранена, но менеджерам пока не передаётся.'
+      : 'Заявка сохранена, менеджер увидит её в рабочее время.'
+  }
   if (crm === 'sent') return 'Передали менеджеру — он свяжется с вами в рабочее время.'
   if (crm === 'queued') return 'Менеджер получит заказ в ближайшие минуты и свяжется с вами.'
   return mode === 'demo'
@@ -41,12 +56,16 @@ const next = (at: string): Record<CartMethod, string> => ({
   kaspi: `Счёт в Kaspi.kz придёт на ваш номер ${at} — оплатите в приложении.`,
   'kaspi-credit': `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}.`,
   card: 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank).',
-  none: 'Платить сейчас ничего не нужно. Когда откроется запись на курс из резерва, мы напишем.',
+  none: 'Платить сейчас ничего не нужно.',
 })
+
+/** «Менеджер…» после двоеточия — со строчной. */
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /** Итог оформления: номер, суммы, что дальше, счёт PDF для организации. */
 export function CartDone({ result, hours }: { result: CartDoneResult; hours: string | null }) {
   const pay = result.pay ? parsePayPath(result.pay) : null
+  const application = isApplication(result)
   return (
     <div className={styles.done} role="status">
       <TrackEvent
@@ -57,7 +76,7 @@ export function CartDone({ result, hours }: { result: CartDoneResult; hours: str
       />
       <CircleCheck size={24} strokeWidth={1.75} className={styles.icon} aria-hidden />
       <div className={styles.text}>
-        <p className={styles.title}>Заказ оформлен</p>
+        <p className={styles.title}>{application ? 'Заявка отправлена' : 'Заказ оформлен'}</p>
         {result.total > 0 && (
           <p>
             Всего по заказу: {formatKzt(result.total)}
@@ -82,15 +101,23 @@ export function CartDone({ result, hours }: { result: CartDoneResult; hours: str
             ? 'Счёт на оплату придёт на почту. '
             : ''}
           {result.pay ? '' : next(invoiceTime(new Date(), hours))[result.payment]}
+          {application && ` ${waitingText(result.waiting)}`}
         </p>
+        {!application && result.waiting.length > 0 && (
+          <p>Курсы без оплаты: {lower(waitingText(result.waiting))}</p>
+        )}
         {pay && (
           <div className={styles.action}>
             <HalykPayButton number={pay.number} payKey={pay.key} amount={result.payNow} />
           </div>
         )}
-        {result.mailed && <p>Письмо с заказом отправили на {result.email}.</p>}
+        {result.mailed && (
+          <p>
+            Письмо с {application ? 'заявкой' : 'заказом'} отправили на {result.email}.
+          </p>
+        )}
         <p className={styles.number}>
-          Номер заказа: {result.number}
+          {application ? 'Номер заявки' : 'Номер заказа'}: {result.number}
           {result.email ? '' : '. Почту вы не указали — запишите его.'}
         </p>
         {result.invoice && (

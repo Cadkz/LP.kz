@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { invoiceTime, lastPayDay, workHours } from '../src/domain/invoiceTime.mjs'
+import {
+  invoiceTime,
+  lastPayDay,
+  payUntil,
+  untilText,
+  workHours,
+} from '../src/domain/invoiceTime.mjs'
 
 const HOURS = 'Пн–Пт, 9:00–18:00'
 /** Время Астаны → дата. */
@@ -35,4 +41,19 @@ test('последний день доплаты — накануне старт
   assert.equal(lastPayDay('2027-01-11', '2027-01-05'), '10 января')
   assert.equal(lastPayDay('2027-01-11', '2027-01-11'), null)
   assert.equal(lastPayDay(null, '2027-01-11'), null)
+})
+
+test('дата доплаты заказа: одна на всех, если старты совпадают; иначе — у каждого курса своя', () => {
+  const today = '2026-12-28'
+  const one = [{ start: '2027-01-11', rest: 100 }]
+  assert.equal(payUntil(one, today), '10 января 2027')
+  // Курс, оплаченный сразу целиком, дату доплаты не сбивает.
+  assert.equal(payUntil([...one, { start: '2027-03-01', rest: 0 }], today), '10 января 2027')
+  assert.equal(payUntil([...one, { start: '2027-03-01', rest: 100 }], today), null)
+  // Менеджер отметил часть суммы, брони не было: считаем по всем курсам.
+  assert.equal(payUntil([{ start: '2027-01-11', rest: 0 }], today), '10 января 2027')
+  assert.equal(payUntil(one, '2027-01-11'), null)
+  assert.equal(payUntil([], today), null)
+  assert.equal(untilText('10 января 2027'), 'не позже 10 января 2027')
+  assert.equal(untilText(null), 'до старта')
 })

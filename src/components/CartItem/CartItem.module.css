@@ -213,6 +213,28 @@
   font-weight: var(--weight-bold);
 }
 
+/* Пустая строка-сообщение (место для объявления читалкой экрана) лишнего отступа не даёт. */
+.status:empty {
+  margin-top: calc(var(--space-2) * -1);
+}
+
+/* Своя группа и предел мест — спокойной строкой под счётчиком. */
+.group {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.group a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.group a:hover {
+  color: var(--color-link-hover);
+}
+
 @media (min-width: 640px) {
   .item {
     grid-template-areas:

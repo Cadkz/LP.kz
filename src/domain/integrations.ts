@@ -112,9 +112,10 @@ export type CrmPayment = {
   orderNumber: string
   /**
    * paid — оплачено; mismatch — банк сообщил об оплате, но сумма не совпала (проверить);
-   * cancelled и refunded — менеджер отменил свою отметку (ошибка или деньги вернули клиенту).
+   * cancelled и refunded — менеджер отменил свою отметку (ошибка или деньги вернули клиенту);
+   * kaspi — денег нет: картой не вышло, клиент просит счёт в Kaspi.kz (28.12.2026).
    */
-  state: 'paid' | 'mismatch' | 'cancelled' | 'refunded'
+  state: 'paid' | 'mismatch' | 'cancelled' | 'refunded' | 'kaspi'
   amount: number
   invoiceId: string
   cardMask: string | null

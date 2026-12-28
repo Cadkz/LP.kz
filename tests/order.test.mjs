@@ -8,7 +8,7 @@ import {
   validateCartFields,
   validateCartOrder,
 } from '../src/domain/cartOrder.mjs'
-import { makeOrderNumber } from '../src/domain/order.mjs'
+import { makeOrderNumber, orderConsent } from '../src/domain/order.mjs'
 
 const KEY = '0f8fad5b-d9cb-469f-a165-70867728950e'
 const RULE = { months: 12, markup: 0 }
@@ -206,4 +206,17 @@ test('без согласия, без ключа формы и с повторо
 test('номер заказа', () => {
   const number = makeOrderNumber(new Date('2026-12-03T20:00:00Z'), () => 0)
   assert.equal(number, 'LP-20261204-AAAAA', 'дата по Астане')
+})
+
+test('согласие: за оплату — с офертой, заявка без оплаты — только на данные, версии разные', () => {
+  assert.match(orderConsent(true).text, /оферты/)
+  assert.doesNotMatch(orderConsent(false).text, /оферт/)
+  assert.notEqual(orderConsent(true).version, orderConsent(false).version)
+  const line = { price: null, seatsMax: 50, installment: null, bookingFee: null }
+  const errorFor = (path) => {
+    const result = validateCartFields({}, [{ ...line, path }])
+    return result.ok ? '' : result.errors.consent
+  }
+  assert.match(errorFor('pay'), /офертой/)
+  assert.doesNotMatch(errorFor('reserve'), /оферт/)
 })

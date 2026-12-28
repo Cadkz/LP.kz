@@ -34,6 +34,7 @@ function cardNext(payment) {
 
 /** @param {CrmPayment} payment */
 export function paymentMark(payment) {
+  if (payment.state === 'kaspi') return 'Клиент просит счёт в Kaspi.kz вместо карты'
   if (!payment.manual) return `${PAID_MARK}, платёж ${payment.invoiceId}`
   if (payment.state === 'refunded') return `Деньги вернули клиенту (${payment.invoiceId})`
   if (payment.state === 'cancelled') return `Отметка об оплате отменена (${payment.invoiceId})`
@@ -70,6 +71,12 @@ function manualComment(payment, manual) {
  */
 export function paymentComment(payment) {
   if (payment.manual) return manualComment(payment, payment.manual)
+  if (payment.state === 'kaspi')
+    return [
+      `[b]${paymentMark(payment)}: ${kzt(payment.amount)}[/b]${payment.test ? ' (ТЕСТ: заказ с тестовой копии сайта)' : ''}`,
+      'Оплата картой не прошла. Выставьте счёт в Kaspi.kz на номер клиента — на этот же заказ, второго заказа нет.',
+      `Заказ ${payment.orderNumber}. Деньги придут — отметьте оплату в заказе на сайте.`,
+    ].join('\n')
   const test = payment.test ? ' (ТЕСТ, денег нет)' : ''
   const card = [
     payment.cardMask ? `карта ${payment.cardMask}` : '',
@@ -84,6 +91,7 @@ export function paymentComment(payment) {
     return [
       `[b]Клиент оплатил картой ${kzt(payment.amount)}[/b]${test}`,
       cardNext(payment),
+      ...(payment.note ? [payment.note] : []),
       details,
     ].join('\n')
   return [
@@ -95,6 +103,7 @@ export function paymentComment(payment) {
 
 /** @param {CrmPayment} payment */
 function todoTitle(payment) {
+  if (payment.state === 'kaspi') return `Выставить счёт в Kaspi.kz: ${kzt(payment.amount)}`
   if (payment.manual)
     return undone(payment)
       ? `Отметка об оплате отменена: ${kzt(payment.amount)} — проверить сделку`

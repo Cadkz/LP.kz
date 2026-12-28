@@ -21,12 +21,7 @@ import {
   validateCartOrder,
 } from '@/domain/cartOrder.mjs'
 import type { CrmDeal, CrmDealLine } from '@/domain/integrations'
-import {
-  makeOrderNumber,
-  ORDER_CONSENT_TEXT,
-  ORDER_CONSENT_VERSION,
-  PAYMENT_LABELS,
-} from '@/domain/order.mjs'
+import { makeOrderNumber, orderConsent, PAYMENT_LABELS } from '@/domain/order.mjs'
 import { type CartCourse, type CartLine, lineInfo, quoteCart } from './cart'
 import { siteMode } from './courseRequest'
 import { countCourseEvent } from './courseStats'
@@ -130,6 +125,10 @@ function priceLines(
 const totalBonus = (priced: PricedLine[]) => priced.reduce((sum, item) => sum + item.bonus, 0)
 const totalDiscount = (priced: PricedLine[]) => priced.reduce((sum, item) => sum + item.discount, 0)
 
+/** Какое согласие видел покупатель: есть за что платить — с офертой, заявка — только на данные. */
+const consentOf = (priced: PricedLine[]) =>
+  orderConsent(priced.some((item) => isPaidPath(item.line.path)))
+
 const launchLabel = (line: CartLine) =>
   line.period
     ? [line.period, line.format].filter(Boolean).join(', ')
@@ -193,7 +192,7 @@ function toCrmDeal(
       address: request.buyer.address || null,
     },
     comment: request.comment || null,
-    consent: { accepted: true, at, version: ORDER_CONSENT_VERSION },
+    consent: { accepted: true, at, version: consentOf(priced).version },
     source: { button: 'Корзина: оформить заказ', page: request.page },
     invoiceUrl: invoice,
     ...(promo && discount ? { promo: { code: promo, discount } } : {}),
@@ -276,8 +275,7 @@ async function persist(
         consent: {
           accepted: true,
           at: now.toISOString(),
-          version: ORDER_CONSENT_VERSION,
-          text: ORDER_CONSENT_TEXT,
+          ...consentOf(priced),
         },
         idempotencyKey: request.idempotencyKey,
         fingerprint: print,
@@ -412,13 +410,14 @@ export async function submitCart(
       payNow: existing.payNow ?? 0,
       total: existing.total,
       bonus: existing.bonus ?? 0,
-      payment: request.payment,
+      // На странице оплаты карту могли сменить на счёт в Kaspi — показываем то, что в заказе.
+      payment: existing.payment,
       email: existing.buyer.email ?? '',
       invoice: access === 'off' ? null : (existing.invoiceToken ?? null),
       pay:
         (existing.received ?? 0) > 0 || existing.closedAt
           ? null
-          : payLink(request.payment, existing.payNow ?? 0, existing.number, existing.invoiceToken),
+          : payLink(existing.payment, existing.payNow ?? 0, existing.number, existing.invoiceToken),
       courses,
     }
   }

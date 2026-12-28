@@ -95,7 +95,7 @@ export default async function CabinetPage() {
     if (!(await cabinetOpen())) notFound()
     return <Entry />
   }
-  const courses = await coursesOf(viewer.subject)
+  const courses = await coursesOf(viewer)
   const ahead = courses.some((course) => course.phase === 'running' || course.phase === 'soon')
   return (
     <CabinetFrame viewer={viewer} active="courses">

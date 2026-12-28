@@ -1,6 +1,8 @@
 import type { Payload } from 'payload'
 import { clientLetter, type LetterBlock } from '@/domain/clientLetter.mjs'
+import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { googleCalendarLink } from '@/domain/eventCalendar.mjs'
+import { lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay, dayToDate } from '@/domain/launchSync.mjs'
 import { astanaClock, dueReminders } from '@/domain/reminders.mjs'
 import type { Launch, Order } from '../../../payload-types'
@@ -65,7 +67,7 @@ function letter(
   if (left > 0)
     blocks.push({
       kind: 'text',
-      text: `Осталось доплатить ${formatKzt(left)} до старта курса. Если уже оплатили, ничего делать не нужно. Нужен счёт или есть вопрос — ответьте на это письмо.`,
+      text: `Осталось доплатить ${formatKzt(left)} ${untilText(lastPayDay(dateToDay(launch.start), astanaToday()))}. Если уже оплатили, ничего делать не нужно. Нужен счёт или есть вопрос — ответьте на это письмо.`,
     })
   blocks.push({
     kind: 'text',

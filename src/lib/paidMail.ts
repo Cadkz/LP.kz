@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
+import { lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import { type PaidCourse, paidLetter } from '@/domain/paidLetter.mjs'
 import type { Order } from '../../payload-types'
@@ -13,6 +14,7 @@ import {
   lessonRows,
   type OrderLesson,
   orderLessons,
+  orderUntil,
 } from './sales/lessons'
 import { siteUrl } from './seo'
 
@@ -40,7 +42,10 @@ async function paidCourses(
   order: Order,
   lessons: OrderLesson[],
   address: string | null,
+  /** Остались деньги, а даты доплаты у курсов разные — пишем у каждого свою. */
+  ownDates: boolean,
 ): Promise<PaidCourse[]> {
+  const today = astanaToday()
   const trainers = await launchTrainers(
     payload,
     lessons.map(({ launch }) => launch),
@@ -50,10 +55,13 @@ async function paidCourses(
     const others = order.buyer.type === 'company' || names.length > 1
     return {
       title: item.courseTitle,
-      startText: dayText(dateToDay(launch.start), astanaToday()),
+      startText: dayText(dateToDay(launch.start), today),
       online: launch.format !== 'offline',
       rows: [
         ...lessonRows(launch, address, trainers.get(launch.id)),
+        ...(ownDates
+          ? [['Доплата', untilText(lastPayDay(dateToDay(launch.start), today))] as [string, string]]
+          : []),
         ...(others && names.length ? [['Записаны', names.join(', ')] as [string, string]] : []),
       ],
     }
@@ -80,17 +88,25 @@ export async function sendPaidMail(
     ])
     const calendar = calendarParts(order, lessons, address)
     const left = order.leftToPay ?? 0
+    const until = left > 0 ? orderUntil(lessons) : null
     const method = input.card ? 'card' : input.credit ? 'credit' : input.bonus ? 'bonus' : 'manual'
     const byCard = left > 0 && order.invoiceToken && dueByCard(order) > 0 && halykConfig()
     const letter = paidLetter({
       number: order.number,
       amount: input.amount,
       left,
+      until,
       method,
       cardMask: input.card?.mask ?? null,
       company: order.buyer.type === 'company',
       test: input.card ? input.card.test : order.mode === 'demo',
-      courses: await paidCourses(payload, order, lessons, address),
+      courses: await paidCourses(
+        payload,
+        order,
+        lessons,
+        address,
+        left > 0 && !until && lessons.length > 1,
+      ),
       cabinetUrl: cabinet,
       peopleUrl:
         needsPeople(order) && order.invoiceToken

@@ -105,8 +105,11 @@ createServer(async (request, response) => {
   }
   // Покупатель заплатил на странице банка: запоминаем и, как настоящий банк, уведомляем сайт.
   if (url.pathname === '/bank/pay') {
-    const { payment, amount } = JSON.parse(await bodyOf(request))
-    payments.set(payment.invoiceId, { amount: amount ?? payment.amount, status: 'CHARGE' })
+    const { payment, amount, status } = JSON.parse(await bodyOf(request))
+    payments.set(payment.invoiceId, {
+      amount: amount ?? payment.amount,
+      status: status ?? 'CHARGE',
+    })
     return json({ ok: true })
   }
   const status = url.pathname.match(/^\/bank\/check-status\/payment\/transaction\/(\d+)$/)

@@ -6,7 +6,9 @@ import { ButtonLink } from '../Button/Button'
 import { HalykPayButton } from '../HalykPayButton/HalykPayButton'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
+import { PayByKaspi } from '../PayByKaspi/PayByKaspi'
 import { CardLogos } from '../PayMarks/PayMarks'
+import { PayNext, type PayNextInfo } from '../PayNext/PayNext'
 import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './PayView.module.css'
 
@@ -24,6 +26,14 @@ type Props = {
   phone: { label: string; href: string } | null
   /** Организация оплатила и ещё не вписала сотрудников — адрес формы. */
   people: string | null
+  /** Последний день доплаты: «10 января 2027». */
+  until: string | null
+  /** Когда придёт счёт в Kaspi.kz, если попросить сейчас; null — здесь его не просят. */
+  kaspiAt: string | null
+  /** Уже попросили счёт в Kaspi.kz — что с ним. */
+  kaspiNote: string | null
+  /** Деньги пришли — что дальше; иначе null. */
+  next: PayNextInfo | null
 }
 
 /** Курсы заказа с датами: за которые платят сейчас, иначе все. */
@@ -49,15 +59,20 @@ function status(order: Order, back: Props['back'], lastState: Props['lastState']
   if (order.moneyState === 'closed') return 'closed'
   if (order.moneyState === 'paid') return 'paid'
   if (order.paymentState === 'mismatch' || lastState === 'mismatch') return 'mismatch'
+  if (order.kaspiAskedAt && order.moneyState === 'waiting') return 'kaspi'
   if (back === 'ok' && lastState === 'new') return 'waiting'
   if (back === 'fail' && lastState !== 'paid') return 'failed'
   if ((order.received ?? 0) > 0) return 'part'
   return lastState === 'failed' ? 'failed' : 'unpaid'
 }
 
+/** Платить картой здесь уже (или пока) нельзя. */
+const NO_CARD = new Set<ReturnType<typeof status>>(['mismatch', 'closed', 'kaspi'])
+
 /** Страница оплаты заказа: что оплачивается, состояние платежа, кнопка на страницу Halyk Bank. */
 export function PayView(props: Props) {
   const { order, payKey, back, lastState, due, online, test, phone, people } = props
+  const { until, kaspiAt, kaspiNote, next } = props
   const state = status(order, back, lastState)
   const part = (order.received ?? 0) > 0
   const received = state === 'paid' || state === 'part'
@@ -89,9 +104,6 @@ export function PayView(props: Props) {
               </p>
               <p>
                 {order.leftToPay ? '' : 'Заказ оплачен полностью. '}
-                {order.leftToPay && !due
-                  ? `Остаток до старта курса — ${formatKzt(order.leftToPay)}. `
-                  : ''}
                 {order.buyer.email ? 'Даты и детали отправили на почту.' : ''}
               </p>
               {people && (
@@ -99,6 +111,19 @@ export function PayView(props: Props) {
                   <ButtonLink href={people}>Вписать сотрудников</ButtonLink>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+        {state === 'kaspi' && (
+          <div className={styles.note} role="status">
+            <Clock size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <div>
+              <p className={styles.head}>Пришлём счёт в Kaspi.kz: {formatKzt(amount)}</p>
+              <p>{kaspiNote}</p>
+              <p>
+                Место закрепим после оплаты. Картой этот заказ больше не оплачивайте, чтобы не
+                заплатить дважды.
+              </p>
             </div>
           </div>
         )}
@@ -137,9 +162,11 @@ export function PayView(props: Props) {
             <p>Оплата не прошла, деньги не списаны. Попробуйте ещё раз — можно другой картой.</p>
           </div>
         )}
-        {(part ? due > 0 : state !== 'paid') && state !== 'mismatch' && state !== 'closed' && (
+        {(part ? due > 0 : state !== 'paid') && !NO_CARD.has(state) && (
           <section className={styles.card}>
-            <p className={styles.label}>{part ? 'Остаток к оплате' : 'К оплате сейчас'}</p>
+            <p className={styles.label}>
+              {part ? `Остаток к оплате${until ? ` — не позже ${until}` : ''}` : 'К оплате сейчас'}
+            </p>
             <p className={styles.amount}>{formatKzt(amount)}</p>
             {due > 0 && online ? (
               <HalykPayButton
@@ -162,8 +189,12 @@ export function PayView(props: Props) {
                 срок 01/27, CVC 321.
               </p>
             )}
+            {kaspiAt && state !== 'waiting' && (
+              <PayByKaspi number={order.number} payKey={payKey} invoiceAt={kaspiAt} />
+            )}
           </section>
         )}
+        {next && received && <PayNext info={next} quiet={part && due > 0} />}
         {phone && (
           <p className={styles.small}>
             <Phone size={16} strokeWidth={1.75} aria-hidden />

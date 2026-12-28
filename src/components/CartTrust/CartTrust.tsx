@@ -10,6 +10,8 @@ import styles from './CartTrust.module.css'
 type Props = {
   method: CartMethod
   cardOnline: boolean
+  /** Только заявки без дат: почту можно не вписывать. */
+  emailOptional: boolean
   /** Продавец из «Реквизитов для счёта»: ТОО «Лайн-Практик». */
   seller: string
   phone: { label: string; href: string } | null
@@ -25,7 +27,7 @@ function safety(method: CartMethod, seller: string, cardOnline: boolean) {
         ? 'Безопасная оплата через Halyk Bank.'
         : 'Ссылку на оплату пришлёт менеджер. Безопасная оплата через Halyk Bank.'
     case 'none':
-      return 'Платить сейчас ничего не нужно: менеджер свяжется с вами и всё уточнит.'
+      return 'Это заявка, а не покупка: договор-оферту сейчас принимать не нужно.'
     case 'invoice':
       return `Счёт${from} — с реквизитами и договором-офертой, оплата с расчётного счёта.`
     default:
@@ -37,7 +39,8 @@ function safety(method: CartMethod, seller: string, cardOnline: boolean) {
  * Почему платить не страшно — у кнопки оплаты (владелец 07.12: многие клиенты в возрасте,
  * боятся мошенников). Только правда: где вводится карта, какие документы придут, кому позвонить.
  */
-export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: Props) {
+export function CartTrust(props: Props) {
+  const { method, cardOnline, emailOptional, seller, phone, whatsappHref } = props
   // Лайни в углу на этой странице нет (закрывала согласие и кнопку, аудит 15.12.2026) — вход здесь.
   const [laini, setLaini] = useState(false)
   useEffect(() => setLaini(assistantOn()), [])
@@ -51,7 +54,9 @@ export function CartTrust({ method, cardOnline, seller, phone, whatsappHref }: P
         <FileText size={20} strokeWidth={1.75} aria-hidden className={styles.icon} />
         <span>
           {method === 'none'
-            ? 'Подтверждение придёт на почту.'
+            ? emailOptional
+              ? 'Впишете почту — пришлём на неё подтверждение.'
+              : 'Подтверждение придёт на почту.'
             : 'Подтверждение и даты курса придут на почту.'}
         </span>
       </li>

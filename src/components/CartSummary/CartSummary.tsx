@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { type WaitingKind, waitingText } from '@/domain/cart.mjs'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
 import { cartAction } from '@/lib/cartAction'
 import { formatKzt } from '@/lib/format'
@@ -17,7 +18,11 @@ type Props = {
   restUntil: string | null
   /** Когда придёт счёт Kaspi: «сегодня до 18:00». */
   invoiceAt: string
-  waiting: number
+  /** Курсы без оплаты: резерв, заявка, запись — что будет дальше, у каждых своё. */
+  waiting: WaitingKind[]
+  waitingCount: number
+  /** Почта необязательна — подтверждение по ней не обещаем. */
+  emailOptional: boolean
   method: CartMethod
   /** Платёж в месяц по всей рассрочке, если выбрана. */
   monthly: number | null
@@ -44,9 +49,9 @@ type Props = {
 }
 
 /** Что произойдёт после нажатия — одной фразой, чтобы не было страшно нажимать. */
-function nextText({ method, payNow, cardOnline, invoiceReady, invoiceAt }: Props, paid: boolean) {
-  if (!paid)
-    return 'Дальше менеджер позвонит в течение рабочего дня. Платить сейчас ничего не нужно.'
+function nextText(props: Props, paid: boolean) {
+  const { method, payNow, cardOnline, invoiceReady, invoiceAt, waiting } = props
+  if (!paid) return `Платить сейчас ничего не нужно. ${waitingText(waiting)}`
   if (method === 'card' && payNow > 0 && cardOnline)
     return 'Дальше откроется страница Halyk Bank для оплаты. После оплаты придёт письмо, менеджер позвонит.'
   if (method === 'card')
@@ -82,7 +87,7 @@ function headline(props: Props) {
  * будет дальше, бонусы и кому позвонить. Бонусы — не деньги к возврату, поэтому после кнопки.
  */
 export function CartSummary(props: Props) {
-  const { count, payNow, afterConfirm, rest, restUntil, waiting } = props
+  const { count, payNow, afterConfirm, rest, restUntil, waitingCount } = props
   const { method, monthly, bonus, discount } = props
   const {
     cardOnline,
@@ -98,7 +103,7 @@ export function CartSummary(props: Props) {
   } = props
   const total = payNow + afterConfirm + rest
   const paid = payNow + afterConfirm > 0
-  const main = headline(props)
+  const main = paid ? headline(props) : null
   const action = cartAction({
     method,
     paid,
@@ -123,27 +128,31 @@ export function CartSummary(props: Props) {
     !credit && payNow > 0 && afterConfirm > 0
       ? { label: 'После звонка менеджера', value: formatKzt(afterConfirm) }
       : null,
-    waiting > 0 ? { label: 'Без оплаты', value: `${waiting} ${courseWord(waiting)}` } : null,
+    paid && waitingCount > 0
+      ? { label: 'Без оплаты', value: `${waitingCount} ${courseWord(waitingCount)}` }
+      : null,
   ].filter((row) => row !== null)
   return (
     <aside className={styles.box} aria-labelledby="cart-total">
       <h2 id="cart-total" className={styles.title}>
-        Ваш заказ: {count} {courseWord(count)}
+        {paid ? 'Ваш заказ' : 'Ваша заявка'}: {count} {courseWord(count)}
       </h2>
-      <dl className={styles.list}>
-        {rows.map((row) => (
-          <div key={row.label} className={styles.row}>
-            <dt>{row.label}</dt>
-            <dd>{row.value}</dd>
-          </div>
-        ))}
-        {main && (
-          <div className={styles.total}>
-            <dt>{main.label}</dt>
-            <dd>{main.value}</dd>
-          </div>
-        )}
-      </dl>
+      {(main || rows.length > 0) && (
+        <dl className={styles.list}>
+          {rows.map((row) => (
+            <div key={row.label} className={styles.row}>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+          {main && (
+            <div className={styles.total}>
+              <dt>{main.label}</dt>
+              <dd>{main.value}</dd>
+            </div>
+          )}
+        </dl>
+      )}
       {booking && <p className={styles.booking}>Бронь входит в стоимость курса. {booking}.</p>}
       {promo}
       {consent}
@@ -153,7 +162,13 @@ export function CartSummary(props: Props) {
         </p>
       )}
       <Button type="submit" block className={styles.submit} disabled={busy}>
-        {busy ? 'Оформляю…' : action.sum ? `${action.long} ${formatKzt(payNow)}` : action.long}
+        {busy
+          ? paid
+            ? 'Оформляю…'
+            : 'Отправляю…'
+          : action.sum
+            ? `${action.long} ${formatKzt(payNow)}`
+            : action.long}
       </Button>
       <p className={styles.next}>{nextText(props, paid)}</p>
       {bonus > 0 && (
@@ -169,6 +184,7 @@ export function CartSummary(props: Props) {
       <CartTrust
         method={method}
         cardOnline={cardOnline}
+        emailOptional={props.emailOptional}
         seller={seller}
         phone={phone}
         whatsappHref={whatsappHref}

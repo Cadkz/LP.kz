@@ -10,6 +10,20 @@ export const ORDER_CONSENT_VERSION = 'lp-order-2026-12-28'
 export const ORDER_CONSENT_TEXT =
   'Принимаю условия договора-оферты и даю согласие на обработку моих персональных данных и данных слушателей для оформления заказа, обучения и сертификатов.'
 
+/**
+ * Согласие для заявки из корзины — без оплаты: нет даты, резерв, курс в записи (аудит 28.12.2026,
+ * № 4). Покупки ещё нет, поэтому оферту не принимают — только данные. Версия своя.
+ */
+export const APPLY_CONSENT_VERSION = 'lp-apply-2026-12-28'
+export const APPLY_CONSENT_TEXT =
+  'Даю согласие на обработку моих персональных данных для ответа на эту заявку.'
+
+/** Согласие заказа: есть за что платить — с офертой, заявка — только на данные. @param {boolean} paid */
+export const orderConsent = (paid) =>
+  paid
+    ? { version: ORDER_CONSENT_VERSION, text: ORDER_CONSENT_TEXT }
+    : { version: APPLY_CONSENT_VERSION, text: APPLY_CONSENT_TEXT }
+
 /** Подпись под блоком слушателей (ТЗ). */
 export const CERTIFICATE_NOTE = 'Данные будут использованы при оформлении сертификата.'
 

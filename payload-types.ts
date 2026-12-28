@@ -219,6 +219,10 @@ export interface Order {
    * Оформлен картой, но не оплачен — через час сайт пишет клиенту ссылку на оплату.
    */
   payReminderAt?: string | null;
+  /**
+   * Картой не получилось — клиент сам попросил счёт в Kaspi.kz на этот же заказ. Картой заказ больше не оплатить.
+   */
+  kaspiAskedAt?: string | null;
   reminders?:
     | {
         [k: string]: unknown;
@@ -1648,6 +1652,7 @@ export interface OrdersSelect<T extends boolean = true> {
   promoCode?: T;
   promoDiscount?: T;
   payReminderAt?: T;
+  kaspiAskedAt?: T;
   reminders?: T;
   paidAt?: T;
   closedAt?: T;

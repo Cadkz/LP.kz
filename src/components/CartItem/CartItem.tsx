@@ -1,8 +1,15 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
-import { CART_PATH_TEXT, type PayMode, RECORDED_NOTE, splitDue } from '@/domain/cart.mjs'
+import {
+  CART_PATH_TEXT,
+  OWN_GROUP_FROM,
+  type PayMode,
+  RECORDED_NOTE,
+  seatsLimitText,
+  splitDue,
+} from '@/domain/cart.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
-import { lastPayDay } from '@/domain/invoiceTime.mjs'
+import { lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
 import { LaunchDate, launchLength } from '../LaunchDate/LaunchDate'
@@ -25,18 +32,36 @@ const seatWord = (n: number) => {
   return 'мест'
 }
 
+/** «5 человек», «2 человека» — у резерва и заявки (аудит 28.12.2026, № 6). */
+const personWord = (n: number) => (seatWord(n) === 'места' ? 'человека' : 'человек')
+
+/**
+ * Много мест (аудит 28.12.2026, № 8): почему «+» больше не нажимается и что от пяти человек соберём
+ * свою группу. Вписанное в корзине не пропадёт — его помнит вкладка.
+ */
+function SeatsNote({ line, seats }: { line: CartLine; seats: number }) {
+  const limit = seats >= line.seatsMax
+  if (!limit && seats < OWN_GROUP_FROM) return null
+  return (
+    <p className={styles.group}>
+      {limit && `${seatsLimitText(line)} `}
+      От {OWN_GROUP_FROM} человек можно собрать отдельную группу — с датами и программой под вас.{' '}
+      <Link href="/companies#request">Узнать об отдельной группе</Link>
+    </p>
+  )
+}
+
 type SumProps = { line: CartLine; seats: number; due: number; rest: number; paid: boolean }
 
 /** Сумма строки: бронь с остатком, полная оплата, цена «на потом» у резерва или «уточнит менеджер». */
 function LineSum({ line, seats, due, rest, paid }: SumProps) {
   if (line.price && paid && rest > 0) {
-    const until = lastPayDay(line.start, astanaToday())
     return (
       <p className={styles.sum}>
         <span className={styles.each}>Бронь</span>
         <span className={styles.total}>{formatKzt(due)}</span>
         <span className={styles.each}>
-          остаток {formatKzt(rest)} — {until ? `не позже ${until}` : 'до старта'}
+          остаток {formatKzt(rest)} — {untilText(lastPayDay(line.start, astanaToday()))}
         </span>
       </p>
     )
@@ -128,7 +153,7 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
               <Minus size={16} strokeWidth={1.75} aria-hidden />
             </button>
             <span className={styles.count} aria-live="polite">
-              {seats} {paid ? seatWord(seats) : seats === 1 ? 'человек' : 'человека'}
+              {seats} {paid ? seatWord(seats) : personWord(seats)}
             </span>
             <button
               type="button"
@@ -141,6 +166,9 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove }: Props)
             </button>
           </div>
           <LineSum line={line} seats={seats} due={sum.due} rest={sum.rest} paid={paid} />
+        </div>
+        <div className={styles.status} role="status">
+          <SeatsNote line={line} seats={seats} />
         </div>
         {error && (
           <p className={styles.error} role="alert">

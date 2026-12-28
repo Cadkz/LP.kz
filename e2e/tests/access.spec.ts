@@ -74,6 +74,18 @@ async function findings(page: Page): Promise<string[]> {
   return list.map((item) => `${item.id} (${item.impact}): ${item.target} — ${item.note}`)
 }
 
+/** Страница плавно едет к полю с ошибкой: по пути любое поле на миг оказывается под шапкой — ждём. */
+async function scrolled(page: Page) {
+  let last = -1
+  await expect
+    .poll(async () => {
+      const before = last
+      last = await page.evaluate(() => window.scrollY)
+      return last === before
+    })
+    .toBe(true)
+}
+
 for (const theme of ['light', 'dark']) {
   test.describe(`тема ${theme}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -97,6 +109,7 @@ for (const theme of ['light', 'dark']) {
       expect(await findings(page)).toEqual([])
       await page.locator('form[data-checkout] button[type="submit"]').first().click()
       await expect(page.getByRole('alert').first()).toBeVisible()
+      await scrolled(page)
       expect(await findings(page)).toEqual([])
     })
 

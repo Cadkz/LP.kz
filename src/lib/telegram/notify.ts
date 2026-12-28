@@ -67,6 +67,7 @@ function orderInput(order: Order): OrderInput {
       path: item.path,
     })),
     payment: PAYMENT_LABELS[order.payment] ?? order.payment,
+    kaspiAsked: Boolean(order.kaspiAskedAt),
     paying: items.some((item) => item.path === 'pay' || item.path === 'confirm'),
     total: order.total,
     payNow: order.payNow ?? 0,

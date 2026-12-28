@@ -118,7 +118,7 @@ export function exampleOrders(now: number): OrderView[] {
       total: 265_281,
       received: 20_000,
       left: 245_281,
-      hint: 'Остаток нужно оплатить до старта курса: картой здесь или через менеджера.',
+      hint: `Остаток нужно оплатить не позже ${day(19)}: картой здесь или через менеджера.`,
       card: { amount: 245_281, href: null },
     },
     {

@@ -125,7 +125,9 @@ function checkFields(input, lines, errors) {
   })
   const comment = checkComment(input.comment, errors)
   if (input.consent !== true)
-    errors.consent = 'Без согласия с офертой и обработкой данных заказ оформить нельзя'
+    errors.consent = lines.some((line) => isPaidPath(line.path))
+      ? 'Без согласия с офертой и обработкой данных заказ оформить нельзя'
+      : 'Без согласия на обработку данных отправить заявку нельзя'
   return { buyer, items, payment, comment }
 }
 

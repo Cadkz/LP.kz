@@ -81,3 +81,19 @@ export function lastPayDay(start, today) {
   const day = addDays(start.slice(0, 10), -1)
   return day < today ? null : dayText(day, today)
 }
+
+/**
+ * Дата доплаты для всего заказа — одна и та же в корзине, на странице оплаты, в письмах и в кабинете
+ * (аудит 28.12.2026, № 3). У курсов разные старты (или последний день прошёл) — null: дата тогда своя у
+ * каждого курса. Есть курсы с остатком по брони — считаем только их.
+ * @param {{ start: string | null, rest?: number | null }[]} lines
+ * @param {string} today ГГГГ-ММ-ДД
+ */
+export function payUntil(lines, today) {
+  const owed = lines.some((line) => line.rest) ? lines.filter((line) => line.rest) : lines
+  const days = new Set(owed.map((line) => lastPayDay(line.start, today)))
+  return days.size === 1 ? ([...days][0] ?? null) : null
+}
+
+/** «не позже 10 января 2027» или «до старта», если общей даты нет. @param {string | null} until */
+export const untilText = (until) => (until ? `не позже ${until}` : 'до старта')

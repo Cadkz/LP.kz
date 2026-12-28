@@ -1,5 +1,6 @@
 import { Award } from 'lucide-react'
 import Link from 'next/link'
+import { untilText } from '@/domain/invoiceTime.mjs'
 import type { CourseView } from '@/lib/cabinet/data'
 import { formatKzt } from '@/lib/format'
 import { ButtonLink } from '../Button/Button'
@@ -10,7 +11,7 @@ import styles from './CabinetCourseRow.module.css'
 /** Бронь: сколько осталось — или что платит другой. */
 const booked = (course: CourseView) =>
   course.left
-    ? `Место забронировано, осталось оплатить ${formatKzt(course.left)}`
+    ? `Место забронировано, осталось оплатить ${formatKzt(course.left)} ${untilText(course.leftUntil)}`
     : 'Место забронировано'
 
 /** Что важно знать о курсе сейчас — одной строкой; ближайшее занятие крупно стоит выше списка. */
@@ -79,7 +80,7 @@ export function CabinetCourseRow({ course, featured }: { course: CourseView; fea
           </ButtonLink>
         )}
         {course.left && (
-          <ButtonLink href="/cabinet/orders" size="sm">
+          <ButtonLink href={course.payHref} size="sm">
             Оплатить остаток
           </ButtonLink>
         )}

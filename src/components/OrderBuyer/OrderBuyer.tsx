@@ -1,3 +1,4 @@
+import type { KnownBuyer } from '@/lib/cartMemory'
 import { OrderInput } from '../OrderInput/OrderInput'
 import { OrderSection, orderSectionStyles as section } from '../OrderSection/OrderSection'
 import styles from './OrderBuyer.module.css'
@@ -13,8 +14,10 @@ type Props = {
   emailOptional?: boolean
   /** Есть платные курсы: сотрудников организации впишут после оплаты (аудит 25.12.2026, № 33). */
   seatsOnly?: boolean
-  /** Уже известные контакты (восстановленная корзина). */
-  initial?: { name: string; phone: string; email: string } | null
+  /** Заявка без оплаты: слова «заказ» в подсказках нет. */
+  application?: boolean
+  /** Уже известное: вписали раньше в этой вкладке или пришли по ссылке из письма. */
+  initial?: KnownBuyer
 }
 
 const TYPES = [
@@ -31,7 +34,8 @@ export function OrderBuyer({
   title = 'Покупатель',
   emailOptional = false,
   seatsOnly = false,
-  initial = null,
+  application = false,
+  initial = {},
 }: Props) {
   const company = type === 'company'
   return (
@@ -59,6 +63,7 @@ export function OrderBuyer({
                 name="buyer.company"
                 label="Название организации"
                 autoComplete="organization"
+                defaultValue={initial.company}
                 error={errors['buyer.company']}
               />
             </div>
@@ -67,12 +72,14 @@ export function OrderBuyer({
               label="БИН"
               inputMode="numeric"
               maxLength={14}
+              defaultValue={initial.bin}
               error={errors['buyer.bin']}
             />
             <OrderInput
               name="buyer.address"
               label="Юридический адрес"
               hint="Будет в счёте на оплату"
+              defaultValue={initial.address}
               error={errors['buyer.address']}
             />
           </>
@@ -82,7 +89,7 @@ export function OrderBuyer({
             name="buyer.name"
             label={company ? 'Контактное лицо' : 'Фамилия, имя, отчество (при наличии)'}
             autoComplete="name"
-            defaultValue={initial?.name}
+            defaultValue={initial.name}
             error={errors['buyer.name']}
           />
         </div>
@@ -92,7 +99,7 @@ export function OrderBuyer({
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          defaultValue={initial?.phone}
+          defaultValue={initial.phone}
           placeholder="+7 701 123-45-67"
           hint="Позвоним только по этой записи. Не успеете оформить — напомним"
           error={errors['buyer.phone']}
@@ -103,14 +110,16 @@ export function OrderBuyer({
           type="email"
           inputMode="email"
           autoComplete="email"
-          defaultValue={initial?.email}
+          defaultValue={initial.email}
           optional={emailOptional}
           hint={
             emailOptional
               ? 'Можно без почты: менеджер позвонит'
-              : company
-                ? 'Пришлём на неё заказ и счёт'
-                : 'Пришлём на неё заказ'
+              : application
+                ? 'Напишем на неё, когда откроется запись'
+                : company
+                  ? 'Пришлём на неё заказ и счёт'
+                  : 'Пришлём на неё заказ'
           }
           error={errors['buyer.email']}
         />

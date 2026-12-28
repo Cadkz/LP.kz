@@ -31,7 +31,8 @@ test('отзывы: отбор по программе и по курсу', asyn
 })
 
 test('каталог: выбор в списке применяется сразу', async ({ page, viewport }) => {
-  await page.goto('/courses')
+  // Ждём, пока страница оживёт: выбор раньше этого список не отправит.
+  await page.goto('/courses', { waitUntil: 'networkidle' })
   if ((viewport?.width ?? 0) < 640) await page.getByRole('button', { name: 'Фильтры' }).click()
   await page.getByRole('combobox', { name: 'Уровень' }).selectOption('start')
   await expect(page).toHaveURL(/level=start/)
@@ -153,7 +154,8 @@ test('кабинет: ближайшее занятие, курсы строка
   const next = page.getByRole('region', { name: /AutoCAD/ })
   await expect(next).toContainText('Ближайшее занятие')
   await expect(next.getByRole('link', { name: /Войти в Zoom/ })).toBeVisible()
-  await expect(page.locator('main li').filter({ hasText: 'Прошло 4 из 10' })).toHaveCount(1)
+  // После 20:30 сегодняшнее занятие примера уже прошло — счёт на одно больше.
+  await expect(page.locator('main li').filter({ hasText: /Прошло [45] из 10/ })).toHaveCount(1)
   await noSideScroll(page)
 
   await page.getByRole('link', { name: 'Открыть курс' }).first().click()

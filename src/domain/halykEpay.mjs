@@ -163,6 +163,24 @@ export function readPaymentStatus(reply, expected) {
   return { ...details, state: 'pending' }
 }
 
+/** Страница банка живёт около 20 минут (срок токена на платёж). */
+export const BANK_PAGE_MS = 20 * 60_000
+
+/**
+ * Попытка ещё в работе у банка: платёж начат, но не закончен, — или банк про неё ещё не спрашивали.
+ * Пока это так, другой способ оплаты не предлагаем: иначе человек заплатит дважды. Ответы 102 и 107 —
+ * платежа нет.
+ * @param {{ state: string, bankStatus?: string | null, checkedAt?: string | null, createdAt: string }} attempt
+ * @param {Date} now
+ */
+export function attemptBusy(attempt, now) {
+  if (attempt.state !== 'new') return false
+  const bank = attempt.bankStatus ?? ''
+  if (bank === 'AUTH') return true
+  if (now.getTime() - new Date(attempt.createdAt).getTime() > BANK_PAGE_MS) return false
+  return !attempt.checkedAt || /^[A-Z]/.test(bank)
+}
+
 /**
  * Клиент банка. Секреты в ошибки не попадают.
  * @param {{ mode: 'test' | 'live', clientId: string, clientSecret: string, terminalId: string }} config

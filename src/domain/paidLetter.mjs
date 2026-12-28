@@ -4,6 +4,7 @@
 // что делать дальше. Только текст, отправка — src/lib/paidMail.ts.
 
 import { clientLetter, coursesTitle } from './clientLetter.mjs'
+import { untilText } from './invoiceTime.mjs'
 
 const money = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
 /** @param {number} n */
@@ -19,6 +20,7 @@ const kzt = (n) => `${money.format(n)} ₸`
  * @param {string} input.number
  * @param {number} input.amount
  * @param {number} input.left            сколько осталось после этой оплаты
+ * @param {string | null} [input.until]  последний день доплаты; у курсов он разный — null
  * @param {string | null} input.cardMask карта из ответа банка
  * @param {'card' | 'credit' | 'bonus' | 'manual'} input.method
  * @param {boolean} input.company        платит организация за сотрудников
@@ -30,7 +32,7 @@ const kzt = (n) => `${money.format(n)} ₸`
  * @param {{ label: string, url: string }[]} input.calendar
  */
 export function paidLetter(input) {
-  const { left, courses, cabinetUrl, peopleUrl = null } = input
+  const { left, until = null, courses, cabinetUrl, peopleUrl = null } = input
   const booked = left > 0
   const names = coursesTitle(courses.map((course) => course.title))
   const start = courses.length === 1 ? `, старт ${courses[0]?.startText}` : ''
@@ -44,7 +46,7 @@ export function paidLetter(input) {
   /** Что дальше. */
   const next = booked
     ? [
-        `Осталось оплатить ${kzt(left)} до старта курса.${online ? ' После этого откроются ссылки на занятия и записи уроков.' : ''}`,
+        `Осталось оплатить ${kzt(left)} ${untilText(until)}.${online ? ' После этого откроются ссылки на занятия и записи уроков.' : ''}`,
         ...(input.payUrl ? [] : ['Чтобы оплатить остаток, ответьте на это письмо: пришлём счёт.']),
       ]
     : [

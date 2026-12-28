@@ -250,6 +250,18 @@ export const orders: CollectionConfig = {
           'Оформлен картой, но не оплачен — через час сайт пишет клиенту ссылку на оплату.',
       },
     },
+    {
+      name: 'kaspiAskedAt',
+      label: 'Попросил счёт в Kaspi вместо карты',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        condition: (data) => Boolean(data?.kaspiAskedAt),
+        date: { pickerAppearance: 'dayAndTime' },
+        description:
+          'Картой не получилось — клиент сам попросил счёт в Kaspi.kz на этот же заказ. Картой заказ больше не оплатить.',
+      },
+    },
     // Напоминания о старте: «<ID запуска>:day» / «<ID запуска>:soon» → когда отправлено.
     { name: 'reminders', type: 'json', admin: { hidden: true } },
     {

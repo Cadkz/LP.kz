@@ -52,7 +52,7 @@ export function CartMobileBar({ label, sum, action, busy }: Props) {
           if (form && !focusFirstEmpty(form)) form.requestSubmit()
         }}
       >
-        {empty ? 'Заполнить данные' : busy ? 'Оформляю…' : action}
+        {empty ? 'Заполнить данные' : busy ? 'Подождите…' : action}
       </button>
     </div>
   )

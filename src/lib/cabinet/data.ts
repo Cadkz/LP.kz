@@ -15,6 +15,7 @@ import {
 } from '@/domain/cabinet.mjs'
 import { astanaToday, dayText, periodText, timeText } from '@/domain/courseSchedule.mjs'
 import { shortCourseTitle } from '@/domain/courseTitle.mjs'
+import { lastPayDay } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import { namelessSeat, personKey } from '@/domain/student.mjs'
 import { videoEmbed } from '@/domain/video.mjs'
@@ -28,6 +29,8 @@ import type {
   Trainer,
 } from '../../../payload-types'
 import { siteMode } from '../courseRequest'
+import { dueByCard, halykConfig, payPath } from '../halyk'
+import { ordersUntil } from '../sales/lessons'
 import { programPath } from '../sales/program'
 import { exampleCourses } from './example'
 import type { Subject } from './viewer'
@@ -116,6 +119,10 @@ export type CourseView = {
   paysOther: boolean
   /** Бронь: сколько осталось оплатить по заказу; null — платить нечего или платит другой. */
   left: number | null
+  /** До какого дня доплатить: «10 января 2027»; у курсов заказа разные старты — null. */
+  leftUntil: string | null
+  /** Страница оплаты остатка; картой его не оплатить или смотрит сотрудник — «Мои заказы». */
+  payHref: string
   /** Адрес скачивания сертификата; null — ещё не загрузили. */
   certificate: string | null
   lessons: LessonView[]
@@ -137,7 +144,10 @@ export function courseView(
   until: string | null,
   now: number,
   extra: Partial<
-    Pick<CourseView, 'id' | 'person' | 'paysOther' | 'left' | 'certificate'> & {
+    Pick<
+      CourseView,
+      'id' | 'person' | 'paysOther' | 'left' | 'leftUntil' | 'payHref' | 'certificate'
+    > & {
       /** Ученик в группе и его отправленная анкета (ФИО); undefined — анкеты нет. */
       survey: { member: number; done: string | null; prefill: SurveyView['prefill'] }
     }
@@ -204,6 +214,8 @@ export function courseView(
     until: until && access === 'ok' ? dayText(until, today) : null,
     paysOther: extra.paysOther === true,
     left: access === 'booked' && !extra.paysOther ? (extra.left ?? null) : null,
+    leftUntil: extra.leftUntil ?? null,
+    payHref: extra.payHref ?? '/cabinet/orders',
     certificate: extra.certificate ?? null,
     lessons,
     next: lessons.find((lesson) => lesson.next) ?? null,
@@ -337,6 +349,12 @@ async function subjectMembers(payload: Payload, subject: Exclude<Subject, { kind
   return docs
 }
 
+/** «Оплатить остаток» — сразу на страницу оплаты заказа (аудит 28.12.2026, № 34); картой нельзя — undefined. */
+const restPath = (order: Order) =>
+  order.invoiceToken && halykConfig() && dueByCard(order) > 0
+    ? payPath(order.number, order.invoiceToken)
+    : undefined
+
 /**
  * Курсы ученика. Чужой номер группы в адресе ничего не даёт: страница курса ищет его в этом же
  * списке, а список собран по его почтам.
@@ -344,7 +362,7 @@ async function subjectMembers(payload: Payload, subject: Exclude<Subject, { kind
 export async function loadCourses(
   payload: Payload,
   subject: Subject,
-  now = Date.now(),
+  { now = Date.now(), preview = false }: { now?: number; preview?: boolean } = {},
 ): Promise<CourseView[]> {
   if (subject.kind === 'example')
     return subject.empty
@@ -353,6 +371,7 @@ export async function loadCourses(
           courseView(group, access, until, now, {
             certificate,
             left: 245_281,
+            leftUntil: lastPayDay(group.start, astanaToday(new Date(now))),
             survey: {
               member: 0,
               done: null,
@@ -373,6 +392,7 @@ export async function loadCourses(
       members.map((member) => member.id),
     ),
   ])
+  const until = await ordersUntil(payload, orders.values())
   return [...groups.values()]
     .flatMap((group) => {
       const own = members
@@ -403,6 +423,8 @@ export async function loadCourses(
           },
           paysOther: Boolean(order) && !mine.includes(payer),
           left: order?.leftToPay ?? null,
+          leftUntil: (order && until.get(order.id)) ?? null,
+          payHref: order && !preview ? restPath(order) : undefined,
           certificate: diploma ? certificatePath(diploma.member.id) : null,
         })
         return [{ start: group.start, view }]

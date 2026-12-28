@@ -75,6 +75,7 @@ const testLine = (test) => (test ? '<i>Тестовая копия сайта</i
  * @property {boolean} test
  * @property {{ title: string, launch: string | null, seats: number, path: string }[]} items
  * @property {string} payment   способ оплаты словами
+ * @property {boolean} [kaspiAsked]  картой не вышло — попросил счёт в Kaspi.kz на этот же заказ
  * @property {boolean} paying   в заказе есть что оплачивать (не только резерв и заявки)
  * @property {number} total
  * @property {number} payNow
@@ -126,6 +127,9 @@ export function paidMessage(order, { amount, first, left }) {
       `Заказ ${esc(order.number)}`,
       ...courseLines(order),
       left > 0 ? `Остаток до старта: ${kzt(left)}` : 'Заказ оплачен полностью',
+      first &&
+        order.kaspiAsked &&
+        '⚠️ Клиент просил счёт в Kaspi — теперь он не нужен: не выставляйте, а если выставили — отмените.',
       order.promo && `Промокод ${esc(order.promo)}`,
       BLANK,
       ...buyerLines(order.buyer),
@@ -262,6 +266,7 @@ export function orderMessage(order) {
       `Заказ ${esc(order.number)}`,
       ...courseLines(order),
       order.paying && `Способ оплаты: ${esc(order.payment)}`,
+      order.kaspiAsked && 'Картой не получилось — просит счёт в Kaspi.kz на этот же заказ',
       order.payNow > 0 && `К оплате сейчас: ${kzt(order.payNow)}`,
       order.promo && `Промокод ${esc(order.promo)}`,
       order.comment && `Комментарий: ${esc(cut(order.comment, COMMENT_MAX))}`,

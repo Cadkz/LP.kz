@@ -264,7 +264,10 @@ async function unpaidLetter(order: Order) {
       },
       {
         kind: 'text',
-        text: 'Оплата картой — на странице Halyk Bank. Удобнее через Kaspi или по счёту — ответьте на это письмо, менеджер поможет.',
+        text:
+          order.buyer.type === 'person'
+            ? 'Оплата картой — на странице Halyk Bank. Удобнее через Kaspi — откройте ту же ссылку и нажмите «Получить счёт в Kaspi.kz».'
+            : 'Оплата картой — на странице Halyk Bank. Удобнее по счёту — ответьте на это письмо, менеджер поможет.',
       },
       { kind: 'small', lines: [`Номер заказа: ${order.number}.`] },
     ]),

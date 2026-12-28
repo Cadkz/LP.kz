@@ -17,6 +17,9 @@ import {
   lineBonus,
   linePayment,
   normalizeCart,
+  seatsLimitText,
+  waitingKinds,
+  waitingText,
 } from '../src/domain/cart.mjs'
 
 test('путь курса в корзине', () => {
@@ -198,4 +201,33 @@ test('бронь: возврат обещаем, только пока до ст
   // Ст. 686 ГК РК: поздно отменивший вправе получить деньги за вычетом расходов (28.12.2026).
   for (const refundable of [true, false])
     assert.match(bookingTerms(5, refundable), /вернём деньги за вычетом наших расходов/)
+})
+
+test('курсы без оплаты: у резерва, заявки и записи — свой ответ', () => {
+  const kinds = waitingKinds([
+    { path: 'pay', recorded: false },
+    { path: 'reserve', recorded: false },
+    { path: 'request', recorded: true },
+    { path: 'request', recorded: true },
+  ])
+  assert.deepEqual(kinds, ['reserve', 'recorded'])
+  assert.match(waitingText(['request']), /подберёт ближайшую группу/)
+  assert.doesNotMatch(waitingText(['request', 'recorded']), /резерв|откроется/)
+  assert.doesNotMatch(waitingText(['recorded']), /группу/)
+  assert.deepEqual(waitingKinds([{ path: 'confirm', recorded: false }]), [])
+})
+
+test('предел мест объясняем: свободные места, размер группы, предел заказа', () => {
+  assert.equal(
+    seatsLimitText({ seatsLeft: 3, seatsMax: 3, launchId: 1 }),
+    'Свободных мест в этой группе — 3.',
+  )
+  assert.equal(
+    seatsLimitText({ seatsLeft: null, seatsMax: 12, launchId: 1 }),
+    'Мест в этой группе — не больше 12.',
+  )
+  assert.equal(
+    seatsLimitText({ seatsLeft: null, seatsMax: 50, launchId: null }),
+    'В одном заказе — не больше 50 мест.',
+  )
 })

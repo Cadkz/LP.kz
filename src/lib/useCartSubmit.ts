@@ -4,8 +4,9 @@ import { useCallback, useRef, useState } from 'react'
 import { isPaidPath } from '@/domain/cart.mjs'
 import { validateCartFields } from '@/domain/cartOrder.mjs'
 import { track } from '@/lib/analytics'
-import type { CartDoneResult } from '../components/CartDone/CartDone'
+import type { CartReply } from '../components/CartDone/CartDone'
 import { EMPTY_LISTENER } from '../components/CartListeners/CartListeners'
+import { forgetCartMemory } from './cartMemory'
 import { parsePayPath, startHalykPay } from './halykPay'
 import type { CartState } from './useCart'
 import { forgetDraft } from './useCartDraft'
@@ -59,7 +60,7 @@ export function useCartSubmit(onChanged: () => void) {
   const key = useRef<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<CartDoneResult | null>(null)
+  const [result, setResult] = useState<CartReply | null>(null)
 
   async function submit(
     form: HTMLFormElement,
@@ -93,6 +94,7 @@ export function useCartSubmit(onChanged: () => void) {
       const reply = await response.json().catch(() => ({}))
       if (response.ok) {
         forgetDraft()
+        forgetCartMemory()
         setResult(reply)
         // Оплата картой на сайте: сразу на страницу Halyk Bank. Не вышло — в итоге есть кнопка.
         const pay = typeof reply.pay === 'string' ? parsePayPath(reply.pay) : null
@@ -112,7 +114,7 @@ export function useCartSubmit(onChanged: () => void) {
           ...reply.errors,
           form: reply.errors.form ?? 'Проверьте поля, отмеченные красным.',
         })
-      else setErrors({ form: reply.error ?? 'Не удалось оформить заказ. Повторите через минуту.' })
+      else setErrors({ form: reply.error ?? 'Не удалось отправить. Повторите через минуту.' })
     } catch {
       setErrors({ form: 'Нет связи с сайтом. Проверьте интернет и отправьте ещё раз.' })
     } finally {

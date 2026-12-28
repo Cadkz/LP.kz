@@ -3,6 +3,7 @@ import { CLIENT_STATES } from '@/domain/cabinetOrders.mjs'
 import type { InstallmentSettings } from '@/domain/cart.mjs'
 import { clientLaunch } from '@/domain/clientLetter.mjs'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
+import { untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import type { MoneyState } from '@/domain/orderMoney.mjs'
 import type { Order, OrderPayment } from '../../../payload-types'
@@ -17,6 +18,7 @@ import {
 } from '../invoice'
 import { accountOf, bonusLot, marksByOrder } from '../orderMoney/bonus'
 import { loadPaymentSettings } from '../paymentSettings'
+import { ordersUntil } from '../sales/lessons'
 import { exampleBonus, exampleOrders } from './example'
 import type { Subject, Viewer } from './viewer'
 
@@ -45,7 +47,7 @@ const ORDER_STATES = {
   waiting: 'Менеджер свяжется с вами по оплате.',
   card: null,
   check: 'Сверяем платёж с банком. Менеджер свяжется с вами.',
-  partial: 'Остаток нужно оплатить до старта курса: менеджер пришлёт счёт или ссылку.',
+  partial: null,
   paid: null,
   refunded: null,
   closed: 'Этот заказ закрыт. Если хотите учиться, оформите новый или позвоните нам.',
@@ -81,7 +83,14 @@ function orderBonusView(
 
 function orderView(
   order: Order,
-  context: { preview: boolean; today: string; invoice: InvoiceAccess; online: boolean },
+  context: {
+    preview: boolean
+    today: string
+    invoice: InvoiceAccess
+    online: boolean
+    /** До какого дня доплатить: номер заказа → дата. */
+    until: Map<number, string | null>
+  },
 ): Omit<OrderView, 'bonus'> {
   const state = order.moneyState ?? 'waiting'
   const key = order.invoiceToken ?? ''
@@ -108,8 +117,8 @@ function orderView(
     hint:
       state === 'waiting' && invoice
         ? 'Оплатите счёт. Место закрепится, когда придут деньги.'
-        : state === 'partial' && due
-          ? 'Остаток нужно оплатить до старта курса: картой здесь или через менеджера.'
+        : state === 'partial'
+          ? `Остаток нужно оплатить ${untilText(context.until.get(order.id) ?? null)}: ${due ? 'картой здесь или через менеджера' : 'менеджер пришлёт счёт или ссылку'}.`
           : ORDER_STATES[state],
     invoice,
     card: due ? { amount: due, href: context.preview ? null : payPath(order.number, key) } : null,
@@ -159,7 +168,7 @@ export async function loadOrders(
     ...options,
   })
   if (!docs.length) return NO_ORDERS
-  const [marks, settings, requisites] = await Promise.all([
+  const [marks, settings, requisites, dates] = await Promise.all([
     payload.find({
       collection: 'order-payments',
       where: { order: { in: docs.map((order) => order.id) } },
@@ -168,6 +177,7 @@ export async function loadOrders(
     }),
     loadPaymentSettings(payload),
     loadRequisites(payload),
+    ordersUntil(payload, docs),
   ])
   const today = astanaToday()
   const context = {
@@ -175,6 +185,7 @@ export async function loadOrders(
     today,
     invoice: invoiceAccess(requisites),
     online: halykConfig() !== null,
+    until: dates,
   }
   const own = marksByOrder(marks.docs)
   const { balance, until } = accountOf(docs, marks.docs, settings.installment, today)

@@ -54,6 +54,7 @@ import * as migration_20261228_062509_companies_page from './20261228_062509_com
 import * as migration_20261228_070000_trust_texts from './20261228_070000_trust_texts'
 import * as migration_20261228_073000_versions_back from './20261228_073000_versions_back'
 import * as migration_20261228_120000_legal_pages from './20261228_120000_legal_pages'
+import * as migration_20261228_171646_order_kaspi_asked from './20261228_171646_order_kaspi_asked'
 
 export const migrations = [
   {
@@ -335,5 +336,10 @@ export const migrations = [
     up: migration_20261228_120000_legal_pages.up,
     down: migration_20261228_120000_legal_pages.down,
     name: '20261228_120000_legal_pages',
+  },
+  {
+    up: migration_20261228_171646_order_kaspi_asked.up,
+    down: migration_20261228_171646_order_kaspi_asked.down,
+    name: '20261228_171646_order_kaspi_asked',
   },
 ]
