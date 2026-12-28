@@ -6,7 +6,7 @@
 import { normalizeBin } from './bin.mjs'
 import { normalizePhone } from './phone.mjs'
 
-export const ORDER_CONSENT_VERSION = 'lp-order-2026-12-04'
+export const ORDER_CONSENT_VERSION = 'lp-order-2026-12-28'
 export const ORDER_CONSENT_TEXT =
   'Принимаю условия договора-оферты и даю согласие на обработку моих персональных данных и данных слушателей для оформления заказа, обучения и сертификатов.'
 

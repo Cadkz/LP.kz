@@ -253,6 +253,14 @@ export function CartForm({
                   <a href="/about/oferta" target="_blank" rel="noreferrer">
                     Договор-оферта
                   </a>
+                  {', '}
+                  <a href="/about/refund" target="_blank" rel="noreferrer">
+                    возврат
+                  </a>
+                  {', '}
+                  <a href="/about/consent" target="_blank" rel="noreferrer">
+                    полный текст согласия
+                  </a>
                 </span>
               </label>
               {errors.consent && (

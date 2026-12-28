@@ -228,10 +228,12 @@ export function infoPage(html) {
   return body ? { title, body, images } : null
 }
 
-/** Страницы «О центре», оферта, реквизиты: адрес на старом сайте → код страницы на новом. */
+/**
+ * Страницы «О центре» и реквизиты: адрес на старом сайте → код страницы на новом. Оферты здесь нет с
+ * 28.12.2026: на новом сайте свой текст, повторный перенос вернул бы договор 2021 года.
+ */
 export const INFO_PAGES = [
   { slug: 'about', path: '/about/', title: 'О центре' },
-  { slug: 'oferta', path: '/oferta.php', title: 'Договор-оферта' },
   { slug: 'requisites', path: '/about/essentials.php', title: 'Реквизиты' },
 ]
 

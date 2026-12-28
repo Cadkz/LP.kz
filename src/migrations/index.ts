@@ -53,6 +53,7 @@ import * as migration_20261228_060000_licence_and_versions from './20261228_0600
 import * as migration_20261228_062509_companies_page from './20261228_062509_companies_page'
 import * as migration_20261228_070000_trust_texts from './20261228_070000_trust_texts'
 import * as migration_20261228_073000_versions_back from './20261228_073000_versions_back'
+import * as migration_20261228_120000_legal_pages from './20261228_120000_legal_pages'
 
 export const migrations = [
   {
@@ -329,5 +330,10 @@ export const migrations = [
     up: migration_20261228_073000_versions_back.up,
     down: migration_20261228_073000_versions_back.down,
     name: '20261228_073000_versions_back',
+  },
+  {
+    up: migration_20261228_120000_legal_pages.up,
+    down: migration_20261228_120000_legal_pages.down,
+    name: '20261228_120000_legal_pages',
   },
 ]

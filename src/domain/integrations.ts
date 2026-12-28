@@ -18,7 +18,8 @@ export type CrmLead = {
   comment: string | null
   /** Резерв: клиент подписан на письмо об открытии записи. */
   subscribed: boolean
-  consent: { accepted: true; at: string; version: string }
+  /** Незаконченная корзина — null: отметки о согласии ещё не было. */
+  consent: { accepted: true; at: string; version: string } | null
   source: { button: string; page: string | null }
   /** Сумма лида в тенге строкой; '0' — цены нет. */
   totalKzt: string

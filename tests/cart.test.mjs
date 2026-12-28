@@ -195,4 +195,7 @@ test('бронь: возврат обещаем, только пока до ст
   assert.match(bookingShort(5), /Вернём бронь при отмене за 5 дней/)
   assert.match(bookingShort(5, false), /меньше 5 дней.*перенесём/)
   assert.doesNotMatch(bookingTerms(5, false), /вернём бронь/)
+  // Ст. 686 ГК РК: поздно отменивший вправе получить деньги за вычетом расходов (28.12.2026).
+  for (const refundable of [true, false])
+    assert.match(bookingTerms(5, refundable), /вернём деньги за вычетом наших расходов/)
 })

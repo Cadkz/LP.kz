@@ -464,7 +464,7 @@ async function stepNews(payload: Payload, offset: number): Promise<StepResult> {
   }
 }
 
-/** «О центре», оферта, реквизиты: текст целиком в «Страницы сайта» с тем же кодом. */
+/** «О центре», реквизиты: текст целиком в «Страницы сайта» с тем же кодом. */
 async function stepPages(payload: Payload): Promise<StepResult> {
   const errors: string[] = []
   let done = 0
@@ -498,7 +498,7 @@ async function stepPages(payload: Payload): Promise<StepResult> {
     }
   }
   return {
-    message: `Страницы «О центре», оферта, реквизиты: перенесено ${done} из ${INFO_PAGES.length}.`,
+    message: `Страницы «О центре» и реквизиты: перенесено ${done} из ${INFO_PAGES.length}.`,
     next: { step: 'reviews', offset: 0 },
     errors,
   }

@@ -115,7 +115,8 @@ export function abandonedLead(input) {
     company: null,
     comment: null,
     subscribed: false,
-    consent: { accepted: true, at: input.at, version: 'cart-draft' },
+    // Отметку о согласии в корзине ещё не поставили — не пишем, что она есть (28.12.2026).
+    consent: null,
     source: { button: 'Корзина: вписал телефон, но не оформил', page: input.page },
     totalKzt: String(Math.max(0, Math.round(input.total))),
     details: [

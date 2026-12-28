@@ -12,6 +12,8 @@ const PAGES = [
   '/news',
   '/about',
   '/about/oferta',
+  '/about/refund',
+  '/about/privacy-policy',
   '/contacts',
   '/certification',
   '/cart',
