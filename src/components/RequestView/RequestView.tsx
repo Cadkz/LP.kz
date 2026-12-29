@@ -27,7 +27,7 @@ const LEADS = {
   question: 'Ответим в рабочее время по телефону или на почту.',
 } as const
 
-const FORMAT_TEXT = { online: 'онлайн', offline: 'очно в учебном центре' } as const
+const FORMAT_TEXT = { online: 'онлайн', offline: 'очно' } as const
 
 /** Подпись запуска в выборе дат: «1–14 декабря, онлайн, 120 000 ₸». */
 export function launchLabel(launch: NonNullable<Context['launch']>) {

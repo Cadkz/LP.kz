@@ -12,6 +12,8 @@ const limiter = globalStore.__cabinetActions
 /** Действие ученика в кабинете: JSON, со своей страницы, не слишком часто. Кто это — проверяют дальше. */
 export async function cabinetRequest(
   request: Request,
+  /** Предел запроса; больше обычного — только у фото. */
+  maxBody = MAX_BODY,
 ): Promise<
   { payload: Payload; data: Record<string, unknown>; hash: string } | { error: Response }
 > {
@@ -21,7 +23,7 @@ export async function cabinetRequest(
   if (hash && !limiter.check(hash).allowed)
     return { error: reply({ error: 'Слишком много попыток. Подождите 10 минут.' }, 429) }
   const text = await request.text()
-  if (text.length > MAX_BODY) return { error: reply({ error: 'Слишком большой запрос' }, 413) }
+  if (text.length > maxBody) return { error: reply({ error: 'Слишком большой запрос' }, 413) }
   try {
     const data: unknown = JSON.parse(text)
     if (data && typeof data === 'object' && !Array.isArray(data))

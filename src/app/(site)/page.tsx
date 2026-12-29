@@ -6,12 +6,12 @@ import { HomeCorporate } from '@/components/HomeCorporate/HomeCorporate'
 import { HomeHero } from '@/components/HomeHero/HomeHero'
 import { HomeProfessions } from '@/components/HomeProfessions/HomeProfessions'
 import { HomePrograms } from '@/components/HomePrograms/HomePrograms'
-import { HomeReviews } from '@/components/HomeReviews/HomeReviews'
 import { HomeStats } from '@/components/HomeStats/HomeStats'
 import { HomeTrainers } from '@/components/HomeTrainers/HomeTrainers'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { LaunchList } from '@/components/LaunchList/LaunchList'
 import { NewsGrid } from '@/components/NewsGrid/NewsGrid'
+import { ReviewList } from '@/components/ReviewList/ReviewList'
 import { Section } from '@/components/Section/Section'
 import { popularCourses } from '@/domain/homeCourses.mjs'
 import { getCatalog, getLaunches } from '@/lib/catalog'
@@ -25,7 +25,7 @@ import { getTrainerPhotos } from '@/lib/trainers'
 
 const HOME_TITLE = 'Лайн-Практик — курсы AutoCAD, Revit, ЛИРА, SCAD в Астане'
 const HOME_DESCRIPTION =
-  'Авторизованный учебный центр Autodesk в Астане: курсы AutoCAD, Revit, Civil 3D, ЛИРА, SCAD и 1С — онлайн с тренером, с сертификатом. Очно — по запросу и для компаний.'
+  'Авторизованный учебный центр Autodesk в Астане: курсы AutoCAD, Revit, Civil 3D, ЛИРА, SCAD и 1С — с тренером, онлайн или очно. Сертификат по окончании.'
 
 /** Главная в поиске: «Главная страница — для поисковиков» в «Контакты и подвал», иначе текст выше. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -158,12 +158,12 @@ export default async function HomePage() {
             </ButtonLink>
           }
         >
-          <HomeReviews reviews={blocks.reviews} />
+          <ReviewList reviews={blocks.reviews} showCourse reveal />
         </Section>
       )}
       {news.length > 0 && (
         <Section
-          title="Новости центра"
+          title="Новости"
           action={
             <ButtonLink href="/news" variant="text">
               Все новости

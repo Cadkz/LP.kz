@@ -15,6 +15,11 @@
   color: var(--color-link);
 }
 
+.photo {
+  border-radius: var(--radius-round);
+  object-fit: cover;
+}
+
 .text {
   display: none;
   max-width: var(--cabinet-name-width);
@@ -31,7 +36,13 @@
 
 @media (min-width: 1200px) {
   .link {
-    padding: 0 var(--space-3);
+    /* Как поле вокруг соседних значков 24 px: просветы в шапке одинаковые (29.12.2026). */
+    padding: 0 calc((var(--touch-target) - var(--space-6)) / 2);
+  }
+
+  .photo {
+    border-radius: var(--radius-round);
+    object-fit: cover;
   }
 
   .text {

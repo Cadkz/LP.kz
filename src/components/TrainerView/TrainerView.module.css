@@ -16,6 +16,11 @@
   object-fit: cover;
   object-position: top center;
   filter: var(--filter-portrait);
+  transition: filter var(--duration-base) var(--ease);
+}
+
+.photo:hover img {
+  filter: var(--filter-portrait-color);
 }
 
 .about {

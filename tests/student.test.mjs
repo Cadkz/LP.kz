@@ -49,8 +49,21 @@ test('пароль: от 8 знаков, не из самых частых и н
 test('имя в шапке: из «Фамилия Имя Отчество» — имя', () => {
   assert.equal(firstName('Иванова Айгуль Сериковна'), 'Айгуль')
   assert.equal(firstName('  Айгуль '), 'Айгуль')
+  assert.equal(firstName('Әбдіқадыр Ғалымжан Қуанышұлы'), 'Ғалымжан')
   assert.equal(firstName(''), '')
   assert.equal(firstName(`Петров ${'а'.repeat(25)}`), `${'а'.repeat(19)}…`)
+})
+
+test('имя в шапке: написали сначала имя — фамилия в шапку не попадает', () => {
+  assert.equal(firstName('Сергей Пестриков'), 'Сергей')
+  assert.equal(firstName('Пестриков Сергей'), 'Сергей')
+  assert.equal(firstName('Марина Иванова'), 'Марина')
+  assert.equal(firstName('Иванова Марина'), 'Марина')
+  assert.equal(firstName('Сергей Иванович Петров'), 'Сергей')
+  assert.equal(firstName('Асель Ким'), 'Асель')
+  assert.equal(firstName('Серікбай Аян'), 'Аян')
+  // По словам не понять — порядок, как просит форма.
+  assert.equal(firstName('Асель Жумабек'), 'Жумабек')
 })
 
 test('профиль: телефон, город и дата рождения могут быть пустыми', () => {

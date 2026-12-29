@@ -114,13 +114,42 @@ export function checkSignup(raw, email) {
   return { errors, value: { name, password, news: input.news === true } }
 }
 
+/** Отчество: «Сергеевич», «Сериковна», «Қуанышұлы», «Ерланкызы». */
+const PATRONYMIC = /(?:вич|вна|ична|[уұ]лы|[кқ]ызы)$/iu
+/** Окончания фамилий. «Марина» и «Константин» оканчиваются так же — их узнаём по списку. */
+const SURNAME =
+  /(?:[оеё]в|[оеё]ва|[иы]н|[иы]на|ский|цкий|ская|цкая|ской|енко|[уюя]к|чук|[иы]х|[дклнрст]ян|швили|дзе|ov|ova|ev|eva)$|^(?:ким|пак|цой|тен|ли|хван|югай|огай)$/iu
+const NAMES_LIKE_SURNAMES = new Set(
+  (
+    'марина ирина арина карина сабина алина полина галина нина дина регина кристина екатерина ' +
+    'катерина валентина ангелина зарина мадина альбина эвелина василина антонина фаина амина ' +
+    'самина эльвина жасмина рина лина инна мартина константин валентин мартин августин ян ' +
+    'севастьян себастьян демьян лукьян касьян емельян алтын амин ясин ева лева лёва'
+  ).split(' '),
+)
+/** @param {string} word */
+const isSurname = (word) => SURNAME.test(word) && !NAMES_LIKE_SURNAMES.has(word.toLowerCase())
+
 /**
- * Как обращаться в шапке: ФИО пишут «Фамилия Имя Отчество» — берём имя; одно слово — его.
+ * Имя из ФИО. Просим «Фамилия Имя Отчество», но пишут и «Сергей Пестриков» — тогда вторым словом стоит
+ * фамилия (владелец, 29.12.2026: в шапке стояла она). Порядок узнаём по отчеству и окончаниям; не
+ * поняли — второе слово, как просит форма.
+ * @param {string[]} words
+ */
+function nameWord(words) {
+  const [first = '', second = '', third = ''] = words
+  if (!second) return first
+  if (third && PATRONYMIC.test(third)) return second
+  if (PATRONYMIC.test(second)) return first
+  return isSurname(second) && !isSurname(first) ? first : second
+}
+
+/**
+ * Как обращаться в шапке: одно слово — его, иначе имя из ФИО.
  * @param {unknown} fullName
  */
 export function firstName(fullName) {
-  const words = text(fullName).split(/\s+/).filter(Boolean)
-  const name = words.length >= 2 ? words[1] : (words[0] ?? '')
+  const name = nameWord(text(fullName).split(/\s+/).filter(Boolean))
   return name.length > 20 ? `${name.slice(0, 19)}…` : name
 }
 

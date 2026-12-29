@@ -1,5 +1,6 @@
 import { Award, BookOpen, LifeBuoy, ReceiptText, UserRound } from 'lucide-react'
 import Link from 'next/link'
+import { Avatar } from '../Avatar/Avatar'
 import { CabinetExit } from '../CabinetExit/CabinetExit'
 import styles from './CabinetNav.module.css'
 
@@ -14,20 +15,11 @@ const TABS = [
 
 const ICON = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const
 
-/** «ИА» из «Иванова Айгуль Сериковна»: фамилия и имя. */
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('')
-}
-
 type Props = {
   active: CabinetSection | null
   /** ФИО ученика; в просмотре без регистрации — нет. */
   name: string | null
+  photo: string | null
   email: string | null
   exit: boolean
   /** Заказы на эту почту есть: слушателю, за которого платили другие, раздел не нужен. */
@@ -39,15 +31,16 @@ type Props = {
  * Колонка кабинета (18.12.2026): кто вошёл, разделы, помощь и «Выйти». От 1200 px — слева от
  * страницы и не уезжает при прокрутке; уже — имя строкой и разделы над страницей.
  */
-export function CabinetNav({ active, name, email, exit, orders, certificates }: Props) {
+export function CabinetNav({ active, name, photo, email, exit, orders, certificates }: Props) {
   const shown = { courses: true, certificates, orders, profile: true }
   const help = active === 'help'
   return (
     <aside className={styles.side}>
       <div className={styles.person}>
-        <span className={styles.avatar} aria-hidden>
-          {name ? initials(name) : <UserRound {...ICON} />}
-        </span>
+        <Link href="/cabinet/profile" className={styles.photo}>
+          <Avatar photo={photo} name={name} />
+          <span className="visually-hidden">Профиль и фото</span>
+        </Link>
         <div className={styles.who}>
           {name && <p className={styles.name}>{name}</p>}
           {email && <p className={styles.email}>{email}</p>}

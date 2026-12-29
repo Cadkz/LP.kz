@@ -52,13 +52,17 @@ export async function CabinetFrame({
         </div>
       )}
       {!viewer.preview && viewer.student && (
-        <CabinetNameSync name={firstName(viewer.student.name)} />
+        <CabinetNameSync
+          name={firstName(viewer.student.name)}
+          photo={viewer.student.avatar ?? null}
+        />
       )}
       <PageShell>
         <div className={styles.layout}>
           <CabinetNav
             active={active}
             name={viewer.student?.name ?? (viewer.subject.kind === 'example' ? EXAMPLE_NAME : null)}
+            photo={viewer.student?.avatar ?? null}
             email={viewer.subject.kind === 'email' ? viewer.subject.email : null}
             exit={!viewer.preview}
             {...sections}

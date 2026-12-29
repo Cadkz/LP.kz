@@ -24,11 +24,15 @@ export function NewsLead({ item }: { item: NewsItem }) {
       )}
       <div className={styles.text}>
         <p className={styles.meta}>
-          {item.kind !== 'news' && <span className={styles.kind}>{item.kindLabel}</span>}
           {item.date && <time dateTime={item.dateIso ?? undefined}>{item.date}</time>}
+          <span className={styles.kind}>{item.topic}</span>
         </p>
         <h3 className={styles.title}>{item.title}</h3>
-        {item.excerpt && <p className={styles.excerpt}>{item.excerpt}</p>}
+        {item.excerpt && (
+          <div className={styles.about}>
+            <p className={styles.excerpt}>{item.excerpt}</p>
+          </div>
+        )}
       </div>
     </Link>
   )

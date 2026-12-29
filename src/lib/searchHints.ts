@@ -7,6 +7,11 @@ export type SearchHint = { title: string; href: string }
 /** Программа с числом курсов — плитка «По какой программе» на главной. */
 export type ProgramLink = SearchHint & { courses: number }
 
+/** Плитка профессии: число курсов и программы, которым чаще учат (до трёх). */
+export type ProfessionLink = ProgramLink & { slug: string; programs: string[] }
+
+const PROFESSION_PROGRAMS = 3
+
 /** Сколько программ показывать под полем поиска. */
 const HINTS_LIMIT = 6
 
@@ -50,12 +55,26 @@ export function coursePrograms(catalog: Awaited<ReturnType<typeof getCatalog>>):
 /** Профессии, для которых на сайте есть курсы, — плитки «Кем вы работаете?» на главной. */
 export function courseProfessionLinks(
   catalog: Awaited<ReturnType<typeof getCatalog>>,
-): ProgramLink[] {
+): ProfessionLink[] {
   return PROFESSIONS.flatMap((item) => {
     const courses = catalog.courses.filter((course) => course.professions.includes(item.slug))
-    return courses.length
-      ? [{ title: item.title, href: `/courses?who=${item.slug}`, courses: courses.length }]
-      : []
+    if (!courses.length) return []
+    const tally = new Map<string, number>()
+    for (const { program } of courses)
+      if (program && !VENDOR_ONLY.test(program)) tally.set(program, (tally.get(program) ?? 0) + 1)
+    const programs = [...tally]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, PROFESSION_PROGRAMS)
+      .map(([name]) => name)
+    return [
+      {
+        slug: item.slug,
+        title: item.title,
+        href: `/courses?who=${item.slug}`,
+        courses: courses.length,
+        programs,
+      },
+    ]
   })
 }
 

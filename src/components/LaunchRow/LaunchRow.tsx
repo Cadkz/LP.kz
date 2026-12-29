@@ -74,7 +74,7 @@ export function LaunchRow({
             </span>
           )}
           {launch.format === 'offline' ? (
-            <span className={styles.offline}>Очно в Астане</span>
+            <span className={styles.offline}>Очно</span>
           ) : (
             <span>онлайн</span>
           )}

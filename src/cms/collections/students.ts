@@ -138,6 +138,14 @@ export const students: CollectionConfig = {
         },
       ],
     },
+    // Фото для кабинета (29.12.2026): маленькая картинка прямо в записи, поэтому открытого адреса у неё нет
+    // и она удаляется вместе с кабинетом. Готовит src/lib/cabinet/avatar.ts.
+    {
+      name: 'avatar',
+      type: 'text',
+      admin: { hidden: true },
+      access: { read: nobody, create: nobody, update: nobody },
+    },
     // Пароль (18.12.2026): только отпечаток, скрыт от админки и API — src/lib/cabinet/password.ts.
     {
       name: 'passwordHash',

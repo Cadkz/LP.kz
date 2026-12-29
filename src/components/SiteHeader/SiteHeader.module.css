@@ -29,7 +29,8 @@
 
 .cta {
   display: none;
-  margin-left: var(--space-2);
+  /* Просвет до корзины — как между значками. */
+  margin-left: calc((var(--touch-target) - var(--space-6)) / 2);
 }
 
 @media (min-width: 640px) {

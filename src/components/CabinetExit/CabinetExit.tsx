@@ -4,7 +4,7 @@ import { LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { forgetCartMemory } from '@/lib/cartMemory'
 import { forgetOrders } from '@/lib/cartOrders'
-import { rememberStudentName } from '@/lib/studentName'
+import { rememberStudentName, rememberStudentPhoto } from '@/lib/studentName'
 import { Button } from '../Button/Button'
 
 /**
@@ -17,6 +17,7 @@ export function CabinetExit({ quiet }: { quiet?: boolean }) {
     setBusy(true)
     await fetch('/api/cabinet/logout', { method: 'POST' }).catch(() => undefined)
     rememberStudentName(null)
+    rememberStudentPhoto(null)
     forgetCartMemory()
     forgetOrders()
     window.location.assign('/cabinet')

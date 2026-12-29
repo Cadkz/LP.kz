@@ -178,6 +178,7 @@ async function link(
       phone: mine.phone || other?.phone,
       city: mine.city || other?.city,
       birthday: mine.birthday || other?.birthday,
+      avatar: mine.avatar || other?.avatar,
       pastCourses: [
         ...(mine.pastCourses ?? []),
         ...(other?.pastCourses ?? []).map(({ title, when, certificate }) => ({

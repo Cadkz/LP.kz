@@ -58,7 +58,7 @@ export type Format = 'online' | 'offline'
  */
 export const FORMAT_LABELS: Record<Format, string> = {
   online: 'Онлайн',
-  offline: 'Очно в учебном центре',
+  offline: 'Очно',
 }
 
 /** Формат одним словом — для строк, где мало места (подсказки поиска, мета карточки). */

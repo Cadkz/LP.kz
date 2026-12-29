@@ -124,7 +124,7 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }
             </span>
           )}
           {line.offline ? (
-            <span className={styles.offline}>Очно в Астане</span>
+            <span className={styles.offline}>Очно</span>
           ) : (
             line.start && <span>онлайн</span>
           )}

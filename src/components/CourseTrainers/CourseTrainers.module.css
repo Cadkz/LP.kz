@@ -34,6 +34,11 @@
   object-fit: cover;
   object-position: top center;
   filter: var(--filter-portrait);
+  transition: filter var(--duration-base) var(--ease);
+}
+
+.card:hover .photo img {
+  filter: var(--filter-portrait-color);
 }
 
 :global(html:not([data-site-theme="dark"])) .photo img {

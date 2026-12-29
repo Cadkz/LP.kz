@@ -1,0 +1,25 @@
+.avatar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: var(--icon-box);
+  height: var(--icon-box);
+  border-radius: var(--radius-round);
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+  font-family: var(--font-heading);
+  font-weight: var(--weight-bold);
+}
+
+.avatar img {
+  object-fit: cover;
+}
+
+.large {
+  width: var(--avatar-large);
+  height: var(--avatar-large);
+  font-size: var(--text-price);
+}

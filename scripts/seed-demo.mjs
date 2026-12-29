@@ -16,9 +16,7 @@ const SETTINGS = {
     { network: 'facebook', url: 'https://www.facebook.com/linepractic/' },
     { network: 'vk', url: 'https://vk.com/linepractic' },
   ],
-  footerText:
-    'Авторизованный учебный центр Autodesk в Астане с 2006 года. Курсы для проектировщиков, ' +
-    'инженеров и бухгалтеров — в центре, онлайн и в корпоративных группах.',
+  footerText: 'Авторизованный учебный центр Autodesk, основанный в 2006 году.',
 }
 
 const PAGES = [

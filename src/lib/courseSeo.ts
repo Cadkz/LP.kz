@@ -18,8 +18,8 @@ type CourseData = NonNullable<Awaited<ReturnType<typeof getCourse>>>
 /** Как курс проходит: группы онлайн; очно — если такая группа есть. */
 function formatsText(formats: Format[]) {
   if (formats.includes('online') && formats.includes('offline'))
-    return 'Онлайн с тренером, есть группа очно в Астане'
-  if (formats.includes('offline')) return 'Очно в Астане'
+    return 'Онлайн с тренером, есть очная группа'
+  if (formats.includes('offline')) return 'Очно с тренером'
   if (formats.includes('online')) return 'Онлайн с тренером'
   return null
 }

@@ -60,6 +60,8 @@ import * as migration_20261228_210944_course_difference from './20261228_210944_
 import * as migration_20261228_211500_course_difference_texts from './20261228_211500_course_difference_texts'
 import * as migration_20261229_052831_news_home_until from './20261229_052831_news_home_until'
 import * as migration_20261229_053000_requisites_text from './20261229_053000_requisites_text'
+import * as migration_20261229_075725_student_avatar from './20261229_075725_student_avatar'
+import * as migration_20261229_080000_short_texts from './20261229_080000_short_texts'
 
 export const migrations = [
   {
@@ -371,5 +373,15 @@ export const migrations = [
     up: migration_20261229_053000_requisites_text.up,
     down: migration_20261229_053000_requisites_text.down,
     name: '20261229_053000_requisites_text',
+  },
+  {
+    up: migration_20261229_075725_student_avatar.up,
+    down: migration_20261229_075725_student_avatar.down,
+    name: '20261229_075725_student_avatar',
+  },
+  {
+    up: migration_20261229_080000_short_texts.up,
+    down: migration_20261229_080000_short_texts.down,
+    name: '20261229_080000_short_texts',
   },
 ]

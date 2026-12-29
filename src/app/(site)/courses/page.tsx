@@ -23,7 +23,7 @@ const one = (value: string | string[] | undefined) =>
   typeof value === 'string' && /^[a-z0-9-]{1,90}$/.test(value) ? value : undefined
 
 const CATALOG_DESCRIPTION =
-  'Курсы для проектировщиков, инженеров и бухгалтеров: AutoCAD, Revit, Civil 3D, ЛИРА, SCAD, 1С — онлайн с тренером, очно — по запросу и для компаний.'
+  'Курсы для проектировщиков, инженеров и бухгалтеров: AutoCAD, Revit, Civil 3D, ЛИРА, SCAD, 1С — с тренером, онлайн или очно.'
 
 /**
  * Каталог по одной теме, программе («Курсы Revit») или профессии («Курсы для архитектора») — своя страница в поиске со своим
@@ -70,7 +70,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     })
   return pageMetadata({
     title: page.title,
-    description: `${page.title} в учебном центре «Лайн-Практик»: онлайн с тренером, очно — по запросу. Ближайшие даты, цены, запись на курс.`,
+    description: `${page.title} в учебном центре «Лайн-Практик»: с тренером, онлайн или очно. Ближайшие даты, цены, запись на курс.`,
     path: page.path,
   })
 }
@@ -88,7 +88,7 @@ export default async function CoursesPage({ searchParams }: Props) {
     <PageShell>
       <PageIntro
         title={landing(catalog, filter)?.title ?? 'Каталог курсов'}
-        lead="Группы с тренером — онлайн, очно — по запросу и для компаний. Нет удобных дат — оставьте заявку."
+        lead="Группы с тренером, онлайн или очно. Нет удобных дат — оставьте заявку."
       />
       <CatalogTopics topics={catalog.topics} value={filter} />
       <CatalogFilter

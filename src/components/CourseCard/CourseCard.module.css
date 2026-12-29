@@ -48,6 +48,23 @@
   display: flex;
 }
 
+/* Часы — на тёмной плашке цвета обложки: читаются и поверх светлой модели. */
+.hours {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: var(--z-raised);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-on-dark-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
 /* Статус набора в строке каталога на телефоне: там миниатюра 80 px, на обложку метка не встаёт. */
 .rowState {
   display: none;
@@ -114,7 +131,7 @@
   font-weight: var(--weight-semibold);
 }
 
-/* Нижняя зона — на одном месте у всех карточек ряда: часы · формат, старт, стрелка. */
+/* Нижняя зона — на одном месте у всех карточек ряда: тренер, старт, цена, стрелка. */
 .foot {
   display: flex;
   align-items: flex-end;
@@ -224,6 +241,16 @@
   display: flex;
 }
 
+/* Часы — внизу миниатюры; «17 ч видео · 31 урок» переносится. */
+.row .hours {
+  top: auto;
+  right: var(--space-1);
+  bottom: var(--space-1);
+  left: var(--space-1);
+  text-align: center;
+  white-space: normal;
+}
+
 .row .body {
   gap: var(--space-1);
   min-width: 0;
@@ -270,6 +297,14 @@
 
   .row .state {
     display: flex;
+  }
+
+  .row .hours {
+    top: var(--space-3);
+    right: auto;
+    bottom: auto;
+    left: var(--space-3);
+    white-space: nowrap;
   }
 
   .row .rowState {

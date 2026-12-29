@@ -58,23 +58,39 @@ export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
       )}
       <CenterDocuments />
       {contacts.address && links && (
-        <section className={`${styles.block} ${styles.office}`} aria-labelledby="about-office">
-          <div className={styles.address}>
+        <section className={styles.block} aria-labelledby="about-office">
+          <div className={styles.head}>
             <h2 id="about-office" className={styles.heading}>
               Где мы
             </h2>
-            <p className={styles.line}>{contacts.address}</p>
-            {contacts.hours && <p className={styles.line}>{contacts.hours}</p>}
-            <div className={styles.links}>
-              <ButtonLink href={links.twoGis} variant="outline">
-                Открыть в 2ГИС
-              </ButtonLink>
-              <ButtonLink href="/contacts" variant="text">
-                Все контакты
-              </ButtonLink>
-            </div>
+            <ButtonLink href="/contacts" variant="text">
+              Все контакты
+            </ButtonLink>
           </div>
-          <OfficeMap address={contacts.address} title="Учебный центр на карте" />
+          <div className={styles.office}>
+            <div className={styles.address}>
+              <p className={styles.line}>{contacts.address}</p>
+              {contacts.hours && <p className={styles.line}>{contacts.hours}</p>}
+              <div className={styles.phones}>
+                {contacts.phones.map((phone) => (
+                  <a key={phone.href} href={phone.href} className={styles.phone}>
+                    {phone.label}
+                  </a>
+                ))}
+                {contacts.email && (
+                  <a href={`mailto:${contacts.email}`} className={styles.phone}>
+                    {contacts.email}
+                  </a>
+                )}
+              </div>
+              <div className={styles.links}>
+                <ButtonLink href={links.twoGis} variant="outline">
+                  Открыть в 2ГИС
+                </ButtonLink>
+              </div>
+            </div>
+            <OfficeMap address={contacts.address} title="Учебный центр на карте" />
+          </div>
         </section>
       )}
       <PageCta {...cta} />

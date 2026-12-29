@@ -49,10 +49,17 @@
   background-size: var(--grid-step) var(--grid-step);
 }
 
-.badge {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+/* Дата слева, тема справа. */
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.topic {
+  flex: none;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--color-sand);
@@ -71,8 +78,8 @@
 .text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
@@ -81,6 +88,8 @@
   color: var(--color-heading);
   font-size: var(--text-card-title);
   line-height: var(--leading-snug);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
 
 .card:hover .title {
@@ -90,11 +99,38 @@
 .excerpt {
   display: -webkit-box;
   overflow: hidden;
+  margin: 0;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
   color: var(--color-text);
   line-height: var(--leading-normal);
+}
+
+/* Линия над анонсом — отдельным отступом: у обрезанного по строкам блока внутренний отступ показал бы
+   четвёртую строку. */
+.about {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/* От 640 px части карточек ряда — на общих строках: линии у соседей на одной высоте. */
+@media (min-width: 640px) {
+  @supports (grid-template-rows: subgrid) {
+    .card {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .text {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: var(--space-3);
+    }
+  }
 }
 
 /* Телефон, список: строка с миниатюрой вместо карточки в пол-экрана. */
@@ -111,17 +147,20 @@
     border-radius: var(--radius-sm);
   }
 
-  .row .kind,
-  .row .badge {
+  .row .kind {
     padding: 0;
     font-family: var(--font-body);
     font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
   }
 
-  .row .badge,
-  .row .excerpt {
+  .row .about {
     display: none;
+  }
+
+  .row .title {
+    padding-top: 0;
+    border-top: 0;
   }
 
   .row .text {

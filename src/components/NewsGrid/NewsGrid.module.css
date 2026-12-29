@@ -14,7 +14,7 @@
   }
 
   .single > :nth-child(n + 2) {
-    display: flex;
+    display: grid;
   }
 }
 

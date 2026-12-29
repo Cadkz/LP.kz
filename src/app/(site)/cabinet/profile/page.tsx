@@ -3,6 +3,7 @@ import { ButtonLink } from '@/components/Button/Button'
 import { CabinetEmails } from '@/components/CabinetEmails/CabinetEmails'
 import { CabinetFrame, EXAMPLE_NAME } from '@/components/CabinetFrame/CabinetFrame'
 import { CabinetPassword } from '@/components/CabinetPassword/CabinetPassword'
+import { CabinetPhoto } from '@/components/CabinetPhoto/CabinetPhoto'
 import { CabinetProfile } from '@/components/CabinetProfile/CabinetProfile'
 import { CabinetRow, CabinetRows } from '@/components/CabinetRow/CabinetRow'
 import { PageIntro } from '@/components/PageIntro/PageIntro'
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-/** Профиль ученика строками: о себе, почты, пароль, удаление. У сотрудника в просмотре — только чтение. */
+/** Профиль ученика строками: фото, о себе, почты, пароль, удаление. У сотрудника в просмотре — только чтение. */
 export default async function CabinetProfilePage() {
   const viewer = await requireViewer()
   const { student, subject } = viewer
@@ -25,6 +26,16 @@ export default async function CabinetProfilePage() {
     <CabinetFrame viewer={viewer} active="profile">
       <PageIntro title="Профиль" />
       <CabinetRows>
+        <CabinetRow
+          title="Фото"
+          text="Видно в вашем кабинете и в шапке сайта. Другим ученикам не показываем."
+        >
+          <CabinetPhoto
+            photo={student?.avatar ?? null}
+            name={student?.name ?? (example ? EXAMPLE_NAME : null)}
+            disabled={viewer.preview}
+          />
+        </CabinetRow>
         <CabinetRow
           title="Обо мне"
           text="Имя пишем в сертификатах. Обязательны только фамилия и имя, остальное — по желанию."

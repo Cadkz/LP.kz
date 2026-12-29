@@ -45,3 +45,32 @@ export function rememberStudentName(name: string | null) {
     : `${NAME_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
   window.dispatchEvent(new Event(EVENT))
 }
+
+const PHOTO_KEY = 'lp-student-photo'
+
+function readPhoto() {
+  // Входа нет (вышли, cookie закончилась) — чужому человеку за этим компьютером фото не показываем.
+  if (!read()) return null
+  try {
+    return window.localStorage.getItem(PHOTO_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** Фото вошедшего для шапки: в cookie не помещается, поэтому лежит в памяти браузера. */
+export function useStudentPhoto() {
+  return useSyncExternalStore(subscribe, readPhoto, () => null)
+}
+
+/** Записать фото (кабинет открыт, фото сменили) или стереть (выход, фото убрали). */
+export function rememberStudentPhoto(photo: string | null) {
+  try {
+    if (window.localStorage.getItem(PHOTO_KEY) === photo) return
+    if (photo) window.localStorage.setItem(PHOTO_KEY, photo)
+    else window.localStorage.removeItem(PHOTO_KEY)
+  } catch {
+    // Память браузера закрыта: в шапке останется значок.
+  }
+  window.dispatchEvent(new Event(EVENT))
+}

@@ -1,9 +1,17 @@
-/* Плитки программ: телефон — по две, 640 px — по три, 960 px — по шесть в ряд. */
+/* Таблица-указатель программ: одна карточка, между ячейками тонкие линии. Телефон — по две в ряд,
+   640 px — по три, 960 px — по четыре. */
+.table {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* Крайние линии прячутся под краем карточки. */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: 0;
+  margin: 0 -1px -1px 0;
   padding: 0;
   list-style: none;
 }
@@ -13,40 +21,54 @@
   display: none;
 }
 
-.tile {
+.cell {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-1);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
   height: 100%;
-  min-height: var(--control-height-lg);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+  padding: var(--space-4) var(--space-3);
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
   text-decoration: none;
-  transition: border-color var(--duration-card) var(--ease);
+  transition: background-color var(--duration-card) var(--ease);
 }
 
-.tile:hover {
-  border-color: var(--color-accent);
+.cell:hover {
+  background: var(--color-sand-soft);
 }
 
-.tile:focus-visible {
+.cell:hover .name {
+  color: var(--color-link);
+}
+
+.cell:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .name {
   color: var(--color-heading);
-  font-size: var(--text-card-title);
+  font-family: var(--font-heading);
+  font-size: var(--text-h4);
   font-weight: var(--weight-bold);
   line-height: var(--leading-snug);
 }
 
 .count {
+  flex: none;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+/* На телефоне рядом с названием — только число; скринридер слышит и слово. */
+.word {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .all {
@@ -60,20 +82,30 @@
 @media (min-width: 640px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-4);
   }
 
   .grid > li:nth-child(n + 8):not(:last-child) {
     display: list-item;
   }
+
+  .cell {
+    padding: var(--space-5);
+  }
+
+  .word {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
 }
 
 @media (min-width: 960px) {
   .grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .tile {
-    padding: var(--space-4);
+  .name {
+    font-size: var(--text-h3);
   }
 }

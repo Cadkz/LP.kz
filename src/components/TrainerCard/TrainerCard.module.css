@@ -36,13 +36,20 @@
 }
 
 /* Единая обработка: тёплое чёрно-белое — разные фото выглядят одной серией. При наведении фото
-   остаётся чёрно-белым (08.12.2026: цветное при наведении выбивалось из ряда). В светлой теме
+   становится цветным (владелец, 29.12.2026). В светлой теме
    белый фон снимков смешивается с бежевой плашкой — светлые и тёмные фоны ближе друг к другу. */
 .photo img {
   object-fit: cover;
   object-position: top center;
   filter: var(--filter-portrait);
-  transition: transform var(--duration-card) var(--ease);
+  transition:
+    filter var(--duration-base) var(--ease),
+    transform var(--duration-card) var(--ease);
+}
+
+.card:hover .photo img,
+.card:focus-visible .photo img {
+  filter: var(--filter-portrait-color);
 }
 
 :global(html:not([data-site-theme="dark"])) .photo img {

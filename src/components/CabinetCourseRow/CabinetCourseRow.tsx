@@ -47,11 +47,7 @@ export function CabinetCourseRow({ course, featured }: { course: CourseView; fea
         </Link>
         <p className={styles.facts}>
           <span>{course.period}</span>
-          {course.offline ? (
-            <span className={styles.offline}>Очно в Астане</span>
-          ) : (
-            <span>онлайн</span>
-          )}
+          {course.offline ? <span className={styles.offline}>Очно</span> : <span>онлайн</span>}
           {course.person && <span>Слушатель: {course.person}</span>}
         </p>
         {line && (

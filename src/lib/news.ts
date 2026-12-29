@@ -2,6 +2,7 @@ import type { Where } from 'payload'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import { onHomePage } from '@/domain/newsDates.mjs'
+import { newsTopic } from '@/domain/newsTopic.mjs'
 import type { Media, Publication } from '../../payload-types'
 import { cms } from './payload'
 
@@ -13,6 +14,8 @@ export type NewsItem = {
   dateIso: string | null
   kind: Publication['kind']
   kindLabel: string
+  /** Тема для карточки: «Курс», «Семинар», «Акция»… */
+  topic: string
   cover: { url: string; alt: string } | null
 }
 
@@ -51,6 +54,7 @@ function toItem(doc: Publication): NewsItem {
     dateIso: doc.publishedAt ?? null,
     kind: doc.kind,
     kindLabel: KIND_LABELS[doc.kind],
+    topic: newsTopic(doc),
     cover: coverOf(doc),
   }
 }

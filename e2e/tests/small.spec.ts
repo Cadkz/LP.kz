@@ -287,7 +287,7 @@ test('главная: приглашение на прошедший старт 
       body: 'Новость без дат в тексте.',
     })
     await open(page, '/')
-    const news = page.locator('main section', { hasText: 'Новости центра' })
+    const news = page.locator('main section', { hasText: 'Новости' })
     await expect(news).toContainText(kept)
     await expect(news).not.toContainText(gone)
     await expect(news).not.toContainText(manual)

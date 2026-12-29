@@ -176,6 +176,8 @@
   --pay-logo-box: 32px; /* плашка логотипа платёжной системы */
   --pay-logo-height: 20px;
   --icon-box: 40px;
+  --avatar-large: 96px; /* фото ученика в профиле */
+  --map-height: 340px; /* карта учебного центра; от 960 px — 480 */
   --fold-height: 220px; /* свёрнутый длинный текст (FoldText) */
   --thumb-height: 180px; /* картинка в галерее текста */
   --badge-size: 36px; /* номер шага в тексте: кружок слева от пункта */
@@ -215,6 +217,7 @@
   --shift-arrow: 2px; /* сдвиг стрелки карточки при наведении */
   --scale-hover: 1.035; /* увеличение картинки карточки при наведении */
   --duration-card: 200ms; /* наведение на карточку */
+  --filter-portrait-color: grayscale(0) sepia(0) contrast(1); /* фото тренера при наведении — цветное (29.12.2026) */
   --filter-portrait: grayscale(1) sepia(0.12) contrast(1.08); /* фото тренеров: тёплое ч/б, одной серией */
 
   /* ---------- Слои ---------- */
@@ -287,6 +290,7 @@
 @media (min-width: 960px) {
   :root {
     --control-height-sm: 36px;
+    --map-height: 480px;
   }
 }
 

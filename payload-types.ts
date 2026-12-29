@@ -1152,6 +1152,7 @@ export interface Student {
         id?: string | null;
       }[]
     | null;
+  avatar?: string | null;
   passwordHash?: string | null;
   /**
    * Сам пароль не виден никому. Пусто — ученик пароль ещё не задавал. Забыл пароль — пусть нажмёт «Забыли пароль?» на входе: придёт код на почту.
@@ -2143,6 +2144,7 @@ export interface StudentsSelect<T extends boolean = true> {
         certificate?: T;
         id?: T;
       };
+  avatar?: T;
   passwordHash?: T;
   passwordSetAt?: T;
   news?: T;

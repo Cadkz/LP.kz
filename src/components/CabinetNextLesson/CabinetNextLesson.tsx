@@ -40,7 +40,7 @@ export function CabinetNextLesson({ course }: { course: CourseView & { next: Les
         </p>
         <p className={styles.facts}>
           {course.time && <span className={styles.time}>{course.time}</span>}
-          <span>{course.offline ? 'Очно в учебном центре' : 'Онлайн в Zoom'}</span>
+          <span>{course.offline ? 'Очно' : 'Онлайн в Zoom'}</span>
         </p>
       </div>
       <div className={styles.actions}>

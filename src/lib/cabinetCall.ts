@@ -7,7 +7,7 @@ export type CabinetReply = {
 
 /** Запрос формы кабинета. Не вышло — в ответе всегда есть понятная ошибка. */
 export async function cabinetCall(
-  path: 'login' | 'signup' | 'profile',
+  path: 'login' | 'signup' | 'profile' | 'avatar',
   body: Record<string, unknown>,
 ): Promise<CabinetReply> {
   try {
