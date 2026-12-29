@@ -77,6 +77,16 @@ export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
                     {phone.label}
                   </a>
                 ))}
+                {contacts.whatsappHref && (
+                  <a
+                    href={contacts.whatsappHref}
+                    className={styles.phone}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Написать в WhatsApp
+                  </a>
+                )}
                 {contacts.email && (
                   <a href={`mailto:${contacts.email}`} className={styles.phone}>
                     {contacts.email}
@@ -86,6 +96,9 @@ export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
               <div className={styles.links}>
                 <ButtonLink href={links.twoGis} variant="outline">
                   Открыть в 2ГИС
+                </ButtonLink>
+                <ButtonLink href={links.google} variant="outline">
+                  Google Карты
                 </ButtonLink>
               </div>
             </div>
