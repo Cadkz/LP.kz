@@ -1,6 +1,6 @@
 .footer {
   margin-top: var(--section-gap);
-  padding: var(--space-8) 0;
+  padding: var(--space-8) 0 var(--space-6);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-ink);
   color: var(--color-text-on-dark);
@@ -12,7 +12,7 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6) var(--grid-gap);
+  gap: var(--space-3) var(--grid-gap);
 }
 
 .brand {
@@ -39,7 +39,6 @@
 }
 
 .title {
-  margin-bottom: var(--space-2);
   color: var(--color-text-inverse);
   font-family: var(--font-heading);
   font-size: var(--text-body);
@@ -60,9 +59,9 @@
 .bottom {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  margin-top: var(--space-8);
-  padding-top: var(--space-6);
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--color-on-dark-line);
 }
 
@@ -83,18 +82,26 @@
   font-weight: var(--weight-semibold);
 }
 
-/* Планшет: логотип во всю ширину, под ним две колонки ссылок и контакты. */
+/* Планшет: логотип во всю ширину, под ним три колонки ссылок, ниже контакты. Строка с годом стоит слева, у
+   знака Autodesk: справа внизу сидит Лайни, и пустое место под неё больше не нужно (29.12.2026). */
 @media (min-width: 640px) {
   .footer {
-    padding-top: var(--space-12);
+    padding-top: var(--space-10);
+    padding-bottom: var(--space-6);
   }
 
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-8) var(--grid-gap);
+    gap: var(--space-6) var(--grid-gap);
   }
 
-  .brand {
+  .title {
+    margin-bottom: var(--space-2);
+    white-space: nowrap;
+  }
+
+  .brand,
+  .contacts {
     grid-column: 1 / -1;
   }
 
@@ -112,42 +119,38 @@
   }
 
   .bottom {
-    margin-top: var(--space-10);
-  }
-
-  .bottom {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--space-8);
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+  }
+
+  .partner {
+    align-self: center;
+  }
+
+  /* На планшете строка доходит до Лайни — переносим раньше. */
+  .copy {
+    padding-right: var(--fab-size);
   }
 }
 
-/* От 960 px — 12 колонок: логотип и текст 4, ссылки по 2, контакты 4. */
+/* От 960 px — пять колонок в ряд: шире те, где строки длиннее (документы, адрес). Здесь мышь, а не палец: строки ссылок
+   плотнее, чтобы подвал не занимал весь экран ноутбука (владелец, 29.12.2026). */
 @media (min-width: 960px) {
-  .footer {
-    padding-bottom: var(--space-6);
-  }
-
   .grid {
-    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    grid-template-columns:
+      minmax(0, 2.2fr) minmax(0, 2fr) minmax(0, 2fr) minmax(0, 2.3fr)
+      minmax(0, 3fr);
   }
 
-  .brand {
-    grid-column: span 4;
-  }
-
-  .column {
-    grid-column: span 2;
-  }
-
+  .brand,
   .contacts {
-    grid-column: span 4;
+    grid-column: auto;
   }
-}
 
-/* От 640 px в правом нижнем углу сидит Лайни — снизу место, чтобы она не закрывала строку с годом. */
-@media (min-width: 640px) {
-  .footer {
-    padding-bottom: calc(var(--fab-size) + var(--space-8));
+  .link {
+    min-height: var(--space-8);
   }
 }

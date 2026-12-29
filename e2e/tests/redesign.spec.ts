@@ -1,5 +1,5 @@
 import { ADMIN } from '../stand/settings.mjs'
-import { COURSES, expect, noSideScroll, putInCart, test } from './stand'
+import { COURSES, expect, noSideScroll, open, putInCart, test } from './stand'
 
 test('главная: выбор направления меняет модель, старт и ссылку', async ({ page }) => {
   await page.goto('/')
@@ -170,4 +170,20 @@ test('кабинет: ближайшее занятие, курсы строка
   if (info.project.name === '1440') expect(aside?.x ?? 0).toBeGreaterThan(list?.x ?? 0)
   else expect(aside?.y ?? 0).toBeLessThan(list?.y ?? 0)
   await noSideScroll(page)
+})
+
+test('подвал: на компьютере не больше половины экрана, документы отдельно, Лайни строку не закрывает', async ({
+  page,
+}, info) => {
+  await open(page, '/about')
+  const footer = page.locator('footer')
+  const documents = footer.getByRole('navigation', { name: 'Документы' })
+  for (const name of ['Договор-оферта', 'Правила возврата', 'Реквизиты'])
+    await expect(documents.getByRole('link', { name })).toBeVisible()
+  if (info.project.name !== '1440') return
+  for (const width of [1440, 1185]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect((await footer.boundingBox())?.height ?? 0).toBeLessThan(450)
+    await noSideScroll(page)
+  }
 })

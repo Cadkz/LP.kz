@@ -76,8 +76,14 @@
   background: var(--color-accent);
 }
 
+/* планшет: контакты одной строкой во всю ширину */
 @media (min-width: 640px) {
-  .contacts,
+  .contacts {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-8);
+  }
+
   .place {
     align-items: flex-start;
   }
@@ -90,12 +96,25 @@
   .icons {
     display: flex;
     flex-wrap: wrap;
-    align-self: flex-start;
+    align-self: center;
     gap: var(--space-1);
   }
 
   .icon {
     width: var(--control-height-sm);
     height: var(--control-height-sm);
+  }
+}
+
+/* от 960 px — узкая колонка: столбиком */
+@media (min-width: 960px) {
+  .contacts {
+    flex-flow: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .icons {
+    align-self: flex-start;
   }
 }

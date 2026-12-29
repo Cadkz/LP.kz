@@ -40,12 +40,17 @@ export const FOOTER_COLUMNS = [
       { title: 'О центре', href: '/about' },
       { title: 'Отзывы', href: '/reviews' },
       { title: 'Новости', href: '/news' },
+      { title: 'Контакты', href: '/contacts' },
+    ],
+  },
+  {
+    title: 'Документы',
+    links: [
       { title: 'Договор-оферта', href: '/about/oferta' },
       { title: 'Правила оплаты', href: '/about/payment' },
       { title: 'Правила возврата', href: '/about/refund' },
       { title: 'Политика конфиденциальности', href: '/about/privacy-policy' },
       { title: 'Реквизиты', href: '/about/requisites' },
-      { title: 'Контакты', href: '/contacts' },
     ],
   },
 ]
