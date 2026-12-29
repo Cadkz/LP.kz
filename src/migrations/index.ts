@@ -58,6 +58,8 @@ import * as migration_20261228_171646_order_kaspi_asked from './20261228_171646_
 import * as migration_20261228_191633_group_changes from './20261228_191633_group_changes'
 import * as migration_20261228_210944_course_difference from './20261228_210944_course_difference'
 import * as migration_20261228_211500_course_difference_texts from './20261228_211500_course_difference_texts'
+import * as migration_20261229_052831_news_home_until from './20261229_052831_news_home_until'
+import * as migration_20261229_053000_requisites_text from './20261229_053000_requisites_text'
 
 export const migrations = [
   {
@@ -359,5 +361,15 @@ export const migrations = [
     up: migration_20261228_211500_course_difference_texts.up,
     down: migration_20261228_211500_course_difference_texts.down,
     name: '20261228_211500_course_difference_texts',
+  },
+  {
+    up: migration_20261229_052831_news_home_until.up,
+    down: migration_20261229_052831_news_home_until.down,
+    name: '20261229_052831_news_home_until',
+  },
+  {
+    up: migration_20261229_053000_requisites_text.up,
+    down: migration_20261229_053000_requisites_text.down,
+    name: '20261229_053000_requisites_text',
   },
 ]

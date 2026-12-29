@@ -1,7 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, Field } from 'payload'
 import { normalizePromo } from '../../domain/promo.mjs'
 import { isAdmin, isEditor } from '../access'
-import { textField } from '../fields'
+import { moneyField, textField } from '../fields'
 
 const nobody = () => false
 const readOnly = { readOnly: true } as const
@@ -86,7 +86,7 @@ export const cartDrafts: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'total', label: 'Сумма корзины, ₸', type: 'number', admin: readOnly },
+        moneyField('total', 'Сумма корзины, ₸', { admin: readOnly }),
         {
           name: 'buyerType',
           label: 'Покупатель',

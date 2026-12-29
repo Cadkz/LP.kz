@@ -88,13 +88,13 @@ const groupAfterChange: CollectionAfterChangeHook<StudyGroup> = async ({ doc, op
  */
 export const studyGroups: CollectionConfig = {
   slug: 'study-groups',
-  labels: { singular: 'Группа курса', plural: 'Группы курсов' },
+  labels: { singular: 'Группа в кабинете', plural: 'Группы и записи' },
   access: { read: isEditor, create: isEditor, update: isEditor, delete: isAdmin },
   admin: {
     useAsTitle: 'label',
     defaultColumns: ['label', 'launch', 'updatedAt'],
     description:
-      'Группы личного кабинета: ученики, ссылки Zoom и записи уроков. Группа появляется сама, когда пришла первая оплата, или кнопкой «Создать группу» у запуска. Выберите запуск и сохраните — уроки заведутся по его дням.',
+      'Группы личного кабинета: ученики, ссылки Zoom и записи уроков. Группа появляется сама, когда пришла первая оплата, или кнопкой «Создать группу в личном кабинете» в «Датах групп». Заводите здесь — выберите группу из расписания и сохраните: уроки появятся по её дням.',
   },
   defaultSort: '-createdAt',
   hooks: {
@@ -113,10 +113,10 @@ export const studyGroups: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'label', type: 'text', admin: { hidden: true } },
+    { name: 'label', label: 'Группа', type: 'text', admin: { hidden: true } },
     {
       name: 'launch',
-      label: 'Запуск из расписания',
+      label: 'Группа из расписания',
       type: 'relationship',
       relationTo: 'launches',
       required: true,
@@ -124,7 +124,7 @@ export const studyGroups: CollectionConfig = {
       index: true,
       admin: {
         description:
-          'Даты, время, формат, тренер и общая ссылка на занятие — у запуска. Поменяли их там — в кабинете они поменяются сами.',
+          'Даты, время, формат, тренер и общая ссылка на занятие — в «Датах групп». Поменяли их там — в кабинете они поменяются сами.',
       },
     },
     {
@@ -157,7 +157,7 @@ export const studyGroups: CollectionConfig = {
         {
           type: 'row',
           fields: [
-            link('zoom', 'Ссылка Zoom', 'Пусто — общая ссылка на занятие из запуска.'),
+            link('zoom', 'Ссылка Zoom', 'Пусто — общая ссылка на занятие из «Дат групп».'),
             link('recording', 'Запись урока', 'Ссылка на видео YouTube (доступ «по ссылке»).'),
           ],
         },
@@ -225,7 +225,7 @@ export const groupMembers: CollectionConfig = {
     defaultColumns: ['name', 'email', 'group', 'source', 'accessUntil', 'blocked'],
     listSearchableFields: ['name', 'email', 'phone'],
     description:
-      'Все ученики личного кабинета. Удобнее работать с ними внутри группы: «Обучение» → «Группы курсов».',
+      'Все ученики личного кабинета. Удобнее работать с ними внутри группы: «Личный кабинет» → «Группы и записи».',
   },
   defaultSort: '-createdAt',
   hooks: { beforeChange: [memberBeforeChange] },

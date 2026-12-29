@@ -8,6 +8,7 @@ import { dateToDay } from '@/domain/launchSync.mjs'
 import type { MoneyState } from '@/domain/orderMoney.mjs'
 import { isLive } from '@/domain/orderPlaces.mjs'
 import type { Launch, Order, OrderPayment } from '../../../payload-types'
+import { getContacts } from '../contacts'
 import { launchText, siteMode } from '../courseRequest'
 import { dueByCard, halykConfig, payPath } from '../halyk'
 import {
@@ -19,6 +20,7 @@ import {
 } from '../invoice'
 import { accountOf, bonusLot, marksByOrder } from '../orderMoney/bonus'
 import { loadPaymentSettings } from '../paymentSettings'
+import { kaspiNote } from '../payWaiting'
 import { ordersUntil } from '../sales/lessons'
 import { exampleBonus, exampleOrders } from './example'
 import type { Subject, Viewer } from './viewer'
@@ -112,6 +114,8 @@ function orderView(
     /** До какого дня доплатить: номер заказа → дата. */
     until: Map<number, string | null>
     launches: Map<number, Launch>
+    /** Часы работы из «Контактов» — срок счёта Kaspi. */
+    hours: string | null
   },
 ): Omit<OrderView, 'bonus'> {
   const state = order.moneyState ?? 'waiting'
@@ -150,7 +154,7 @@ function orderView(
           ? 'Оплатите счёт. Место закрепится, когда придут деньги.'
           : state === 'partial'
             ? `Остаток нужно оплатить ${untilText(context.until.get(order.id) ?? null)}: ${due ? 'картой здесь или через менеджера' : 'менеджер пришлёт счёт или ссылку'}.`
-            : ORDER_STATES[state],
+            : (kaspiNote(order, context.hours) ?? ORDER_STATES[state]),
     invoice,
     change:
       open &&
@@ -237,7 +241,7 @@ export async function loadOrders(
     ...options,
   })
   if (!docs.length) return NO_ORDERS
-  const [marks, settings, requisites, dates, launches] = await Promise.all([
+  const [marks, settings, requisites, dates, launches, contacts] = await Promise.all([
     payload.find({
       collection: 'order-payments',
       where: { order: { in: docs.map((order) => order.id) } },
@@ -248,6 +252,7 @@ export async function loadOrders(
     loadRequisites(payload),
     ordersUntil(payload, docs),
     loadLaunches(payload, docs),
+    getContacts(),
   ])
   const today = astanaToday()
   const context = {
@@ -257,6 +262,7 @@ export async function loadOrders(
     online: halykConfig() !== null,
     until: dates,
     launches,
+    hours: contacts.hours,
   }
   const own = marksByOrder(marks.docs)
   const { balance, until } = accountOf(docs, marks.docs, settings.installment, today)

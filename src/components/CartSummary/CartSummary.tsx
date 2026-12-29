@@ -14,8 +14,6 @@ type Props = {
   afterConfirm: number
   /** Остаток по броням — до начала курсов. */
   rest: number
-  /** Последний день доплаты («10 января 2027»); у курсов разные старты — null. */
-  restUntil: string | null
   /** Когда придёт счёт Kaspi: «сегодня до 18:00». */
   invoiceAt: string
   /** Курсы без оплаты: резерв, заявка, запись — что будет дальше, у каждых своё. */
@@ -34,8 +32,8 @@ type Props = {
   cardOnline: boolean
   /** Счёт PDF организации выдаётся сразу. */
   invoiceReady: boolean
-  /** Выбрана бронь: что будет, если передумать; иначе null. */
-  booking: string | null
+  /** Выбрана бронь. */
+  booking: boolean
   busy: boolean
   /** Ошибка отправки — у кнопки, чтобы её увидели. */
   error: string | null
@@ -44,6 +42,8 @@ type Props = {
   whatsappHref: string | null
   /** Галочка согласия с офертой — прямо над кнопкой (аудит 14.12). */
   consent: ReactNode
+  /** «Вы уже оформили этот курс» — рядом с кнопкой; нечего сказать — null. */
+  same: ReactNode
   /** Поле промокода (GROWTH 7) — над согласием. */
   promo?: ReactNode
 }
@@ -82,12 +82,12 @@ function headline(props: Props) {
 }
 
 /**
- * Итог заказа (аудит 15.12.2026): сколько стоит обучение → что останется до старта → «К оплате
- * сейчас» крупно, под ней условия брони; согласие и кнопка с названием действия; ниже — что
+ * Итог заказа (аудит 15.12.2026): сколько стоит обучение → «К оплате сейчас» крупно; остаток и
+ * условия брони — один раз, в «Сколько оплатить сейчас» (аудит 28.12.2026, № 12); согласие и кнопка с названием действия; ниже — что
  * будет дальше, бонусы и кому позвонить. Бонусы — не деньги к возврату, поэтому после кнопки.
  */
 export function CartSummary(props: Props) {
-  const { count, payNow, afterConfirm, rest, restUntil, waitingCount } = props
+  const { count, payNow, afterConfirm, rest, waitingCount } = props
   const { method, monthly, bonus, discount } = props
   const {
     cardOnline,
@@ -98,6 +98,7 @@ export function CartSummary(props: Props) {
     seller,
     phone,
     whatsappHref,
+    same,
     consent,
     promo,
   } = props
@@ -110,7 +111,7 @@ export function CartSummary(props: Props) {
     payNow,
     cardOnline,
     invoiceReady,
-    booking: booking !== null,
+    booking,
   })
   const credit = method === 'kaspi-credit' && monthly
   const rows = [
@@ -119,12 +120,6 @@ export function CartSummary(props: Props) {
       ? { label: 'Стоимость обучения', value: formatKzt(total + discount) }
       : null,
     discount > 0 ? { label: 'Скидка организации', value: `−${formatKzt(discount)}` } : null,
-    !credit && rest > 0
-      ? {
-          label: restUntil ? `Остаток — не позже ${restUntil}` : 'Остаток до старта',
-          value: formatKzt(rest),
-        }
-      : null,
     !credit && payNow > 0 && afterConfirm > 0
       ? { label: 'После звонка менеджера', value: formatKzt(afterConfirm) }
       : null,
@@ -153,8 +148,10 @@ export function CartSummary(props: Props) {
           )}
         </dl>
       )}
-      {booking && <p className={styles.booking}>Бронь входит в стоимость курса. {booking}.</p>}
       {promo}
+      <div className={styles.same} role="status">
+        {same}
+      </div>
       {consent}
       {error && (
         <p className={styles.error} role="alert">

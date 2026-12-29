@@ -19,7 +19,7 @@ export const courseStats: CollectionConfig = {
     useAsTitle: 'day',
     defaultColumns: ['day', 'course', 'views', 'peeks', 'adds', 'orders'],
     description:
-      'Счётчики по дням. Сводка с долями — «Сервис» → «Интерес к курсам». Посетители без JavaScript и роботы поисковиков сюда не попадают.',
+      'Счётчики по дням. Сводка с долями — «Вернуть клиента» → «Интерес к курсам». Посетители без JavaScript и роботы поисковиков сюда не попадают.',
     hideAPIURL: true,
     // В меню не показываем: смотреть — сводкой «Интерес к курсам».
     hidden: true,

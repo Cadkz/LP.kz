@@ -7,7 +7,8 @@ import { checkOrderPayment, dueByCard, halykConfig, lastPayment, orderByKey } fr
 import { canAskKaspi } from '@/lib/orderMoney/kaspi'
 import { needsPeople, peoplePath } from '@/lib/orderPeople'
 import { cms } from '@/lib/payload'
-import { kaspiNote, payNext } from '@/lib/payNext'
+import { payNext } from '@/lib/payNext'
+import { payWaiting } from '@/lib/payWaiting'
 import { groupGone } from '@/lib/sales/lessons'
 
 export const metadata: Metadata = {
@@ -23,7 +24,8 @@ type Props = {
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 /**
- * Оплата заказа картой: ссылка из корзины и письма (номер + ключ). После страницы банка
+ * Заказ по ссылке из корзины и письма (номер + ключ): оплата картой, а если платят иначе или это
+ * заявка — чего ждать. После страницы банка
  * покупатель возвращается сюда — сервер сам спрашивает банк о платеже, «оплачено» ставит только
  * ответ банка (или его уведомление), а не сам факт возврата.
  */
@@ -60,7 +62,7 @@ export default async function PayPage({ params, searchParams }: Props) {
       people={needsPeople(order) ? peoplePath(order.number, key) : null}
       until={next?.until ?? null}
       kaspiAt={canAskKaspi(order) ? invoiceTime(new Date(), contacts.hours) : null}
-      kaspiNote={kaspiNote(order, contacts.hours)}
+      waiting={await payWaiting(payload, order, contacts.hours)}
       next={next?.info ?? null}
     />
   )

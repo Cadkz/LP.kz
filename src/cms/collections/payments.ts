@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isAdmin, isStaff } from '../access'
-import { textField } from '../fields'
+import { moneyField, textField } from '../fields'
 
 const nobody = () => false
 
@@ -55,7 +55,7 @@ export const payments: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'amount', label: 'Сумма, ₸', type: 'number', required: true },
+        moneyField('amount', 'Сумма, ₸', { required: true }),
         {
           name: 'state',
           label: 'Состояние',
@@ -87,15 +87,12 @@ export const payments: CollectionConfig = {
       ],
     },
     textField('reason', 'Пояснение банка'),
-    {
-      name: 'refundedAmount',
-      label: 'Из них банк вернул клиенту, ₸',
-      type: 'number',
+    moneyField('refundedAmount', 'Из них банк вернул клиенту, ₸', {
       admin: {
         condition: (data) => Boolean(data?.refundedAmount),
         description: 'Ставит только ответ банка: кнопка «Проверить возврат в банке» в заказе.',
       },
-    },
+    }),
     {
       type: 'row',
       fields: [

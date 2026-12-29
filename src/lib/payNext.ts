@@ -1,11 +1,9 @@
 import type { Payload } from 'payload'
 import type { PayNextInfo } from '@/components/PayNext/PayNext'
-import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
-import { invoiceTime, lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
+import { astanaToday } from '@/domain/courseSchedule.mjs'
+import { lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import { placeHeld } from '@/domain/orderMoney.mjs'
-import { phoneLabel } from '@/domain/phone.mjs'
-import { astanaClock } from '@/domain/reminders.mjs'
 import type { Order } from '../../payload-types'
 import { cabinetEnabled } from './cabinet/viewer'
 import { formatKzt } from './format'
@@ -56,20 +54,4 @@ export async function payNext(
       mailed: Boolean(order.buyer.email),
     },
   }
-}
-
-/**
- * Что со счётом Kaspi, который попросили вместо карты. «Сегодня до 18:00» считаем от дня просьбы; на
- * следующий день этих слов уже нет.
- */
-export function kaspiNote(order: Order, hours: string | null, now = new Date()) {
-  if (!order.kaspiAskedAt) return null
-  const asked = new Date(order.kaspiAskedAt)
-  const phone = phoneLabel(order.buyer.phone)
-  const at = invoiceTime(asked, hours)
-  const { day } = astanaClock(asked)
-  const today = astanaClock(now).day
-  return at.startsWith('сегодня') && day !== today
-    ? `Вы попросили счёт ${dayText(day, today)}, он должен был прийти на номер ${phone}. Счёта нет — позвоните нам.`
-    : `Счёт придёт на номер ${phone} ${at} — оплатите его в приложении. Не пришёл вовремя — позвоните нам.`
 }

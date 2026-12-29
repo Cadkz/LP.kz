@@ -1,7 +1,7 @@
 import { CircleCheck, FileText } from 'lucide-react'
 import { type WaitingKind, waitingText } from '@/domain/cart.mjs'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
-import { invoiceTime } from '@/domain/invoiceTime.mjs'
+import { invoiceDue } from '@/domain/invoiceTime.mjs'
 import { formatKzt } from '@/lib/format'
 import { parsePayPath } from '@/lib/halykPay'
 import { ButtonLink } from '../Button/Button'
@@ -12,6 +12,8 @@ import styles from './CartDone.module.css'
 /** Ответ сервера на оформленный заказ или заявку. */
 export type CartReply = {
   number: string
+  /** Ключ заказа: с ним открывается его страница. */
+  key: string
   payNow: number
   total: number
   /** Бонусы после полной оплаты (без рассрочки, решение 08.12). */
@@ -27,7 +29,11 @@ export type CartReply = {
 }
 
 /** Итог на странице: ответ сервера и какие курсы ждут без оплаты. */
-export type CartDoneResult = CartReply & { waiting: WaitingKind[] }
+export type CartDoneResult = CartReply & {
+  waiting: WaitingKind[]
+  /** Когда оформили: от этого времени считается срок счёта Kaspi. */
+  placedAt: string
+}
 
 /** Ни за один курс не платят: это заявка, а не заказ (аудит 28.12.2026, № 4). */
 export const isApplication = (result: CartDoneResult) => result.payment === 'none'
@@ -49,12 +55,16 @@ function crmText(result: CartDoneResult) {
     : 'Заказ сохранён, менеджер увидит его в рабочее время и свяжется с вами.'
 }
 
-/** Что дальше. at — когда придёт счёт Kaspi: «сегодня до 18:00». */
-const next = (at: string): Record<CartMethod, string> => ({
+/** Что дальше. Счёт Kaspi — день и час от времени заказа: «сегодня до 18:00». */
+const next = ({ at, late }: ReturnType<typeof invoiceDue>): Record<CartMethod, string> => ({
   invoice:
     'Место в группе закрепим, когда поступит оплата. После неё попросим ФИО, телефон и почту сотрудников.',
-  kaspi: `Счёт в Kaspi.kz придёт на ваш номер ${at} — оплатите в приложении.`,
-  'kaspi-credit': `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}.`,
+  kaspi: late
+    ? `Счёт в Kaspi.kz должен был прийти на ваш номер ${at}. Счёта нет — позвоните нам.`
+    : `Счёт в Kaspi.kz придёт на ваш номер ${at} — оплатите в приложении.`,
+  'kaspi-credit': late
+    ? `Счёт на рассрочку должен был прийти в Kaspi.kz на ваш номер ${at}. Счёта нет — позвоните нам.`
+    : `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}.`,
   card: 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank).',
   none: 'Платить сейчас ничего не нужно.',
 })
@@ -62,8 +72,15 @@ const next = (at: string): Record<CartMethod, string> => ({
 /** «Менеджер…» после двоеточия — со строчной. */
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
+type Props = {
+  result: CartDoneResult
+  hours: string | null
+  /** Страницу обновили или вернулись от банка: сам сайт на оплату уже не уводит. */
+  again: boolean
+}
+
 /** Итог оформления: номер, суммы, что дальше, счёт PDF для организации. */
-export function CartDone({ result, hours }: { result: CartDoneResult; hours: string | null }) {
+export function CartDone({ result, hours, again }: Props) {
   const pay = result.pay ? parsePayPath(result.pay) : null
   const application = isApplication(result)
   return (
@@ -94,13 +111,14 @@ export function CartDone({ result, hours }: { result: CartDoneResult; hours: str
         ) : null}
         <p>{crmText(result)}</p>
         <p>
-          {result.pay
-            ? 'Сейчас откроется страница Halyk Bank для оплаты картой. Если не открылась — нажмите кнопку ниже. '
-            : ''}
+          {result.pay &&
+            (again
+              ? 'Оплатить картой можно по кнопке ниже — откроется страница Halyk Bank. '
+              : 'Сейчас откроется страница Halyk Bank для оплаты картой. Если не открылась — нажмите кнопку ниже. ')}
           {result.payment === 'invoice' && !result.invoice
             ? 'Счёт на оплату придёт на почту. '
             : ''}
-          {result.pay ? '' : next(invoiceTime(new Date(), hours))[result.payment]}
+          {result.pay ? '' : next(invoiceDue(new Date(result.placedAt), hours))[result.payment]}
           {application && ` ${waitingText(result.waiting)}`}
         </p>
         {!application && result.waiting.length > 0 && (

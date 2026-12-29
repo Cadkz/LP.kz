@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  invoiceDue,
   invoiceTime,
+  kaspiInvoiceText,
   lastPayDay,
   payUntil,
   untilText,
@@ -56,4 +58,39 @@ test('дата доплаты заказа: одна на всех, если с�
   assert.equal(payUntil([], today), null)
   assert.equal(untilText('10 января 2027'), 'не позже 10 января 2027')
   assert.equal(untilText(null), 'до старта')
+})
+
+test('срок счёта в кабинете: тот же день и час, что назвала корзина, от времени заказа (№ 38)', () => {
+  const friday = at('2026-12-25T13:10')
+  assert.deepEqual(invoiceDue(friday, HOURS, friday), { at: 'сегодня до 18:00', late: false })
+  // После шести и на следующий день «сегодня» уже неправда: говорим день, срок прошёл.
+  assert.deepEqual(invoiceDue(friday, HOURS, at('2026-12-25T18:30')), {
+    at: 'сегодня до 18:00',
+    late: true,
+  })
+  assert.deepEqual(invoiceDue(friday, HOURS, at('2026-12-26T10:00')), {
+    at: 'в пятницу, 25 декабря, до 18:00',
+    late: true,
+  })
+  // Заказ вечером пятницы: в субботу срок ещё впереди, в понедельник — «сегодня», во вторник прошёл.
+  const evening = at('2026-12-25T19:00')
+  const monday = 'в понедельник, 28 декабря, после 9:00'
+  assert.deepEqual(invoiceDue(evening, HOURS, at('2026-12-26T10:00')), { at: monday, late: false })
+  assert.deepEqual(invoiceDue(evening, HOURS, at('2026-12-28T10:00')), {
+    at: 'сегодня после 9:00',
+    late: false,
+  })
+  assert.deepEqual(invoiceDue(evening, HOURS, at('2026-12-29T10:00')), { at: monday, late: true })
+})
+
+test('что со счётом Kaspi: придёт или должен был прийти', () => {
+  const order = { asked: at('2026-12-25T13:10'), hours: HOURS, phone: '+7 (701) 000-00-00' }
+  assert.equal(
+    kaspiInvoiceText({ ...order, now: at('2026-12-25T14:00') }),
+    'Счёт придёт в Kaspi.kz на номер +7 (701) 000-00-00 сегодня до 18:00 — оплатите его в приложении. Не пришёл вовремя — позвоните нам.',
+  )
+  assert.equal(
+    kaspiInvoiceText({ ...order, credit: true, now: at('2026-12-27T14:00') }),
+    'Счёт на рассрочку в Kaspi.kz должен был прийти на номер +7 (701) 000-00-00 в пятницу, 25 декабря, до 18:00. Счёта нет — позвоните нам.',
+  )
 })

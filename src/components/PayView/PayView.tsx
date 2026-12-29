@@ -9,6 +9,7 @@ import { PageShell } from '../PageShell/PageShell'
 import { PayByKaspi } from '../PayByKaspi/PayByKaspi'
 import { CardLogos } from '../PayMarks/PayMarks'
 import { PayNext, type PayNextInfo } from '../PayNext/PayNext'
+import { PayWaiting, type PayWaitingInfo } from '../PayWaiting/PayWaiting'
 import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './PayView.module.css'
 
@@ -32,8 +33,8 @@ type Props = {
   until: string | null
   /** Когда придёт счёт в Kaspi.kz, если попросить сейчас; null — здесь его не просят. */
   kaspiAt: string | null
-  /** Уже попросили счёт в Kaspi.kz — что с ним. */
-  kaspiNote: string | null
+  /** Заказ ждёт не карту (счёт, звонок) или это заявка — чего ждать. */
+  waiting: PayWaitingInfo | null
   /** Деньги пришли — что дальше; иначе null. */
   next: PayNextInfo | null
 }
@@ -55,18 +56,20 @@ function heading(state: ReturnType<typeof status>, courses: number, company: boo
   if (state === 'part') return 'Место забронировано'
   if (state === 'gone') return 'Группа отменена'
   if (state === 'refunded') return 'Деньги вернули'
+  if (state === 'application') return 'Ваша заявка'
+  if (state === 'other') return 'Ваш заказ'
   return courses > 1 ? 'Оплата курсов' : 'Оплата курса'
 }
 
 /** Что сказать о платеже — только то, что подтвердил банк. `part` — внесена бронь, есть остаток. */
-function status(order: Order, props: Pick<Props, 'back' | 'lastState' | 'gone'>) {
-  const { back, lastState, gone } = props
+function status(order: Order, props: Pick<Props, 'back' | 'lastState' | 'gone' | 'waiting'>) {
+  const { back, lastState, gone, waiting } = props
   if (order.moneyState === 'closed') return 'closed'
   if (order.moneyState === 'refunded') return 'refunded'
   if (gone) return 'gone'
   if (order.moneyState === 'paid') return 'paid'
   if (order.paymentState === 'mismatch' || lastState === 'mismatch') return 'mismatch'
-  if (order.kaspiAskedAt && order.moneyState === 'waiting') return 'kaspi'
+  if (waiting) return waiting.kind === 'application' ? 'application' : 'other'
   if (back === 'ok' && lastState === 'new') return 'waiting'
   if (back === 'fail' && lastState !== 'paid') return 'failed'
   if ((order.received ?? 0) > 0) return 'part'
@@ -77,7 +80,8 @@ function status(order: Order, props: Pick<Props, 'back' | 'lastState' | 'gone'>)
 const NO_CARD = new Set<ReturnType<typeof status>>([
   'mismatch',
   'closed',
-  'kaspi',
+  'other',
+  'application',
   'refunded',
   'gone',
 ])
@@ -85,7 +89,7 @@ const NO_CARD = new Set<ReturnType<typeof status>>([
 /** Страница оплаты заказа: что оплачивается, состояние платежа, кнопка на страницу Halyk Bank. */
 export function PayView(props: Props) {
   const { order, payKey, due, online, test, phone, people } = props
-  const { until, kaspiAt, kaspiNote, next } = props
+  const { until, kaspiAt, waiting, next } = props
   const state = status(order, props)
   const part = (order.received ?? 0) > 0
   const received = state === 'paid' || state === 'part'
@@ -127,19 +131,7 @@ export function PayView(props: Props) {
             </div>
           </div>
         )}
-        {state === 'kaspi' && (
-          <div className={styles.note} role="status">
-            <Clock size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
-            <div>
-              <p className={styles.head}>Пришлём счёт в Kaspi.kz: {formatKzt(amount)}</p>
-              <p>{kaspiNote}</p>
-              <p>
-                Место закрепим после оплаты. Картой этот заказ больше не оплачивайте, чтобы не
-                заплатить дважды.
-              </p>
-            </div>
-          </div>
-        )}
+        {(state === 'other' || state === 'application') && waiting && <PayWaiting info={waiting} />}
         {state === 'closed' && (
           <div className={styles.note} role="status">
             <CircleAlert size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
@@ -221,10 +213,13 @@ export function PayView(props: Props) {
         {phone && (
           <p className={styles.small}>
             <Phone size={16} strokeWidth={1.75} aria-hidden />
-            Вопросы по оплате: <a href={phone.href}>{phone.label}</a>
+            {state === 'application' ? 'Вопросы' : 'Вопросы по оплате'}:{' '}
+            <a href={phone.href}>{phone.label}</a>
           </p>
         )}
-        <p className={styles.small}>Номер заказа: {order.number}</p>
+        <p className={styles.small}>
+          {state === 'application' ? 'Номер заявки' : 'Номер заказа'}: {order.number}
+        </p>
       </div>
     </PageShell>
   )

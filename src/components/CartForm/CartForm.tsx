@@ -1,10 +1,10 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { bookingShort, waitingKinds } from '@/domain/cart.mjs'
+import { waitingKinds } from '@/domain/cart.mjs'
 import { emailOptional } from '@/domain/cartOrder.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
-import { invoiceTime, payUntil } from '@/domain/invoiceTime.mjs'
+import { invoiceTime, lastPayDay, payUntil, untilText } from '@/domain/invoiceTime.mjs'
 import type { CartLine } from '@/lib/cart'
 import { cartAction } from '@/lib/cartAction'
 import { type KnownBuyer, readCartMemory, useCartMemory } from '@/lib/cartMemory'
@@ -14,6 +14,7 @@ import { useCabinetBuyer } from '@/lib/useCabinetBuyer'
 import { useCart } from '@/lib/useCart'
 import { draftToken, useCartDraft } from '@/lib/useCartDraft'
 import { useCartSubmit } from '@/lib/useCartSubmit'
+import { useSameOrder } from '@/lib/useSameOrder'
 import { CartConsent } from '../CartConsent/CartConsent'
 import type { CartDoneResult } from '../CartDone/CartDone'
 import { CartItems } from '../CartItems/CartItems'
@@ -22,6 +23,7 @@ import { CartMobileBar } from '../CartMobileBar/CartMobileBar'
 import { CartPayMode } from '../CartPayMode/CartPayMode'
 import { CartPayment } from '../CartPayment/CartPayment'
 import { CartPromo } from '../CartPromo/CartPromo'
+import { CartSame } from '../CartSame/CartSame'
 import { CartSummary } from '../CartSummary/CartSummary'
 import { OrderBuyer } from '../OrderBuyer/OrderBuyer'
 import { requestFieldStyles as field, RequestField } from '../RequestField/RequestField'
@@ -95,15 +97,28 @@ export function CartForm({
     (sum, line) => sum + (line.bookingFee ?? line.price ?? 0) * count(line.key),
     0,
   )
+  // Старты разные — общей даты нет: у каждого курса свой остаток и свой срок.
+  const booked = paidLines.filter((line) => line.price && line.bookingFee)
+  const restByCourse =
+    restUntil || booked.length < 2
+      ? []
+      : booked.map((line) => ({
+          key: line.key,
+          title: line.title,
+          rest: ((line.price ?? 0) - (line.bookingFee ?? 0)) * count(line.key),
+          until: untilText(lastPayDay(line.start, astanaToday())),
+        }))
   // Бронь вернут, если до старта хватает дней; курсов несколько — условия общие для всех.
   const refundable = paidLines.some((line) => line.bookingRefund)
   const form = useRef<HTMLFormElement>(null)
   useCartDraft(form, cart, promo)
   useCartMemory(form, cart)
   useCabinetBuyer(form)
+  const same = useSameOrder(form, lines)
 
   useEffect(() => {
-    if (result) onDone({ ...result, waiting: waitingKinds(lines) })
+    if (result)
+      onDone({ ...result, waiting: waitingKinds(lines), placedAt: new Date().toISOString() })
   }, [result, onDone, lines])
 
   // После «Оформить заказ» с ошибками — к первому полю с ошибкой (на телефоне его не видно).
@@ -139,6 +154,7 @@ export function CartForm({
                 cancelDays={cancelDays}
                 refundable={refundable}
                 restUntil={restUntil}
+                restByCourse={restByCourse}
                 credit={cart.method === 'kaspi-credit'}
                 onChange={cart.setPayMode}
               />
@@ -240,7 +256,6 @@ export function CartForm({
           payNow={sums.payNow}
           afterConfirm={sums.afterConfirm}
           rest={sums.rest}
-          restUntil={restUntil}
           invoiceAt={invoiceAt}
           waiting={waiting}
           waitingCount={sums.waiting}
@@ -251,7 +266,7 @@ export function CartForm({
           discount={cart.discount}
           cardOnline={cardOnline}
           invoiceReady={invoiceReady}
-          booking={cart.payMode === 'booking' ? bookingShort(cancelDays, refundable) : null}
+          booking={cart.payMode === 'booking'}
           busy={busy}
           error={errors.form ?? null}
           seller={contact.seller}
@@ -262,6 +277,7 @@ export function CartForm({
               <CartPromo state={promoState} discount={cart.promoDiscount} onApply={onPromo} />
             ) : null
           }
+          same={same && <CartSame order={same} named={cart.lines.length > 1} />}
           consent={
             // Заявка ↔ заказ: тексты разные, поэтому отметку под другим текстом не переносим.
             <CartConsent key={paid ? 'order' : 'apply'} paid={paid} error={errors.consent} />

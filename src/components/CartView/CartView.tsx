@@ -1,10 +1,11 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { cartKey, isPaidPath, readCartEntry } from '@/domain/cart.mjs'
 import type { CartChange } from '@/lib/cart'
 import { moveCartMemory } from '@/lib/cartMemory'
+import { forgetCartDone, keepCartDone, readCartDone } from '@/lib/cartOrders'
 import { useCartQuote } from '@/lib/useCartQuote'
 import { ButtonLink } from '../Button/Button'
 import { CartDone, type CartDoneResult, isApplication } from '../CartDone/CartDone'
@@ -121,12 +122,49 @@ function useRestore(setPromo: (code: string) => void) {
 }
 
 /**
+ * Итог заказа держится, пока человек не ушёл из корзины (аудит 28.12.2026, № 13): обновил страницу или
+ * вернулся со страницы банка — ссылка на счёт на месте. В корзине уже новый курс — показываем её.
+ */
+function useCartDone() {
+  const store = useCartStore()
+  const params = useSearchParams()
+  const [done, setDone] = useState<CartDoneResult | null>(null)
+  const [again, setAgain] = useState(false)
+  const { ready } = store
+  const busy = store.entries.length > 0 || params.has('add') || params.has('restore')
+
+  // До первого кадра — иначе на миг мелькнёт «Корзина пуста».
+  // biome-ignore lint/correctness/useExhaustiveDependencies: один раз, когда корзина прочитана; дальше курсы кладёт и убирает сам человек
+  useLayoutEffect(() => {
+    if (!ready) return
+    const kept = readCartDone()
+    if (!kept || busy) return forgetCartDone()
+    setDone(kept)
+    setAgain(true)
+  }, [ready])
+
+  // Ушёл на другую страницу сайта. Адрес проверяем: в разработке React убирает и ставит страницу дважды.
+  useEffect(
+    () => () => {
+      if (window.location.pathname !== '/cart') forgetCartDone()
+    },
+    [],
+  )
+
+  const finish = useCallback((result: CartDoneResult) => {
+    keepCartDone(result)
+    setDone(result)
+  }, [])
+  return { done, again, finish }
+}
+
+/**
  * «Корзина» — пока пусто; лежат курсы — «Оформление заказа» (аудит 15.12.2026); оформлен — итог. Платить
  * не за что (нет даты, резерв, запись) — «Заявка на курс», а не заказ (аудит 28.12.2026, № 4).
  */
 export function CartView(props: Props) {
   const store = useCartStore()
-  const [done, setDone] = useState<CartDoneResult | null>(null)
+  const { done, again, finish } = useCartDone()
   // До пересчёта заявку видно по строкам без запуска, резерв — только по ответу сервера.
   const [paid, setPaid] = useState<boolean | null>(null)
   const application = paid === null ? store.entries.every((entry) => !entry.launch) : !paid
@@ -149,7 +187,7 @@ export function CartView(props: Props) {
           lead="Проверьте курс и заполните данные. Есть вопросы — позвоните, поможем оформить."
         />
       )}
-      <CartContent {...props} done={done} setDone={setDone} setPaid={setPaid} />
+      <CartContent {...props} done={done} again={again} finish={finish} setPaid={setPaid} />
     </div>
   )
 }
@@ -163,11 +201,14 @@ function CartContent({
   contact,
   invoiceReady,
   done,
-  setDone,
+  again,
+  finish,
   setPaid,
 }: Props & {
   done: CartDoneResult | null
-  setDone: (result: CartDoneResult) => void
+  /** Итог показан повторно: страницу обновили. */
+  again: boolean
+  finish: (result: CartDoneResult) => void
   setPaid: (paid: boolean) => void
 }) {
   const store = useCartStore()
@@ -209,13 +250,13 @@ function CartContent({
 
   const onDone = useCallback(
     (result: CartDoneResult) => {
-      setDone(result)
+      finish(result)
       clear()
     },
-    [clear, setDone],
+    [clear, finish],
   )
 
-  if (done) return <CartDone result={done} hours={contact.hours} />
+  if (done) return <CartDone result={done} hours={contact.hours} again={again} />
   // Пока корзина считается — Лайни в углу не показывается (data-checkout), как и в самой форме
   // заказа: иначе она на полсекунды выскакивала и пряталась (владелец 18.12.2026).
   if (restored.busy)

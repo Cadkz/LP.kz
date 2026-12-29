@@ -13,6 +13,8 @@ export const COURSES = {
   // Для проверок, где оплачивают или считают места: группа на 10 мест, у AutoCAD они бы закончились.
   paid: { slug: 'stend-kurs-7', title: 'Учебный курс стенда № 7' },
   seats: { slug: 'stend-kurs-5', title: 'Учебный курс стенда № 5' },
+  // Свободные места у группы не вписаны.
+  noSeats: { slug: 'stend-no-seats', title: 'Замеры на стенде' },
 }
 
 const number = (length: number) =>

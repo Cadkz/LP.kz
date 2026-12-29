@@ -16,6 +16,7 @@ import {
   cartKey,
   normalizeCart,
 } from '@/domain/cart.mjs'
+import { forgetCartDone } from '@/lib/cartOrders'
 
 type CartStore = {
   entries: CartEntry[]
@@ -66,6 +67,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     current.current = read()
     setEntries(current.current)
     setReady(true)
+    // Открыта другая страница — из корзины человек ушёл, итог прошлого заказа больше не нужен.
+    if (window.location.pathname !== '/cart') forgetCartDone()
     const sync = (event: StorageEvent) => {
       if (event.key !== CART_STORAGE_KEY) return
       current.current = read()

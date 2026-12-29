@@ -201,7 +201,7 @@ export async function syncLaunches(payload: Payload, groups: CourseGroup[]): Pro
     })
   }
   for (const id of plan.missing)
-    await attempt(`запуск ${id}`, async () => {
+    await attempt(`группа ${id}`, async () => {
       await payload.update({ collection: 'launches', id, data: { missing: true }, ...options })
       report.missing++
     })

@@ -1,4 +1,7 @@
 import type { Where } from 'payload'
+import { astanaToday } from '@/domain/courseSchedule.mjs'
+import { dateToDay } from '@/domain/launchSync.mjs'
+import { onHomePage } from '@/domain/newsDates.mjs'
 import type { Media, Publication } from '../../payload-types'
 import { cms } from './payload'
 
@@ -71,6 +74,38 @@ export async function getNews(limit = 24): Promise<NewsItem[]> {
     depth: 1,
   })
   return docs.map(toItem)
+}
+
+/** Сколько свежих новостей просматриваем, чтобы набрать на главную непрошедшие. */
+const HOME_LOOK = 20
+
+/**
+ * Новости главной: последние, но без приглашений на старты, которые уже прошли (аудит 28.12.2026, № 31).
+ * Сами новости остаются в разделе «Новости».
+ */
+export async function getHomeNews(limit: number): Promise<NewsItem[]> {
+  const payload = await cms()
+  const { docs } = await payload.find({
+    collection: 'publications',
+    where: { and: visibleNow() },
+    sort: '-publishedAt',
+    limit: HOME_LOOK,
+    depth: 1,
+  })
+  const today = astanaToday()
+  return docs
+    .filter((doc) =>
+      onHomePage(
+        {
+          text: [doc.title, doc.excerpt, doc.body].filter(Boolean).join('\n'),
+          published: dateToDay(doc.publishedAt),
+          homeUntil: dateToDay(doc.homeUntil) || null,
+        },
+        today,
+      ),
+    )
+    .slice(0, limit)
+    .map(toItem)
 }
 
 /** Новостей в списке сразу (первая — крупно, остальные по три в ряд) и по «Показать ещё». */

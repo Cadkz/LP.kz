@@ -7,6 +7,7 @@ import { track } from '@/lib/analytics'
 import type { CartReply } from '../components/CartDone/CartDone'
 import { EMPTY_LISTENER } from '../components/CartListeners/CartListeners'
 import { forgetCartMemory } from './cartMemory'
+import { rememberOrder } from './cartOrders'
 import { parsePayPath, startHalykPay } from './halykPay'
 import type { CartState } from './useCart'
 import { forgetDraft } from './useCartDraft'
@@ -95,6 +96,7 @@ export function useCartSubmit(onChanged: () => void) {
       if (response.ok) {
         forgetDraft()
         forgetCartMemory()
+        if (reply.number && reply.key) rememberOrder({ number: reply.number, key: reply.key })
         setResult(reply)
         // Оплата картой на сайте: сразу на страницу Halyk Bank. Не вышло — в итоге есть кнопка.
         const pay = typeof reply.pay === 'string' ? parsePayPath(reply.pay) : null

@@ -50,24 +50,74 @@ const ON_DAY = [
   'в воскресенье',
 ]
 
+/** Время Астаны: день ГГГГ-ММ-ДД и минуты от полуночи. @param {Date} date */
+function local(date) {
+  const shifted = new Date(date.getTime() + 5 * 3_600_000)
+  return {
+    day: shifted.toISOString().slice(0, 10),
+    minutes: shifted.getUTCHours() * 60 + shifted.getUTCMinutes(),
+  }
+}
+
+/**
+ * День и час счёта для заказа, который пришёл в `now`: к какому сроку его ждать. `until` — минута, после
+ * которой в этот день счёт уже опоздал («до 18:00»); у «после 9:00» — конец дня.
+ * @param {Date} now
+ * @param {string | null | undefined} hours
+ */
+function invoiceSlot(now, hours) {
+  const { days, open, close } = workHours(hours)
+  const { day: today, minutes } = local(now)
+  const off = daysOff(today, addDays(today, 30))
+  const works = (/** @type {string} */ day) => days.includes(weekday(day)) && !off.has(day)
+  const morning = { clock: `после ${clock(open)}`, until: 24 * 60 }
+  if (works(today) && minutes < open) return { day: today, ...morning }
+  if (works(today) && minutes <= close - LAST_CALL)
+    return { day: today, clock: `до ${clock(close)}`, until: close }
+  let day = addDays(today, 1)
+  for (let i = 0; i < 30 && !works(day); i += 1) day = addDays(day, 1)
+  return { day, ...morning }
+}
+
 /**
  * «сегодня до 18:00», «сегодня после 9:00», «в понедельник, 28 декабря, после 9:00» — по времени
  * Астаны, с учётом выходных и праздников Казахстана.
  * @param {Date} now
  * @param {string | null | undefined} hours часы работы из «Контактов»
  */
-export function invoiceTime(now, hours) {
-  const { days, open, close } = workHours(hours)
-  const local = new Date(now.getTime() + 5 * 3_600_000)
-  const today = local.toISOString().slice(0, 10)
-  const minutes = local.getUTCHours() * 60 + local.getUTCMinutes()
-  const off = daysOff(today, addDays(today, 30))
-  const works = (/** @type {string} */ day) => days.includes(weekday(day)) && !off.has(day)
-  if (works(today) && minutes < open) return `сегодня после ${clock(open)}`
-  if (works(today) && minutes <= close - LAST_CALL) return `сегодня до ${clock(close)}`
-  let day = addDays(today, 1)
-  for (let i = 0; i < 30 && !works(day); i += 1) day = addDays(day, 1)
-  return `${ON_DAY[weekday(day)]}, ${dayText(day, today)}, после ${clock(open)}`
+export const invoiceTime = (now, hours) => invoiceDue(now, hours, now).at
+
+/**
+ * Тот же день и час, что корзина назвала при заказе, — но когда человек смотрит на заказ позже
+ * (аудит 28.12.2026, № 38): «сегодня» становится днём с датой, а прошедший срок — `late`.
+ * @param {Date} asked когда оформили заказ или попросили счёт
+ * @param {string | null | undefined} hours
+ * @param {Date} [now]
+ * @returns {{ at: string, late: boolean }}
+ */
+export function invoiceDue(asked, hours, now = new Date()) {
+  const slot = invoiceSlot(asked, hours)
+  const { day: today, minutes } = local(now)
+  return {
+    at:
+      slot.day === today
+        ? `сегодня ${slot.clock}`
+        : `${ON_DAY[weekday(slot.day)]}, ${dayText(slot.day, today)}, ${slot.clock}`,
+    late: slot.day < today || (slot.day === today && minutes > slot.until),
+  }
+}
+
+/**
+ * Что со счётом в Kaspi.kz — одними словами в кабинете и на странице заказа.
+ * @param {{ asked: Date, hours: string | null | undefined, phone: string, credit?: boolean, now?: Date }} input
+ */
+export function kaspiInvoiceText({ asked, hours, phone, credit = false, now = new Date() }) {
+  const { at, late } = invoiceDue(asked, hours, now)
+  const what = credit ? 'Счёт на рассрочку' : 'Счёт'
+  if (late)
+    return `${what} в Kaspi.kz должен был прийти на номер ${phone} ${at}. Счёта нет — позвоните нам.`
+  const todo = credit ? 'оформите её в приложении' : 'оплатите его в приложении'
+  return `${what} придёт в Kaspi.kz на номер ${phone} ${at} — ${todo}. Не пришёл вовремя — позвоните нам.`
 }
 
 /**

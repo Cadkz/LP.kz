@@ -233,6 +233,8 @@ try {
   // курса есть и онлайн-, и очная группа. Программы своей нет — в подсказки соседних курсов не попадают.
   for (const item of [
     { slug: 'stend-full', title: 'Геология. Мест нет на стенде', free: 0, status: 'open' },
+    // Свободные места менеджер не вписал (e2e/tests/small.spec.ts).
+    { slug: 'stend-no-seats', title: 'Замеры на стенде', free: null, status: 'open' },
     { slug: 'stend-cancelled', title: 'Геодезия. Отмена на стенде', free: 10, status: 'cancelled' },
     {
       slug: 'stend-offline',

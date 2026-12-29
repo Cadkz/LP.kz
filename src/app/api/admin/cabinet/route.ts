@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (data.action === 'launch') return reply({ group: await launchGroup(payload, id, false) })
     if (data.action === 'create-group') {
       const group = await launchGroup(payload, id, true)
-      return group ? reply({ group }) : reply({ error: 'Запуск не найден.' }, 404)
+      return group ? reply({ group }) : reply({ error: 'Группа не найдена.' }, 404)
     }
     return reply({ error: 'Неизвестный шаг' }, 400)
   } catch (error) {

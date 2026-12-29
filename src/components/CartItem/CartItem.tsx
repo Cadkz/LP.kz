@@ -5,12 +5,11 @@ import {
   CLOSED_NOTE,
   OWN_GROUP_FROM,
   type PayMode,
+  pathNote,
   RECORDED_NOTE,
   seatsLimitText,
   splitDue,
 } from '@/domain/cart.mjs'
-import { astanaToday } from '@/domain/courseSchedule.mjs'
-import { lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import type { CartLine } from '@/lib/cart'
 import { formatKzt } from '@/lib/format'
 import { LaunchDate, launchLength } from '../LaunchDate/LaunchDate'
@@ -56,16 +55,13 @@ function SeatsNote({ line, seats }: { line: CartLine; seats: number }) {
 
 type SumProps = { line: CartLine; seats: number; due: number; rest: number; paid: boolean }
 
-/** Сумма строки: бронь с остатком, полная оплата, цена «на потом» у резерва или «уточнит менеджер». */
+/** Сумма строки: бронь (остаток и срок — в «Сколько оплатить сейчас»), полная оплата, цена «на потом» у резерва или «уточнит менеджер». */
 function LineSum({ line, seats, due, rest, paid }: SumProps) {
   if (line.price && paid && rest > 0) {
     return (
       <p className={styles.sum}>
         <span className={styles.each}>Бронь</span>
         <span className={styles.total}>{formatKzt(due)}</span>
-        <span className={styles.each}>
-          остаток {formatKzt(rest)} — {untilText(lastPayDay(line.start, astanaToday()))}
-        </span>
       </p>
     )
   }
@@ -100,7 +96,6 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
  * выбирается один раз под списком курсов (аудит 25.12). У резерва и заявки места — сколько человек.
  */
 export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }: Props) {
-  const text = CART_PATH_TEXT[line.path]
   const paid = line.path === 'pay' || line.path === 'confirm'
   const length = line.start
     ? launchLength({ days: line.days, start: line.start, end: line.end })
@@ -141,13 +136,15 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }
       </div>
       <div className={styles.more}>
         <p className={styles.next}>
-          <span className={`${styles.path} ${styles[line.path]}`}>{text.label}</span>
+          <span className={`${styles.path} ${styles[line.path]}`}>
+            {CART_PATH_TEXT[line.path].label}
+          </span>
           <span>
             {line.closed
               ? `${line.closed}. ${CLOSED_NOTE}`
               : line.recorded
                 ? RECORDED_NOTE
-                : text.note}
+                : pathNote(line)}
           </span>
         </p>
         <div className={styles.foot}>

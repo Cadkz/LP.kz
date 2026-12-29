@@ -1,12 +1,11 @@
 import type { Payload } from 'payload'
-import { type WaitingKind, waitingKinds, waitingText } from '@/domain/cart.mjs'
+import { waitingText } from '@/domain/cart.mjs'
 import {
   clientLaunch,
   clientLetter,
   coursesTitle,
   type LetterBlock,
 } from '@/domain/clientLetter.mjs'
-import { isRecordedCourse } from '@/domain/courseKind.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { invoiceTime, lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
@@ -24,13 +23,8 @@ import {
 } from './invoice'
 import { renderInvoice } from './invoicePdf'
 import { mailConfigured, sendMail } from './mail'
+import { orderWaiting, recordedItem } from './orderWaiting'
 import { type OrderLesson, orderLessons, orderUntil } from './sales/lessons'
-
-const recorded = (item: Item) => item.path === 'request' && isRecordedCourse(item.courseTitle)
-
-/** Какие курсы заказа ждут без оплаты: резерв, заявка без даты, запись. */
-const orderWaiting = (order: Order): WaitingKind[] =>
-  waitingKinds((order.items ?? []).map((item) => ({ path: item.path, recorded: recorded(item) })))
 
 /** Что будет дальше — по способу оплаты. Онлайн-оплата картой подключается на этапе 5. */
 function nextText(order: Order, hours: string | null, invoice: boolean): string {
@@ -72,10 +66,10 @@ const PATH_TEXT = {
 /** Курс в письме: даты, места и деньги, слушатели. `start` — старт группы, от него срок доплаты. */
 function itemBlock(item: Item, start: string | null): LetterBlock {
   const paid = (item.path === 'pay' || item.path === 'confirm') && item.price
-  const rows: [string, string][] = recorded(item)
+  const rows: [string, string][] = recordedItem(item)
     ? [['Формат', RECORDED_TEXT]]
     : [['Когда', clientLaunch(item.launchText)]]
-  if (item.path !== 'pay' && !recorded(item)) rows.push(['Запись', PATH_TEXT[item.path]])
+  if (item.path !== 'pay' && !recordedItem(item)) rows.push(['Запись', PATH_TEXT[item.path]])
   if (paid)
     rows.push([
       'Стоимость',

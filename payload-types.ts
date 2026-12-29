@@ -198,13 +198,23 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. «Без оплаты» — резерв и заявки из корзины. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
+ * Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. «Без оплаты» — резерв и заявки из корзины. Состояние передачи — «Настройки и связи» → «Битрикс24».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
  */
 export interface Order {
   id: number;
+  buyer: {
+    type: 'person' | 'company';
+    name: string;
+    phone: string;
+    email?: string | null;
+    company?: string | null;
+    bin?: string | null;
+    address?: string | null;
+  };
+  comment?: string | null;
   number: string;
   mode: 'demo' | 'live';
   moneyState?: ('waiting' | 'card' | 'check' | 'partial' | 'paid' | 'refunded' | 'closed' | 'none') | null;
@@ -297,7 +307,7 @@ export interface Order {
   rest?: number | null;
   total: number;
   /**
-   * Оплата без рассрочки (решение 08.12): начислить после полной оплаты. Пока нет личного кабинета — учитывает менеджер.
+   * Появятся у клиента в личном кабинете сами, когда заказ оплатят полностью и без рассрочки. Списать бонусы — «Оплата получена», способ «Бонусы».
    */
   bonus?: number | null;
   payment: 'kaspi' | 'kaspi-credit' | 'card' | 'invoice' | 'none';
@@ -317,16 +327,6 @@ export interface Order {
         id?: string | null;
       }[]
     | null;
-  buyer: {
-    type: 'person' | 'company';
-    name: string;
-    phone: string;
-    email?: string | null;
-    company?: string | null;
-    bin?: string | null;
-    address?: string | null;
-  };
-  comment?: string | null;
   page?: string | null;
   mail?: ('sent' | 'failed' | 'off') | null;
   consent?: {
@@ -375,7 +375,7 @@ export interface Course {
    */
   featured?: boolean | null;
   /**
-   * Обычно стоит у всех курсов (решение 14.12): курс с открытой записью оплачивают на сайте сразу — целиком или бронью. Снимите, только если места нужно сначала проверить: тогда в корзине «Оплата после звонка менеджера», менеджер пришлёт счёт или ссылку.
+   * Обычно стоит у всех курсов: курс с открытой записью оплачивают на сайте сразу — целиком или бронью. Снимите, только если места нужно сначала проверить: тогда в корзине «Оплата после звонка менеджера», менеджер пришлёт счёт или ссылку.
    */
   payNow?: boolean | null;
   /**
@@ -457,16 +457,16 @@ export interface Course {
       }[]
     | null;
   /**
-   * Как проходит обучение. У запусков свой формат из таблицы — он главнее.
+   * Как проходит обучение. У групп свой формат из таблицы — он главнее.
    */
   formats?: ('offline' | 'online')[] | null;
   duration?: string | null;
   /**
-   * Обновляется сама из таблицы «Расписание курсов» (цена ближайшего запуска). У каждого запуска своя цена — на сайте показывается она.
+   * Обновляется сама из таблицы «Расписание курсов» (цена ближайшей группы). У каждой группы своя цена — на сайте показывается она.
    */
   price?: number | null;
   /**
-   * Общие правила (от какой цены, срок, наценка) — «Заказы и заявки» → «Оплата: рассрочка и бронь». Здесь — только исключения для этого курса.
+   * Общие правила (от какой цены, срок, наценка) — «Оплата» → «Рассрочка и бронь». Здесь — только исключения для этого курса.
    */
   installment?: {
     off?: boolean | null;
@@ -478,7 +478,7 @@ export interface Course {
   topics?: (number | CourseTopic)[] | null;
   software?: (number | Software)[] | null;
   /**
-   * Через запятую или с новой строки. Строка таблицы с таким названием станет запуском этого курса, даже если в ней нет ссылки на программу.
+   * Через запятую или с новой строки. Строка таблицы с таким названием станет группой этого курса, даже если в ней нет ссылки на программу.
    */
   aliases?: string | null;
   /**
@@ -592,7 +592,7 @@ export interface Software {
   createdAt: string;
 }
 /**
- * Запуски приходят из Google-таблицы «Расписание курсов» (раз в сутки и кнопкой «Прочитать сейчас» на странице «Расписание курсов»). Поправленный здесь запуск таблица больше не перезаписывает. Свой запуск без таблицы (корпоративная группа) можно завести кнопкой «Создать».
+ * Группы приходят из Google-таблицы «Расписание курсов» (раз в сутки и кнопкой «Прочитать сейчас» в «Настройки и связи» → «Google-таблица расписания»). Поправленную здесь группу таблица больше не перезаписывает. Свою группу без таблицы (для компании) можно завести кнопкой «Создать».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "launches".
@@ -606,11 +606,11 @@ export interface Launch {
    */
   earlySale?: boolean | null;
   /**
-   * Ставится сама, если поправить запуск из таблицы. Таблица его больше не меняет. Снимите галочку и сохраните — запуск вернётся как в таблице.
+   * Ставится сама, если поправить группу из таблицы. Таблица её больше не меняет. Снимите галочку и сохраните — всё станет как в таблице.
    */
   manualEdit?: boolean | null;
   /**
-   * Строка пропала из таблицы: запуск скрыт с сайта, но не удалён.
+   * Строка пропала из таблицы: группа скрыта с сайта, но не удалена.
    */
   missing?: boolean | null;
   source?: ('sheet' | 'admin') | null;
@@ -890,13 +890,18 @@ export interface Payment {
   createdAt: string;
 }
 /**
- * Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Сервис» → «Битрикс24 и заявки».
+ * Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Настройки и связи» → «Битрикс24».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "course-requests".
  */
 export interface CourseRequest {
   id: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail?: string | null;
+  company?: string | null;
+  comment?: string | null;
   number: string;
   kind: 'signup' | 'reserve' | 'corporate' | 'question' | 'program';
   mode: 'demo' | 'live';
@@ -905,11 +910,6 @@ export interface CourseRequest {
   courseTitle?: string | null;
   launchText?: string | null;
   seats?: number | null;
-  contactName: string;
-  contactPhone: string;
-  contactEmail?: string | null;
-  company?: string | null;
-  comment?: string | null;
   button?: string | null;
   page?: string | null;
   consent?: {
@@ -1021,7 +1021,7 @@ export interface PromoCode {
   createdAt: string;
 }
 /**
- * Группы личного кабинета: ученики, ссылки Zoom и записи уроков. Группа появляется сама, когда пришла первая оплата, или кнопкой «Создать группу» у запуска. Выберите запуск и сохраните — уроки заведутся по его дням.
+ * Группы личного кабинета: ученики, ссылки Zoom и записи уроков. Группа появляется сама, когда пришла первая оплата, или кнопкой «Создать группу в личном кабинете» в «Датах групп». Заводите здесь — выберите группу из расписания и сохраните: уроки появятся по её дням.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "study-groups".
@@ -1030,7 +1030,7 @@ export interface StudyGroup {
   id: number;
   label?: string | null;
   /**
-   * Даты, время, формат, тренер и общая ссылка на занятие — у запуска. Поменяли их там — в кабинете они поменяются сами.
+   * Даты, время, формат, тренер и общая ссылка на занятие — в «Датах групп». Поменяли их там — в кабинете они поменяются сами.
    */
   launch: number | Launch;
   /**
@@ -1041,7 +1041,7 @@ export interface StudyGroup {
         date?: string | null;
         title?: string | null;
         /**
-         * Пусто — общая ссылка на занятие из запуска.
+         * Пусто — общая ссылка на занятие из «Дат групп».
          */
         zoom?: string | null;
         /**
@@ -1059,7 +1059,7 @@ export interface StudyGroup {
   createdAt: string;
 }
 /**
- * Все ученики личного кабинета. Удобнее работать с ними внутри группы: «Обучение» → «Группы курсов».
+ * Все ученики личного кабинета. Удобнее работать с ними внутри группы: «Личный кабинет» → «Группы и записи».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "group-members".
@@ -1254,6 +1254,10 @@ export interface Publication {
    */
   publishedAt?: string | null;
   /**
+   * Обычно не нужно. Пусто — сайт смотрит на даты в тексте: прошёл первый названный старт — новость уходит с главной. В разделе «Новости» она остаётся.
+   */
+  homeUntil?: string | null;
+  /**
    * Латиницей. Пусто — сделаем из названия.
    */
   slug?: string | null;
@@ -1321,7 +1325,7 @@ export interface Page {
   createdAt: string;
 }
 /**
- * Обычно не нужно: старые адреса l-p.kz ведут на новые страницы сами (проверка — «Сервис» → «Старые адреса»). Здесь — если старый адрес должен вести на другую страницу.
+ * Обычно не нужно: старые адреса l-p.kz ведут на новые страницы сами (проверка — «Настройки и связи» → «Старые адреса»). Здесь — если старый адрес должен вести на другую страницу.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
@@ -1452,7 +1456,7 @@ export interface TelegramMessage {
   createdAt: string;
 }
 /**
- * Счётчики по дням. Сводка с долями — «Сервис» → «Интерес к курсам». Посетители без JavaScript и роботы поисковиков сюда не попадают.
+ * Счётчики по дням. Сводка с долями — «Вернуть клиента» → «Интерес к курсам». Посетители без JavaScript и роботы поисковиков сюда не попадают.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "course-stats".
@@ -1711,6 +1715,18 @@ export interface PayloadMigration {
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
+  buyer?:
+    | T
+    | {
+        type?: T;
+        name?: T;
+        phone?: T;
+        email?: T;
+        company?: T;
+        bin?: T;
+        address?: T;
+      };
+  comment?: T;
   number?: T;
   mode?: T;
   moneyState?: T;
@@ -1779,18 +1795,6 @@ export interface OrdersSelect<T extends boolean = true> {
         email?: T;
         id?: T;
       };
-  buyer?:
-    | T
-    | {
-        type?: T;
-        name?: T;
-        phone?: T;
-        email?: T;
-        company?: T;
-        bin?: T;
-        address?: T;
-      };
-  comment?: T;
   page?: T;
   mail?: T;
   consent?:
@@ -1886,6 +1890,11 @@ export interface PaymentsSelect<T extends boolean = true> {
  * via the `definition` "course-requests_select".
  */
 export interface CourseRequestsSelect<T extends boolean = true> {
+  contactName?: T;
+  contactPhone?: T;
+  contactEmail?: T;
+  company?: T;
+  comment?: T;
   number?: T;
   kind?: T;
   mode?: T;
@@ -1894,11 +1903,6 @@ export interface CourseRequestsSelect<T extends boolean = true> {
   courseTitle?: T;
   launchText?: T;
   seats?: T;
-  contactName?: T;
-  contactPhone?: T;
-  contactEmail?: T;
-  company?: T;
-  comment?: T;
   button?: T;
   page?: T;
   consent?:
@@ -2273,6 +2277,7 @@ export interface PublicationsSelect<T extends boolean = true> {
   status?: T;
   kind?: T;
   publishedAt?: T;
+  homeUntil?: T;
   slug?: T;
   excerpt?: T;
   cover?: T;
@@ -2769,7 +2774,7 @@ export interface CoursePage {
 export interface PaymentSetting {
   id: number;
   /**
-   * Наценка входит в цену курса для всех способов оплаты (решение 08.12): на сайте цена = цена из расписания + наценка, платёж в месяц = цена / срок. Кто платит без рассрочки, получает наценку бонусами на следующие курсы («от … с учётом бонусов» на странице курса).
+   * Наценка входит в цену курса для всех способов оплаты: на сайте цена = цена из расписания + наценка, платёж в месяц = цена / срок. Кто платит без рассрочки, получает наценку бонусами на следующие курсы («от … с учётом бонусов» на странице курса).
    */
   installment: {
     enabled?: boolean | null;
@@ -2841,7 +2846,7 @@ export interface InvoiceSetting {
   createdAt?: string | null;
 }
 /**
- * Автоматические письма, сводка и счётчики сайта. Письма уходят, только если настроена почта сайта, сводка в Telegram — если подключена группа («Сервис» → «Telegram»). Всё это запускает планировщик (внизу).
+ * Автоматические письма, сводка и счётчики сайта. Письма уходят, только если настроена почта сайта, сводка в Telegram — если подключена группа («Настройки и связи» → «Telegram»). Всё это запускает планировщик (внизу).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sales-settings".

@@ -2,6 +2,8 @@ import { OrderMoney as OrderMoney_49b2a858d98be575cab58434e7ba4a5b } from '../..
 import { OrderChanges as OrderChanges_057b6e873ec48c080144a79b5b0a2389 } from '../../../components/OrderChanges/OrderChanges'
 import { OrderCoursesCell as OrderCoursesCell_ec91b50bdcb7b6a70bf05ef4c7ab2474 } from '../../../components/OrderCoursesCell/OrderCoursesCell'
 import { OrderInvoiceLink as OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e } from '../../../components/OrderInvoiceLink/OrderInvoiceLink'
+import { MoneyCell as MoneyCell_42847edcaa6a204a21596a2b6d7b35b4 } from '../../../components/AdminMoney/AdminMoney'
+import { MoneyField as MoneyField_42847edcaa6a204a21596a2b6d7b35b4 } from '../../../components/AdminMoney/AdminMoney'
 import { OrderFilters as OrderFilters_93713212e9d1d0e1aa36d14d73ba6d3d } from '../../../components/OrderFilters/OrderFilters'
 import { BodyEditor as BodyEditor_86c0a066958e23b9e3a1c929a5761694 } from '../../../components/BodyEditor/BodyEditor'
 import { LaunchGroup as LaunchGroup_4b6b230c6481e4f93c4e98a69ac1b333 } from '../../../components/LaunchGroup/LaunchGroup'
@@ -33,6 +35,8 @@ export const importMap = {
   "/components/OrderChanges/OrderChanges#OrderChanges": OrderChanges_057b6e873ec48c080144a79b5b0a2389,
   "/components/OrderCoursesCell/OrderCoursesCell#OrderCoursesCell": OrderCoursesCell_ec91b50bdcb7b6a70bf05ef4c7ab2474,
   "/components/OrderInvoiceLink/OrderInvoiceLink#OrderInvoiceLink": OrderInvoiceLink_91f1a26c67d1d137fe903af2fedf505e,
+  "/components/AdminMoney/AdminMoney#MoneyCell": MoneyCell_42847edcaa6a204a21596a2b6d7b35b4,
+  "/components/AdminMoney/AdminMoney#MoneyField": MoneyField_42847edcaa6a204a21596a2b6d7b35b4,
   "/components/OrderFilters/OrderFilters#OrderFilters": OrderFilters_93713212e9d1d0e1aa36d14d73ba6d3d,
   "/components/BodyEditor/BodyEditor#BodyEditor": BodyEditor_86c0a066958e23b9e3a1c929a5761694,
   "/components/LaunchGroup/LaunchGroup#LaunchGroup": LaunchGroup_4b6b230c6481e4f93c4e98a69ac1b333,

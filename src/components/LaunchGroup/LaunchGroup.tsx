@@ -9,7 +9,7 @@ import styles from './LaunchGroup.module.css'
 const URL = '/api/admin/cabinet'
 type Reply = { group: { id: number } | null }
 
-/** В карточке запуска: открыть группу личного кабинета или создать её (уроки — по дням запуска). */
+/** В карточке «Даты групп»: открыть группу личного кабинета или создать её (уроки — по дням группы). */
 export function LaunchGroup() {
   const { id } = useDocumentInfo()
   const [group, setGroup] = useState<Reply['group'] | undefined>(undefined)
@@ -40,7 +40,7 @@ export function LaunchGroup() {
     <div className={styles.box}>
       {group && (
         <a href={`/admin/collections/study-groups/${group.id}`}>
-          Открыть группу: ученики, уроки, записи
+          Открыть в личном кабинете: ученики, уроки, записи
         </a>
       )}
       {group === null && (
@@ -49,8 +49,8 @@ export function LaunchGroup() {
             {busy ? 'Создаю…' : 'Создать группу в личном кабинете'}
           </AdminButton>
           <span className={styles.note}>
-            Уроки заведутся по дням запуска, оплатившие попадут в группу сами. Без кнопки группа
-            появится с первой оплатой.
+            Уроки заведутся по дням группы, оплатившие попадут в неё сами. Без кнопки она появится в
+            кабинете с первой оплатой.
           </span>
         </>
       )}

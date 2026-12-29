@@ -58,6 +58,18 @@ export const publications: CollectionConfig = {
       },
     },
     {
+      // Главнее дат в тексте (src/domain/newsDates.mjs): аудит 28.12.2026, № 31.
+      name: 'homeUntil',
+      label: 'Показывать на главной по',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' },
+        description:
+          'Обычно не нужно. Пусто — сайт смотрит на даты в тексте: прошёл первый названный старт — новость уходит с главной. В разделе «Новости» она остаётся.',
+      },
+    },
+    {
       ...slugField(),
       required: false,
       admin: {

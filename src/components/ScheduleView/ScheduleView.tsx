@@ -56,7 +56,7 @@ function Report({ state }: { state: ScheduleState }) {
   if (!r) return null
   return (
     <ul className={styles.facts}>
-      <li>Новых запусков: {r.created}</li>
+      <li>Новых групп: {r.created}</li>
       <li>Обновлено: {r.updated}</li>
       <li>Без изменений: {r.unchanged}</li>
       <li>Изменены вручную (таблица не трогает): {r.manual}</li>
@@ -75,7 +75,7 @@ function Report({ state }: { state: ScheduleState }) {
 
 /**
  * «Расписание курсов» в админке: когда и как прочиталась Google-таблица, кнопка «Прочитать
- * сейчас», итог последней синхронизации и ближайшие запуски с их статусом на сайте.
+ * сейчас», итог последней синхронизации и ближайшие группы с их статусом на сайте.
  */
 export async function ScheduleView(props: AdminViewServerProps) {
   return (
@@ -89,7 +89,7 @@ export async function ScheduleView(props: AdminViewServerProps) {
         return (
           <>
             <p className={styles.lead}>
-              Запуски курсов приходят из{' '}
+              Даты групп приходят из{' '}
               <a
                 href={scheduleEditUrl(process.env.COURSE_SCHEDULE_URL)}
                 target="_blank"
@@ -97,14 +97,14 @@ export async function ScheduleView(props: AdminViewServerProps) {
               >
                 Google-таблицы «Расписание курсов»
               </a>
-              : сайт читает её сам раз в сутки ночью (02:37 по Астане) и по кнопке ниже. Запуск
-              узнаётся по коду. Поправленный в админке запуск получает пометку «Изменено вручную», и
-              таблица его больше не перезаписывает. Пропавший из таблицы — скрывается с сайта, но не
+              : сайт читает её сам раз в сутки ночью (02:37 по Астане) и по кнопке ниже. Группа
+              узнаётся по коду. Поправленная в админке получает пометку «Изменено вручную», и
+              таблица её больше не перезаписывает. Пропавшая из таблицы — скрывается с сайта, но не
               удаляется.
             </p>
             <p className={state?.error ? styles.error : styles.note}>
               {state?.fetchedAt
-                ? `Прочитана ${formatDateTime(state.fetchedAt)}, строк-запусков: ${state.rows}.`
+                ? `Прочитана ${formatDateTime(state.fetchedAt)}, строк с группами: ${state.rows}.`
                 : 'Таблица ещё ни разу не прочиталась — нажмите «Прочитать сейчас».'}{' '}
               {state?.error
                 ? `Последняя попытка ${formatDateTime(state.triedAt)} не удалась: ${state.error}.`
@@ -119,9 +119,9 @@ export async function ScheduleView(props: AdminViewServerProps) {
             {state && <Report state={state} />}
             <AdminTable
               id="launches-no-course"
-              title={`Запуски без курса на сайте: ${noCourse.length}`}
-              note="Курс не нашёлся ни по ссылке «Программа курса», ни по названию. Откройте запуск и выберите курс — или впишите название из таблицы в «Другие названия» курса, и при следующем чтении он найдётся сам."
-              head={['Запуск', 'Название в таблице', 'Начало']}
+              title={`Группы без курса на сайте: ${noCourse.length}`}
+              note="Курс не нашёлся ни по ссылке «Программа курса», ни по названию. Откройте группу и выберите курс — или впишите название из таблицы в «Другие названия» курса, и при следующем чтении он найдётся сам."
+              head={['Группа', 'Название в таблице', 'Начало']}
               rows={noCourse.map((doc) => [
                 <a key="l" href={edit(doc.id)}>
                   {doc.code || 'без кода'}
@@ -129,12 +129,12 @@ export async function ScheduleView(props: AdminViewServerProps) {
                 doc.titleInSheet ?? '—',
                 day(doc.start),
               ])}
-              empty="Все запуски связаны с курсами."
+              empty="Все группы связаны с курсами."
             />
             <AdminTable
               id="launches-list"
-              title={`Ближайшие запуски и с пометками: ${docs.length}`}
-              head={['Запуск', 'Курс', 'Даты', 'Тренер', 'Цена', 'На сайте', 'Пометки']}
+              title={`Ближайшие группы и с пометками: ${docs.length}`}
+              head={['Группа', 'Курс', 'Даты', 'Тренер', 'Цена', 'На сайте', 'Пометки']}
               rows={docs.map((doc) => {
                 const course = doc.course && typeof doc.course === 'object' ? doc.course : null
                 const trainer = doc.trainer && typeof doc.trainer === 'object' ? doc.trainer : null
@@ -155,7 +155,7 @@ export async function ScheduleView(props: AdminViewServerProps) {
                   marks.join(', ') || '—',
                 ]
               })}
-              empty="Запусков пока нет — нажмите «Прочитать сейчас»."
+              empty="Групп пока нет — нажмите «Прочитать сейчас»."
             />
           </>
         )

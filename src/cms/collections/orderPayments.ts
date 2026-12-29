@@ -1,7 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 import { CANCEL_LABELS, METHOD_LABELS, REFUND_PLACES } from '../../domain/orderMoney.mjs'
 import { isStaff } from '../access'
-import { textField } from '../fields'
+import { moneyField, textField } from '../fields'
 
 const nobody = () => false
 const options = (labels: Record<string, string>) =>
@@ -54,7 +54,7 @@ export const orderPayments: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'amount', label: 'Сумма, ₸', type: 'number', required: true },
+        moneyField('amount', 'Сумма, ₸', { required: true }),
         {
           name: 'what',
           label: 'Что это',

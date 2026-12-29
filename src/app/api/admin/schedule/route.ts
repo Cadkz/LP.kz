@@ -20,8 +20,8 @@ export async function POST(request: Request) {
     return null
   })
   const read = r
-    ? `Таблица прочитана: запусков ${state.rows}. Новых ${r.created}, обновлено ${r.updated}, скрыто (нет в таблице) ${r.missing}.`
-    : `Таблица прочитана: запусков ${state.rows}.`
+    ? `Таблица прочитана: групп ${state.rows}. Новых ${r.created}, обновлено ${r.updated}, скрыто (нет в таблице) ${r.missing}.`
+    : `Таблица прочитана: групп ${state.rows}.`
   return reply({
     message: openings?.opened ? `${read} Резерв: ${openingText(openings)}` : read,
   })

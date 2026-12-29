@@ -692,7 +692,7 @@ async function stepSchedule(payload: Payload): Promise<StepResult> {
   return {
     message: state.error
       ? `Расписание не прочиталось: ${state.error}. Нажмите «Прочитать сейчас» на странице «Расписание курсов».`
-      : `Расписание прочитано: запусков ${state.rows}, связаны с курсами и тренерами.`,
+      : `Расписание прочитано: групп ${state.rows}, связаны с курсами и тренерами.`,
     next: null,
     errors: state.report?.errors ?? [],
   }

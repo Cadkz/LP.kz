@@ -17,7 +17,7 @@ import { popularCourses } from '@/domain/homeCourses.mjs'
 import { getCatalog, getLaunches } from '@/lib/catalog'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getDirections, getHomeBlocks } from '@/lib/homePage'
-import { getNews } from '@/lib/news'
+import { getHomeNews } from '@/lib/news'
 import { countReviews } from '@/lib/reviews'
 import { courseProfessionLinks, coursePrograms } from '@/lib/searchHints'
 import { firstText, pageMetadata, SITE_NAME, siteUrl } from '@/lib/seo'
@@ -75,7 +75,7 @@ async function organizationJsonLd() {
 export default async function HomePage() {
   const [news, launches, catalog, organization, blocks, contacts, photos, reviews] =
     await Promise.all([
-      getNews(3),
+      getHomeNews(3),
       getLaunches({ course: { exists: true } }),
       getCatalog(),
       organizationJsonLd(),

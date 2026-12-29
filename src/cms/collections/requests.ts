@@ -19,11 +19,22 @@ export const courseRequests: CollectionConfig = {
     useAsTitle: 'number',
     defaultColumns: ['number', 'createdAt', 'kind', 'courseTitle', 'contactName', 'contactPhone'],
     description:
-      'Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
+      'Заявки с сайта. Менеджеры работают с ними в Битрикс24 (лиды); здесь — копия на случай, если связь с Битрикс24 не сработала. Состояние передачи — «Настройки и связи» → «Битрикс24».',
   },
   defaultSort: '-createdAt',
   access: { read: isStaff, create: nobody, update: nobody, delete: isAdmin },
   fields: [
+    // Кто, как связаться и что спросил — первым (аудит 28.12.2026, № 45).
+    {
+      type: 'row',
+      fields: [
+        textField('contactName', 'Имя', true),
+        textField('contactPhone', 'Телефон', true),
+        textField('contactEmail', 'Почта'),
+      ],
+    },
+    textField('company', 'Организация'),
+    { name: 'comment', label: 'Комментарий или вопрос', type: 'textarea' },
     { name: 'number', label: 'Номер', type: 'text', unique: true, required: true, index: true },
     {
       name: 'kind',
@@ -33,7 +44,7 @@ export const courseRequests: CollectionConfig = {
       options: [
         { label: 'Запись на курс', value: 'signup' },
         { label: 'Резерв', value: 'reserve' },
-        { label: 'Корпоративный запуск', value: 'corporate' },
+        { label: 'Обучение сотрудников', value: 'corporate' },
         { label: 'Вопрос', value: 'question' },
         { label: 'Программа курса (скачал PDF)', value: 'program' },
       ],
@@ -50,21 +61,11 @@ export const courseRequests: CollectionConfig = {
     },
     {
       type: 'row',
-      fields: [relation('course', 'Курс', 'courses'), relation('launch', 'Запуск', 'launches')],
+      fields: [relation('course', 'Курс', 'courses'), relation('launch', 'Группа', 'launches')],
     },
     textField('courseTitle', 'Курс (как был назван)'),
-    textField('launchText', 'Запуск (как был показан)'),
+    textField('launchText', 'Даты группы (как были показаны)'),
     { name: 'seats', label: 'Мест / человек в группе', type: 'number' },
-    {
-      type: 'row',
-      fields: [
-        textField('contactName', 'Имя', true),
-        textField('contactPhone', 'Телефон', true),
-        textField('contactEmail', 'Почта'),
-      ],
-    },
-    textField('company', 'Организация'),
-    { name: 'comment', label: 'Комментарий или вопрос', type: 'textarea' },
     textField('button', 'Нажатая кнопка'),
     textField('page', 'Страница'),
     {
@@ -73,7 +74,12 @@ export const courseRequests: CollectionConfig = {
       type: 'group',
       fields: [
         { name: 'accepted', label: 'Дано', type: 'checkbox' },
-        { name: 'at', label: 'Когда', type: 'date' },
+        {
+          name: 'at',
+          label: 'Когда',
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd.MM.yyyy HH:mm' } },
+        },
         textField('version', 'Версия текста'),
         { name: 'text', label: 'Текст, который видел клиент', type: 'textarea' },
       ],
@@ -179,7 +185,7 @@ export const courseSubscriptions: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     relation('course', 'Курс', 'courses'),
-    relation('launch', 'Запуск, на который вставал в резерв', 'launches'),
+    relation('launch', 'Группа, на которую вставал в резерв', 'launches'),
     relation('request', 'Заявка', 'course-requests'),
     relation('order', 'Заказ из корзины', 'orders'),
     { ...textField('email', 'Почта', true), admin: readOnly } as Field,
@@ -190,7 +196,7 @@ export const courseSubscriptions: CollectionConfig = {
       label: 'Когда открылась запись',
       fields: [
         { name: 'openedAt', label: 'Когда', type: 'date', admin: readOnly },
-        relation('openedLaunch', 'Открывшийся запуск', 'launches'),
+        relation('openedLaunch', 'Открывшаяся группа', 'launches'),
         {
           type: 'row',
           fields: [

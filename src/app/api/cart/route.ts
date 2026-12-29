@@ -81,6 +81,7 @@ export async function POST(request: Request) {
       bonus: result.bonus,
       payment: result.payment,
       email: result.email,
+      key: result.key,
       crm,
       mailed,
       invoice: result.invoice ? invoicePath(result.number, result.invoice) : null,

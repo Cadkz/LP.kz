@@ -1,5 +1,6 @@
 import type {
   Field,
+  NumberField,
   SelectField,
   TextareaFieldValidation,
   TextField,
@@ -58,6 +59,29 @@ export function translateTexts(fields: Field[], skip: ReadonlySet<string>): Fiel
 
 export function textField(name: string, label: string, required = false): Field {
   return { name, label, type: 'text', required }
+}
+
+const MONEY = '/components/AdminMoney/AdminMoney'
+
+/**
+ * Сумма, которую пишет только сервер (заказы, оплаты): в карточке и списке — «229 680», а не «229680». Для
+ * сумм, которые вписывает сотрудник, — обычное поле числа.
+ */
+export function moneyField(
+  name: string,
+  label: string,
+  { required = false, admin = {} }: { required?: boolean; admin?: NumberField['admin'] } = {},
+): Field {
+  return {
+    name,
+    label,
+    type: 'number',
+    required,
+    admin: {
+      ...admin,
+      components: { Field: `${MONEY}#MoneyField`, Cell: `${MONEY}#MoneyCell`, ...admin.components },
+    },
+  }
 }
 
 export function slugField(label = 'Адрес'): TextField {

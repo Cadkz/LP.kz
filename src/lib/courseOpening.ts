@@ -131,7 +131,7 @@ async function notify(
     await payload.update({
       collection: 'course-subscriptions',
       id: doc.id,
-      data: { mail: 'off', task: 'off', lastError: 'Курс или запуск удалён из админки' },
+      data: { mail: 'off', task: 'off', lastError: 'Курс или группа удалены из админки' },
       ...options,
     })
     return

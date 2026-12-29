@@ -1,7 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 import { MONEY_LABELS } from '../../domain/orderMoney.mjs'
 import { isAdmin, isStaff } from '../access'
-import { textField } from '../fields'
+import { moneyField, textField } from '../fields'
 import { PAYMENT_STATES } from './payments'
 
 const nobody = () => false
@@ -59,16 +59,16 @@ const items: Field = {
       fields: [
         { name: 'path', label: 'Путь', type: 'select', required: true, options: PATH_OPTIONS },
         relation('course', 'Курс', 'courses'),
-        relation('launch', 'Запуск', 'launches'),
+        relation('launch', 'Группа', 'launches'),
       ],
     },
     textField('courseTitle', 'Курс (как был назван)', true),
-    textField('launchText', 'Запуск (как был показан)'),
+    textField('launchText', 'Даты группы (как были показаны)'),
     {
       type: 'row',
       fields: [
         { name: 'seats', label: 'Мест / человек', type: 'number', required: true },
-        { name: 'price', label: 'Цена за слушателя, ₸', type: 'number' },
+        moneyField('price', 'Цена за слушателя, ₸'),
         {
           name: 'mode',
           label: 'Как платит',
@@ -83,14 +83,14 @@ const items: Field = {
     {
       type: 'row',
       fields: [
-        { name: 'due', label: 'К оплате по строке, ₸', type: 'number' },
-        { name: 'rest', label: 'Остаток до старта, ₸', type: 'number' },
-        { name: 'installmentMonthly', label: 'Рассрочка: в месяц, ₸', type: 'number' },
+        moneyField('due', 'К оплате по строке, ₸'),
+        moneyField('rest', 'Остаток до старта, ₸'),
+        moneyField('installmentMonthly', 'Рассрочка: в месяц, ₸'),
         { name: 'installmentMonths', label: 'Рассрочка, мес.', type: 'number' },
-        { name: 'bonus', label: 'Бонусы клиенту, ₸', type: 'number' },
+        moneyField('bonus', 'Бонусы клиенту, ₸'),
       ],
     },
-    { name: 'launchSnapshot', label: 'Запуск для счёта', type: 'json', admin: { hidden: true } },
+    { name: 'launchSnapshot', label: 'Группа для счёта', type: 'json', admin: { hidden: true } },
     {
       // Клиент отказался от этого курса, деньги вернули: места, уроков и напоминаний больше нет.
       name: 'refusedAt',
@@ -110,6 +110,13 @@ const single = (field: Field): Field =>
       ...('admin' in field ? field.admin : {}),
       condition: (data: { items?: unknown[] }) => !data?.items?.length,
     },
+  }) as Field
+
+/** Поля организации: у частного лица они всегда пустые. */
+const ofCompany = (field: Field): Field =>
+  ({
+    ...field,
+    admin: { condition: (_: unknown, buyer?: { type?: string }) => buyer?.type === 'company' },
   }) as Field
 
 /** Покупатель: физлицо или организация (у организации — название, БИН, юридический адрес). */
@@ -139,9 +146,9 @@ const buyer: Field = {
     {
       type: 'row',
       fields: [
-        textField('company', 'Организация'),
-        textField('bin', 'БИН'),
-        textField('address', 'Юридический адрес'),
+        ofCompany(textField('company', 'Организация')),
+        ofCompany(textField('bin', 'БИН')),
+        ofCompany(textField('address', 'Юридический адрес')),
       ],
     },
   ],
@@ -173,11 +180,19 @@ export const orders: CollectionConfig = {
       beforeListTable: ['/components/OrderFilters/OrderFilters#OrderFilters'],
     },
     description:
-      'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. «Без оплаты» — резерв и заявки из корзины. Состояние передачи — «Сервис» → «Битрикс24 и заявки».',
+      'Заказы с сайта. Менеджеры работают с ними в Битрикс24 (сделки); здесь — неизменяемая копия заказа, счёт и отметка об оплате: Kaspi, рассрочку и счёт отмечает менеджер, карту — банк. «Без оплаты» — резерв и заявки из корзины. Состояние передачи — «Настройки и связи» → «Битрикс24».',
   },
   defaultSort: '-createdAt',
   access: { read: isStaff, create: nobody, update: nobody, delete: isAdmin },
   fields: [
+    // Кто и как связаться — первым: за этим карточку и открывают (аудит 28.12.2026, № 45).
+    buyer,
+    {
+      name: 'comment',
+      label: 'Комментарий покупателя',
+      type: 'textarea',
+      admin: { condition: (data) => Boolean(data?.comment) },
+    },
     {
       // Деньги по заказу и кнопка «Оплата получена» (15.12.2026): данные берёт сама у сервера.
       name: 'moneyPanel',
@@ -230,8 +245,8 @@ export const orders: CollectionConfig = {
       options: Object.entries(MONEY_LABELS).map(([value, label]) => ({ value, label })),
       admin: hiddenInForm,
     },
-    { name: 'received', label: 'Оплачено всего, ₸', type: 'number', admin: hiddenInForm },
-    { name: 'leftToPay', label: 'Осталось оплатить, ₸', type: 'number', admin: hiddenInForm },
+    moneyField('received', 'Оплачено всего, ₸', { admin: hiddenInForm }),
+    moneyField('leftToPay', 'Осталось оплатить, ₸', { admin: hiddenInForm }),
     {
       name: 'paymentState',
       label: 'Оплата картой',
@@ -246,25 +261,19 @@ export const orders: CollectionConfig = {
           'Ставит сайт после подтверждения банка (Halyk ePay). Попытки оплаты — «Оплаты картой».',
       },
     },
-    {
-      name: 'paidAmount',
-      label: 'Оплачено картой, ₸',
-      type: 'number',
+    moneyField('paidAmount', 'Оплачено картой, ₸', {
       admin: { position: 'sidebar', condition: byCard },
-    },
+    }),
     {
       name: 'promoCode',
       label: 'Промокод',
       type: 'text',
       index: true,
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', condition: (data) => Boolean(data?.promoCode) },
     },
-    {
-      name: 'promoDiscount',
-      label: 'Скидка по промокоду, ₸',
-      type: 'number',
-      admin: { position: 'sidebar' },
-    },
+    moneyField('promoDiscount', 'Скидка по промокоду, ₸', {
+      admin: { position: 'sidebar', condition: (data) => Boolean(data?.promoCode) },
+    }),
     {
       name: 'payReminderAt',
       label: 'Напомнили об оплате',
@@ -313,19 +322,16 @@ export const orders: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'payNow', label: 'Сразу, ₸', type: 'number' },
-        { name: 'afterConfirm', label: 'После подтверждения, ₸', type: 'number' },
-        { name: 'rest', label: 'Остаток по броням до старта, ₸', type: 'number' },
-        { name: 'total', label: 'Всего по заказу, ₸', type: 'number', required: true },
-        {
-          name: 'bonus',
-          label: 'Бонусы клиенту, ₸',
-          type: 'number',
+        moneyField('payNow', 'Сразу, ₸'),
+        moneyField('afterConfirm', 'После подтверждения, ₸'),
+        moneyField('rest', 'Остаток по броням до старта, ₸'),
+        moneyField('total', 'Всего по заказу, ₸', { required: true }),
+        moneyField('bonus', 'Бонусы клиенту, ₸', {
           admin: {
             description:
-              'Оплата без рассрочки (решение 08.12): начислить после полной оплаты. Пока нет личного кабинета — учитывает менеджер.',
+              'Появятся у клиента в личном кабинете сами, когда заказ оплатят полностью и без рассрочки. Списать бонусы — «Оплата получена», способ «Бонусы».',
           },
-        },
+        }),
       ],
     },
     {
@@ -339,7 +345,7 @@ export const orders: CollectionConfig = {
           options: PAYMENT_OPTIONS,
         },
         single({ name: 'installmentMonths', label: 'Рассрочка, мес.', type: 'number' }),
-        single({ name: 'installmentMonthly', label: 'Платёж в месяц, ₸', type: 'number' }),
+        single(moneyField('installmentMonthly', 'Платёж в месяц, ₸')),
       ],
     },
     {
@@ -349,22 +355,20 @@ export const orders: CollectionConfig = {
       fields: [
         {
           type: 'row',
-          fields: [relation('course', 'Курс', 'courses'), relation('launch', 'Запуск', 'launches')],
+          fields: [relation('course', 'Курс', 'courses'), relation('launch', 'Группа', 'launches')],
         },
         textField('courseTitle', 'Курс (как был назван)'),
-        textField('launchText', 'Запуск (как был показан)'),
+        textField('launchText', 'Даты группы (как были показаны)'),
         {
           type: 'row',
           fields: [
             { name: 'seats', label: 'Мест', type: 'number' },
-            { name: 'price', label: 'Цена за слушателя, ₸', type: 'number' },
+            moneyField('price', 'Цена за слушателя, ₸'),
           ],
         },
         listenersField('Слушатели (для сертификатов)'),
       ],
     },
-    buyer,
-    { name: 'comment', label: 'Комментарий покупателя', type: 'textarea' },
     textField('page', 'Страница'),
     {
       name: 'mail',
@@ -383,7 +387,12 @@ export const orders: CollectionConfig = {
       type: 'group',
       fields: [
         { name: 'accepted', label: 'Дано', type: 'checkbox' },
-        { name: 'at', label: 'Когда', type: 'date' },
+        {
+          name: 'at',
+          label: 'Когда',
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'dd.MM.yyyy HH:mm' } },
+        },
         textField('version', 'Версия текста'),
         { name: 'text', label: 'Текст, который видел покупатель', type: 'textarea' },
       ],
@@ -403,7 +412,7 @@ export const orders: CollectionConfig = {
         textField('fingerprint', 'Отпечаток данных формы'),
         {
           name: 'launchSnapshot',
-          label: 'Запуск для счёта (код, даты, формат)',
+          label: 'Группа для счёта (код, даты, формат)',
           type: 'json',
           // Показ поля тянул редактор кода с чужого сервера при каждом открытии заказа.
           admin: { hidden: true },

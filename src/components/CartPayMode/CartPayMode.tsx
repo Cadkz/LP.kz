@@ -13,6 +13,8 @@ type Props = {
   refundable: boolean
   /** Последний день доплаты; у курсов разные старты — null. */
   restUntil: string | null
+  /** Старты разные: остаток и срок каждого курса; иначе пусто. */
+  restByCourse: { key: string; title: string; rest: number; until: string }[]
   /** Выбрана рассрочка Kaspi: бронь к ней не добавляется. */
   credit: boolean
   onChange: (mode: PayMode) => void
@@ -22,7 +24,8 @@ type Props = {
  * Сколько платить сейчас — один выбор на весь заказ (аудит 14.12), сразу под курсом: это меняет сумму,
  * поэтому спрашиваем до данных и способа оплаты (аудит 25.12.2026, № 28):
  * вся сумма или только бронь. Бронь закрепляет место, пока человек сравнивает учебные центры;
- * остаток — до начала курса. Условия брони — сразу под выбором.
+ * остаток — до начала курса. Условия брони — сразу под выбором. Остаток, его срок и правила брони в
+ * корзине только здесь (аудит 28.12.2026, № 12): в строке курса и в итоге они повторялись.
  */
 export function CartPayMode({
   value,
@@ -31,6 +34,7 @@ export function CartPayMode({
   cancelDays,
   refundable,
   restUntil,
+  restByCourse,
   credit,
   onChange,
 }: Props) {
@@ -66,7 +70,18 @@ export function CartPayMode({
         ))}
       </div>
       {value === 'booking' && (
-        <p className={styles.terms}>{bookingTerms(cancelDays, refundable)}</p>
+        <div className={styles.terms}>
+          <p>{bookingTerms(cancelDays, refundable)}</p>
+          {restByCourse.length > 0 && (
+            <ul aria-label="Остаток по курсам">
+              {restByCourse.map((course) => (
+                <li key={course.key}>
+                  {course.title}: остаток {formatKzt(course.rest)} — {course.until}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {credit && (
         <p className={styles.terms}>

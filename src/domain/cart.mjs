@@ -25,7 +25,7 @@ export const CART_MAX_LINES = 10
 export const CART_PATH_TEXT = /** @type {const} */ ({
   pay: {
     label: 'Оплата на сайте',
-    note: 'Места есть. Место закрепим за вами сразу после оплаты.',
+    note: 'Место закрепим за вами сразу после оплаты.',
   },
   confirm: {
     label: 'Оплата после звонка менеджера',
@@ -40,6 +40,14 @@ export const CART_PATH_TEXT = /** @type {const} */ ({
     note: 'Дат пока нет. Менеджер подберёт ближайшую группу и позвонит. Платить сейчас не нужно.',
   },
 })
+
+/**
+ * Что будет дальше с курсом, который оплачивают на сайте. «Места есть» — только если менеджер вписал
+ * свободные места у группы: иначе сайт обещал бы то, чего не знает (аудит 28.12.2026, № 11).
+ * @param {{ path: CartPath, seatsLeft: number | null }} line
+ */
+export const pathNote = ({ path, seatsLeft }) =>
+  path === 'pay' && seatsLeft ? `Места есть. ${CART_PATH_TEXT.pay.note}` : CART_PATH_TEXT[path].note
 
 /** Заявка на курс в записи: группу не подбирают, дат нет (аудит 25.12.2026, № 5). */
 export const RECORDED_NOTE =

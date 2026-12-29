@@ -61,6 +61,8 @@ export type CartOrderResult =
       bonus: number
       payment: CartMethod
       email: string
+      /** Ключ этого заказа: с ним открывается его страница и счёт. */
+      key: string
       invoice: string | null
       /** Ссылка на оплату картой на сайте (страница заказа → Halyk); null — платить не здесь. */
       pay: string | null
@@ -413,6 +415,7 @@ export async function submitCart(
       // На странице оплаты карту могли сменить на счёт в Kaspi — показываем то, что в заказе.
       payment: existing.payment,
       email: existing.buyer.email ?? '',
+      key: existing.invoiceToken ?? '',
       invoice: access === 'off' ? null : (existing.invoiceToken ?? null),
       pay:
         (existing.received ?? 0) > 0 || existing.closedAt
@@ -470,6 +473,7 @@ export async function submitCart(
     bonus: totalBonus(priced),
     payment: request.payment,
     email: request.buyer.email,
+    key: saved.key,
     invoice: saved.invoice,
     pay,
     courses,

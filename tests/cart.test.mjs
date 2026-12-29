@@ -17,6 +17,7 @@ import {
   lineBonus,
   linePayment,
   normalizeCart,
+  pathNote,
   seatsLimitText,
   waitingKinds,
   waitingText,
@@ -230,4 +231,14 @@ test('предел мест объясняем: свободные места, �
     seatsLimitText({ seatsLeft: null, seatsMax: 50, launchId: null }),
     'В одном заказе — не больше 50 мест.',
   )
+})
+
+test('«Места есть» — только если число мест вписано (аудит 28.12.2026, № 11)', () => {
+  assert.equal(
+    pathNote({ path: 'pay', seatsLeft: null }),
+    'Место закрепим за вами сразу после оплаты.',
+  )
+  assert.match(pathNote({ path: 'pay', seatsLeft: 3 }), /^Места есть\. Место закрепим/)
+  for (const path of ['confirm', 'reserve', 'request'])
+    assert.doesNotMatch(pathNote({ path, seatsLeft: 3 }), /Места есть/)
 })

@@ -59,7 +59,8 @@ test('вся сумма или бронь — под курсом; доплат�
   await expect(first.locator('input[name="payMode"]')).toHaveCount(2)
   await first.locator('input[name="payMode"]').last().check()
   await expect(first).toContainText(/остаток .+ не позже \d+ [а-я]+/)
-  await expect(page.locator('aside')).toContainText(/Остаток — не позже \d+ [а-я]+/)
+  // Остаток со сроком — один раз, в этом выборе (аудит 28.12.2026, № 12).
+  await expect(page.locator('aside')).not.toContainText(/остаток/i)
   await page.locator('input[name="payment"][value="kaspi-credit"]').check()
   await expect(first).toContainText('бронь не нужна')
   await expect(first.locator('input[name="payMode"]').first()).toBeChecked()

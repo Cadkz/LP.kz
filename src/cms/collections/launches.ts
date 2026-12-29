@@ -38,7 +38,7 @@ const beforeDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
   })
   if (totalDocs)
     throw new APIError(
-      'По этому запуску есть группа в личном кабинете. Чтобы убрать курс с сайта, поставьте статус «Отменён».',
+      'У этой группы есть ученики и уроки в личном кабинете. Чтобы убрать её с сайта, поставьте статус «Отменена».',
       409,
       null,
       true,
@@ -123,7 +123,7 @@ const sidebar = (field: Field): Field =>
  */
 export const launches: CollectionConfig = {
   slug: 'launches',
-  labels: { singular: 'Запуск курса', plural: 'Запуски курсов' },
+  labels: { singular: 'Группа', plural: 'Даты групп' },
   // Гостям запуски через API не отдаём (здесь ссылка на занятие): страницы сайта читают их сами.
   access: { read: isStaff, create: isEditor, update: isEditor, delete: isAdmin },
   admin: {
@@ -131,9 +131,9 @@ export const launches: CollectionConfig = {
     defaultColumns: ['label', 'course', 'start', 'status', 'manualEdit', 'missing'],
     listSearchableFields: ['code', 'titleInSheet', 'teacherName'],
     description:
-      'Запуски приходят из Google-таблицы «Расписание курсов» (раз в сутки и кнопкой «Прочитать ' +
-      'сейчас» на странице «Расписание курсов»). Поправленный здесь запуск таблица больше не ' +
-      'перезаписывает. Свой запуск без таблицы (корпоративная группа) можно завести кнопкой «Создать».',
+      'Группы приходят из Google-таблицы «Расписание курсов» (раз в сутки и кнопкой «Прочитать ' +
+      'сейчас» в «Настройки и связи» → «Google-таблица расписания»). Поправленную здесь группу таблица ' +
+      'больше не перезаписывает. Свою группу без таблицы (для компании) можно завести кнопкой «Создать».',
   },
   defaultSort: 'start',
   hooks: {
@@ -142,7 +142,7 @@ export const launches: CollectionConfig = {
     beforeDelete: [beforeDelete],
   },
   fields: [
-    { name: 'label', type: 'text', admin: { hidden: true } },
+    { name: 'label', label: 'Группа', type: 'text', admin: { hidden: true } },
     {
       // Группа личного кабинета по этому запуску: открыть или создать.
       name: 'groupLink',
@@ -164,8 +164,8 @@ export const launches: CollectionConfig = {
       defaultValue: 'open',
       options: [
         { label: 'Набор открыт', value: 'open' },
-        { label: 'Запущен (идёт, набор закрыт)', value: 'started' },
-        { label: 'Отменён', value: 'cancelled' },
+        { label: 'Идёт, набор закрыт', value: 'started' },
+        { label: 'Отменена', value: 'cancelled' },
       ],
       admin: { position: 'sidebar' },
     },
@@ -186,8 +186,8 @@ export const launches: CollectionConfig = {
       defaultValue: false,
       admin: {
         description:
-          'Ставится сама, если поправить запуск из таблицы. Таблица его больше не меняет. ' +
-          'Снимите галочку и сохраните — запуск вернётся как в таблице.',
+          'Ставится сама, если поправить группу из таблицы. Таблица её больше не меняет. ' +
+          'Снимите галочку и сохраните — всё станет как в таблице.',
       },
     }),
     sidebar({
@@ -197,7 +197,7 @@ export const launches: CollectionConfig = {
       defaultValue: false,
       admin: {
         readOnly: true,
-        description: 'Строка пропала из таблицы: запуск скрыт с сайта, но не удалён.',
+        description: 'Строка пропала из таблицы: группа скрыта с сайта, но не удалена.',
       },
     }),
     sidebar({
@@ -207,7 +207,7 @@ export const launches: CollectionConfig = {
       defaultValue: 'admin',
       options: [
         { label: 'Из таблицы', value: 'sheet' },
-        { label: 'Заведён в админке', value: 'admin' },
+        { label: 'Заведена в админке', value: 'admin' },
       ],
       admin: { readOnly: true },
     }),
@@ -215,7 +215,7 @@ export const launches: CollectionConfig = {
       type: 'row',
       fields: [
         {
-          ...textField('code', 'Код запуска'),
+          ...textField('code', 'Код группы'),
           unique: true,
           index: true,
           admin: { description: 'Как в таблице, например 2611-ACADa.' },
@@ -295,7 +295,7 @@ export const launches: CollectionConfig = {
       label: 'Продажи на сайте: ранняя цена, места, ссылка на занятие',
       admin: {
         description:
-          'Честная срочность (GROWTH 8): показываем только то, что вписано здесь. Свободные места сайт уменьшает сам: после оплаты картой и после отметки «Оплата получена» в заказе. Вручную за такие заказы их не уменьшайте.',
+          'Сайт показывает только то, что вписано здесь. Свободные места сайт уменьшает сам: после оплаты картой и после отметки «Оплата получена» в заказе. Вручную за такие заказы их не уменьшайте.',
       },
       fields: [
         {

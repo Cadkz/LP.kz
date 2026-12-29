@@ -1,0 +1,20 @@
+/* Та же спокойная плашка, что у условий брони: это подсказка, а не ошибка. */
+.note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.note a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.note a:hover {
+  color: var(--color-link-hover);
+}
