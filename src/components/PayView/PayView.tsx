@@ -20,6 +20,8 @@ type Props = {
   /** Вернулся со страницы банка: ok — «успешно», fail — «не прошла» (по словам браузера). */
   back: 'ok' | 'fail' | null
   lastState: Payment['state'] | null
+  /** Банк только что отказал до страницы оплаты: карта не работает, повтор не поможет. */
+  refused: boolean
   /** Сколько можно заплатить картой сейчас; 0 — нельзя. */
   due: number
   /** Группу отменили: брать деньги не за что. */
@@ -65,14 +67,18 @@ function heading(state: ReturnType<typeof status>, courses: number, company: boo
 }
 
 /** Что сказать о платеже — только то, что подтвердил банк. `part` — внесена бронь, есть остаток. */
-function status(order: Order, props: Pick<Props, 'back' | 'lastState' | 'gone' | 'waiting'>) {
-  const { back, lastState, gone, waiting } = props
+function status(
+  order: Order,
+  props: Pick<Props, 'back' | 'lastState' | 'refused' | 'gone' | 'waiting'>,
+) {
+  const { back, lastState, refused, gone, waiting } = props
   if (order.moneyState === 'closed') return 'closed'
   if (order.moneyState === 'refunded') return 'refunded'
   if (gone) return 'gone'
   if (order.moneyState === 'paid') return 'paid'
   if (order.paymentState === 'mismatch' || lastState === 'mismatch') return 'mismatch'
   if (waiting) return waiting.kind === 'application' ? 'application' : 'other'
+  if (refused) return 'refused'
   if (back === 'ok' && lastState === 'new') return 'waiting'
   if (back === 'fail' && lastState !== 'paid') return 'failed'
   if ((order.received ?? 0) > 0) return 'part'
@@ -182,6 +188,21 @@ export function PayView(props: Props) {
             <p>Оплата не прошла, деньги не списаны. Попробуйте ещё раз — можно другой картой.</p>
           </div>
         )}
+        {state === 'refused' && (
+          <div className={`${styles.note} ${styles.bad}`} role="alert">
+            <CircleAlert size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
+            <div>
+              <p className={styles.head}>Оплата картой временно не работает</p>
+              <p>
+                Банк сейчас не принимает оплату на сайте. Дело не в вашей карте. Деньги не списаны,
+                заказ сохранён.
+                {kaspiAt
+                  ? ' Можно оплатить через Kaspi.kz.'
+                  : ' Попробуйте позже или позвоните нам — поможем оплатить.'}
+              </p>
+            </div>
+          </div>
+        )}
         {(part ? due > 0 : state !== 'paid') && !NO_CARD.has(state) && (
           <section className={styles.card}>
             <p className={styles.label}>
@@ -189,12 +210,22 @@ export function PayView(props: Props) {
             </p>
             <p className={styles.amount}>{formatKzt(amount)}</p>
             <RefundTerms terms={refund} />
+            {state === 'refused' && kaspiAt && (
+              <PayByKaspi number={order.number} payKey={payKey} invoiceAt={kaspiAt} main />
+            )}
             {due > 0 && online ? (
               <HalykPayButton
                 number={order.number}
                 payKey={payKey}
                 amount={amount}
-                label={state === 'failed' ? `Оплатить ещё раз ${formatKzt(amount)}` : undefined}
+                label={
+                  state === 'refused'
+                    ? 'Попробовать картой ещё раз'
+                    : state === 'failed'
+                      ? `Оплатить ещё раз ${formatKzt(amount)}`
+                      : undefined
+                }
+                quiet={state === 'refused'}
               />
             ) : (
               <p>Оплата картой на сайте сейчас недоступна — менеджер пришлёт ссылку на оплату.</p>
@@ -210,7 +241,7 @@ export function PayView(props: Props) {
                 срок 01/27, CVC 321.
               </p>
             )}
-            {kaspiAt && state !== 'waiting' && (
+            {kaspiAt && state !== 'waiting' && state !== 'refused' && (
               <PayByKaspi number={order.number} payKey={payKey} invoiceAt={kaspiAt} />
             )}
           </section>

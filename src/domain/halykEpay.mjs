@@ -113,7 +113,28 @@ export function sameSecret(expected, received) {
  */
 
 /** Ошибка связи с банком или отказ банка. Текст без ключей — его можно писать в журнал. */
-export class EpayError extends Error {}
+export class EpayError extends Error {
+  /**
+   * Банк ответил отказом (4xx): ключи, терминал или сам запрос он не принимает — повтор не поможет.
+   * Сбой (5xx) и молчание — не отказ: через минуту может заработать.
+   */
+  refused = false
+}
+
+/** Попытка, которой банк не дал начаться: карту человек ещё не вводил (`bankStatus` попытки). */
+export const NOT_STARTED = 'ОТКАЗ ДО ОПЛАТЫ'
+/** Сколько помним такой отказ: потом страница снова предлагает карту как обычно. */
+const REFUSED_MS = 60 * 60_000
+
+/**
+ * Карта сейчас не работает: последняя попытка заказа — недавний отказ банка до страницы оплаты.
+ * @param {{ state: string, bankStatus?: string | null, createdAt: string } | null} attempt
+ * @param {Date} now
+ */
+export const cardRefused = (attempt, now) =>
+  attempt?.state === 'failed' &&
+  attempt.bankStatus === NOT_STARTED &&
+  now.getTime() - new Date(attempt.createdAt).getTime() < REFUSED_MS
 
 /**
  * Итог проверки статуса платежа в банке.
@@ -247,10 +268,15 @@ export function createEpayClient(config, fetch) {
     form.set('terminal', config.terminalId)
     for (const [key, value] of Object.entries(extra)) form.set(key, value)
     const reply = await request('токен', urls.token, { method: 'POST', body: form })
-    if (!reply.ok || typeof reply.body?.access_token !== 'string')
-      throw new EpayError(
+    if (!reply.ok || typeof reply.body?.access_token !== 'string') {
+      const error = new EpayError(
         `Halyk ePay, токен: ответ ${reply.status}${reply.body?.message ? ` — ${String(reply.body.message).slice(0, 120)}` : ''}`,
       )
+      // 408 и 429 — «подождите», а не отказ.
+      error.refused =
+        reply.status >= 400 && reply.status < 500 && reply.status !== 408 && reply.status !== 429
+      throw error
+    }
     return reply.body
   }
 

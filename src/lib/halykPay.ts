@@ -22,7 +22,12 @@ function loadScript(src: string) {
   })
 }
 
-export type PayStart = { state: 'redirect' } | { state: 'paid' } | { state: 'error'; error: string }
+export type PayStart =
+  | { state: 'redirect' }
+  | { state: 'paid' }
+  | { state: 'error'; error: string }
+  /** Банк не принимает оплату: повтор не поможет, на странице заказа — другой способ. */
+  | { state: 'refused'; error: string }
 
 /** Номер заказа и ключ из ссылки вида /pay/<номер>?key=… (её отдаёт сервер после заказа). */
 export function parsePayPath(path: string) {
@@ -31,6 +36,10 @@ export function parsePayPath(path: string) {
   const key = url.searchParams.get('key') ?? ''
   return number && key ? { number, key } : null
 }
+
+/** Страница оплаты заказа — та же ссылка, что в письме, без следов прошлой попытки. */
+export const orderPayPath = (number: string, key: string) =>
+  `/pay/${encodeURIComponent(number)}?${new URLSearchParams({ key })}`
 
 /**
  * Оплата заказа картой: сервер создаёт попытку и отдаёт объект для halyk.pay (сумму считает
@@ -46,6 +55,7 @@ export async function startHalykPay(number: string, key: string): Promise<PaySta
     })
     reply = await response.json().catch(() => ({}))
     if (reply.status === 'paid') return { state: 'paid' }
+    if (reply.status === 'bank_refused') return { state: 'refused', error: String(reply.error) }
     if (!response.ok || reply.status !== 'ready')
       return {
         state: 'error',

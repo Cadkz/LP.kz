@@ -425,3 +425,30 @@ test('экран 1200 с полосой прокрутки Windows: шапка �
   }
   await browser.close()
 })
+
+test('банк не принимает карты: без совета «другой картой», счёт в Kaspi — первым', async ({
+  page,
+  person,
+  problems,
+  request,
+}) => {
+  await putInCart(page, { slug: 'stend-kurs-13', title: 'Учебный курс стенда № 13' })
+  await fillPerson(page, person)
+  const pay = page.locator('aside button[type="submit"]')
+  const amount = Number((await pay.innerText()).replace(/\D/g, ''))
+  await request.post(`${OUTSIDE_URL}/bank/refuse`, { data: { amount } })
+  await page.locator('input[name="payment"][value="card"]').check()
+  await send(page)
+  await expect(page).toHaveURL(/\/pay\/[^/]+\?key=/, { timeout: 20_000 })
+  const main = page.locator('main')
+  await expect(main).toContainText('Оплата картой временно не работает')
+  await expect(main).toContainText('деньги не списаны')
+  await expect(main).not.toContainText(/другой\sкартой|через\sминуту/)
+  await page.getByRole('button', { name: 'Попробовать картой ещё раз' }).click()
+  await expect(main).toContainText('Деньги не списаны, заказ сохранён')
+  await noSideScroll(page)
+  await askKaspi(page, 'Пришлём счёт в Kaspi.kz:')
+  // Отказ банка сайт честно отдаёт кодом 503 — здесь это не поломка.
+  expect(problems.every((text) => /^503 .+\/api\/pay\/start$/.test(text))).toBe(true)
+  problems.length = 0
+})

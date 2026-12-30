@@ -7,6 +7,12 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* Карта не работает — счёт первым, черта сверху не нужна. */
+.main {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .text {
   margin: 0;
 }

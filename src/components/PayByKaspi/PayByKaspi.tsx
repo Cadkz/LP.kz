@@ -10,10 +10,12 @@ type Props = {
   payKey: string
   /** Когда придёт счёт: «сегодня до 18:00». */
   invoiceAt: string
+  /** Карта сейчас не работает: счёт — главный способ. */
+  main?: boolean
 }
 
 /** Карта не прошла — счёт в Kaspi.kz на этот же заказ (аудит 28.12.2026, № 2). */
-export function PayByKaspi({ number, payKey, invoiceAt }: Props) {
+export function PayByKaspi({ number, payKey, invoiceAt, main }: Props) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -37,12 +39,12 @@ export function PayByKaspi({ number, payKey, invoiceAt }: Props) {
   }
 
   return (
-    <div className={styles.kaspi}>
+    <div className={`${styles.kaspi} ${main ? styles.main : ''}`}>
       <p className={styles.text}>
-        Не получается картой? Пришлём счёт в Kaspi.kz на ваш номер {invoiceAt}. Заказ останется тот
-        же, оформлять заново не нужно.
+        {main ? '' : 'Не получается картой? '}Пришлём счёт в Kaspi.kz на ваш номер {invoiceAt}.
+        Заказ останется тот же, оформлять заново не нужно.
       </p>
-      <Button variant="outline" onClick={ask} disabled={busy}>
+      <Button variant={main ? 'primary' : 'outline'} onClick={ask} disabled={busy}>
         {busy ? 'Проверяем оплату…' : 'Получить счёт в Kaspi.kz'}
       </Button>
       {error && (

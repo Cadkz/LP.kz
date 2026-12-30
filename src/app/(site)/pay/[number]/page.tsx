@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PayView } from '@/components/PayView/PayView'
+import { cardRefused } from '@/domain/halykEpay.mjs'
 import { invoiceTime } from '@/domain/invoiceTime.mjs'
 import { getContacts } from '@/lib/contacts'
 import { checkOrderPayment, dueByCard, halykConfig, lastPayment, orderByKey } from '@/lib/halyk'
@@ -57,6 +58,7 @@ export default async function PayPage({ params, searchParams }: Props) {
       payKey={key}
       back={back === 'ok' || back === 'fail' ? back : null}
       lastState={attempt?.state ?? null}
+      refused={cardRefused(attempt, new Date())}
       due={due}
       gone={gone}
       online={config !== null}

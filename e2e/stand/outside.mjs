@@ -85,6 +85,9 @@ async function bodyOf(request) {
   return Buffer.concat(chunks).toString('utf8')
 }
 
+/** Суммы, на которые банк отказывает ещё до страницы оплаты. */
+const refusals = new Set()
+
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://stand')
   const json = (body, status = 200) => {
@@ -100,8 +103,15 @@ createServer(async (request, response) => {
     return json(letters.filter((letter) => !to || letter.to.includes(to)).map(readLetter))
   }
   if (url.pathname === '/bank/oauth2/token') {
-    await bodyOf(request)
+    const amount = (await bodyOf(request)).match(/name="amount"\r\n\r\n(\d+)/)?.[1]
+    // Как настоящий банк 30.12.2026: платёж на эту сумму он не даёт начать.
+    if (amount && refusals.has(Number(amount)))
+      return json({ code: 401, message: 'Нет необходимых данных' }, 401)
     return json({ access_token: 'stand-token', token_type: 'Bearer', expires_in: 1200 })
+  }
+  if (url.pathname === '/bank/refuse') {
+    refusals.add(JSON.parse(await bodyOf(request)).amount)
+    return json({ ok: true })
   }
   // Покупатель заплатил на странице банка: запоминаем и, как настоящий банк, уведомляем сайт.
   if (url.pathname === '/bank/pay') {

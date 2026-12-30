@@ -13,6 +13,7 @@ import {
   epayConfig,
   epayPhone,
   makeInvoiceId,
+  NOT_STARTED,
   paymentDescription,
   readPaymentStatus,
   sameSecret,
@@ -97,6 +98,8 @@ export type StartResult =
   | { status: 'off' }
   | { status: 'too_many' }
   | { status: 'bank_error' }
+  /** Банк отказал до страницы оплаты: повтор не поможет, предлагаем другой способ. */
+  | { status: 'bank_refused' }
 
 /**
  * Новая попытка оплаты: проверяем в банке недавние незавершённые (вдруг человек уже заплатил и
@@ -196,16 +199,18 @@ export async function startPayment(
       'Halyk ePay: токен на платёж не получен',
       error instanceof Error ? error.message : error,
     )
+    const refused = error instanceof EpayError && error.refused
     await payload.update({
       collection: 'payments',
       id: attempt.id,
       data: {
         state: 'failed',
+        ...(refused ? { bankStatus: NOT_STARTED } : {}),
         reason: error instanceof EpayError ? error.message : 'Нет связи с банком',
       },
       ...options,
     })
-    return { status: 'bank_error' }
+    return { status: refused ? 'bank_refused' : 'bank_error' }
   }
 }
 

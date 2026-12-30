@@ -4,12 +4,14 @@ import { paymentComment, toBitrix24PaymentTodo } from '../src/domain/bitrix24Pay
 import { movesForward, readStages, stageAfterPayment } from '../src/domain/bitrix24Stage.mjs'
 import {
   attemptBusy,
+  cardRefused,
   createEpayClient,
   EPAY_PUBLIC_TEST,
   EpayError,
   epayConfig,
   epayPhone,
   makeInvoiceId,
+  NOT_STARTED,
   paymentDescription,
   readPaymentStatus,
   sameSecret,
@@ -179,6 +181,25 @@ test('клиент: статус с токеном, ошибки без ключ
   )
   const offline = createEpayClient(CONFIG, fakeBank([]).fetch)
   await assert.rejects(() => offline.token(), /нет связи/)
+})
+
+test('отказ банка — не сбой: повтор не поможет; страница помнит его час', async () => {
+  const refusedBy = async (status) => {
+    const bank = fakeBank([['/oauth2/token', () => [status, { message: 'Нет данных' }]]])
+    return createEpayClient(CONFIG, bank.fetch)
+      .token()
+      .catch((error) => error.refused)
+  }
+  assert.equal(await refusedBy(401), true)
+  assert.equal(await refusedBy(400), true)
+  assert.equal(await refusedBy(429), false)
+  assert.equal(await refusedBy(503), false)
+  const now = new Date('2026-12-30T13:00:00Z')
+  const attempt = { state: 'failed', bankStatus: NOT_STARTED, createdAt: '2026-12-30T12:50:00Z' }
+  assert.equal(cardRefused(attempt, now), true)
+  assert.equal(cardRefused({ ...attempt, createdAt: '2026-12-30T11:50:00Z' }, now), false)
+  assert.equal(cardRefused({ ...attempt, bankStatus: 'REJECT' }, now), false)
+  assert.equal(cardRefused(null, now), false)
 })
 
 const PAYMENT = {

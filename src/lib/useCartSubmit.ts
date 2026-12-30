@@ -8,7 +8,7 @@ import type { CartReply } from '../components/CartDone/CartDone'
 import { EMPTY_LISTENER } from '../components/CartListeners/CartListeners'
 import { forgetCartMemory } from './cartMemory'
 import { rememberOrder } from './cartOrders'
-import { parsePayPath, startHalykPay } from './halykPay'
+import { orderPayPath, parsePayPath, startHalykPay } from './halykPay'
 import type { CartState } from './useCart'
 import { forgetDraft } from './useCartDraft'
 
@@ -100,7 +100,10 @@ export function useCartSubmit(onChanged: () => void) {
         setResult(reply)
         // Оплата картой на сайте: сразу на страницу Halyk Bank. Не вышло — в итоге есть кнопка.
         const pay = typeof reply.pay === 'string' ? parsePayPath(reply.pay) : null
-        if (pay) await startHalykPay(pay.number, pay.key)
+        const started = pay ? await startHalykPay(pay.number, pay.key) : null
+        // Банк не принимает карты — на странице заказа объясняем и предлагаем счёт в Kaspi.kz.
+        if (pay && started?.state === 'refused')
+          window.location.assign(orderPayPath(pay.number, pay.key))
       } else if (reply.status === 'price_changed' || reply.status === 'changed') {
         onChanged()
         setErrors({
