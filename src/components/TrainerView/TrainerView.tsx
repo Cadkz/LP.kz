@@ -83,7 +83,7 @@ export function TrainerView({ data, courses, launches, reviews }: Props) {
           <h2 id="trainer-courses" className={styles.title}>
             {courses.length > 1 ? 'Курсы тренера' : 'Курс тренера'}
           </h2>
-          <CardGrid>
+          <CardGrid four={courses.length === 4}>
             {courses.map((course) => (
               <CourseCard key={course.id} course={course} variant="row" />
             ))}

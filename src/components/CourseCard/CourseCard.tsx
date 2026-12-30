@@ -41,8 +41,8 @@ export function CourseCard({
 }: {
   course: Card
   /**
-   * На телефоне (до 640 px): grid — обычная карточка; row — строка каталога (миниатюра 80 × 80,
-   * название, часы, старт, без описания); strip — карточка ленты (низкая обложка, без описания).
+   * На телефоне (до 640 px): grid — обычная карточка; row — строка каталога (миниатюра 80 × 80 рядом
+   * с названием, остальное под ними во всю ширину); strip — карточка ленты (без описания).
    * От 640 px все одинаковые.
    */
   variant?: 'grid' | 'row' | 'strip'
@@ -65,10 +65,9 @@ export function CourseCard({
             alt=""
             fill
             quality={90}
-            // Картинка курса — полоса 5 : 2, обложка карточки 2 : 1: края обрезаются, поэтому
-            // картинку берём в 1,25 раза шире карточки (11.12.2026: иначе браузер растягивал мелкую).
-            sizes={`(min-width: 1200px) 520px, (min-width: 960px) 43vw, (min-width: 640px) 58vw, ${
-              variant === 'row' ? '200px' : variant === 'strip' ? '350px' : '115vw'
+            // Картинка и обложка — 5 : 2; в квадратной миниатюре строки каталога видна середина картинки.
+            sizes={`(min-width: 1200px) 420px, (min-width: 960px) 34vw, (min-width: 640px) 50vw, ${
+              variant === 'row' ? '200px' : variant === 'strip' ? '280px' : '100vw'
             }`}
           />
           {hours && <span className={styles.hours}>{hours}</span>}
@@ -79,10 +78,12 @@ export function CourseCard({
           )}
         </div>
         <div className={styles.body}>
-          {overline.length > 0 && <p className={styles.overline}>{overline.join(' · ')}</p>}
-          <h3 className={styles.title} title={course.title}>
-            {course.shortTitle}
-          </h3>
+          <div className={styles.head}>
+            {overline.length > 0 && <p className={styles.overline}>{overline.join(' · ')}</p>}
+            <h3 className={styles.title} title={course.title}>
+              {course.shortTitle}
+            </h3>
+          </div>
           {course.difference ? (
             <p className={styles.difference}>
               <span className={styles.differenceLabel}>Чем отличается:</span> {course.difference}
@@ -102,12 +103,12 @@ export function CourseCard({
                       ? closedTitle(course.closed)
                       : 'Даты по заявке'}
               </span>
+              {next?.listPrice && <span className={styles.price}>{formatKzt(next.listPrice)}</span>}
               {next && (
                 <span className={styles.rowState}>
                   <StateBadge state={next.state} short />
                 </span>
               )}
-              {next?.listPrice && <span className={styles.price}>{formatKzt(next.listPrice)}</span>}
             </div>
             <span className={styles.arrow} aria-hidden="true">
               <ArrowUpRight size={20} strokeWidth={1.75} />

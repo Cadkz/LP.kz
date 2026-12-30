@@ -42,10 +42,11 @@
   font-size: var(--text-course-h2);
 }
 
+/* Выгоды — открытой сеткой с линиями: белая карточка — только то, что открывают или заказывают
+   (визуальный аудит 30.12.2026). */
 .benefits {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -55,10 +56,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--color-border);
 }
 
 .name {
@@ -104,7 +103,7 @@
 @media (min-width: 640px) {
   .benefits {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--grid-gap);
+    gap: var(--space-4) var(--space-8);
   }
 
   .form {

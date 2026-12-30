@@ -8,7 +8,7 @@
 }
 
 /* Телефон (мобильный аудит 08.12.2026 — подвал короче): логотип без текста о центре, ссылки
-   разделов строками в несколько штук, контакты во всю ширину. */
+   разделов — в две ровные колонки (30.12.2026: были рядами разной длины), контакты во всю ширину. */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -28,14 +28,13 @@
 }
 
 .column {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  column-gap: var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
 }
 
 .column .title {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 
 .title {
@@ -50,6 +49,7 @@
   align-items: center;
   min-height: var(--touch-target);
   color: var(--color-text-on-dark);
+  line-height: var(--leading-snug);
 }
 
 .link:hover {
@@ -58,15 +58,14 @@
 
 .bottom {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  align-items: center;
+  gap: var(--space-5);
   margin-top: var(--space-5);
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-on-dark-line);
 }
 
 .partner {
-  align-self: flex-start;
   width: auto;
   height: var(--logo-footer-height);
 }
@@ -110,24 +109,15 @@
   }
 
   .column {
+    display: flex;
     flex-direction: column;
-    flex-wrap: nowrap;
-  }
-
-  .column .title {
-    flex-basis: auto;
+    align-items: flex-start;
   }
 
   .bottom {
-    flex-direction: row;
-    align-items: center;
     gap: var(--space-8);
     margin-top: var(--space-6);
     padding-top: var(--space-5);
-  }
-
-  .partner {
-    align-self: center;
   }
 
   /* На планшете строка доходит до Лайни — переносим раньше. */

@@ -1,6 +1,5 @@
 .open {
-  display: flex;
-  flex-direction: column;
+  display: block;
   width: 100%;
   padding: 0 0 0 var(--space-2);
   border: 0;
@@ -12,8 +11,16 @@
   line-height: var(--leading-snug);
   text-align: left;
   overflow-wrap: break-word;
-  hyphens: auto;
   cursor: pointer;
+}
+
+/* В клетке — время начала и название, не больше двух строк: полностью — в карточке по нажатию. */
+.brief {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .open:hover {

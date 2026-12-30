@@ -152,6 +152,29 @@
 }
 
 @media (min-width: 960px) {
+  /* Одна строка: программы, ближайший старт, ссылка — без разрывов между ними (30.12.2026). */
+  .panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-8);
+  }
+
+  .next {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .nextLabel {
+    flex: none;
+    font-size: var(--text-body);
+  }
+
+  .nextTitle {
+    white-space: nowrap;
+  }
+
   .tabs {
     display: grid;
     grid-auto-columns: auto;

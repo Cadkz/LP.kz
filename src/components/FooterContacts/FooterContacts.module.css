@@ -1,19 +1,18 @@
 /* Контакты на тёмном листе подвала: светлый текст, значки — полупрозрачные квадраты.
-   На телефоне блок по центру, значки поровну на всю ширину — как на cad.kz. */
+   На телефоне — по левому краю, как весь подвал (30.12.2026), значки поровну на всю ширину. */
 .contacts {
   display: flex;
   align-self: stretch;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 
-/* телефон: номера по два в строку по центру — подвал короче; от 640 px столбиком */
+/* телефон: номера по два в строку — подвал короче; от 640 px столбиком */
 .numbers {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 var(--space-4);
+  gap: 0 var(--space-5);
 }
 
 /* строки контактов высотой с малую кнопку — удобно попасть пальцем */
@@ -45,7 +44,7 @@
 .place {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   color: var(--color-text-on-dark);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
@@ -82,10 +81,6 @@
     flex-flow: row wrap;
     align-items: center;
     gap: var(--space-3) var(--space-8);
-  }
-
-  .place {
-    align-items: flex-start;
   }
 
   .numbers {

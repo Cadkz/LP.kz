@@ -11,6 +11,9 @@ import styles from './ScheduleCalendar.module.css'
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const DATE = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
+/** Сколько групп помещается в клетку дня; остальные — «Ещё 2», ссылкой на список ниже. */
+const IN_DAY = 2
+
 type Props = {
   month: string
   launches: LaunchItem[]
@@ -66,6 +69,7 @@ export function ScheduleCalendar({ month, launches, today, photos, prevHref, nex
               return <li key={`x${index}`} className={styles.outside} aria-hidden />
             const starts = byDay.get(day) ?? []
             const first = starts[0]
+            const others = starts.slice(IN_DAY)
             const number = Number(day.slice(8))
             const cls = [
               styles.cell,
@@ -88,11 +92,18 @@ export function ScheduleCalendar({ month, launches, today, photos, prevHref, nex
                       {number}
                     </a>
                     <ul className={styles.starts}>
-                      {starts.map((launch) => (
+                      {starts.slice(0, IN_DAY).map((launch) => (
                         <li key={launch.id}>
                           <CalendarGroup launch={launch} />
                         </li>
                       ))}
+                      {others[0] && (
+                        <li>
+                          <a href={`#g-${others[0].id}`} className={`${styles.others} touch-zone`}>
+                            Ещё {others.length}
+                          </a>
+                        </li>
+                      )}
                     </ul>
                   </>
                 )}

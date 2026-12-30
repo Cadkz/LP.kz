@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { ButtonLink } from '@/components/Button/Button'
 import { CatalogFilter } from '@/components/CatalogFilter/CatalogFilter'
+import { CatalogNav } from '@/components/CatalogNav/CatalogNav'
 import { CatalogParts } from '@/components/CatalogParts/CatalogParts'
 import { CatalogTopics } from '@/components/CatalogTopics/CatalogTopics'
 import { EmptyState } from '@/components/EmptyState/EmptyState'
@@ -97,6 +98,7 @@ export default async function CoursesPage({ searchParams }: Props) {
         professions={PROFESSIONS.map(({ slug, title }) => ({ slug, title }))}
         value={filter}
         count={courses.length}
+        parts={<CatalogNav courses={courses} />}
       />
       {fixed && courses.length > 0 && <SearchFixed query={fixed} />}
       {courses.length ? (

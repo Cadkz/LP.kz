@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { SEARCH_MAX } from '@/domain/courseSearch.mjs'
 import { plural } from '@/domain/homeStats.mjs'
 import { type CatalogFilter as Filter, LEVEL_LABELS } from '@/lib/catalog'
@@ -9,7 +10,14 @@ import { FilterToggle } from '../FilterToggle/FilterToggle'
 import styles from './CatalogFilter.module.css'
 
 type Option = { slug: string; title: string }
-type Props = { software: Option[]; professions: Option[]; value: Filter; count: number }
+type Props = {
+  software: Option[]
+  professions: Option[]
+  value: Filter
+  count: number
+  /** Ссылки на части каталога — в строке с числом курсов. */
+  parts?: ReactNode
+}
 
 const FORMATS = [
   { slug: 'online', title: 'Онлайн' },
@@ -24,7 +32,7 @@ const LEVELS = Object.entries(LEVEL_LABELS).map(([slug, title]) => ({ slug, titl
  * направление сохраняется. Форма GET: фильтр — в адресе, ссылкой можно поделиться. На телефоне
  * списки — под кнопкой «Фильтры».
  */
-export function CatalogFilter({ software, professions, value, count }: Props) {
+export function CatalogFilter({ software, professions, value, count, parts }: Props) {
   const select = (name: keyof Filter, label: string, options: Option[], any: string) => (
     <select
       name={name}
@@ -84,6 +92,7 @@ export function CatalogFilter({ software, professions, value, count }: Props) {
             </Link>
           )}
         </p>
+        {parts && <div className={styles.parts}>{parts}</div>}
       </div>
     </form>
   )

@@ -1,6 +1,7 @@
 import { ArrowRight, Clock, Mail, MapPin, Phone, Smartphone } from 'lucide-react'
 import Link from 'next/link'
 import type { Contacts } from '@/lib/contacts'
+import { ButtonLink } from '../Button/Button'
 import { TelegramIcon, WhatsappIcon } from '../icons/icons'
 import { mapLinks, OfficeMap } from '../OfficeMap/OfficeMap'
 import { PageIntro } from '../PageIntro/PageIntro'
@@ -25,12 +26,6 @@ function Channels({ contacts }: { contacts: Contacts }) {
           </a>
         )
       })}
-      {contacts.whatsappHref && (
-        <a href={contacts.whatsappHref} className={styles.contact} target="_blank" rel="noreferrer">
-          <WhatsappIcon size={20} />
-          <span className={styles.value}>Написать в WhatsApp</span>
-        </a>
-      )}
       {contacts.telegramHref && (
         <a href={contacts.telegramHref} className={styles.contact} target="_blank" rel="noreferrer">
           <TelegramIcon size={16} />
@@ -42,6 +37,14 @@ function Channels({ contacts }: { contacts: Contacts }) {
           <Mail size={16} strokeWidth={1.75} aria-hidden="true" />
           <span className={styles.value}>{contacts.email}</span>
         </a>
+      )}
+      {contacts.whatsappHref && (
+        <div className={styles.write}>
+          <ButtonLink href={contacts.whatsappHref} variant="outline" external>
+            <WhatsappIcon size={20} />
+            Написать в WhatsApp
+          </ButtonLink>
+        </div>
       )}
     </section>
   )

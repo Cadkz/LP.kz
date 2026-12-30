@@ -1,0 +1,25 @@
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  color: var(--color-link);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  color: var(--color-link-hover);
+}
+
+.number {
+  color: var(--color-text-muted);
+}

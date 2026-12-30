@@ -28,9 +28,18 @@ export function CalendarGroup({ launch }: { launch: LaunchItem }) {
   ].filter(Boolean)
   return (
     <>
-      <button type="button" popoverTarget={id} className={styles.open} title={course?.title}>
-        {launch.time && <span className={styles.time}>{launch.time}</span>}
-        <span>{title}</span>
+      <button
+        type="button"
+        popoverTarget={id}
+        className={styles.open}
+        title={[launch.time, course?.title].filter(Boolean).join(' · ')}
+      >
+        <span className={styles.brief}>
+          {launch.time && (
+            <span className={styles.time}>{launch.time.split(/[–—-]/)[0]?.trim()} </span>
+          )}
+          {title}
+        </span>
       </button>
       <div
         id={id}

@@ -1,5 +1,6 @@
 /* Рамка как у таблицы «подпись — значение» в тексте: белая, со скруглением и границей. */
 .frame {
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--color-border);
@@ -48,4 +49,51 @@ tr:first-child > .head {
 .cell:first-child {
   color: var(--color-heading);
   font-weight: var(--weight-medium);
+}
+
+/* Телефон: строка таблицы — пункт списка. Шапку прячем только с экрана, подписи — у значений. */
+@media not all and (min-width: 640px) {
+  .list thead {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .list .table,
+  .list tbody {
+    display: block;
+  }
+
+  .list tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .list tbody tr + tr {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .list .cell {
+    padding: 0;
+    border-top: 0;
+    color: var(--color-text-muted);
+  }
+
+  .list .cell:first-child {
+    flex-basis: 100%;
+    color: var(--color-heading);
+    font-size: var(--text-body);
+  }
+
+  .list .cell:not(:first-child)::before {
+    content: attr(data-label) ": ";
+  }
+
+  .list .cell:empty {
+    display: none;
+  }
 }

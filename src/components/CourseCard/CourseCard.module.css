@@ -78,6 +78,13 @@
   padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 /* «REVIT · С НУЛЯ» — программа и уровень служебной строкой КАПСОМ. */
 .overline {
   margin: 0;
@@ -200,12 +207,8 @@
   }
 }
 
-/* Телефон, лента (главная, похожие курсы): обложка ниже, без описания — карточка 280 px,
+/* Телефон, лента (главная, похожие курсы): без описания — карточка 280 px,
    следующая видна краем (мобильный аудит 08.12.2026). */
-.strip .cover {
-  aspect-ratio: var(--ratio-cover);
-}
-
 .strip .summary {
   display: none;
 }
@@ -214,117 +217,93 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
-/* Телефон, строка каталога: миниатюра 80 × 80 слева, справа программа, название, часы и старт;
-   без описания и стрелки, статус — под датой (аудит 25.12.2026, № 17) — 3–5 курсов в экране. */
-.row .card {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-}
+/* Телефон, строка каталога: миниатюра 80 × 80 рядом с названием, всё остальное — под ними во всю
+   ширину карточки (визуальный аудит 30.12.2026: в узкой колонке справа текст тянулся вниз, а под
+   миниатюрой было пусто). Внизу — цена слева и статус справа. */
+@media not all and (min-width: 640px) {
+  .row .card {
+    display: grid;
+    grid-template-columns: var(--course-thumb) minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
 
-.row .cover {
-  flex: none;
-  width: var(--course-thumb);
-  height: var(--course-thumb);
-  aspect-ratio: auto;
-  border-radius: var(--radius-md);
-}
+  .row .cover {
+    width: var(--course-thumb);
+    height: var(--course-thumb);
+    aspect-ratio: auto;
+    border-radius: var(--radius-md);
+  }
 
-.row .state,
-.row .summary,
-.row .arrow {
-  display: none;
-}
+  .row .state,
+  .row .summary,
+  .row .arrow {
+    display: none;
+  }
 
-.row .rowState {
-  display: flex;
-}
+  /* Часы — внизу миниатюры; «17 ч видео · 31 урок» переносится. */
+  .row .hours {
+    top: auto;
+    right: var(--space-1);
+    bottom: var(--space-1);
+    left: var(--space-1);
+    text-align: center;
+    white-space: normal;
+  }
 
-/* Часы — внизу миниатюры; «17 ч видео · 31 урок» переносится. */
-.row .hours {
-  top: auto;
-  right: var(--space-1);
-  bottom: var(--space-1);
-  left: var(--space-1);
-  text-align: center;
-  white-space: normal;
-}
+  .row .body {
+    display: contents;
+  }
 
-.row .body {
-  gap: var(--space-1);
-  min-width: 0;
-  padding: 0;
-}
+  .row .head {
+    align-self: center;
+    gap: var(--space-1);
+  }
 
-.row .title {
-  font-size: var(--text-h4);
-}
+  .row .title {
+    font-size: var(--text-h4);
+  }
 
-.row .foot {
-  padding-top: var(--space-1);
-  border-top: 0;
+  .row .difference,
+  .row .foot {
+    grid-column: 1 / -1;
+  }
+
+  .row .foot {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .row .facts {
+    display: grid;
+    flex: 1;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .row .facts > * {
+    grid-column: 1 / -1;
+  }
+
+  .row .facts > .price {
+    grid-column: 1;
+  }
+
+  .row .facts > .rowState {
+    display: flex;
+    grid-column: 2;
+    justify-self: end;
+  }
 }
 
 @media (min-width: 640px) {
-  .strip .cover {
-    aspect-ratio: var(--ratio-course-card);
-  }
-
   .strip .summary {
     display: -webkit-box;
   }
 
-  .strip .body,
-  .row .body {
+  .strip .body {
     gap: var(--space-2);
     padding: var(--space-4) var(--space-5) var(--space-5);
-  }
-
-  .row .card {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 0;
-  }
-
-  .row .cover {
-    width: auto;
-    height: auto;
-    aspect-ratio: var(--ratio-course-card);
-    border-radius: 0;
-  }
-
-  .row .state {
-    display: flex;
-  }
-
-  .row .hours {
-    top: var(--space-3);
-    right: auto;
-    bottom: auto;
-    left: var(--space-3);
-    white-space: nowrap;
-  }
-
-  .row .rowState {
-    display: none;
-  }
-
-  .row .summary {
-    display: -webkit-box;
-  }
-
-  .row .arrow {
-    display: grid;
-  }
-
-  .row .title {
-    font-size: var(--text-card-title);
-  }
-
-  .row .foot {
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
   }
 }

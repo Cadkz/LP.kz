@@ -1,5 +1,7 @@
+/* Не шире --measure-title: короткое сообщение не растягиваем на всю страницу (30.12.2026). */
 .empty {
   display: flex;
+  max-width: var(--measure-title);
   align-items: center;
   gap: var(--space-6);
   padding: var(--space-6);
@@ -45,5 +47,16 @@
 @media (min-width: 640px) {
   .withMascot .mascot {
     display: block;
+  }
+}
+
+/* Телефон: кнопки занимают ряд целиком, а те, что встали в столбик, — одной ширины (30.12.2026). */
+@media not all and (min-width: 640px) {
+  .actions {
+    align-self: stretch;
+  }
+
+  .actions > * {
+    flex: 1 1 auto;
   }
 }

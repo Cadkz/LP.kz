@@ -30,3 +30,14 @@
     display: block;
   }
 }
+
+/* Телефон: кнопки занимают ряд целиком, а те, что встали в столбик, — одной ширины (30.12.2026). */
+@media not all and (min-width: 640px) {
+  .actions {
+    align-self: stretch;
+  }
+
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}

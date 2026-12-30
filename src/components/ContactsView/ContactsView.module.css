@@ -76,6 +76,21 @@
   color: var(--color-link-hover);
 }
 
+/* Кнопка WhatsApp — внизу карточки, на одной линии со ссылками соседних. */
+.write {
+  width: 100%;
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.write a {
+  width: 100%;
+}
+
+.write svg {
+  color: var(--color-whatsapp-text);
+}
+
 /* Под палец — 44 px, от 960 px — 36 px. */
 .contact {
   display: flex;
@@ -109,16 +124,10 @@
   font-size: var(--text-sm);
 }
 
-/* Карта на всю ширину под карточками: высота — в высотах кнопки, на телефоне ниже. */
+/* Карта на всю ширину под карточками; высоту (--map-height) задаёт сама карта: своя высота здесь была
+   меньше, и карта наезжала на «Задать вопрос» (30.12.2026). */
 .map {
-  height: calc(var(--control-height) * 7);
   margin-top: var(--grid-gap);
-}
-
-@media (min-width: 960px) {
-  .map {
-    height: calc(var(--control-height) * 10);
-  }
 }
 
 .ask {

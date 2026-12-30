@@ -114,14 +114,19 @@
   color: var(--color-text-muted);
 }
 
-/* От 1200 px (уже — слова в клетках рвутся) — сетка с линиями: дни без старта пустые, в днях со стартом — курсы. */
+/* От 1200 px (уже — слова в клетках рвутся) — сетка с линиями: дни без старта пустые, в днях со стартом — курсы.
+   Все недели одной высоты (визуальный аудит 30.12.2026). */
 @media (min-width: 1200px) {
   .weekdays {
-    padding-inline: var(--space-3);
     text-align: left;
   }
 
+  .weekdays > * {
+    padding-left: var(--space-3);
+  }
+
   .grid {
+    grid-auto-rows: minmax(var(--calendar-cell), 1fr);
     gap: 0;
     border-top: 1px solid var(--color-border);
     border-left: 1px solid var(--color-border);
@@ -139,7 +144,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
-    min-height: var(--calendar-cell);
     padding: var(--space-3);
   }
 
@@ -165,8 +169,16 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    width: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .others {
+    color: var(--color-link);
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+    text-underline-offset: 3px;
   }
 }

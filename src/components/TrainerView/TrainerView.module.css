@@ -84,6 +84,41 @@
   margin-top: var(--section-gap);
 }
 
+/* Телефон: фото рядом с именем и опытом, остальное — под ними во всю ширину (30.12.2026: фото стояло
+   одно, справа была пустота). */
+@media not all and (min-width: 640px) {
+  .withPhoto {
+    grid-template-columns: calc(var(--course-thumb) + var(--space-8)) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .withPhoto .photo {
+    grid-row: 1 / span 3;
+    align-self: start;
+    width: 100%;
+  }
+
+  .withPhoto .about {
+    display: contents;
+  }
+
+  .withPhoto .name {
+    font-size: var(--text-h2);
+    overflow-wrap: break-word;
+  }
+
+  .withPhoto .lead {
+    font-size: var(--text-body);
+  }
+
+  .withPhoto .qualification,
+  .withPhoto .groups {
+    grid-column: 1 / -1;
+    margin-top: var(--space-4);
+  }
+}
+
 @media (min-width: 960px) {
   /* Без фото колонки под портрет нет: текст не сжимается в узкую полосу слева. */
   .withPhoto {

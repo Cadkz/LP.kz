@@ -55,9 +55,15 @@
 /* Телефон: «Фильтры» и число курсов строкой под поиском, списки — по кнопке. */
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+/* Ссылки на части каталога: на телефоне — своей строкой, шире — справа от числа курсов. */
+.parts {
+  flex-basis: 100%;
 }
 
 .more {
@@ -98,6 +104,12 @@
   .bar {
     order: 1;
     grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 0 var(--space-8);
+  }
+
+  .parts {
+    flex-basis: auto;
   }
 }
 
