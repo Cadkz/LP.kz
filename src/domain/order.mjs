@@ -25,7 +25,7 @@ export const orderConsent = (paid) =>
     : { version: APPLY_CONSENT_VERSION, text: APPLY_CONSENT_TEXT }
 
 /** Подпись под блоком слушателей (ТЗ). */
-export const CERTIFICATE_NOTE = 'Данные будут использованы при оформлении сертификата.'
+export const CERTIFICATE_NOTE = 'По этим данным выпишем сертификат.'
 
 /** Больше стольких мест в одном заказе — корпоративная группа (как у заявок, 1–50). */
 export const ORDER_SEATS_MAX = 50
