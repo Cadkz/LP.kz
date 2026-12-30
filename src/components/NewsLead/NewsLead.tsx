@@ -3,7 +3,11 @@ import Link from 'next/link'
 import type { NewsItem } from '@/lib/news'
 import styles from './NewsLead.module.css'
 
-/** Свежая новость во всю рамку (18.12.2026): от 960 px обложка слева, дата, название и анонс справа. */
+/**
+ * Свежая новость невысокой полосой (владелец, 30.12.2026: крупная занимала весь экран и заслоняла
+ * остальные): обложка слева, дата, название и две строки анонса справа. На телефоне — такая же строка с
+ * миниатюрой, как у остальных новостей.
+ */
 export function NewsLead({ item }: { item: NewsItem }) {
   return (
     <Link
@@ -18,7 +22,7 @@ export function NewsLead({ item }: { item: NewsItem }) {
             fill
             priority
             quality={90}
-            sizes="(min-width: 1200px) 730px, (min-width: 960px) 58vw, 100vw"
+            sizes="(min-width: 640px) 280px, 96px"
           />
         </div>
       )}
@@ -28,11 +32,7 @@ export function NewsLead({ item }: { item: NewsItem }) {
           <span className={styles.kind}>{item.topic}</span>
         </p>
         <h3 className={styles.title}>{item.title}</h3>
-        {item.excerpt && (
-          <div className={styles.about}>
-            <p className={styles.excerpt}>{item.excerpt}</p>
-          </div>
-        )}
+        {item.excerpt && <p className={styles.excerpt}>{item.excerpt}</p>}
       </div>
     </Link>
   )

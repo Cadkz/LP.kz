@@ -318,7 +318,9 @@ try {
       kind: i % 2 ? 'news' : 'article',
       status: 'published',
       publishedAt: day(-i * 5),
-      excerpt: 'Выдуманная новость для автопроверки.',
+      // Длинный анонс и обложка — у свежей: проверяем полосу (e2e/tests/trust.spec.ts).
+      excerpt: 'Выдуманная новость для автопроверки. '.repeat(i === 1 ? 8 : 1).trim(),
+      coverUrl: i === 1 ? '/images/covers/1.webp' : null,
       body: 'Первый абзац новости.\n\n## Раздел\n\nВторой абзац новости.',
     })
   await payload.updateGlobal({

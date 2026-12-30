@@ -141,3 +141,33 @@ test('время, формат и число занятий — 16 px', async ({
   await open(page, `/courses/${COURSES.revit.slug}`)
   await expect(page.locator('#course-buy li', { hasText: '18:30' })).toHaveCSS('font-size', '16px')
 })
+
+test('шапка: «Новости» в меню, разделы и телефоны не налезают друг на друга', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== '1440', 'ширина задаётся в самой проверке')
+  await open(page, '/')
+  const nav = page.getByRole('navigation', { name: 'Разделы сайта' })
+  await expect(nav.getByRole('link', { name: 'Новости' })).toHaveAttribute('href', '/news')
+  const phones = page.getByRole('region', { name: 'Адрес и телефоны' }).getByRole('link')
+  for (const width of [960, 1024, 1079, 1080, 1185, 1199, 1200, 1280, 1329, 1330, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const last = await nav.getByRole('link').last().boundingBox()
+    const first = await phones.filter({ visible: true }).first().boundingBox()
+    const end = await phones.filter({ visible: true }).last().boundingBox()
+    expect(first?.x ?? 0, `${width}`).toBeGreaterThan((last?.x ?? 0) + (last?.width ?? 0))
+    expect((end?.x ?? 0) + (end?.width ?? 0), `${width}`).toBeLessThanOrEqual(width - 32)
+  }
+})
+
+test('новости: первая — невысокой полосой, следующие видны на первом экране', async ({ page }) => {
+  await open(page, '/news')
+  const cards = page.locator('main a[href^="/news/"]')
+  const lead = await cards.first().boundingBox()
+  const next = await cards.nth(1).boundingBox()
+  const cover = await cards.first().locator('img').boundingBox()
+  const title = await cards.first().getByRole('heading').boundingBox()
+  expect(title?.x ?? 0).toBeGreaterThan((cover?.x ?? 0) + (cover?.width ?? 999))
+  expect(lead?.height ?? 999).toBeLessThan(260)
+  expect(next?.y ?? 999).toBeLessThan(600)
+})
