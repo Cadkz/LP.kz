@@ -15,6 +15,16 @@
   height: var(--logo-footer-height);
 }
 
+/* Шапка: в светлой теме красный логотип, в тёмной — белый, как в подвале (30.12.2026). */
+.header .dark,
+:global(html[data-site-theme="dark"]) .header .light {
+  display: none;
+}
+
+:global(html[data-site-theme="dark"]) .header .dark {
+  display: block;
+}
+
 @media (min-width: 960px) {
   .header img {
     height: var(--logo-height-lg);

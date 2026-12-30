@@ -85,3 +85,32 @@ test('корзина на телефоне: названию — вся шири
   expect(booking.y).toBeGreaterThan(full.y + full.height)
   await noSideScroll(page)
 })
+
+test('главная: заголовок первого экрана на компьютере — в две строки', async ({ page }, info) => {
+  test.skip(info.project.name !== '1440', 'На телефоне строк больше')
+  for (const width of [1440, 1200, 1185, 960]) {
+    await page.setViewportSize({ width, height: 900 })
+    await open(page, '/')
+    const title = page.getByRole('heading', { level: 1 })
+    const { height, line } = await title.evaluate((node) => ({
+      height: node.getBoundingClientRect().height,
+      line: Number.parseFloat(getComputedStyle(node).lineHeight),
+    }))
+    expect(Math.round(height / line)).toBe(2)
+  }
+})
+
+test('тёмная тема: белый логотип в шапке, рамка поля светлее рамки карточки', async ({ page }) => {
+  await open(page, '/contacts')
+  const logo = page.locator('header a[aria-label*="на главную"] img').filter({ visible: true })
+  await expect(logo).toHaveCount(1)
+  await expect(logo).toHaveAttribute('src', /lp-logo-red/)
+  const field = page.locator('main form input').filter({ visible: true }).first()
+  const border = () => field.evaluate((node) => getComputedStyle(node).borderTopColor)
+  const light = await border()
+  await page.getByRole('button', { name: 'Включить тёмную тему' }).click()
+  await expect(logo).toHaveAttribute('src', /lp-logo-white/)
+  await expect(logo).toHaveCount(1)
+  await expect.poll(border).toBe('rgba(255, 255, 255, 0.28)')
+  expect(light).not.toBe('rgba(255, 255, 255, 0.28)')
+})

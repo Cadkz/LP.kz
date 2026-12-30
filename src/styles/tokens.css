@@ -28,7 +28,9 @@
   --color-link: var(--color-accent);
   --color-link-hover: var(--color-accent-hover);
   --color-border: var(--color-sand);
-  --color-border-strong: #d3c8b0; /* граница поля при наведении */
+  --color-border-strong: #d3c8b0; /* граница карточки и кнопки при наведении, рамка поля поиска */
+  --color-border-field: var(--color-border); /* рамка поля, списка и варианта выбора */
+  --color-border-field-hover: var(--color-border-strong);
   --color-on-dark-line: rgba(255, 255, 255, 0.16); /* линии на тёмном */
   --color-on-dark-soft: rgba(255, 255, 255, 0.1); /* кнопка-значок на тёмном */
   --color-on-dark-hover: rgba(255, 255, 255, 0.2);
@@ -63,10 +65,9 @@
      крупный первый экран и заголовки секций, мелкие служебные индексы. Прежняя шкала — в git. */
   --text-hero: clamp(
     36px,
-    2.6vw +
-    22px,
-    60px
-  ); /* заголовок первого экрана главной: 36 → 60 (18.12.2026: был до 72, новый заголовок длиннее — в три строки) */
+    4vw,
+    48px
+  ); /* заголовок первого экрана главной: 36 → 48, от 960 px — в две строки (30.12.2026; был до 60, четыре строки) */
   --text-stat: clamp(
     36px,
     3vw +
@@ -319,7 +320,14 @@
   --color-link-hover: #ff9d95;
   --color-accent-hover: #d93a3d; /* кнопка при наведении — светлее, а не темнее */
   --color-border: rgba(255, 255, 255, 0.1);
-  --color-border-strong: rgba(255, 255, 255, 0.22);
+  --color-border-strong: rgba(255, 255, 255, 0.28);
+  --color-border-field: rgba(
+    255,
+    255,
+    255,
+    0.28
+  ); /* поле видно на карточке: рамка светлее, чем у неё (30.12.2026) */
+  --color-border-field-hover: rgba(255, 255, 255, 0.42);
   --color-hover: rgba(255, 255, 255, 0.06);
   --color-header-glass: rgba(27, 23, 23, 0.92);
   --color-overlay: rgba(0, 0, 0, 0.6);

@@ -145,7 +145,7 @@
 .seats {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-field);
   border-radius: var(--radius-md);
 }
 

@@ -37,7 +37,7 @@
   gap: var(--space-2);
   min-height: var(--control-height);
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-field);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
@@ -46,7 +46,7 @@
 }
 
 .whoOption:hover {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-border-field-hover);
 }
 
 .whoOption:has(:checked) {
@@ -73,7 +73,7 @@
 .pick {
   height: var(--control-height-sm);
   padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-field);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-link);
@@ -83,7 +83,7 @@
 }
 
 .pick:hover {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-border-field-hover);
 }
 
 .pick:focus-visible {
