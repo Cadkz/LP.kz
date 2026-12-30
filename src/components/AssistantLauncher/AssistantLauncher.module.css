@@ -46,11 +46,26 @@
   }
 }
 
-/* Оформление заказа: Лайни в углу закрывала согласие с офертой — вход в чат стоит в итоге заказа
-   (CartTrust), а на телефоне — в шапке (аудит 15.12.2026). */
+/* Корзина ещё считается: пустая покажет свою Лайни, и угловая не должна выскочить на полсекунды. */
 @media (min-width: 640px) {
-  :global(body:has([data-checkout])) .launcher {
+  :global(body:has([data-checkout="wait"])) .launcher {
     display: none;
+  }
+}
+
+/* Планшет, оформление заказа: одна колонка во всю ширину, Лайни легла бы на согласие и кнопку —
+   вход в чат там головой в шапке, как на телефоне (Assistant). От 960 px — в углу, как везде. */
+@media (min-width: 640px) {
+  :global(body:has(form[data-checkout])) .launcher {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  :global(body:has(form[data-checkout])) .launcher {
+    display: flex;
+    /* Узкий экран: ближе к краю — в поле карточки итога, а не на кнопку «Оплатить». */
+    right: clamp(var(--space-1), calc((100vw - var(--container)) / 2), var(--space-6));
   }
 }
 

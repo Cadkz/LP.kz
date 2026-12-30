@@ -257,11 +257,11 @@ function CartContent({
   )
 
   if (done) return <CartDone result={done} hours={contact.hours} again={again} />
-  // Пока корзина считается — Лайни в углу не показывается (data-checkout), как и в самой форме
-  // заказа: иначе она на полсекунды выскакивала и пряталась (владелец 18.12.2026).
+  // Пока корзина считается — Лайни в углу не показывается (data-checkout="wait"):
+  // у пустой корзины своя Лайни, и угловая на полсекунды выскакивала и пряталась (владелец 18.12.2026).
   if (restored.busy)
     return (
-      <p className={styles.loading} data-checkout>
+      <p className={styles.loading} data-checkout="wait">
         Возвращаем вашу корзину…
       </p>
     )
@@ -289,7 +289,7 @@ function CartContent({
     )
   if (!store.ready || !quote)
     return (
-      <p className={styles.loading} data-checkout>
+      <p className={styles.loading} data-checkout="wait">
         Считаем корзину…
       </p>
     )
@@ -327,7 +327,7 @@ function CartContent({
           initialBuyer={restored.buyer}
         />
       ) : (
-        <p className={styles.loading} data-checkout>
+        <p className={styles.loading} data-checkout="wait">
           Считаем корзину…
         </p>
       )}

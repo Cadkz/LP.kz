@@ -51,3 +51,44 @@ test('корзина: итог с кнопкой помещается на эк�
     expect(box?.height ?? 999, mode).toBeLessThan(600)
   }
 })
+
+test('корзина: сначала вся сумма, бронь — по выбору и помнится', async ({ page }) => {
+  await putInCart(page, COURSES.revit)
+  await expect(page.locator('input[name="payMode"][value="full"]')).toBeChecked()
+  await page.locator('input[name="payMode"][value="booking"]').check()
+  await page.reload()
+  await expect(page.locator('input[name="payMode"][value="booking"]')).toBeChecked()
+})
+
+test('корзина: Лайни на своём месте и не закрывает согласие и кнопку', async ({ page }, info) => {
+  await putInCart(page, COURSES.revit)
+  const laini = page.getByRole('button', { name: /^Спросить\sЛайни/ }).filter({ visible: true })
+  const phone = info.project.name !== '1440'
+  const sizes = phone
+    ? [
+        [390, 844],
+        [768, 1024],
+      ]
+    : [
+        [1440, 900],
+        [1366, 768],
+        [1280, 720],
+        [1185, 800],
+        [1024, 768],
+      ]
+  for (const [width = 0, height = 0] of sizes) {
+    await page.setViewportSize({ width, height })
+    await expect(laini).toHaveCount(1)
+    await noSideScroll(page)
+    if (phone) continue
+    const fox = await laini.boundingBox()
+    for (const selector of ['input[name="consent"]', 'aside button[type="submit"]']) {
+      const box = await page.locator(selector).boundingBox()
+      if (!fox || !box) throw new Error(`Не видно: ${selector}`)
+      const apart = box.x + box.width <= fox.x || box.y + box.height <= fox.y
+      expect(apart, `${width}: ${selector} ${JSON.stringify({ box, fox })}`).toBe(true)
+    }
+  }
+  await laini.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})

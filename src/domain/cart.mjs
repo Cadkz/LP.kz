@@ -12,7 +12,9 @@ import { ORDER_SEATS_MAX } from './order.mjs'
 export const CART_PATHS = /** @type {const} */ (['pay', 'confirm', 'reserve', 'request'])
 
 /** Ключ корзины в браузере посетителя (localStorage). v1 — формат строк ниже. */
-export const CART_STORAGE_KEY = 'lp.cart.v1'
+export const CART_STORAGE_KEY = 'lp.cart.v2'
+/** До 30.12.2026 кнопка курса сама ставила бронь — из прежней корзины берём курсы, но не её. */
+export const CART_OLD_KEY = 'lp.cart.v1'
 
 /** Больше стольких курсов в одной корзине — это уже корпоративный заказ, пусть звонит менеджер. */
 export const CART_MAX_LINES = 10
@@ -179,6 +181,17 @@ export function normalizeCart(input) {
     merged.set(cartKey(entry), entry)
   }
   return [...merged.values()].slice(-CART_MAX_LINES)
+}
+
+/**
+ * Сохранённая в браузере корзина. Новой ещё нет — курсы из прежней, с оплатой всей суммы.
+ * @param {string | null} saved
+ * @param {string | null} old
+ * @returns {CartEntry[]}
+ */
+export function savedCart(saved, old) {
+  if (saved) return normalizeCart(JSON.parse(saved))
+  return normalizeCart(JSON.parse(old || '[]')).map((entry) => ({ ...entry, mode: 'full' }))
 }
 
 /**

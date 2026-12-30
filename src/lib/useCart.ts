@@ -40,8 +40,8 @@ export function useCart(source: CartLine[]) {
   const paidLines = lines.filter((line) => isPaidPath(line.path))
   const methods = cartMethods(buyerType, lines)
   const chosen = methods.includes(method) ? method : (methods[0] ?? 'none')
-  // «Вся сумма или бронь» — один выбор на заказ (аудит 14.12): бронь, если хоть один курс в
-  // корзине положили с бронью; у организаций и в рассрочку брони нет (bookingAllowed). Выбор стоит
+  // «Вся сумма или бронь» — один выбор на заказ (аудит 14.12): вся сумма, пока
+  // человек сам не выбрал бронь (владелец 30.12.2026); у организаций и в рассрочку брони нет (bookingAllowed). Выбор стоит
   // под курсом, до способа оплаты (25.12): при рассрочке он виден, а бронь в нём возвращает карту.
   const canBook = buyerType === 'person' && paidLines.some((line) => line.bookingFee && line.price)
   const payMode: PayMode =

@@ -74,7 +74,6 @@ export function CoursePrice({ course, offer }: Props) {
           course={course}
           launch={offer.launchId}
           label="Записаться на курс"
-          mode={offer.booking ? 'booking' : 'full'}
           size="lg"
           block
           checkout="Перейти к оформлению"

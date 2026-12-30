@@ -62,6 +62,8 @@ export function AssistantLauncher({ open, grumpy, onClick }: Props) {
     if (open || hintAlreadyShown()) return
     let hide: ReturnType<typeof setTimeout> | undefined
     const show = setTimeout(() => {
+      // На оформлении заказа курс уже выбран, а подсказка закрыла бы согласие.
+      if (document.querySelector('form[data-checkout]')) return
       rememberHint()
       setHint(true)
       hide = setTimeout(() => setHint(false), HINT_SHOW_MS)

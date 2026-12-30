@@ -15,6 +15,7 @@ import {
   linePayment,
   normalizeCart,
   pathNote,
+  savedCart,
   seatsLimitText,
   waitingKinds,
   waitingText,
@@ -222,4 +223,12 @@ test('«Места есть» — только если число мест вп
   assert.match(pathNote({ path: 'pay', seatsLeft: 3 }), /^Места есть\. Место закрепим/)
   for (const path of ['confirm', 'reserve', 'request'])
     assert.doesNotMatch(pathNote({ path, seatsLeft: 3 }), /Места есть/)
+})
+
+test('прежняя корзина: курсы остаются, бронь, которую ставила кнопка, — нет; свой выбор помним', () => {
+  const saved = JSON.stringify([{ course: 'revit', launch: 5, seats: 2, mode: 'booking' }])
+  assert.deepEqual(savedCart(null, saved), [{ course: 'revit', launch: 5, seats: 2, mode: 'full' }])
+  assert.equal(savedCart(saved, null)[0]?.mode, 'booking')
+  assert.deepEqual(savedCart('[]', saved), [])
+  assert.deepEqual(savedCart(null, null), [])
 })

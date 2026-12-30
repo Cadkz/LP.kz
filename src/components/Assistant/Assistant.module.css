@@ -30,3 +30,16 @@
     display: none;
   }
 }
+
+/* Оформление заказа на планшете: Лайни в углу закрыла бы согласие и кнопку — вход остаётся здесь. */
+@media (min-width: 640px) {
+  :global(body:has(form[data-checkout])) .head {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 960px) {
+  :global(body:has(form[data-checkout])) .head {
+    display: none;
+  }
+}

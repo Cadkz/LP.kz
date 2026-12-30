@@ -1,4 +1,4 @@
-/* Телефон, WhatsApp и Лайни — в строку, зона нажатия 44 px у каждой ссылки своя. */
+/* Телефон и WhatsApp — в строку, зона нажатия 44 px у каждой ссылки своя. */
 .help {
   display: flex;
   flex-wrap: wrap;
@@ -12,14 +12,9 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-target);
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--color-link);
-  font: inherit;
   font-weight: var(--weight-semibold);
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .link:hover {

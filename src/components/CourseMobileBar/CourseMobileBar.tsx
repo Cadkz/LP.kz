@@ -89,7 +89,6 @@ export function CourseMobileBar({
             course={card.slug}
             launch={offer.launchId}
             label="Записаться"
-            mode={offer.booking ? 'booking' : 'full'}
             size="sm"
             checkout="Оформить"
           />

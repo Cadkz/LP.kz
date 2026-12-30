@@ -19,8 +19,6 @@ type Props = {
   variant?: 'primary' | 'outline' | 'accent'
   size?: 'md' | 'sm' | 'lg'
   block?: boolean
-  /** С чем положить в корзину: «Записаться на курс» кладёт с бронью — в корзине можно выбрать всю сумму. */
-  mode?: 'full' | 'booking'
   /** Курс уже в корзине: главная кнопка страницы — красная «Перейти к оформлению», а не метка. */
   checkout?: string
 }
@@ -29,6 +27,7 @@ type Props = {
  * «Записаться»: кладёт курс (запуск, одно место) в корзину браузера, считает нажатие и сразу
  * открывает корзину (аудит 14.12: обычно берут один курс, искать корзину не нужно). Уже в корзине —
  * вместо кнопки ссылка «В корзине — перейти», чтобы не положить дважды и сразу видеть, куда идти.
+ * Кладём всегда с оплатой всей суммы: бронь человек выбирает в корзине сам (владелец 30.12.2026).
  */
 export function AddToCart({
   course,
@@ -37,7 +36,6 @@ export function AddToCart({
   variant = 'primary',
   size,
   block,
-  mode = 'full',
   checkout,
 }: Props) {
   const { entries, ready, add } = useCartStore()
@@ -68,7 +66,7 @@ export function AddToCart({
         size={size}
         block={block}
         onClick={() => {
-          if (!add({ course, launch, seats: 1, mode })) {
+          if (!add({ course, launch, seats: 1, mode: 'full' })) {
             setFull(true)
             return
           }

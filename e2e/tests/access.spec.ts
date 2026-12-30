@@ -66,9 +66,18 @@ async function findings(page: Page): Promise<string[]> {
         (label !== null && label.getBoundingClientRect().height >= 44)
       )
     }
+    // Страница прокручена, и кнопка наполовину ушла под липкую шапку — это не мелкая кнопка.
+    const underHeader = (selector: string) => {
+      const box = document.querySelector(selector)?.getBoundingClientRect()
+      const header = document.querySelector('body header')?.getBoundingClientRect()
+      return Boolean(box && header && box.top < header.bottom && box.height >= 24)
+    }
     return violations.flatMap(({ id, impact, nodes }) =>
       nodes
-        .filter((node) => id !== 'target-size' || !wideTouch(node.target.join(' ')))
+        .filter((node) => {
+          const selector = node.target.join(' ')
+          return id !== 'target-size' || !(wideTouch(selector) || underHeader(selector))
+        })
         .map((node) => ({
           id,
           impact,

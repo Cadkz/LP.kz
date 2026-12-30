@@ -11,10 +11,12 @@ import {
 } from 'react'
 import {
   CART_MAX_LINES,
+  CART_OLD_KEY,
   CART_STORAGE_KEY,
   type CartEntry,
   cartKey,
   normalizeCart,
+  savedCart,
 } from '@/domain/cart.mjs'
 import { forgetCartDone } from '@/lib/cartOrders'
 
@@ -37,7 +39,7 @@ const Context = createContext<CartStore | null>(null)
 
 function read(): CartEntry[] {
   try {
-    return normalizeCart(JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]'))
+    return savedCart(localStorage.getItem(CART_STORAGE_KEY), localStorage.getItem(CART_OLD_KEY))
   } catch {
     return []
   }
