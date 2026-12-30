@@ -1,5 +1,6 @@
 import type { HomeStat } from '@/lib/homePage'
 import { Container } from '../Container/Container'
+import g from '../graphics/Graphic.module.css'
 import styles from './HomeStats.module.css'
 
 /**
@@ -15,9 +16,9 @@ export function HomeStats({ stats }: { stats: HomeStat[] }) {
           <h2 id="home-stats-title" className="visually-hidden">
             Лайн-Практик в цифрах
           </h2>
-          <ul className={styles.list}>
+          <ul className={`${styles.list} ${g.onDark}`}>
             {stats.map((stat) => (
-              <li key={`${stat.value}-${stat.label}`} className={styles.item}>
+              <li key={`${stat.value}-${stat.label}`} className={`${styles.item} ${g.node}`}>
                 <span className={styles.value}>{stat.value}</span>
                 <span className={styles.label}>{stat.label}</span>
               </li>

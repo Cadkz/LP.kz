@@ -2,6 +2,7 @@ import { Check, Phone } from 'lucide-react'
 import { ButtonLink } from '../Button/Button'
 import { ClientsLine } from '../Clients/Clients'
 import { Container } from '../Container/Container'
+import { TeamScene } from '../graphics/TeamScene'
 import styles from './HomeCorporate.module.css'
 
 type Props = {
@@ -37,6 +38,9 @@ export function HomeCorporate({ title, text, points, clients, phone }: Props) {
           <ClientsLine clients={clients} dark />
         </div>
         <div className={styles.action} data-reveal="">
+          <div className={styles.scene}>
+            <TeamScene dark />
+          </div>
           <p className={styles.actionText}>
             Напишите, сколько человек и каким программам учить. Менеджер предложит даты и посчитает
             стоимость.

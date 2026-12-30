@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ButtonLink } from '@/components/Button/Button'
 import { CenterDocuments } from '@/components/CenterDocuments/CenterDocuments'
+import { CertificateScene } from '@/components/graphics/CertificateScene'
 import { InfoPage } from '@/components/InfoPage/InfoPage'
 import { getExamPage } from '@/lib/catalog'
 import { getPage } from '@/lib/pages'
@@ -33,6 +34,7 @@ export default async function CertificationPage() {
   return (
     <InfoPage
       page={page}
+      scene={<CertificateScene />}
       actions={
         <>
           <ButtonLink href={PRICE_QUESTION}>Узнать цену экзамена</ButtonLink>

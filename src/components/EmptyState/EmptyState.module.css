@@ -38,6 +38,13 @@
   gap: var(--space-3);
 }
 
+/* Иллюстрация — где рядом с текстом есть место. */
+.scene {
+  display: none;
+  flex: none;
+  width: var(--scene-small);
+}
+
 /* Лайни — только от 640 px: на телефоне плашка и так высокая. */
 .mascot {
   display: none;
@@ -46,6 +53,12 @@
 
 @media (min-width: 640px) {
   .withMascot .mascot {
+    display: block;
+  }
+}
+
+@media (min-width: 960px) {
+  .scene {
     display: block;
   }
 }

@@ -1,4 +1,6 @@
 .list {
+  --sign-size: var(--sign-size-sm);
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
@@ -18,17 +20,6 @@
   color: var(--color-heading);
   font-weight: var(--weight-medium);
   line-height: var(--leading-snug);
-}
-
-.icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--icon-box);
-  height: var(--icon-box);
-  border-radius: var(--radius-md);
-  background: var(--color-sand-soft);
-  color: var(--color-link);
 }
 
 @media (min-width: 640px) {

@@ -1,5 +1,5 @@
 /* Тёмная полоса цифр в скруглённой рамке (вернули по просьбе владельца 18.12.2026, вечер; на телефоне —
-   2 × 2): --color-ink в обеих темах, инженерная сетка, тонкие разделители между цифрами. Отступ сверху
+   2 × 2): --color-ink в обеих темах, инженерная сетка, линия с узлами над цифрами. Отступ сверху
    небольшой (08.12.2026): полоса — часть первого экрана. Надзаголовка капсом нет (отменён 18.12). */
 .section {
   margin-top: var(--space-6);
@@ -21,12 +21,15 @@
 .list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-4);
+  --node-gap: 0px;
+
+  gap: var(--space-6) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Цифры стоят на фирменной линии с узлами (graphics/Graphic.module.css, 30.12.2026). */
 .item {
   display: flex;
   flex-direction: column;
@@ -69,12 +72,14 @@
   }
 
   .list {
+    --node-gap: var(--space-6);
+
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
 
-  /* Тонкая вертикальная линия между цифрами. */
-  .item + .item {
-    padding-left: var(--grid-gap);
-    border-left: 1px solid var(--color-on-dark-line);
+@media (min-width: 960px) {
+  .item:last-child {
+    --node-gap: 0px;
   }
 }

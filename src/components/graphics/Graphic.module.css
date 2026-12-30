@@ -1,0 +1,114 @@
+/* Фирменная графика «Линия практики» (30.12.2026): контур и одна красная деталь. Цвета — токены темы,
+   поэтому один и тот же SVG меняется вместе с ней; на всегда тёмных полосах — класс onDark. */
+.sign,
+.scene {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: var(--color-graphic-line);
+  stroke-linejoin: miter;
+  stroke-miterlimit: 6;
+}
+
+/* Пиктограмма 64 × 64: линия 2,3 единицы сетки. */
+.sign {
+  width: var(--sign-size);
+  height: var(--sign-size);
+  stroke-width: 2.3;
+}
+
+/* Иллюстрация: линия одной толщины при любом масштабе. */
+.scene {
+  width: 100%;
+  height: auto;
+  stroke-width: 1.5;
+}
+
+.scene * {
+  vector-effect: non-scaling-stroke;
+}
+
+.onDark {
+  --color-graphic-line: var(--color-graphic-line-dark);
+  --color-graphic-accent: var(--color-graphic-accent-dark);
+  --color-graphic-tint: var(--color-graphic-tint-dark);
+  --color-graphic-face: var(--color-ink);
+  --color-graphic-shade: var(--color-graphic-shade-dark);
+}
+
+/* Красная деталь: линия, линия с заливкой, сплошная. */
+.accent {
+  stroke: var(--color-graphic-accent);
+}
+
+.tint {
+  fill: var(--color-graphic-tint);
+  stroke: var(--color-graphic-accent);
+}
+
+/* Объектив: закрывает ось прибора за собой. */
+.lens {
+  fill: var(--color-graphic-face);
+  stroke: var(--color-graphic-accent);
+}
+
+.solid {
+  fill: var(--color-graphic-accent);
+  stroke: none;
+}
+
+/* Грани объёмных фигур: закрывают то, что за ними; тёмная — в тени. */
+.face {
+  fill: var(--color-graphic-face);
+}
+
+.shade {
+  fill: var(--color-graphic-shade);
+}
+
+/* Второстепенные линии: пол, оси, содержимое экрана. */
+.faint {
+  opacity: 0.45;
+}
+
+/* Линия с узлами: пункты ряда (цифры центра) висят на одной тонкой линии, у каждого — квадратный узел,
+   первый отрезок красный. Отступ до соседа — --node-gap. */
+.node {
+  position: relative;
+  padding-top: var(--space-5);
+}
+
+.node::before,
+.node::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  content: "";
+}
+
+.node::before {
+  right: calc(-1 * var(--node-gap, 0px));
+  height: 1.5px;
+  background: var(--color-graphic-line);
+  opacity: 0.35;
+}
+
+.node::after {
+  width: var(--node-size);
+  height: var(--node-size);
+  margin-top: calc(var(--node-size) / -2);
+  border: 1.5px solid var(--color-graphic-line);
+  background: var(--color-graphic-face);
+}
+
+.node:first-child::before {
+  height: 3px;
+  margin-top: -1px;
+  background: var(--color-graphic-accent);
+  opacity: 1;
+}
+
+.node:first-child::after {
+  border-color: var(--color-graphic-accent);
+  background: var(--color-graphic-accent);
+}

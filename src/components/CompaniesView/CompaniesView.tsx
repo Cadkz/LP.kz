@@ -8,6 +8,7 @@ import { Clients } from '../Clients/Clients'
 import { CompanyPrice } from '../CompanyPrice/CompanyPrice'
 import { CourseFaq } from '../CourseFaq/CourseFaq'
 import { CourseSteps } from '../CourseSteps/CourseSteps'
+import { TeamScene } from '../graphics/TeamScene'
 import { HomePrograms } from '../HomePrograms/HomePrograms'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { PageShell } from '../PageShell/PageShell'
@@ -47,12 +48,15 @@ export function CompaniesView({ page, programs, courses, seatFrom, contacts }: P
             </>
           }
         />
-        <aside className={styles.licence} aria-label="Лицензии на программы">
-          <KeyRound size={24} strokeWidth={1.75} aria-hidden="true" />
-          <p className={styles.licenceTitle}>{page.licence.title}</p>
-          <p className={styles.licenceText}>{page.licence.text}</p>
-        </aside>
+        <div className={styles.scene}>
+          <TeamScene />
+        </div>
       </div>
+      <aside className={styles.licence} aria-label="Лицензии на программы">
+        <KeyRound size={24} strokeWidth={1.75} aria-hidden="true" />
+        <p className={styles.licenceTitle}>{page.licence.title}</p>
+        <p className={styles.licenceText}>{page.licence.text}</p>
+      </aside>
 
       <section className={styles.block} aria-labelledby="company-benefits">
         <h2 id="company-benefits" className={styles.title}>

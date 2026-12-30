@@ -221,6 +221,27 @@
   --filter-portrait-color: grayscale(0) sepia(0) contrast(1); /* фото тренера при наведении — цветное (29.12.2026) */
   --filter-portrait: grayscale(1) sepia(0.12) contrast(1.08); /* фото тренеров: тёплое ч/б, одной серией */
 
+  /* «Линия практики» (30.12.2026): пиктограммы и иллюстрации src/components/graphics. */
+  --color-graphic-line: var(--color-ink); /* контур */
+  --color-graphic-accent: var(
+    --color-link
+  ); /* одна красная деталь: #c62f32, в тёмной теме #f27a72 */
+  --color-graphic-tint: rgba(198, 47, 50, 0.14); /* заливка красной детали */
+  --color-graphic-face: var(--color-surface); /* грань фигуры: закрывает то, что за ней */
+  --color-graphic-shade: var(--color-sand-soft); /* грань в тени */
+  --color-graphic-line-dark: #ece5db; /* то же на всегда тёмных полосах */
+  --color-graphic-accent-dark: #f27a72;
+  --color-graphic-tint-dark: rgba(242, 122, 114, 0.22);
+  --color-graphic-shade-dark: #3a3131;
+  --sign-size: 40px; /* пиктограмма; от 960 px — 52 px */
+  --sign-size-sm: 40px; /* она же в карточке с текстом: «Чему научитесь» */
+  --sign-size-cover: 88px; /* на обложке новости без картинки */
+  --scene-small: 128px; /* иллюстрация внутри плашки: пустая корзина, бонусы */
+  --scene-medium: 264px; /* она же на телефоне и над кнопками «Обучения сотрудников» на главной */
+  --scene-wide: 420px; /* «Как проходит обучение» на странице курса */
+  --scene-width: 340px; /* иллюстрация рядом с заголовком страницы */
+  --node-size: 11px; /* узел фирменной линии: квадрат */
+
   /* ---------- Слои ---------- */
   --z-below: -1;
   --z-raised: 1;
@@ -293,6 +314,7 @@
   :root {
     --control-height-sm: 36px;
     --map-height: 480px;
+    --sign-size: 52px;
   }
 }
 
@@ -332,6 +354,8 @@
   --color-icon-mark: #f2545a;
   --color-focus: #f27a72;
   --color-grid-line: rgba(255, 255, 255, 0.05);
+  --color-graphic-line: var(--color-graphic-line-dark);
+  --color-graphic-tint: var(--color-graphic-tint-dark);
   --color-whatsapp-text: #6fcf97; /* на тёмном #16803f не читается (3,2 : 1) */
   --color-success: #6fcf97;
   --color-success-soft: rgba(111, 207, 151, 0.12);

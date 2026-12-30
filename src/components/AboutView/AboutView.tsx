@@ -4,7 +4,9 @@ import type { TrainerCardData } from '@/lib/trainers'
 import type { Page } from '../../../payload-types'
 import { ButtonLink } from '../Button/Button'
 import { CenterDocuments } from '../CenterDocuments/CenterDocuments'
+import { CenterFormats } from '../CenterFormats/CenterFormats'
 import { ClientsLine } from '../Clients/Clients'
+import g from '../graphics/Graphic.module.css'
 import { HomeTrainers } from '../HomeTrainers/HomeTrainers'
 import { mapLinks, OfficeMap } from '../OfficeMap/OfficeMap'
 import { PageCta, type PageCtaData } from '../PageCta/PageCta'
@@ -35,13 +37,14 @@ export function AboutView({ page, stats, trainers, contacts, clients, cta }: Pro
         <PageIntro title={page.title} lead={page.lead} />
         <ul className={styles.stats}>
           {stats.map((stat) => (
-            <li key={stat.label} className={styles.stat}>
+            <li key={stat.label} className={`${styles.stat} ${g.node}`}>
               <span className={styles.value}>{stat.value}</span>
               <span className={styles.label}>{stat.label}</span>
             </li>
           ))}
         </ul>
       </div>
+      <CenterFormats />
       <div className={styles.text}>
         <TextRows
           markup={page.body}

@@ -12,12 +12,15 @@ export function EmptyState({
   text,
   actions,
   mascot,
+  scene,
 }: {
   /** Главное одной фразой, крупнее пояснения. */
   title?: string
   text: string
   actions?: ReactNode
   mascot?: MascotPose
+  /** Небольшая иллюстрация рядом с Лайни (от 960 px): плашка от неё не выше. */
+  scene?: ReactNode
 }) {
   return (
     <div className={mascot ? `${styles.empty} ${styles.withMascot}` : styles.empty}>
@@ -26,6 +29,7 @@ export function EmptyState({
         <p className={styles.text}>{text}</p>
         {actions && <div className={styles.actions}>{actions}</div>}
       </div>
+      {scene && <div className={styles.scene}>{scene}</div>}
       {mascot && (
         <div className={styles.mascot}>
           <Mascot pose={mascot} size="sm" />

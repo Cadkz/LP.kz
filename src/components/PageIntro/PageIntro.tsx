@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { longWords } from '@/domain/nbsp.mjs'
+import { Sign } from '../graphics/Sign'
+import type { SignName } from '../graphics/signs'
 import styles from './PageIntro.module.css'
 
 /**
@@ -13,6 +15,7 @@ export function PageIntro({
   meta,
   overline,
   actions,
+  sign,
 }: {
   title: string
   lead?: string | null
@@ -20,11 +23,14 @@ export function PageIntro({
   overline?: string
   /** Кнопки под вводным абзацем — главное действие страницы на первом экране. */
   actions?: ReactNode
+  /** Пиктограмма темы вместо красной черты: каталог по профессии или направлению. */
+  sign?: SignName
 }) {
   return (
     <header className={styles.intro}>
       {overline && <p className={styles.overline}>{overline}</p>}
-      <h1 className={overline ? styles.plain : styles.title}>{longWords(title)}</h1>
+      {sign && <Sign name={sign} className={styles.sign} />}
+      <h1 className={overline || sign ? styles.plain : styles.title}>{longWords(title)}</h1>
       {lead && <p className={styles.lead}>{lead}</p>}
       {meta && <p className={styles.meta}>{meta}</p>}
       {actions && <div className={styles.actions}>{actions}</div>}

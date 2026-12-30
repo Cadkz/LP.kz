@@ -1,10 +1,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { NewsItem } from '@/lib/news'
+import { NewsSheet } from '../NewsSheet/NewsSheet'
 import styles from './NewsCard.module.css'
 
 /**
- * Карточка новости в списке: обложка 5 : 3 (или тёмный лист с сеткой), дата и тема, название, анонс —
+ * Карточка новости в списке: обложка 5 : 3 (или тёмный лист с пиктограммой темы), дата и тема, название, анонс —
  * через тонкие линии, как на cad.kz (владелец, 29.12.2026); у соседей в ряду линии на одной высоте.
  * row — на телефоне невысокой строкой: миниатюра, дата, название (от 640 px — обычная карточка).
  */
@@ -25,7 +26,7 @@ export function NewsCard({ item, row = false }: { item: NewsItem; row?: boolean 
             sizes="(min-width: 1200px) 410px, (min-width: 960px) 34vw, (min-width: 640px) 50vw, 100vw"
           />
         ) : (
-          <span className={styles.kind}>{item.kindLabel}</span>
+          <NewsSheet topic={item.topic} />
         )}
       </div>
       <div className={styles.text}>

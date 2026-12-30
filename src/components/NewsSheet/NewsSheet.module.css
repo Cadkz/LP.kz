@@ -1,0 +1,33 @@
+/* Угловой инженерный акцент: линия по двум сторонам угла, короткий красный отрезок в начале. */
+.sheet {
+  --sign-size: var(--sign-size-cover);
+
+  position: absolute;
+  inset: 9%;
+  display: grid;
+  place-items: center;
+}
+
+.sheet::before,
+.sheet::after {
+  position: absolute;
+  width: 18%;
+  aspect-ratio: 1;
+  border: solid var(--color-graphic-line);
+  content: "";
+  opacity: 0.55;
+}
+
+.sheet::before {
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 1.5px;
+  border-top-color: var(--color-graphic-accent);
+  opacity: 1;
+}
+
+.sheet::after {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1.5px 1.5px 0;
+}

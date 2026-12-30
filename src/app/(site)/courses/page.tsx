@@ -10,6 +10,7 @@ import { PageShell } from '@/components/PageShell/PageShell'
 import { SearchFixed } from '@/components/SearchFixed/SearchFixed'
 import { readSearch } from '@/domain/courseSearch.mjs'
 import { PROFESSIONS, professionBySlug } from '@/domain/professions.mjs'
+import { professionSign, topicSign } from '@/domain/signNames.mjs'
 import {
   type CatalogFilter as Filter,
   filterCourses,
@@ -48,6 +49,13 @@ function landing(catalog: Awaited<ReturnType<typeof getCatalog>>, filter: Filter
   return program
     ? { title: `Курсы ${program.title}`, path: `/courses?software=${program.slug}` }
     : null
+}
+
+/** Знак профессии или направления над заголовком: тот же, что на плитке главной. */
+function landingSign(catalog: Awaited<ReturnType<typeof getCatalog>>, filter: Filter) {
+  if (filter.who && professionBySlug(filter.who)) return professionSign(filter.who)
+  const topic = filter.topic && catalog.topics.find((t) => t.slug === filter.topic)
+  return topic ? topicSign(topic.title) : undefined
 }
 
 function readFilter(params: Awaited<Props['searchParams']>): Filter {
@@ -89,6 +97,7 @@ export default async function CoursesPage({ searchParams }: Props) {
     <PageShell>
       <PageIntro
         title={landing(catalog, filter)?.title ?? 'Каталог курсов'}
+        sign={landingSign(catalog, filter)}
         lead="Группы с тренером, онлайн или очно. Нет удобных дат — оставьте заявку."
       />
       <CatalogTopics topics={catalog.topics} value={filter} />

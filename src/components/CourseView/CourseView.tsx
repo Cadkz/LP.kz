@@ -22,6 +22,7 @@ import { CourseSteps } from '../CourseSteps/CourseSteps'
 import { CourseTags } from '../CourseTags/CourseTags'
 import { CourseTracker } from '../CourseTracker/CourseTracker'
 import { CourseTrainers } from '../CourseTrainers/CourseTrainers'
+import { PracticeScene } from '../graphics/PracticeScene'
 import { PageShell } from '../PageShell/PageShell'
 import styles from './CourseView.module.css'
 
@@ -150,7 +151,7 @@ export function CourseView({
           <CourseTrainers trainers={trainers} />
           {(blocks.howItWorks.length > 0 || blocks.certificate) && (
             <div className={styles.pair}>
-              <CourseSteps steps={blocks.howItWorks} />
+              <CourseSteps steps={blocks.howItWorks} scene={<PracticeScene />} />
               <CourseCertificate certificate={blocks.certificate} />
             </div>
           )}

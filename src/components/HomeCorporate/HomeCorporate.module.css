@@ -60,6 +60,11 @@
   gap: var(--space-3);
 }
 
+/* Рабочие места вокруг общей модели: только рядом с текстом, телефону блок не удлиняет. */
+.scene {
+  display: none;
+}
+
 .actionText {
   display: none;
   margin: 0;
@@ -112,6 +117,18 @@
 
   .text {
     grid-column: span 7;
+  }
+
+  /* Рисунок — вместо пояснения над кнопками: вместе они сделали бы блок выше текста слева. */
+  .scene {
+    display: block;
+    width: 100%;
+    max-width: var(--scene-medium);
+    margin: 0 auto var(--space-3);
+  }
+
+  .actionText {
+    display: none;
   }
 
   /* Заявка отделена тонкой линией, а не белой карточкой на тёмном. */

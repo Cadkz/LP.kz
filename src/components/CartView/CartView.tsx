@@ -12,6 +12,7 @@ import { CartDone, type CartDoneResult, isApplication } from '../CartDone/CartDo
 import { type CartContact, CartForm } from '../CartForm/CartForm'
 import { useCartStore } from '../CartProvider/CartProvider'
 import { EmptyState } from '../EmptyState/EmptyState'
+import { MaterialsScene } from '../graphics/MaterialsScene'
 import { PageIntro } from '../PageIntro/PageIntro'
 import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './CartView.module.css'
@@ -269,6 +270,7 @@ function CartContent({
     return (
       <EmptyState
         mascot="empty-cart"
+        scene={<MaterialsScene />}
         text="Корзина пуста. Откройте курс в каталоге и нажмите «Записаться на курс»."
         actions={
           <>

@@ -4,6 +4,7 @@ import { BonusIcon } from '../BonusIcon/BonusIcon'
 import { ButtonLink } from '../Button/Button'
 import { CabinetOrder } from '../CabinetOrder/CabinetOrder'
 import { EmptyState } from '../EmptyState/EmptyState'
+import { BonusScene } from '../graphics/BonusScene'
 import { PageIntro } from '../PageIntro/PageIntro'
 import styles from './CabinetOrders.module.css'
 
@@ -32,6 +33,9 @@ export function CabinetOrders({ orders, bonus }: OrdersView) {
                 {bonus.until && ` Ближайшие сгорают после ${bonus.until}.`} Чтобы оплатить ими
                 следующий курс, оформите заказ и напишите менеджеру.
               </p>
+              <div className={styles.scene}>
+                <BonusScene />
+              </div>
             </section>
           )}
           <ul className={styles.list}>
