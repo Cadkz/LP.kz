@@ -290,7 +290,7 @@ test('в корзине есть за что платить — отметка �
   await send(page)
   await expect(title(page)).toHaveText('Заказ принят')
   await expect(page.locator('main')).toContainText('Курсы без оплаты: менеджер подберёт')
-  expect((await ordersOf(request, person))[0]?.consent.version).toBe('lp-order-2026-12-30')
+  expect((await ordersOf(request, person))[0]?.consent.version).toBe('lp-order-2026-12-30-short')
 })
 
 test('много мест: «5 человек», своя группа, предел с объяснением', async ({ page }) => {

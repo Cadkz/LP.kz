@@ -100,6 +100,26 @@ export function refundTerms({ courses, days, paid, booking, today }) {
   return [free, later, kept, CANCELLED_BY_US].filter((text) => text !== null)
 }
 
+/**
+ * То же коротко — над кнопкой оплаты: до какого дня вернём всё и сколько теряет клиент позже. Полные
+ * условия (`refundTerms`) раскрываются рядом.
+ * @param {{ courses: RefundCourse[], days: number, paid: number, booking: boolean, today: string }} input
+ * @returns {string | null}
+ */
+export function refundBrief({ courses, days, paid, booking, today }) {
+  if (!courses.length) return null
+  const fee = courses.reduce((total, course) => total + lateFee(course.price), 0)
+  const later =
+    booking && fee > 0 && paid <= fee
+      ? 'перенос, бронь не вернётся'
+      : `перенос или возврат за вычетом ${LATE_FEE} %${courses.length === 1 ? ` (удержим ${kzt(fee)})` : ' цены курса'}`
+  const untils = courses.map((course) => refundUntil(course.start, days))
+  if (untils.every((until) => until < today)) return `При отказе — ${later}.`
+  if (untils.some((until) => until !== untils[0]))
+    return `Вернём всё, если откажетесь вовремя: у каждого курса свой срок. Позже — ${later}.`
+  return `До ${dayText(untils[0] ?? today, today)} включительно вернём всё. Позже — ${later}.`
+}
+
 const sumFee = (/** @type {{ fee: number }[]} */ rows) =>
   rows.reduce((total, row) => total + row.fee, 0)
 

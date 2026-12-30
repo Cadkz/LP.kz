@@ -5,7 +5,7 @@ import { waitingKinds } from '@/domain/cart.mjs'
 import { emailOptional } from '@/domain/cartOrder.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { invoiceTime, lastPayDay, payUntil, untilText } from '@/domain/invoiceTime.mjs'
-import { refundTerms } from '@/domain/refundRules.mjs'
+import { refundBrief, refundTerms } from '@/domain/refundRules.mjs'
 import type { CartLine } from '@/lib/cart'
 import { cartAction } from '@/lib/cartAction'
 import { type KnownBuyer, readCartMemory, useCartMemory } from '@/lib/cartMemory'
@@ -110,7 +110,7 @@ export function CartForm({
           until: untilText(lastPayDay(line.start, astanaToday())),
         }))
   // Что вернём, если передумают, — по полной цене каждого курса, а не по внесённой части.
-  const refund = refundTerms({
+  const refundInput = {
     courses: paidLines.flatMap((line) =>
       line.start && line.price
         ? [{ title: line.title, start: line.start, price: line.price * count(line.key) }]
@@ -120,7 +120,7 @@ export function CartForm({
     paid: cart.payMode === 'booking' ? fee : full,
     booking: cart.payMode === 'booking' && fee < full,
     today: astanaToday(),
-  })
+  }
   const form = useRef<HTMLFormElement>(null)
   useCartDraft(form, cart, promo)
   useCartMemory(form, cart)
@@ -268,7 +268,6 @@ export function CartForm({
           invoiceAt={invoiceAt}
           waiting={waiting}
           waitingCount={sums.waiting}
-          emailOptional={emailOptional(cart.lines)}
           method={cart.method}
           monthly={cart.monthly}
           bonus={cart.bonus}
@@ -286,7 +285,8 @@ export function CartForm({
               <CartPromo state={promoState} discount={cart.promoDiscount} onApply={onPromo} />
             ) : null
           }
-          refund={refund}
+          refund={refundTerms(refundInput)}
+          refundBrief={refundBrief(refundInput)}
           same={same && <CartSame order={same} named={cart.lines.length > 1} />}
           consent={
             // Заявка ↔ заказ: тексты разные, поэтому отметку под другим текстом не переносим.

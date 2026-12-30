@@ -6,9 +6,19 @@
 import { normalizeBin } from './bin.mjs'
 import { normalizePhone } from './phone.mjs'
 
-export const ORDER_CONSENT_VERSION = 'lp-order-2026-12-30'
-export const ORDER_CONSENT_TEXT =
-  'Принимаю условия договора-оферты и правила возврата, даю согласие на обработку моих персональных данных и данных слушателей для оформления заказа, обучения и сертификатов.'
+/** Смысл прежний, слов меньше: ссылки стоят внутри фразы (владелец, 30.12.2026). */
+export const ORDER_CONSENT_VERSION = 'lp-order-2026-12-30-short'
+/** @type {{ text: string, href?: string }[]} */
+export const ORDER_CONSENT_PARTS = [
+  { text: 'Принимаю ' },
+  { text: 'договор-оферту', href: '/about/oferta' },
+  { text: ' и ' },
+  { text: 'правила возврата', href: '/about/refund' },
+  { text: ', даю ' },
+  { text: 'согласие на обработку персональных данных', href: '/about/consent' },
+  { text: ' — моих и слушателей, для заказа, обучения и сертификатов.' },
+]
+export const ORDER_CONSENT_TEXT = ORDER_CONSENT_PARTS.map((part) => part.text).join('')
 
 /**
  * Согласие для заявки из корзины — без оплаты: нет даты, резерв, курс в записи (аудит 28.12.2026,

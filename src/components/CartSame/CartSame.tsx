@@ -18,8 +18,7 @@ export function CartSame({ order, named }: Props) {
     <p className={styles.note}>
       {order.application ? `Вы уже оставили заявку на ${what}` : `Вы уже оформили ${what}`}{' '}
       {order.date.replaceAll(' ', '\u00a0')}.{' '}
-      <Link href={order.href}>{order.application ? 'Посмотреть заявку' : 'Посмотреть заказ'}</Link>.
-      Нужны ещё места — просто продолжайте.
+      <Link href={order.href}>{order.application ? 'Посмотреть заявку' : 'Посмотреть заказ'}</Link>
     </p>
   )
 }

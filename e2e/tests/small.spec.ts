@@ -60,7 +60,9 @@ test('бронь: остаток и правила — по одному раз�
   expect(times(one, /остаток\s[\d\s]+₸/gi), one).toBe(1)
   expect(times(one, /не\sпозже\s\d+\s[а-я]+/g), one).toBe(1)
   expect(times(one, /Бронь\sвходит\sв\sцену\sкурса/g), one).toBe(1)
-  expect(times(one, /вместе\sс\sбронью/gi), one).toBe(1)
+  // Видна одна фраза о возврате; полные условия свёрнуты (30.12.2026).
+  expect(times(one, /бронь\sне\sвернётся/gi), one).toBe(1)
+  expect(times(one, /вместе\sс\sбронью/gi), one).toBe(0)
   await expect(page.locator('aside')).toContainText('Стоимость обучения')
   await expect(page.locator('aside')).toContainText('К оплате сейчас')
 
@@ -158,7 +160,6 @@ test('такой же заказ: подсказка со ссылкой, офо
   await expect(hint(page)).toHaveCount(0)
   await fillPerson(page, person)
   await expect(hint(page)).toContainText('Вы уже оформили этот курс')
-  await expect(hint(page)).toContainText('просто продолжайте')
   await noSideScroll(page)
 
   // Другая группа или курс — не повтор.

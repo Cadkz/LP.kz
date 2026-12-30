@@ -5,6 +5,7 @@ import {
   lateFee,
   newRefundRules,
   orderRefundTerms,
+  refundBrief,
   refundHint,
   refundShort,
   refundTerms,
@@ -100,4 +101,25 @@ test('подсказка менеджеру: сколько удержать и 
   )
   assert.match(hint({ today: '2027-01-18' }), /курс уже начался/)
   assert.match(hint({ today: '2027-01-12', version: 'lp-order-2026-12-28' }), /прежним правилам/)
+})
+
+test('коротко над кнопкой: срок, удержание суммой, бронь не вернётся', () => {
+  // Пробелы в суммах — неразрывные.
+  const brief = (/** @type {Parameters<typeof refundBrief>[0]} */ input) =>
+    refundBrief(input)?.replace(/\s/g, ' ') ?? null
+  assert.equal(
+    brief(base),
+    'До 11 января 2027 включительно вернём всё. Позже — перенос или возврат за вычетом 20 % (удержим 40 000 ₸).',
+  )
+  assert.match(
+    brief({ ...base, paid: 20_000, booking: true }),
+    /Позже — перенос, бронь не вернётся\.$/,
+  )
+  assert.equal(
+    brief({ ...base, today: '2027-01-12' }),
+    'При отказе — перенос или возврат за вычетом 20 % (удержим 40 000 ₸).',
+  )
+  const two = { ...base, courses: [course, { title: 'SCAD', start: '2027-01-11', price: 100_000 }] }
+  assert.match(brief(two), /у каждого курса свой срок.*20 % цены курса\.$/)
+  assert.equal(brief({ ...base, courses: [] }), null)
 })

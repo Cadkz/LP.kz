@@ -27,3 +27,34 @@
 .box a:hover {
   color: var(--color-link-hover);
 }
+
+/* Корзина: одна фраза, остальное — по нажатию (владелец, 30.12.2026: колонка не помещалась на экран). */
+.fold summary {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.more {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.fold[open] .more {
+  display: none;
+}
+
+.fold .box {
+  margin-top: var(--space-2);
+}

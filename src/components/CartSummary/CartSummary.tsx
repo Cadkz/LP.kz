@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { type WaitingKind, waitingText } from '@/domain/cart.mjs'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
-import { IIN_NOTE } from '@/domain/invoiceTime.mjs'
 import { cartAction } from '@/lib/cartAction'
 import { formatKzt } from '@/lib/format'
 import { BonusIcon } from '../BonusIcon/BonusIcon'
@@ -21,8 +20,6 @@ type Props = {
   /** Курсы без оплаты: резерв, заявка, запись — что будет дальше, у каждых своё. */
   waiting: WaitingKind[]
   waitingCount: number
-  /** Почта необязательна — подтверждение по ней не обещаем. */
-  emailOptional: boolean
   method: CartMethod
   /** Платёж в месяц по всей рассрочке, если выбрана. */
   monthly: number | null
@@ -48,25 +45,29 @@ type Props = {
   same: ReactNode
   /** Что вернём, если передумают (refundTerms); платить не за что — пусто. */
   refund: string[]
+  /** То же одной фразой: видна сразу, полные условия — по нажатию. */
+  refundBrief: string | null
   /** Поле промокода (GROWTH 7) — над согласием. */
   promo?: ReactNode
 }
 
-/** Что произойдёт после нажатия — одной фразой, чтобы не было страшно нажимать. */
+/**
+ * Что будет после нажатия и от кого придёт оплата — одной-двумя короткими фразами: многие клиенты
+ * в возрасте и боятся мошенников (владелец 07.12), но длинный текст не читают (30.12.2026).
+ */
 function nextText(props: Props, paid: boolean) {
-  const { method, payNow, cardOnline, invoiceReady, invoiceAt, waiting } = props
+  const { method, payNow, cardOnline, invoiceReady, invoiceAt, waiting, seller } = props
+  const from = seller ? ` от ${seller}` : ''
   if (!paid) return `Платить сейчас ничего не нужно. ${waitingText(waiting)}`
   if (method === 'card' && payNow > 0 && cardOnline)
-    return 'Дальше откроется страница Halyk Bank. После оплаты придёт письмо, потом позвонит менеджер.'
+    return 'Откроется защищённая страница Halyk Bank. Подтверждение придёт на почту.'
   if (method === 'card')
-    return 'Менеджер позвонит в течение рабочего дня и пришлёт ссылку на оплату картой.'
-  if (method === 'kaspi-credit')
-    return `Счёт на рассрочку придёт в Kaspi.kz ${invoiceAt} — оформите её в приложении. ${IIN_NOTE}`
-  if (method === 'kaspi')
-    return `Счёт придёт в Kaspi.kz ${invoiceAt}. ${IIN_NOTE} Место закрепим после оплаты.`
+    return 'Менеджер позвонит в течение рабочего дня и пришлёт ссылку на оплату.'
+  if (method === 'kaspi-credit' || method === 'kaspi')
+    return `Счёт${from} придёт в Kaspi.kz ${invoiceAt}. Менеджер спросит ваш ИИН — ответьте сразу.`
   return payNow > 0 && invoiceReady
-    ? 'Счёт откроется сразу и придёт на почту. Место закрепим после оплаты.'
-    : 'Счёт придёт на почту, когда подтвердим места.'
+    ? `Счёт${from} откроется сразу и придёт на почту.`
+    : `Счёт${from} придёт на почту, когда подтвердим места.`
 }
 
 const courseWord = (n: number) =>
@@ -89,7 +90,7 @@ function headline(props: Props) {
 /**
  * Итог заказа (аудит 15.12.2026): сколько стоит обучение → «К оплате сейчас» крупно; остаток и
  * условия брони — один раз, в «Сколько оплатить сейчас» (аудит 28.12.2026, № 12); согласие и кнопка с названием действия; ниже — что
- * будет дальше, бонусы и кому позвонить. Бонусы — не деньги к возврату, поэтому после кнопки.
+ * будет дальше, бонусы и кому позвонить, каждое — строкой: колонка помещается на экран ноутбука (30.12.2026). Бонусы — не деньги к возврату, поэтому после кнопки.
  */
 export function CartSummary(props: Props) {
   const { count, payNow, afterConfirm, rest, waitingCount } = props
@@ -100,11 +101,11 @@ export function CartSummary(props: Props) {
     booking,
     busy,
     error,
-    seller,
     phone,
     whatsappHref,
     same,
     refund,
+    refundBrief,
     consent,
     promo,
   } = props
@@ -158,7 +159,7 @@ export function CartSummary(props: Props) {
       <div className={styles.same} role="status">
         {same}
       </div>
-      <RefundTerms terms={refund} />
+      <RefundTerms terms={refund} brief={refundBrief} />
       {consent}
       {error && (
         <p className={styles.error} role="alert">
@@ -177,23 +178,14 @@ export function CartSummary(props: Props) {
       <p className={styles.next}>{nextText(props, paid)}</p>
       {bonus > 0 && (
         <p className={styles.bonus}>
-          <strong>
-            <BonusIcon />+{formatKzt(bonus)} бонусами
-          </strong>
+          <BonusIcon />
           <span>
-            Начислим после полной оплаты. 1 бонус = 1 ₸. Потратьте их на следующие курсы в течение
-            12 месяцев.
+            <strong>+{formatKzt(bonus)} бонусами</strong> на следующий курс
+            {rest > 0 && ' — после полной оплаты'}
           </span>
         </p>
       )}
-      <CartTrust
-        method={method}
-        cardOnline={cardOnline}
-        emailOptional={props.emailOptional}
-        seller={seller}
-        phone={phone}
-        whatsappHref={whatsappHref}
-      />
+      <CartTrust phone={phone} whatsappHref={whatsappHref} />
     </aside>
   )
 }

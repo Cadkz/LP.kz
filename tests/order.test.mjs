@@ -209,7 +209,7 @@ test('номер заказа', () => {
 })
 
 test('согласие: за оплату — с офертой, заявка без оплаты — только на данные, версии разные', () => {
-  assert.match(orderConsent(true).text, /оферты/)
+  assert.match(orderConsent(true).text, /оферту.*правила возврата.*персональных данных/)
   assert.doesNotMatch(orderConsent(false).text, /оферт/)
   assert.notEqual(orderConsent(true).version, orderConsent(false).version)
   const line = { price: null, seatsMax: 50, installment: null, bookingFee: null }

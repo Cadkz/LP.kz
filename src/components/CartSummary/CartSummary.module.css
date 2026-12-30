@@ -1,7 +1,7 @@
 .box {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding: var(--space-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -42,16 +42,18 @@
   white-space: nowrap;
 }
 
-/* «К оплате сейчас» — главная сумма: отдельной строкой, крупно. */
+/* «К оплате сейчас» — главная сумма: крупно, подпись слева. */
 .total {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-3);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
 }
 
 .row + .total {
   margin-top: var(--space-1);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
 }
 
@@ -70,7 +72,7 @@
 
 /* Место под подсказку есть всегда — иначе её не прочтёт программа экранного доступа; пустое не видно. */
 .same:empty {
-  margin-top: calc(var(--space-4) * -1);
+  margin-top: calc(var(--space-3) * -1);
 }
 
 .error {
@@ -95,19 +97,14 @@
 /* Бонусы за оплату без рассрочки (решение 08.12) — после кнопки: это не скидка и не возврат. */
 .bonus {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
 
 .bonus strong {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   color: var(--color-heading);
 }
