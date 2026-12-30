@@ -135,3 +135,13 @@ export async function getTrainer(slug: string) {
     .map((c) => ({ id: c.id, slug: c.slug ?? '', title: c.title }))
   return { trainer, card: trainerCard(trainer), courses }
 }
+
+/** Тренер с таким адресом есть, но карточка выключена («Активность: Нет»). */
+export async function isTrainerOff(slug: string) {
+  const payload = await cms()
+  const { totalDocs } = await payload.count({
+    collection: 'trainers',
+    where: { and: [{ slug: { equals: slug } }, { status: { not_equals: 'published' } }] },
+  })
+  return totalDocs > 0
+}

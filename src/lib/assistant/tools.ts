@@ -154,7 +154,7 @@ function groupBrief(launch: LaunchItem, price: ReturnType<typeof groupPrice>) {
     lessons: launch.days,
     time: launch.time ? timeText(launch.time) : null,
     format: FORMAT_LABELS[launch.format],
-    trainer: launch.trainer?.title ?? launch.teacherName ?? null,
+    trainer: launch.trainer?.title ?? null,
     seats: launch.seatsMax,
     enrollment:
       launch.state === 'sale'

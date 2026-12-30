@@ -32,7 +32,7 @@ export function LaunchList({
     <>
       <ul className={styles.list}>
         {launches.map((launch, i) => {
-          const name = launch.trainer?.title ?? launch.teacherName
+          const name = launch.trainer?.title
           const slug = launch.trainer?.slug ?? null
           return (
             <LaunchRow

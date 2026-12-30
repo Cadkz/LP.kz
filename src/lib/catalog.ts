@@ -88,8 +88,11 @@ export type LaunchItem = {
   weekdays: string | null
   time: string | null
   format: Format
+  /**
+   * Только тренер с опубликованной карточкой. Имя, которого на сайте нет (снятый тренер, новый человек
+   * в Google-таблице), никуда не выводится: таблица не может вернуть его на сайт (30.12.2026).
+   */
   trainer: TrainerLink | null
-  teacherName: string | null
   /** Цена на сегодня (ранняя, если действует). */
   price: number | null
   /** Обычная цена, если сейчас действует ранняя; иначе null. */
@@ -270,7 +273,6 @@ function toLaunch(doc: Launch, today: string, pricing: Pricing): LaunchItem | nu
     time: doc.time ?? null,
     format: doc.format === 'offline' ? 'offline' : 'online',
     trainer: trainerLink(doc.trainer),
-    teacherName: doc.teacherName ?? null,
     price: offer.price,
     regularPrice: offer.regular,
     earlyUntil: offer.until,

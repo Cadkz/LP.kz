@@ -265,14 +265,9 @@ function groupFacts(
     zoom: safeLink(launch?.lessonLink),
     cancelled: launch?.status === 'cancelled',
     daysUnsure: group.checkDates === true,
-    trainer: trainer
-      ? {
-          title: trainer.title,
-          slug: trainer.status === 'published' ? (trainer.slug ?? null) : null,
-        }
-      : launch?.teacherName
-        ? { title: launch.teacherName, slug: null }
-        : null,
+    // Имя из таблицы без опубликованной карточки не показываем нигде, и здесь тоже (30.12.2026).
+    trainer:
+      trainer?.status === 'published' ? { title: trainer.title, slug: trainer.slug ?? null } : null,
     lessons,
   }
 }

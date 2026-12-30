@@ -165,6 +165,8 @@ try {
       }),
     )
 
+  await create('trainers', { title: 'Бывшев Семён', slug: 'byvshev-semen', status: 'draft' })
+
   for (const [i, item] of [
     ...MAIN,
     ...MORE.slice(0, -1),
@@ -261,6 +263,8 @@ try {
         status: item.status,
         source: 'admin',
         code: `НВ-${item.slug}-${format}`,
+        // Имени из таблицы нет среди тренеров — на сайт оно не выходит (e2e/tests/center.spec.ts).
+        teacherName: 'Неизвестнов Фёдор',
         course: course.id,
         start: day(format === 'online' ? 40 : 60),
         end: day(format === 'online' ? 50 : 70),

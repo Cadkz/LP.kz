@@ -18,7 +18,7 @@ const TRAINERS_MAX = 2
  * тренер ближайшей группы, без даты — кто ведёт курс.
  */
 function trainersText({ next, trainers }: Card) {
-  const names = (next ? [next.trainer?.title ?? next.teacherName] : trainers).flatMap((name) =>
+  const names = (next ? [next.trainer?.title] : trainers).flatMap((name) =>
     name ? [trainerName(name)] : [],
   )
   if (!names.length) return null

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
 import { JsonLd } from '@/components/JsonLd/JsonLd'
 import { TrainerView } from '@/components/TrainerView/TrainerView'
@@ -14,7 +14,7 @@ import {
   SITE_NAME,
   siteUrl,
 } from '@/lib/seo'
-import { getTrainer } from '@/lib/trainers'
+import { getTrainer, isTrainerOff } from '@/lib/trainers'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -66,7 +66,10 @@ function trainerJsonLd({ trainer, card }: Data) {
  * отзывы о его курсах и курсы карточками.
  */
 export default async function TrainerPage({ params }: Props) {
-  const data = await load((await params).slug)
+  const { slug } = await params
+  const data = await load(slug)
+  // Карточку выключили в админке — старая ссылка ведёт к остальным тренерам, а не на «Не найдено».
+  if (!data && (await isTrainerOff(slug))) redirect('/trainers')
   if (!data) notFound()
   const [catalog, launches, reviews] = await Promise.all([
     getCatalog(),

@@ -100,7 +100,8 @@ export async function ScheduleView(props: AdminViewServerProps) {
               : сайт читает её сам раз в сутки ночью (02:37 по Астане) и по кнопке ниже. Группа
               узнаётся по коду. Поправленная в админке получает пометку «Изменено вручную», и
               таблица её больше не перезаписывает. Пропавшая из таблицы — скрывается с сайта, но не
-              удаляется.
+              удаляется. Имя тренера сайт показывает, только если у него есть включённая карточка в
+              разделе «Тренеры»: остальные имена остаются в таблице и здесь.
             </p>
             <p className={state?.error ? styles.error : styles.note}>
               {state?.fetchedAt
@@ -149,7 +150,11 @@ export async function ScheduleView(props: AdminViewServerProps) {
                   </a>,
                   course?.title ?? '—',
                   `${day(doc.start)} – ${day(doc.end)}`,
-                  trainer?.title ?? doc.teacherName ?? '—',
+                  trainer?.status === 'published'
+                    ? trainer.title
+                    : doc.teacherName
+                      ? `${doc.teacherName} — на сайте имени нет`
+                      : '—',
                   doc.price ? formatKzt(doc.price) : '—',
                   STATE_LABELS[saleState(doc, today)],
                   marks.join(', ') || '—',

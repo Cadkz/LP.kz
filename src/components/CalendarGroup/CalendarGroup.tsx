@@ -18,7 +18,7 @@ export function CalendarGroup({ launch }: { launch: LaunchItem }) {
   const { course, state } = launch
   const id = `day-group-${launch.id}`
   const title = course?.shortTitle ?? 'Курс'
-  const trainer = launch.trainer?.title ?? launch.teacherName
+  const trainer = launch.trainer?.title
   const seats = state === 'sale' ? seatsHint(launch.seatsLeft) : null
   const facts = [
     [launch.weekdays, launch.time].filter(Boolean).join(' '),
