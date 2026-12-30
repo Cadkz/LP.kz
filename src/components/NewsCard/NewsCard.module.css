@@ -86,7 +86,7 @@
 
 .title {
   color: var(--color-heading);
-  font-size: var(--text-card-title);
+  font-size: var(--text-h4);
   line-height: var(--leading-snug);
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);

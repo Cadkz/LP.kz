@@ -101,7 +101,7 @@
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--text-card-title);
+  font-size: var(--text-h4);
   line-height: var(--leading-snug);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -165,7 +165,7 @@
 
 .price {
   color: var(--color-heading);
-  font-size: var(--text-card-title);
+  font-size: var(--text-h4);
   font-weight: var(--weight-bold);
   line-height: var(--leading-snug);
   white-space: nowrap;

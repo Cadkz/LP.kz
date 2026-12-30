@@ -3,7 +3,7 @@ import { COURSES, expect, SITE_URL, test } from './stand'
 type Ld = Record<string, unknown> & { '@type': string }
 
 const ldOf = (html: string): Ld[] =>
-  [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((found) =>
+  [...html.matchAll(/<script\stype="application\/ld\+json">(.*?)<\/script>/gs)].map((found) =>
     JSON.parse(found[1] ?? ''),
   )
 
@@ -29,18 +29,20 @@ test('карта сайта: страницы, заголовки, описан�
     const reply = await request.get(url)
     const html = await reply.text()
     const title = tag(html, /<title>([^<]*)/)
-    const description = tag(html, /<meta name="description" content="([^"]*)/)
+    const description = tag(html, /<meta\sname="description"\scontent="([^"]*)/)
     if (reply.status() !== 200) problems.push(`${reply.status()} ${url}`)
     if (titles.has(title)) problems.push(`одинаковый заголовок: ${url} и ${titles.get(title)}`)
     titles.set(title, url)
     if (description.length < 25 || description.length > 170)
       problems.push(`описание ${description.length} знаков: ${url}`)
     if (
-      tag(html, /<link rel="canonical" href="([^"]*)/).replace(/\/$/, '') !== url.replace(/\/$/, '')
+      tag(html, /<link\srel="canonical"\shref="([^"]*)/).replace(/\/$/, '') !==
+      url.replace(/\/$/, '')
     )
       problems.push(`канонический адрес не совпал: ${url}`)
-    if (!/<meta property="og:image" content="http/.test(html)) problems.push(`нет картинки: ${url}`)
-    for (const found of html.matchAll(/<a [^>]*href="(\/[^"#]*)/g))
+    if (!/<meta\sproperty="og:image"\scontent="http/.test(html))
+      problems.push(`нет картинки: ${url}`)
+    for (const found of html.matchAll(/<a\s[^>]*href="(\/[^"#]*)/g))
       links.add((found[1] ?? '').replaceAll('&amp;', '&'))
   }
   for (const path of links) {
@@ -66,7 +68,7 @@ test('курс: заголовок, разметка курса с датами 
   expect(html.replace(/\s|&nbsp;/g, '')).toContain(`${offers?.price}₸`)
   const crumbs = data.find((item) => item['@type'] === 'BreadcrumbList')
   expect(crumbs?.itemListElement).toHaveLength(3)
-  const picture = await request.get(tag(html, /<meta property="og:image" content="([^"]*)/))
+  const picture = await request.get(tag(html, /<meta\sproperty="og:image"\scontent="([^"]*)/))
   expect(picture.headers()['content-type']).toBe('image/jpeg')
 })
 

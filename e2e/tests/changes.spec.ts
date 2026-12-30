@@ -213,7 +213,7 @@ test('перевод в другую группу: заказ, места, ка�
   expect(members.docs.map((member) => member.group.launch)).toEqual([next.id])
 
   // Письмо само не ушло; отправили дважды — пришло одно.
-  const subject = /^Вас перевели в другую группу/
+  const subject = /^Вас\sперевели\sв\sдругую\sгруппу/
   expect(await lettersOf(person.email, subject)).toHaveLength(0)
   const event = moved.body.view.events[0]
   const tell = () =>
@@ -255,7 +255,7 @@ test('организация: перевели одного из трёх — д
   await page.locator('input[name="buyer.bin"]').fill('999940999999')
   await page.locator('input[name="buyer.address"]').fill('Астана, ул. Выдуманная, 2')
   await page
-    .getByRole('button', { name: /Больше мест|Добавить место|Увеличить/ })
+    .getByRole('button', { name: /Больше\sмест|Добавить\sместо|Увеличить/ })
     .first()
     .click()
   await page.locator('input[name="consent"]').check()
@@ -335,7 +335,7 @@ test('перенос и отмена группы: письмо — кнопко
   await patch({ start: day(37), end: day(47) })
   const move = await view()
   expect(move.people).toMatchObject([{ key: person.email, pending: true }])
-  const subject = /^Старт курса перенесли/
+  const subject = /^Старт\sкурса\sперенесли/
   expect(await lettersOf(person.email, subject)).toHaveLength(0)
   const tell = (version: string) =>
     changes(request, own.id, { action: 'launch-tell', version, keys: [person.email] })
@@ -352,7 +352,7 @@ test('перенос и отмена группы: письмо — кнопко
   // Текст на экране — о прежней перемене: сервер просит посмотреть новый.
   expect((await tell(move.version)).status).toBe(409)
   await tell((await view()).version)
-  expect((await letterTo(person.email, /^Группа отменена/)).text).toContain(
+  expect((await letterTo(person.email, /^Группа\sотменена/)).text).toContain(
     'вернуть все деньги без удержаний',
   )
   await open(page, '/cabinet/orders')
@@ -403,7 +403,7 @@ test('возврат части: остаток, место, уроки и пи�
   await expect(page.locator('main')).toContainText('Деньги возвращены')
   await expect(page.getByRole('link', { name: /Оплатить|Отказаться/ })).toHaveCount(0)
 
-  const subject = /^Вернули /
+  const subject = /^Вернули\s/
   expect(await lettersOf(person.email, subject)).toHaveLength(0)
   const { body } = await changes(request, doc.id, { action: 'order' })
   const event = body.view.events.find((item) => item.key.startsWith('refund'))
@@ -559,7 +559,7 @@ test('напоминание — о новой группе, ссылка на �
     })
   expect((await tick()).status()).toBe(200)
   await tick()
-  const subject = /^Сегодня в .+ начинается курс/
+  const subject = /^Сегодня\sв\s.+\sначинается\sкурс/
   const letter = await letterTo(person.email, subject)
   expect(letter.text).toContain('Ссылка на Zoom появится в личном кабинете перед занятием')
   expect(letter.text).not.toContain('пришлёт менеджер')
@@ -588,8 +588,8 @@ test('админка: перевод, письмо и возврат кнопк�
   await expect(block.getByText('Текст письма')).toHaveCount(1)
   await block.getByRole('button', { name: 'Отправить письмо: 1' }).dblclick()
   await expect(block).toContainText('Отправлено писем: 1.')
-  await expect(block.getByRole('button', { name: /Отправить письмо/ })).toHaveCount(0)
-  expect(await lettersOf(person.email, /^Вас перевели/)).toHaveLength(1)
+  await expect(block.getByRole('button', { name: /Отправить\sписьмо/ })).toHaveCount(0)
+  expect(await lettersOf(person.email, /^Вас\sперевели/)).toHaveLength(1)
 
   // Перенос: блок в карточке группы, строка на рабочем столе и страница «Письма о переменах».
   await request.patch(`/api/launches/${own.id}`, { data: { time: '10:00–13:00' }, headers })
@@ -602,7 +602,7 @@ test('админка: перевод, письмо и возврат кнопк�
   await expect(letters).toContainText('Касается оплативших: 1')
   await letters.getByRole('button', { name: 'Сообщили сами, письмо не нужно' }).click()
   await expect(letters).toContainText('сообщили сами — 1')
-  expect(await lettersOf(person.email, /^Расписание курса изменилось/)).toHaveLength(0)
+  expect(await lettersOf(person.email, /^Расписание\sкурса\sизменилось/)).toHaveLength(0)
 
   // Возврат части — в блоке «Оплата», письмо появляется ниже само.
   await page.goto(`/admin/collections/orders/${doc.id}`)
@@ -611,7 +611,7 @@ test('админка: перевод, письмо и возврат кнопк�
   await pay.getByLabel('Сколько вернули, ₸').fill('40000')
   await pay.getByText('Отказался: место освобождается').click()
   await pay.getByLabel('Причина (видят только сотрудники)').fill('передумал')
-  await pay.getByRole('button', { name: /Записать возврат/ }).click()
+  await pay.getByRole('button', { name: /Записать\sвозврат/ }).click()
   await expect(pay).toContainText('Деньги вернули')
   await expect(block).toContainText('Возврат')
   await expect(block.getByRole('button', { name: 'Отправить письмо: 1' })).toBeVisible()
@@ -621,10 +621,10 @@ test('админка: перевод, письмо и возврат кнопк�
   const head = page.locator('table thead')
   await expect(head).toContainText('Курс')
   await expect(head).toContainText('Телефон')
-  const tab = page.getByRole('link', { name: /^Без оплаты: \d+$/ })
+  const tab = page.getByRole('link', { name: /^Без\sоплаты:\s\d+$/ })
   await expect(tab).toBeVisible()
   await tab.click()
-  await expect(page.getByRole('link', { name: /^Без оплаты/ })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /^Без\sоплаты/ })).toHaveAttribute(
     'aria-current',
     'page',
   )

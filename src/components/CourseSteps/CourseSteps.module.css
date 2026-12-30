@@ -47,8 +47,9 @@
 }
 
 .title {
+  /* Первая строка — по центру кружка с номером. */
+  padding-top: calc((var(--space-8) - 1lh) / 2);
   font-size: var(--text-h4);
-  line-height: var(--space-8);
 }
 
 .text {

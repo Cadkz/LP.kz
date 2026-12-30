@@ -22,7 +22,9 @@ test('курс в записи: без группы, дат и живых зан
   await expect(
     page.locator('#course-buy').getByRole('button', { name: 'Узнать цену и условия' }),
   ).toBeVisible()
-  await expect(main).not.toContainText(/наберётся группа|Даты по заявке|Занятия с тренером вживую/)
+  await expect(main).not.toContainText(
+    /наберётся\sгруппа|Даты\sпо\sзаявке|Занятия\sс\sтренером\sвживую/,
+  )
   await expect(page.locator('#dates')).toHaveCount(0)
   await putInCart(page, COURSES.recorded)
   await expect(page.locator('main article')).toContainText('без группы и дат')
@@ -35,7 +37,7 @@ test('курс в записи: без группы, дат и живых зан
 test('карточка записи: бонусы словом, бронь и организации — без сумм', async ({ page }) => {
   await open(page, `/courses/${COURSES.autocad.slug}`)
   const buy = page.locator('#course-buy')
-  await expect(buy).toContainText(/₸ бонусы/)
+  await expect(buy).toContainText(/₸\sбонусы/)
   await expect(buy).toContainText('Можно забронировать место')
   await expect(buy).toContainText('Организациям — скидка вместо бонусов')
 })
@@ -58,7 +60,7 @@ test('вся сумма или бронь — под курсом; доплат�
   const first = page.locator('form[data-checkout] fieldset').first()
   await expect(first.locator('input[name="payMode"]')).toHaveCount(2)
   await first.locator('input[name="payMode"]').last().check()
-  await expect(first).toContainText(/остаток .+ не позже \d+ [а-я]+/)
+  await expect(first).toContainText(/остаток\s.+\sне\sпозже\s\d+\s[а-я]+/)
   // Остаток со сроком — один раз, в этом выборе (аудит 28.12.2026, № 12).
   await expect(page.locator('aside')).not.toContainText(/остаток/i)
   await page.locator('input[name="payment"][value="kaspi-credit"]').check()
@@ -76,7 +78,7 @@ test('Kaspi: день и время счёта — в самом способе 
     has: page.locator('input[name="payment"][value="kaspi"]'),
   })
   await expect(kaspi).toContainText(
-    /Счёт придёт на ваш номер (сегодня (до|после) \d+:\d\d|во? .+, \d+ [а-я]+( \d{4})?, после 9:00)/,
+    /Счёт\sпридёт\sна\sваш\sномер\s(сегодня\s(до|после)\s\d+:\d\d|во?\s.+,\s\d+\s[а-я]+(\s\d{4})?,\sпосле\s9:00)/,
   )
 })
 
@@ -159,7 +161,7 @@ test('организация платит по счёту и потом впис
     headers: { origin: new URL(page.url()).origin },
   })
   expect(marked.status(), await marked.text()).toBe(200)
-  const letter = await letterTo(person.email, /^Места закреплены/)
+  const letter = await letterTo(person.email, /^Места\sзакреплены/)
   expect(letter.text).toContain(`/pay/${order.number}/people?key=`)
 
   await open(page, address)

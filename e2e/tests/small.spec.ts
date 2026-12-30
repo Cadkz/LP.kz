@@ -29,7 +29,7 @@ const plain = async (page: Page, selector: string) =>
   (await page.locator(selector).innerText()).replace(/\s+/g, ' ')
 const times = (text: string, word: RegExp) => text.match(word)?.length ?? 0
 /** Подсказка «Вы уже оформили…» стоит у кнопки. */
-const hint = (page: Page) => page.locator('aside').getByText(/Вы уже/)
+const hint = (page: Page) => page.locator('aside').getByText(/Вы\sуже/)
 
 async function orderByKaspi(page: Page, person: Person, course = COURSES.revit) {
   await putInCart(page, course)
@@ -57,10 +57,10 @@ test('бронь: остаток и правила — по одному раз�
   await page.locator('input[name="payMode"]').last().check()
   await expect(page.locator(form)).toContainText('включительно вернём всё, вместе с бронью')
   const one = await plain(page, form)
-  expect(times(one, /остаток [\d ]+₸/gi), one).toBe(1)
-  expect(times(one, /не позже \d+ [а-я]+/g), one).toBe(1)
-  expect(times(one, /Бронь входит в цену курса/g), one).toBe(1)
-  expect(times(one, /вместе с бронью/gi), one).toBe(1)
+  expect(times(one, /остаток\s[\d\s]+₸/gi), one).toBe(1)
+  expect(times(one, /не\sпозже\s\d+\s[а-я]+/g), one).toBe(1)
+  expect(times(one, /Бронь\sвходит\sв\sцену\sкурса/g), one).toBe(1)
+  expect(times(one, /вместе\sс\sбронью/gi), one).toBe(1)
   await expect(page.locator('aside')).toContainText('Стоимость обучения')
   await expect(page.locator('aside')).toContainText('К оплате сейчас')
 
@@ -69,7 +69,7 @@ test('бронь: остаток и правила — по одному раз�
   const choice = page.locator(`${form} fieldset`).first()
   for (const course of [COURSES.revit, COURSES.autocad])
     await expect(choice.getByRole('listitem').filter({ hasText: course.title })).toContainText(
-      /₸ — не позже \d+ [а-я]+/,
+      /₸\s—\sне\sпозже\s\d+\s[а-я]+/,
     )
   await noSideScroll(page)
 })
@@ -89,7 +89,8 @@ test('обновили страницу после заказа: итог и с�
   await expect(title(page)).toHaveText('Заказ принят')
   const link = page.locator('main a[href*="/api/order/invoice"]').first()
   const href = await link.getAttribute('href')
-  const number = (await plain(page, 'main')).match(/Номер заказа: (LP-[\w-]+)/)?.[1] ?? 'нет номера'
+  const number =
+    (await plain(page, 'main')).match(/Номер\sзаказа:\s(LP-[\w-]+)/)?.[1] ?? 'нет номера'
   for (let i = 0; i < 2; i++) {
     await page.reload()
     await expect(title(page)).toHaveText('Заказ принят')
@@ -109,7 +110,7 @@ test('обновили страницу, а потом положили новы
   person,
 }) => {
   await orderByKaspi(page, person)
-  const said = (await plain(page, 'main')).match(/на ваш номер (.+?) — оплатите/)?.[1]
+  const said = (await plain(page, 'main')).match(/на\sваш\sномер\s(.+?)\s—\sоплатите/)?.[1]
   await page.reload()
   await expect(page.locator('main')).toContainText(`на ваш номер ${said}`)
   await putInCart(page, COURSES.autocad)
@@ -132,7 +133,7 @@ test('вернулись со страницы банка кнопкой «На�
   await expect(main).toContainText('Оплатить картой можно по кнопке ниже')
   await expect(main).not.toContainText('Сейчас откроется')
   await useBank(page)
-  await page.getByRole('button', { name: /Оплатить картой/ }).click()
+  await page.getByRole('button', { name: /Оплатить\sкартой/ }).click()
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
   await page.goto('/cart')
   await expect(main).toContainText('Корзина пуста')
@@ -146,7 +147,7 @@ test('такой же заказ: подсказка со ссылкой, офо
 }) => {
   test.setTimeout(120_000)
   await orderByKaspi(page, person)
-  const said = (await plain(page, 'main')).match(/на ваш номер (.+?) — оплатите/)?.[1]
+  const said = (await plain(page, 'main')).match(/на\sваш\sномер\s(.+?)\s—\sоплатите/)?.[1]
   if (!said) throw new Error('Корзина не назвала день счёта')
 
   await putInCart(page, COURSES.revit)
@@ -225,7 +226,7 @@ test('такая же заявка: подсказка и страница за�
   await expect(title(page)).toHaveText('Ваша заявка')
   const main = page.locator('main')
   await expect(main).toContainText('Менеджер подберёт ближайшую группу и позвонит')
-  await expect(main).not.toContainText(/₸|Оплата картой/)
+  await expect(main).not.toContainText(/₸|Оплата\sкартой/)
 })
 
 test('Kaspi в кабинете: тот же день и час, что назвала корзина; такой же заказ — в «Мои заказы»', async ({
@@ -234,9 +235,9 @@ test('Kaspi в кабинете: тот же день и час, что назв
 }) => {
   test.setTimeout(120_000)
   await orderByKaspi(page, person)
-  const said = (await plain(page, 'main')).match(/на ваш номер (.+?) — оплатите/)?.[1]
+  const said = (await plain(page, 'main')).match(/на\sваш\sномер\s(.+?)\s—\sоплатите/)?.[1]
   if (!said) throw new Error('Корзина не назвала день счёта')
-  await letterTo(person.email, /^Заказ принят/)
+  await letterTo(person.email, /^Заказ\sпринят/)
   await register(page, person)
   await open(page, '/cabinet/orders')
   const main = page.locator('main')
@@ -334,7 +335,7 @@ test('админка: контакты клиента первыми, суммы
   await expect(money).toBeVisible()
   expect((await phone.boundingBox())?.y ?? 0).toBeLessThan((await money.boundingBox())?.y ?? 0)
   const form = page.locator('main, .collection-edit').first()
-  await expect(form).not.toContainText(/апуск|нет личного кабинета/)
+  await expect(form).not.toContainText(/апуск|нет\sличного\sкабинета/)
 
   await page.goto('/admin/collections/orders')
   await expect(page.locator('table')).toContainText(total)

@@ -60,7 +60,9 @@ export function TrainerCard({
           {trainer.next ? (
             <span className={styles.next}>
               <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />
-              Группа {trainer.next}
+              <span>
+                Группа <span className={styles.period}>{trainer.next}</span>
+              </span>
             </span>
           ) : (
             <span className={styles.more}>

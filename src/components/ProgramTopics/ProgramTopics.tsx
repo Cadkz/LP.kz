@@ -4,7 +4,7 @@ import styles from './ProgramTopics.module.css'
 
 /** «Стены» и бледнее — «Способы создания, построения и редактирования». */
 export function TopicText({ topic }: { topic: Topic }) {
-  if (!topic.note) return topic.name
+  if (!topic.note) return <>{topic.name}</>
   return (
     <>
       <span className={styles.name}>{topic.name}</span>

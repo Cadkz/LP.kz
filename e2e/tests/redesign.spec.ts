@@ -1,5 +1,5 @@
 import { ADMIN } from '../stand/settings.mjs'
-import { COURSES, expect, noSideScroll, open, putInCart, test } from './stand'
+import { COURSES, expect, noSideScroll, open, putInCart, test, texts } from './stand'
 
 test('главная: выбор направления меняет модель, старт и ссылку', async ({ page }) => {
   await page.goto('/')
@@ -54,11 +54,11 @@ test('тренер: группы рядом с фото, затем резюме
   // У курса этого тренера на стенде есть отзыв (seed.mjs: отзывы у первых курсов).
   await page.locator('main li a[href^="/trainers/"]', { hasText: 'Примеров' }).click()
   await expect(page).toHaveURL(/\/trainers\/.+/)
-  const reviews = page.getByRole('heading', { name: /Отзывы о курсах тренера/ })
+  const reviews = page.getByRole('heading', { name: /Отзывы\sо\sкурсах\sтренера/ })
   await expect(reviews).toBeVisible()
   const top = async (name: RegExp) =>
     (await page.getByRole('heading', { name }).first().boundingBox())?.y ?? 0
-  expect(await top(/Отзывы о курсах/)).toBeGreaterThan(await top(/Ближайш(ие|ая) групп/))
+  expect(await top(/Отзывы\sо\sкурсах/)).toBeGreaterThan(await top(/Ближайш(ие|ая)\sгрупп/))
   // Не больше двух групп — в начале страницы, рядом с именем (аудит 25.12.2026, № 37).
   const groups = page.locator('main header li[id^="g-"]')
   expect(await groups.count()).toBeGreaterThan(0)
@@ -83,12 +83,12 @@ test('расписание: программа, время и вид не сбр
 
 test('расписание: резерв — отдельной частью ниже открытой записи', async ({ page }) => {
   await page.goto('/schedule?month=all')
-  const titles = await page.locator('main h2').allInnerTexts()
+  const titles = await texts(page.locator('main h2'))
   expect(titles).toEqual(['Запись открыта', 'Запись в резерв'])
   // Резерв свёрнут (аудит 25.12.2026, № 19) и раскрывается без перехода на другую страницу.
   const reserve = page.getByRole('button', { name: 'В резерв' }).first()
   await expect(reserve).toBeHidden()
-  await page.locator('summary', { hasText: /Показать \d+ групп/ }).click()
+  await page.locator('summary', { hasText: /Показать\s\d+\sгрупп/ }).click()
   await expect(reserve).toBeVisible()
 })
 
@@ -153,9 +153,9 @@ test('кабинет: ближайшее занятие, курсы строка
     await expect(nav.getByRole('link', { name })).toBeInViewport()
   const next = page.getByRole('region', { name: /AutoCAD/ })
   await expect(next).toContainText('Ближайшее занятие')
-  await expect(next.getByRole('link', { name: /Войти в Zoom/ })).toBeVisible()
+  await expect(next.getByRole('link', { name: /Войти\sв\sZoom/ })).toBeVisible()
   // После 20:30 сегодняшнее занятие примера уже прошло — счёт на одно больше.
-  await expect(page.locator('main li').filter({ hasText: /Прошло [45] из 10/ })).toHaveCount(1)
+  await expect(page.locator('main li').filter({ hasText: /Прошло\s[45]\sиз\s10/ })).toHaveCount(1)
   await noSideScroll(page)
 
   await page.getByRole('link', { name: 'Открыть курс' }).first().click()

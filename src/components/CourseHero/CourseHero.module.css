@@ -37,7 +37,7 @@
 .title {
   color: var(--color-heading);
   max-width: var(--measure-title);
-  font-size: var(--text-course-title);
+  font-size: var(--text-name);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   overflow-wrap: break-word;

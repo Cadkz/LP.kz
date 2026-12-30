@@ -51,16 +51,27 @@ h4 {
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
   color: var(--color-heading);
+  text-wrap: balance;
 }
 
+/* Длинное слово («конфиденциальности») на узком экране переносится по слогам, а не вылезает. */
 h1 {
-  font-size: var(--text-display);
+  font-size: var(--text-h1);
+  line-height: var(--leading-display);
   letter-spacing: var(--tracking-tight);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 14 6 4;
 }
 
 h2 {
   font-size: var(--text-h2);
   letter-spacing: var(--tracking-tight);
+}
+
+h3,
+h4 {
+  line-height: var(--leading-snug);
 }
 
 h3 {
@@ -73,6 +84,13 @@ h4 {
 
 p {
   margin: 0;
+}
+
+/* Последняя строка абзаца — не из одного слова. */
+p,
+li,
+dd {
+  text-wrap: pretty;
 }
 
 a {

@@ -32,7 +32,7 @@ test('бронь картой, остаток картой из кабинета
   await expect(page.locator('main')).toContainText('Остаток к оплате')
   await expect(page.locator('main')).not.toContainText('СТ-1')
   await noSideScroll(page)
-  expect((await letterTo(person.email, /^Место забронировано/)).text).toContain('/cabinet')
+  expect((await letterTo(person.email, /^Место\sзабронировано/)).text).toContain('/cabinet')
 
   await open(page, '/cabinet')
   await pressUntil(
@@ -42,7 +42,7 @@ test('бронь картой, остаток картой из кабинета
   await page.locator('#cabinet-email').fill(person.email)
   await page.getByRole('button', { name: 'Получить код' }).click()
   await expect(page.locator('#cabinet-code')).toBeVisible()
-  const code = (await letterTo(person.email, /код для регистрации/)).subject.slice(0, 6)
+  const code = (await letterTo(person.email, /код\sдля\sрегистрации/)).subject.slice(0, 6)
   await page.locator('#cabinet-code').fill(code)
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
@@ -65,13 +65,13 @@ test('бронь картой, остаток картой из кабинета
   await expect(page.locator('main')).toContainText('Оплачен частично')
   await expect(page.locator('main h2').filter({ hasText: COURSES.autocad.title })).toBeVisible()
   await expect(page.locator('main')).not.toContainText('СТ-1')
-  await page.getByRole('link', { name: /Оплатить картой/ }).click()
+  await page.getByRole('link', { name: /Оплатить\sкартой/ }).click()
   await expect(page.locator('main')).toContainText('Остаток к оплате')
-  await page.getByRole('button', { name: /Оплатить картой/ }).click()
+  await page.getByRole('button', { name: /Оплатить\sкартой/ }).click()
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
   await expect(page.locator('main')).toContainText('Заказ оплачен полностью')
   await expect(page.getByRole('button', { name: /Оплатить/ })).toHaveCount(0)
-  await letterTo(person.email, /^Вы записаны/)
+  await letterTo(person.email, /^Вы\sзаписаны/)
   await open(page, '/cabinet/orders')
   await expect(page.locator('main')).toContainText('Оплачен полностью')
   const balance = async () => {
@@ -122,7 +122,7 @@ test('бронь картой, остаток картой из кабинета
   expect(tooMuch.body.error).toContain('У клиента только')
   const done = await mark(5000)
   expect(done.status).toBe(200)
-  expect((await letterTo(person.email, /^Место забронировано.*Revit/)).text).toContain(
+  expect((await letterTo(person.email, /^Место\sзабронировано.*Revit/)).text).toContain(
     'Списано бонусами',
   )
   expect(await balance()).toBe(before - 5000)

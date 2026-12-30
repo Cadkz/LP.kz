@@ -17,7 +17,7 @@
 }
 
 .title {
-  font-size: var(--text-course-h2);
+  font-size: var(--text-h2);
   line-height: var(--leading-tight);
 }
 
@@ -27,7 +27,7 @@
 }
 
 .note {
-  max-width: var(--measure-title);
+  max-width: var(--measure);
   margin: 0;
   padding-bottom: var(--space-5);
   color: var(--color-text-muted);

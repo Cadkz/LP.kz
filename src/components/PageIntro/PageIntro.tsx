@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { longWords } from '@/domain/nbsp.mjs'
 import styles from './PageIntro.module.css'
 
 /**
@@ -23,7 +24,7 @@ export function PageIntro({
   return (
     <header className={styles.intro}>
       {overline && <p className={styles.overline}>{overline}</p>}
-      <h1 className={overline ? styles.plain : styles.title}>{title}</h1>
+      <h1 className={overline ? styles.plain : styles.title}>{longWords(title)}</h1>
       {lead && <p className={styles.lead}>{lead}</p>}
       {meta && <p className={styles.meta}>{meta}</p>}
       {actions && <div className={styles.actions}>{actions}</div>}

@@ -9,7 +9,7 @@ test('«очно» и «онлайн» — без «в классе», «вжи�
   for (const path of ['/', '/about', '/courses', '/companies', '/certification', '/schedule']) {
     await open(page, path)
     await expect(page.locator('body')).not.toContainText(
-      /вживую онлайн|онлайн, вживую|в классе|Очно в Астане|по запросу и для компаний/,
+      /вживую\sонлайн|онлайн,\sвживую|в\sклассе|Очно\sв\sАстане|по\sзапросу\sи\sдля\sкомпаний/,
     )
   }
 })
@@ -51,7 +51,7 @@ test('кабинет: имя вместо фамилии в шапке, фото
   await page.locator('#cabinet-email').fill(person.email)
   await page.getByRole('button', { name: 'Получить код' }).click()
   await expect(page.locator('#cabinet-code')).toBeVisible()
-  const { subject } = await letterTo(person.email, /код для регистрации/)
+  const { subject } = await letterTo(person.email, /код\sдля\sрегистрации/)
   await page.locator('#cabinet-code').fill(subject.slice(0, 6))
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')

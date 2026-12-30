@@ -114,6 +114,6 @@
   }
 
   .name {
-    font-size: var(--text-card-title);
+    font-size: var(--text-h4);
   }
 }

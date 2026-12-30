@@ -12,5 +12,5 @@ export function InstallmentAnswer({
   recorded: boolean
 }) {
   const { group } = useCourseGroup()
-  return installmentAnswer({ group, possible, recorded })
+  return <>{installmentAnswer({ group, possible, recorded })}</>
 }

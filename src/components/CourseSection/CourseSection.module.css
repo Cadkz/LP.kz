@@ -17,7 +17,7 @@
 
 /* Меньше названия курса (h1 36 px): иначе блок «Ближайший запуск» крупнее самого курса. */
 .title {
-  font-size: var(--text-course-h2);
+  font-size: var(--text-h2);
 }
 
 .body {

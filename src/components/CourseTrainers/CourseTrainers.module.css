@@ -55,7 +55,7 @@
 
 .name {
   font-size: var(--text-h3);
-  line-height: var(--leading-tight);
+  line-height: var(--leading-snug);
 }
 
 .note {

@@ -43,8 +43,14 @@ export function AboutView({ page, stats, trainers, contacts, clients, cta }: Pro
         </ul>
       </div>
       <div className={styles.text}>
-        <TextRows markup={page.body} />
-        <ClientsLine clients={clients} />
+        <TextRows
+          markup={page.body}
+          after={
+            clients.length
+              ? { title: 'У нас учились', content: <ClientsLine clients={clients} label={false} /> }
+              : null
+          }
+        />
       </div>
       {trainers.length > 0 && (
         <section className={styles.block} aria-labelledby="about-trainers">

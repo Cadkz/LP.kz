@@ -30,7 +30,7 @@ for (const [query, answer] of [
 test('курс без даты: ближайшая группа по той же программе и цена «от»', async ({ page }) => {
   await open(page, `/courses/${COURSES.noDate.slug}`)
   const link = page.locator('#course-buy a', { hasText: 'Похожий курс уже с датой' })
-  await expect(link).toContainText(/от \d/)
+  await expect(link).toContainText(/от\s\d/)
   await link.click()
   await expect(page).toHaveURL(/\/courses\/stend-(?!no-date)/)
   await expect(page.locator('main')).toContainText('Ближайшая группа')
@@ -75,11 +75,11 @@ test('каталог: статус группы виден в карточке, 
     page.locator('main li', { has: page.locator(`a[href="/courses/${slug}"]`) })
   const revit = card(COURSES.revit.slug)
   await expect(revit.getByText('Идёт набор').filter({ visible: true })).toHaveCount(1)
-  await expect(revit).toContainText(/Ближайший старт: .+, онлайн/)
+  await expect(revit).toContainText(/Ближайший\sстарт:\s.+,\sонлайн/)
   await open(page, '/courses?q=резерв')
   await expect(
     card(COURSES.reserve.slug)
-      .getByText(/^(Резерв|Запись в резерв)$/)
+      .getByText(/^(Резерв|Запись\sв\sрезерв)$/)
       .filter({ visible: true }),
   ).toHaveCount(1)
   await expect(page.locator('main')).not.toContainText('Zoom')

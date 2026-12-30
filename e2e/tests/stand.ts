@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { OUTSIDE_URL, SITE_URL } from '../stand/settings.mjs'
 
 export { expect }
@@ -101,14 +101,14 @@ export async function putInCart(page: Page, course: { slug: string; title: strin
   // На телефоне видна кнопка нижней полосы, на компьютере — карточка с ценой.
   await page
     .getByRole('button', {
-      name: /^(Записаться|Записаться на курс|В резерв|Записаться в резерв|Узнать о старте|Заявка|Узнать цену|Узнать цену и условия)$/,
+      name: /^(Записаться|Записаться\sна\sкурс|В\sрезерв|Записаться\sв\sрезерв|Узнать\sо\sстарте|Заявка|Узнать\sцену|Узнать\sцену\sи\sусловия)$/,
     })
     .filter({ visible: true })
     .first()
     .click()
   await expect(page).toHaveURL(/\/cart$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    /^(Оформление заказа|Заявка на курсы?)$/,
+    /^(Оформление\sзаказа|Заявка\sна\sкурсы?)$/,
   )
   await expect(page.getByText(course.title).first()).toBeVisible()
 }
@@ -162,7 +162,7 @@ export async function register(page: Page, person: Person, password = 'Весн�
   await page.locator('#cabinet-email').fill(person.email)
   await page.getByRole('button', { name: 'Получить код' }).click()
   await expect(page.locator('#cabinet-code')).toBeVisible()
-  const code = (await letterTo(person.email, /код для регистрации/)).subject.slice(0, 6)
+  const code = (await letterTo(person.email, /код\sдля\sрегистрации/)).subject.slice(0, 6)
   await page.locator('#cabinet-code').fill(code)
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
@@ -176,7 +176,7 @@ export async function register(page: Page, person: Person, password = 'Весн�
   // Имя в шапке — страница ожила и запомнила вход.
   await expect(page.locator('header a[href="/cabinet"]').first()).toHaveAttribute(
     'title',
-    /^Личный кабинет: /,
+    /^Личный\sкабинет:\s/,
   )
 }
 
@@ -187,3 +187,7 @@ export async function pressUntil(press: () => Promise<void>, appeared: () => Pro
     await appeared()
   }).toPass({ timeout: 15_000 })
 }
+
+/** Тексты блоков: неразрывные пробелы сайта (src/domain/nbsp.mjs) — обычными. */
+export const texts = async (list: Locator) =>
+  (await list.allInnerTexts()).map((text) => text.replaceAll('\u00a0', ' '))

@@ -65,8 +65,8 @@
 }
 
 .name {
-  font-size: var(--text-h3);
-  line-height: var(--leading-tight);
+  font-size: var(--text-h4);
+  line-height: var(--leading-snug);
 }
 
 .position {
@@ -155,10 +155,6 @@
   aspect-ratio: var(--ratio-portrait-compact);
 }
 
-.compact .name {
-  font-size: var(--text-h4);
-}
-
 .compact .teaches,
 .compact .more {
   display: none;
@@ -168,10 +164,6 @@
   .compact .text {
     gap: var(--space-2);
     padding: var(--space-4);
-  }
-
-  .compact .name {
-    font-size: var(--text-h3);
   }
 
   .compact .teaches {
@@ -199,10 +191,6 @@
   padding: var(--space-3) var(--space-4);
 }
 
-.row .name {
-  font-size: var(--text-h4);
-}
-
 @media (min-width: 640px) {
   .row {
     flex-direction: column;
@@ -216,13 +204,14 @@
     gap: var(--space-2);
     padding: var(--space-4) var(--space-5) var(--space-5);
   }
-
-  .row .name {
-    font-size: var(--text-h3);
-  }
 }
 
 /* Ближайшая группа тренера: на странице «Тренеры» вместо «Полное резюме», видна и на телефоне. */
+/* Даты группы не рвутся на тире: «4–14 января» — вместе. */
+.period {
+  display: inline-block;
+}
+
 .next {
   display: flex;
   align-items: flex-start;

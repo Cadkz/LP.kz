@@ -14,9 +14,7 @@
 }
 
 .title {
-  font-family: var(--font-body);
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-h4);
   line-height: var(--leading-snug);
 }
 

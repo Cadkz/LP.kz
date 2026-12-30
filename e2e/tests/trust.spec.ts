@@ -7,12 +7,12 @@ test('число отзывов — у заголовка главной и на
   await open(page, '/')
   await page
     .locator('main')
-    .getByRole('link', { name: /^\d+ отзыв\S* слушателей$/ })
+    .getByRole('link', { name: /^\d+\sотзыв\S*\sслушателей$/ })
     .click()
   await expect(page).toHaveURL(/\/reviews$/)
   await open(page, `/courses/${COURSES.autocad.slug}`)
   await expect(
-    page.getByRole('list', { name: 'Коротко о курсе' }).getByRole('link', { name: /^\d+ отзыв/ }),
+    page.getByRole('list', { name: 'Коротко о курсе' }).getByRole('link', { name: /^\d+\sотзыв/ }),
   ).toBeVisible()
 })
 
@@ -64,7 +64,7 @@ test('компаниям: довод о лицензиях, цена места 
   await expect(page).toHaveURL(/\/companies#request$/)
   await open(page, '/companies')
   await expect(page.locator('main')).toContainText('только на время обучения')
-  await expect(page.locator('main')).toContainText(/от [\d\s]+₸ за человека/)
+  await expect(page.locator('main')).toContainText(/от\s[\d\s]+₸\sза\sчеловека/)
   await page.getByRole('link', { name: 'Оставить заявку' }).click()
   await expect(page.locator('#request')).toBeInViewport()
   await page.locator('#name').fill(person.name)
@@ -73,7 +73,7 @@ test('компаниям: довод о лицензиях, цена места 
   await page.locator('input[name="consent"]').check()
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: 'Отправить заявку' }).click()
-  await expect(page.locator('#request')).toContainText(/Заявка принята[\s\S]*Номер заявки: /)
+  await expect(page.locator('#request')).toContainText(/Заявка\sпринята[\s\S]*Номер\sзаявки:\s/)
 })
 
 test('сертификация: кнопка о цене экзамена на первом экране, вопрос уже написан', async ({
@@ -85,13 +85,13 @@ test('сертификация: кнопка о цене экзамена на �
   await expect(price).toBeInViewport()
   await price.click()
   await expect(page.locator('h1')).toHaveText('Цена экзамена Autodesk')
-  await expect(page.locator('#comment')).toHaveValue(/Сколько стоит экзамен/)
+  await expect(page.locator('#comment')).toHaveValue(/Сколько\sстоит\sэкзамен/)
   await page.locator('#name').fill(person.name)
   await page.locator('#phone').fill(person.phone)
   await page.locator('input[name="consent"]').check()
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: 'Отправить вопрос' }).click()
-  await expect(page.locator('main')).toContainText(/Заявка принята[\s\S]*Номер заявки: /)
+  await expect(page.locator('main')).toContainText(/Заявка\sпринята[\s\S]*Номер\sзаявки:\s/)
 })
 
 /** Ссылки-строки, по которым труднее попасть пальцем: зона нажатия ниже 40 px. Ссылки в тексте — не в счёт. */

@@ -25,14 +25,10 @@ const DOCUMENTS = [
   },
 ]
 
-/** small — заголовок кеглем блоков страницы («Компаниям»), а не секции. */
-export function CenterDocuments({ small = false }: { small?: boolean }) {
+export function CenterDocuments() {
   return (
     <section className={styles.section} aria-labelledby="center-documents">
-      <h2
-        id="center-documents"
-        className={small ? `${styles.title} ${styles.small}` : styles.title}
-      >
+      <h2 id="center-documents" className={styles.title}>
         Документы центра
       </h2>
       <ul className={styles.grid}>

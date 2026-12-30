@@ -43,7 +43,7 @@
 
 .title {
   color: var(--color-heading);
-  font-size: var(--text-hero);
+  font-size: var(--text-h1);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-tight);
   overflow-wrap: break-word;

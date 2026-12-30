@@ -12,8 +12,8 @@ test('два курса в корзине: сколько их, «Оставит
 }) => {
   await putInCart(page, COURSES.autocad)
   // Один курс — ни счёта, ни кнопки.
-  await expect(page.getByText(/В заказе \d/)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Оставить только этот/ })).toHaveCount(0)
+  await expect(page.getByText(/В\sзаказе\s\d/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Оставить\sтолько\sэтот/ })).toHaveCount(0)
 
   await putInCart(page, COURSES.revit)
   await expect(page.getByText('В заказе 2 курса.')).toBeVisible()
@@ -23,11 +23,11 @@ test('два курса в корзине: сколько их, «Оставит
 
   await page
     .locator('main article', { hasText: COURSES.revit.title })
-    .getByRole('button', { name: /Оставить только этот/ })
+    .getByRole('button', { name: /Оставить\sтолько\sэтот/ })
     .click()
   await expect(page.locator('main article')).toHaveCount(1)
   await expect(page.locator('main article')).toContainText(COURSES.revit.title)
-  await expect(page.getByText(/В заказе \d/)).toHaveCount(0)
+  await expect(page.getByText(/В\sзаказе\s\d/)).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Вернуть' }).click()
   await expect(page.locator('main article')).toHaveCount(2)
@@ -36,8 +36,8 @@ test('два курса в корзине: сколько их, «Оставит
 
 test('группа заполнена или отменена — так и сказано (№ 19)', async ({ page }) => {
   for (const [course, words] of [
-    [FULL, /Группа .+ заполнена/],
-    [CANCELLED, /Группу .+ отменили/],
+    [FULL, /Группа\s.+\sзаполнена/],
+    [CANCELLED, /Группу\s.+\sотменили/],
   ] as const) {
     await open(page, `/courses/${course.slug}`)
     await expect(page.locator('#dates')).toContainText(words)
@@ -87,7 +87,7 @@ test('группу отменили, пока курс лежал в корзи�
   await expect(page.locator('main article')).toContainText('Оплата на сайте')
   await request.patch(`/api/launches/${launch}`, { headers, data: { status: 'cancelled' } })
   await page.reload()
-  await expect(page.locator('main [role="status"]').first()).toContainText(/Группу .+ отменили/)
+  await expect(page.locator('main [role="status"]').first()).toContainText(/Группу\s.+\sотменили/)
   await expect(page.locator('main article')).toContainText('Без оплаты')
   // Курс проверки не остаётся в каталоге соседних тестов.
   await request.patch(`/api/courses/${doc.id}`, { headers, data: { status: 'draft' } })
@@ -97,11 +97,11 @@ test('ваучер на экзамен — не курс (№ 22)', async ({ pag
   await open(page, '/courses/stend-ekzamen')
   const main = page.locator('main')
   await expect(main).not.toContainText(
-    /Дату ещё не назначили|Когда старт|Готовим компьютер|Скачать PDF|Похожие курсы|Узнать о старте|групп[ау] для компании/i,
+    /Дату\sещё\sне\sназначили|Когда\sстарт|Готовим\sкомпьютер|Скачать\sPDF|Похожие\sкурсы|Узнать\sо\sстарте|групп[ау]\sдля\sкомпании/i,
   )
   await main.getByRole('link', { name: 'Оставить заявку на ваучер' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ваучер на экзамен ACP')
-  await expect(page.locator('textarea')).toHaveValue(/купить ваучер/)
+  await expect(page.locator('textarea')).toHaveValue(/купить\sваучер/)
 })
 
 test('рассрочка и «как проходит» — про этот курс и выбранную группу (№ 23, 24)', async ({
@@ -110,7 +110,7 @@ test('рассрочка и «как проходит» — про этот ку
   await open(page, `/courses/${MIXED}`)
   const answer = page.locator('details', { hasText: 'в рассрочку' })
   await answer.locator('summary').click()
-  await expect(answer).toContainText(/₸ в месяц, 12 месяцев/)
+  await expect(answer).toContainText(/₸\sв\sмесяц,\s12\sмесяцев/)
   await expect(answer).not.toContainText('части курсов')
   const how = page.locator('#how')
   await expect(how).toContainText('Занятия идут онлайн')

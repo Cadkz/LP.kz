@@ -1,10 +1,10 @@
-import { COURSES, expect, noSideScroll, open, test } from './stand'
+import { COURSES, expect, noSideScroll, open, test, texts } from './stand'
 
 // Пачка 3 UX-аудита 25.12.2026: каталог частями, резерв свёрнут, календарь с записью, свой текст курса.
 
 test('каталог: три части, тренер в карточке, экзамена нет', async ({ page }) => {
   await open(page, '/courses')
-  expect(await page.locator('main h2').allInnerTexts()).toEqual([
+  expect(await texts(page.locator('main h2'))).toEqual([
     'Ближайшие группы',
     'По заявке',
     'Курсы в записи',
@@ -17,7 +17,7 @@ test('каталог: три части, тренер в карточке, эк�
   await expect(page.locator('main a[href="/courses/stend-ekzamen"]')).toHaveCount(0)
   await page
     .getByRole('navigation', { name: 'Части каталога' })
-    .getByRole('link', { name: /По заявке/ })
+    .getByRole('link', { name: /По\sзаявке/ })
     .click()
   await expect(page.getByRole('heading', { name: 'По заявке' })).toBeInViewport()
 })
@@ -28,7 +28,7 @@ test('каталог: «Показать ещё» раскрывает толь�
   await expect(groups).toHaveCount(12)
   await page
     .locator('section#groups')
-    .getByRole('button', { name: /Показать ещё/ })
+    .getByRole('button', { name: /Показать\sещё/ })
     .click()
   expect(await groups.count()).toBeGreaterThan(12)
   await expect(page.locator('section#request li:visible')).toHaveCount(6)

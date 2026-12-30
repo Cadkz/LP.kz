@@ -54,7 +54,7 @@ test('таблица экзаменов на телефоне не листае�
 test('контакты: карта не наезжает на «Задать вопрос»', async ({ page }) => {
   await open(page, '/contacts')
   const [map, ask] = await Promise.all([
-    box(page.getByTitle(/на карте/)),
+    box(page.getByTitle(/на\sкарте/)),
     box(page.getByRole('heading', { name: 'Задать вопрос' })),
   ])
   expect(ask.y - (map.y + map.height)).toBeGreaterThanOrEqual(40)

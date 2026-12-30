@@ -39,6 +39,8 @@
 
 .name {
   color: var(--color-heading);
+  font-size: var(--text-name);
+  line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
 }
 
@@ -59,12 +61,12 @@
 
 .groups {
   width: 100%;
-  margin-top: var(--space-2);
+  margin-top: var(--space-6);
 }
 
 .groupsTitle {
-  margin-bottom: var(--space-3);
-  font-size: var(--text-h3);
+  margin-bottom: var(--title-gap);
+  font-size: var(--text-h2);
 }
 
 .block {
@@ -73,7 +75,7 @@
 
 .title {
   margin-bottom: var(--title-gap);
-  font-size: var(--text-course-h2);
+  font-size: var(--text-h2);
 }
 
 .resume {

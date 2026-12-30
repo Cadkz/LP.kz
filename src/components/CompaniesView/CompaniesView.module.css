@@ -39,7 +39,7 @@
 
 .title {
   margin-bottom: var(--title-gap);
-  font-size: var(--text-course-h2);
+  font-size: var(--text-h2);
 }
 
 /* Выгоды — открытой сеткой с линиями: белая карточка — только то, что открывают или заказывают

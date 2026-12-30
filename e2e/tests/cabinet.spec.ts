@@ -35,7 +35,7 @@ async function passwordLogin(page: Page, email: string, password: string) {
 const headerLink = (page: Page) => page.locator('header a[href="/cabinet"]').first()
 
 test('регистрация с паролем, имя в шапке, вход по паролю, выход', async ({ page, person }) => {
-  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код для регистрации/)
+  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код\sдля\sрегистрации/)
   const wrong = code === '000000' ? '111111' : '000000'
   await page.locator('#cabinet-code').fill(wrong)
   await page.getByRole('button', { name: 'Продолжить' }).click()
@@ -93,8 +93,8 @@ test('забыли пароль: код на почту, новый пароль
   page,
   person,
 }) => {
-  await codeFor(page, person.email, 'Зарегистрироваться', /код для регистрации/)
-  const first = (await letterTo(person.email, /код для регистрации/)).subject.slice(0, 6)
+  await codeFor(page, person.email, 'Зарегистрироваться', /код\sдля\sрегистрации/)
+  const first = (await letterTo(person.email, /код\sдля\sрегистрации/)).subject.slice(0, 6)
   await page.locator('#cabinet-code').fill(first)
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
@@ -120,7 +120,7 @@ test('забыли пароль: код на почту, новый пароль
     () => expect(page.locator('#cabinet-password')).toBeVisible({ timeout: 3000 }),
   )
 
-  const code = await codeFor(page, person.email, 'Забыли пароль?', /код для нового пароля/)
+  const code = await codeFor(page, person.email, 'Забыли пароль?', /код\sдля\sнового\sпароля/)
   await page.locator('#cabinet-code').fill(code)
   await page.locator('#cabinet-new-password').fill(NEW_PASSWORD)
   await page.getByRole('button', { name: 'Сохранить пароль и войти' }).click()
@@ -172,7 +172,7 @@ test('анкета слушателя: три шага, ФИО — в серти
   person,
   request,
 }) => {
-  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код для регистрации/)
+  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код\sдля\sрегистрации/)
   await page.locator('#cabinet-code').fill(code)
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
@@ -276,7 +276,7 @@ test('анкета слушателя: три шага, ФИО — в серти
 })
 
 test('кабинет открыт не больше чем на двух устройствах', async ({ page, person, browser }) => {
-  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код для регистрации/)
+  const code = await codeFor(page, person.email, 'Зарегистрироваться', /код\sдля\sрегистрации/)
   await page.locator('#cabinet-code').fill(code)
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(async () => {

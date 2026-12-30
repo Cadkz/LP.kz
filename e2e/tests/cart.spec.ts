@@ -45,7 +45,7 @@ test('физлицо платит картой: заказ, банк, «опла
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
   await expect(page.locator('main')).toContainText('Заказ оплачен полностью')
   await letterTo(person.email, /заказ/i)
-  expect((await letterTo(person.email, /^Вы записаны/)).text).toContain(COURSES.autocad.title)
+  expect((await letterTo(person.email, /^Вы\sзаписаны/)).text).toContain(COURSES.autocad.title)
 })
 
 test('банк сообщил другую сумму: заказ не считается оплаченным', async ({ page, person }) => {
@@ -57,7 +57,7 @@ test('банк сообщил другую сумму: заказ не счит�
   await submitButton(page).filter({ visible: true }).first().click()
   await expect(page).toHaveURL(/\/pay\/.+back=ok/, { timeout: 20_000 })
   await expect(page.locator('main')).toContainText('Проверяем платёж вместе с банком')
-  await expect(page.locator('main')).not.toContainText(/Оплачено|Вы записаны/)
+  await expect(page.locator('main')).not.toContainText(/Оплачено|Вы\sзаписаны/)
 })
 
 test('физлицо вернулось из банка без оплаты: можно заплатить ещё раз', async ({ page, person }) => {
@@ -79,7 +79,7 @@ test('физлицо через Kaspi: заказ принят, письмо п�
   await submitButton(page).filter({ visible: true }).first().click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Заказ принят')
   await expect(page.locator('main')).toContainText(
-    /Счёт в Kaspi\.kz придёт на ваш номер (сегодня|во? )/,
+    /Счёт\sв\sKaspi\.kz\sпридёт\sна\sваш\sномер\s(сегодня|во?\s)/,
   )
   const letter = await letterTo(person.email, /заказ/i)
   expect(letter.text).toContain(COURSES.revit.title)

@@ -60,7 +60,7 @@
 }
 
 .title {
-  font-size: var(--text-course-h2);
+  font-size: var(--text-h3);
   line-height: var(--leading-snug);
   overflow-wrap: break-word;
   padding-top: var(--space-4);

@@ -91,7 +91,7 @@ export function CompaniesView({ page, programs, courses, seatFrom, contacts }: P
         </section>
       )}
 
-      <CenterDocuments small />
+      <CenterDocuments />
 
       <div className={styles.block}>
         <CourseFaq items={page.faq} />
