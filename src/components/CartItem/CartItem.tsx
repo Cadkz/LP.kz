@@ -94,6 +94,7 @@ function LineSum({ line, seats, due, rest, paid }: SumProps) {
  * название, время и формат, остальное серым. Обложки нет (тёмная плашка отменена). Ниже — что будет
  * дальше («Оплата на сайте» или «После звонка менеджера»), места и сумма. «Вся сумма или бронь»
  * выбирается один раз под списком курсов (аудит 25.12). У резерва и заявки места — сколько человек.
+ * «Убрать» — внизу, у счётчика мест: рядом с названием она отнимала у него ширину (30.12.2026).
  */
 export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }: Props) {
   const paid = line.path === 'pay' || line.path === 'confirm'
@@ -108,15 +109,9 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }
         <LaunchDate start={line.start} recorded={line.recorded} />
       </span>
       <div className={styles.main}>
-        <div className={styles.head}>
-          <h2 className={styles.title}>
-            <Link href={`/courses/${line.slug}`}>{line.title}</Link>
-          </h2>
-          <button type="button" className={styles.remove} onClick={onRemove}>
-            <Trash2 size={16} strokeWidth={1.75} aria-hidden />
-            Убрать
-          </button>
-        </div>
+        <h2 className={styles.title}>
+          <Link href={`/courses/${line.slug}`}>{line.title}</Link>
+        </h2>
         <p className={styles.facts}>
           {(line.time || line.weekdays) && (
             <span className={styles.time}>
@@ -171,6 +166,17 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }
               <Plus size={16} strokeWidth={1.75} aria-hidden />
             </button>
           </div>
+          <div className={styles.links}>
+            <button type="button" className={styles.remove} onClick={onRemove}>
+              <Trash2 size={16} strokeWidth={1.75} aria-hidden />
+              Убрать
+            </button>
+            {onKeep && (
+              <button type="button" className={styles.keep} onClick={onKeep}>
+                Оставить только этот<span className="visually-hidden">: {line.title}</span>
+              </button>
+            )}
+          </div>
           <LineSum line={line} seats={seats} due={sum.due} rest={sum.rest} paid={paid} />
         </div>
         <div className={styles.status} role="status">
@@ -180,11 +186,6 @@ export function CartItem({ line, seats, mode, error, onSeats, onRemove, onKeep }
           <p className={styles.error} role="alert">
             {error}
           </p>
-        )}
-        {onKeep && (
-          <button type="button" className={styles.keep} onClick={onKeep}>
-            Оставить только этот<span className="visually-hidden">: {line.title}</span>
-          </button>
         )}
       </div>
     </article>

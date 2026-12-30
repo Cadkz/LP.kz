@@ -49,6 +49,7 @@ export const TRAINER_FIELDS = {
   experience: true,
   photo: true,
   photoUrl: true,
+  photoZoom: true,
   courses: true,
 } as const
 
@@ -58,6 +59,7 @@ export const TRAINER_PHOTO_FIELDS = {
   slug: true,
   photo: true,
   photoUrl: true,
+  photoZoom: true,
 } as const
 
 /** Курс и тренер в списке: только эти поля и есть. */

@@ -692,6 +692,10 @@ export interface Trainer {
    */
   photo?: (number | null) | Media;
   /**
+   * Если на снимке человек далеко, приблизить лицо — чтобы в карточках все лица были одного размера. Пусто — снимок как есть. На странице тренера фото не меняется.
+   */
+  photoZoom?: ('near' | 'close' | 'face') | null;
+  /**
    * Показывается, пока не загружено своё фото.
    */
   photoUrl?: string | null;
@@ -2205,6 +2209,7 @@ export interface TrainersSelect<T extends boolean = true> {
   status?: T;
   slug?: T;
   photo?: T;
+  photoZoom?: T;
   photoUrl?: T;
   position?: T;
   experience?: T;

@@ -1,7 +1,8 @@
-/* Две плашки в ряд, как «Физлицо / Организация» в блоке покупателя. */
+/* Телефон: две строки во всю ширину — название слева, сумма справа (30.12.2026: в узких плашках рядом
+   одна была втрое полнее другой). От 640 px — две плашки в ряд, как «Физлицо / Организация». */
 .switch {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
@@ -9,7 +10,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -40,8 +41,16 @@
 
 .text {
   display: flex;
-  flex-direction: column;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
   min-width: 0;
+}
+
+.note {
+  flex-basis: 100%;
 }
 
 .label {
@@ -51,8 +60,27 @@
 
 .sum {
   color: var(--color-heading);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-h4);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .text {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .note {
+    flex-basis: auto;
+  }
 }
 
 .wrap {

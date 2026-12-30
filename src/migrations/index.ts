@@ -62,6 +62,8 @@ import * as migration_20261229_052831_news_home_until from './20261229_052831_ne
 import * as migration_20261229_053000_requisites_text from './20261229_053000_requisites_text'
 import * as migration_20261229_075725_student_avatar from './20261229_075725_student_avatar'
 import * as migration_20261229_080000_short_texts from './20261229_080000_short_texts'
+import * as migration_20261230_065111_trainer_photo_zoom from './20261230_065111_trainer_photo_zoom'
+import * as migration_20261230_065500_visual_audit_texts from './20261230_065500_visual_audit_texts'
 
 export const migrations = [
   {
@@ -383,5 +385,15 @@ export const migrations = [
     up: migration_20261229_080000_short_texts.up,
     down: migration_20261229_080000_short_texts.down,
     name: '20261229_080000_short_texts',
+  },
+  {
+    up: migration_20261230_065111_trainer_photo_zoom.up,
+    down: migration_20261230_065111_trainer_photo_zoom.down,
+    name: '20261230_065111_trainer_photo_zoom',
+  },
+  {
+    up: migration_20261230_065500_visual_audit_texts.up,
+    down: migration_20261230_065500_visual_audit_texts.down,
+    name: '20261230_065500_visual_audit_texts',
   },
 ]

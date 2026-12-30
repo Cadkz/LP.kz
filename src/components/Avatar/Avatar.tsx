@@ -1,16 +1,7 @@
 import { UserRound } from 'lucide-react'
 import Image from 'next/image'
+import { initials } from '@/domain/initials.mjs'
 import styles from './Avatar.module.css'
-
-/** «ИА» из «Иванова Айгуль Сериковна»: два первых слова. */
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('')
-}
 
 /** Кружок ученика: фото, без него — буквы имени, без имени — значок. Имя рядом пишет страница. */
 export function Avatar({

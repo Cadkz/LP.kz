@@ -64,7 +64,9 @@ export function CartPayMode({
             <span className={styles.text}>
               <span className={styles.label}>{option.label}</span>
               <span className={styles.sum}>{option.sum}</span>
-              {option.note && <span className={styles.label}>{option.note}</span>}
+              {option.note && (
+                <span className={`${styles.label} ${styles.note}`}>{option.note}</span>
+              )}
             </span>
           </label>
         ))}

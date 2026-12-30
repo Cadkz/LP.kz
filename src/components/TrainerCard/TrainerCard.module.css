@@ -88,6 +88,31 @@
   line-clamp: 2;
 }
 
+/* «Кадр фото» в админке: лицо ближе, чтобы у всех было одного размера (30.12.2026). */
+.photo img[data-zoom] {
+  transform-origin: var(--photo-face);
+}
+
+.photo img[data-zoom="near"] {
+  scale: var(--photo-near);
+}
+
+.photo img[data-zoom="close"] {
+  scale: var(--photo-close);
+}
+
+.photo img[data-zoom="face"] {
+  scale: var(--photo-large);
+}
+
+/* Фото нет — буквы имени. */
+.letters {
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+}
+
 /* «Полное резюме ↗» — внизу карточки, на одном месте у всех в ряду. */
 .more {
   display: inline-flex;

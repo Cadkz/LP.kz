@@ -55,10 +55,16 @@ async function findings(page: Page): Promise<string[]> {
     const { violations } = await axe.run(document, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
     })
-    // У текстовых кнопок зона нажатия 44 px — невидимая (::after), axe её не видит.
+    // У текстовых кнопок зона нажатия 44 px — невидимая (::after), axe её не видит. Точка выбора нажимается
+    // вместе со всей плашкой (label), axe меряет только сам кружок.
     const wideTouch = (selector: string) => {
       const element = document.querySelector(selector)
-      return element && getComputedStyle(element, '::after').content !== 'none'
+      if (!element) return false
+      const label = element.closest('label')
+      return (
+        getComputedStyle(element, '::after').content !== 'none' ||
+        (label !== null && label.getBoundingClientRect().height >= 44)
+      )
     }
     return violations.flatMap(({ id, impact, nodes }) =>
       nodes

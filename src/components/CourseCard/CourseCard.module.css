@@ -260,8 +260,9 @@
     gap: var(--space-1);
   }
 
+  /* Название — целиком, сколько бы строк ни заняло. */
   .row .title {
-    font-size: var(--text-h4);
+    display: block;
   }
 
   .row .difference,

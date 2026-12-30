@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { initials } from '@/domain/initials.mjs'
 import { seatsHint } from '@/domain/launchOffer.mjs'
 import type { LaunchItem } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
@@ -14,9 +15,13 @@ type Trainer = { name: string; slug: string | null; photo: Photo | null }
 function TrainerCell({ name, slug, photo }: Trainer) {
   return (
     <p className={styles.trainer}>
-      {photo && (
+      {photo ? (
         <span className={styles.photo}>
-          <Image src={photo.url} alt="" fill sizes="64px" />
+          <Image src={photo.url} alt="" fill sizes="64px" data-zoom={photo.zoom ?? undefined} />
+        </span>
+      ) : (
+        <span className={`${styles.photo} ${styles.letters}`} aria-hidden>
+          {initials(name)}
         </span>
       )}
       {slug ? (

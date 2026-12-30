@@ -1,6 +1,7 @@
-import { ArrowUpRight, CalendarDays, UserRound } from 'lucide-react'
+import { ArrowUpRight, CalendarDays } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { initials } from '@/domain/initials.mjs'
 import { trainerName } from '@/domain/trainerName.mjs'
 import type { TrainerCardData } from '@/lib/trainers'
 import styles from './TrainerCard.module.css'
@@ -37,6 +38,7 @@ export function TrainerCard({
               src={trainer.photo.url}
               alt={trainer.photo.alt}
               fill
+              data-zoom={trainer.photo.zoom ?? undefined}
               sizes={
                 compact
                   ? '(min-width: 1200px) 300px, (min-width: 960px) 30vw, 50vw'
@@ -46,7 +48,9 @@ export function TrainerCard({
               }
             />
           ) : (
-            <UserRound size={24} strokeWidth={1.75} aria-hidden />
+            <span className={styles.letters} aria-hidden>
+              {initials(trainerName(trainer.title))}
+            </span>
           )}
         </div>
         <div className={styles.text}>

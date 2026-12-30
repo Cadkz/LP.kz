@@ -6,7 +6,7 @@ import styles from './LaunchList.module.css'
 
 type Props = {
   launches: LaunchItem[]
-  /** Фото тренеров по адресу (getTrainerPhotos); нет — одно имя. */
+  /** Фото тренеров по адресу (getTrainerPhotos); нет — буквы имени. */
   photos?: Map<string, Photo>
   /** На странице тренера его имя в строке не нужно. */
   showTrainer?: boolean

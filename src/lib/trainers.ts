@@ -11,14 +11,20 @@ import { cms } from './payload'
 import { toPicture } from './pictures'
 
 /** Фото тренера: своё из «Медиа», иначе со старого сайта (пока картинки не переехали). */
-export type Photo = { url: string; alt: string }
+export type Photo = {
+  url: string
+  alt: string
+  /** Приблизить лицо в карточках и строках (поле «Кадр фото»). */
+  zoom: ListTrainer['photoZoom']
+}
 
 export function trainerPhoto(
-  trainer: Pick<ListTrainer, 'title' | 'photo' | 'photoUrl'>,
+  trainer: Pick<ListTrainer, 'title' | 'photo' | 'photoUrl' | 'photoZoom'>,
 ): Photo | null {
+  const zoom = trainer.photoZoom ?? null
   const own = toPicture(trainer.photo, trainer.title)
-  if (own) return { url: own.url, alt: own.alt }
-  return trainer.photoUrl ? { url: trainer.photoUrl, alt: trainer.title } : null
+  if (own) return { url: own.url, alt: own.alt, zoom }
+  return trainer.photoUrl ? { url: trainer.photoUrl, alt: trainer.title, zoom } : null
 }
 
 export type TrainerCardData = {

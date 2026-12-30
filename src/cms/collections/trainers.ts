@@ -43,6 +43,22 @@ export const trainers: CollectionConfig = {
       admin: { position: 'sidebar', description: 'Портрет 3 : 4, лицо по центру.' },
     },
     {
+      name: 'photoZoom',
+      label: 'Кадр фото',
+      type: 'select',
+      options: [
+        { label: 'Чуть ближе', value: 'near' },
+        { label: 'Ближе', value: 'close' },
+        { label: 'Крупно', value: 'face' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description:
+          'Если на снимке человек далеко, приблизить лицо — чтобы в карточках все лица были одного ' +
+          'размера. Пусто — снимок как есть. На странице тренера фото не меняется.',
+      },
+    },
+    {
       name: 'photoUrl',
       label: 'Фото со старого сайта',
       type: 'text',

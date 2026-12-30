@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { expect, noSideScroll, open, test } from './stand'
+import { COURSES, expect, noSideScroll, open, putInCart, test } from './stand'
 
 /** Визуальный аудит 30.12.2026 (docs/AUDIT-VISUAL.md): раскладка карточек, таблиц и календаря. */
 
@@ -67,4 +67,21 @@ test('шапка ровно на 1200 px: телефоны не выходят �
   const phones = page.getByRole('region', { name: 'Адрес и телефоны' }).getByRole('link')
   const last = await box(phones.filter({ visible: true }).last())
   expect(last.x + last.width).toBeLessThanOrEqual(1200 - 32 + 1)
+})
+
+test('корзина на телефоне: названию — вся ширина, способы оплаты — друг под другом', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== '390', 'На компьютере — плашки в ряд')
+  await putInCart(page, COURSES.autocad)
+  const card = page.locator('main article').first()
+  const [title, remove] = await Promise.all([
+    box(card.getByRole('heading')),
+    box(card.getByRole('button', { name: 'Убрать' })),
+  ])
+  expect(remove.y).toBeGreaterThan(title.y + title.height)
+  const options = page.locator('label:has(input[name="payMode"])')
+  const [full, booking] = await Promise.all([box(options.nth(0)), box(options.nth(1))])
+  expect(booking.y).toBeGreaterThan(full.y + full.height)
+  await noSideScroll(page)
 })
