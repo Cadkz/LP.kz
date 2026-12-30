@@ -58,18 +58,27 @@ async function mailProgram(model: ProgramModel, slug: string, email: string) {
  */
 export async function POST(request: Request) {
   if (!request.headers.get('content-type')?.startsWith('application/json'))
-    return reply({ status: 'bad_request', error: 'Некорректный запрос' }, 415)
+    return reply(
+      { status: 'bad_request', error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' },
+      415,
+    )
   const hash = clientHash(request)
   if (hash && !limiter.check(hash).allowed)
     return reply({ status: 'rate_limited', error: 'Слишком много попыток. Подождите минуту.' }, 429)
   const text = await request.text()
   if (text.length > 4000)
-    return reply({ status: 'bad_request', error: 'Слишком большой запрос' }, 413)
+    return reply(
+      { status: 'bad_request', error: 'Слишком длинный текст. Сократите его и отправьте ещё раз.' },
+      413,
+    )
   let body: Record<string, unknown>
   try {
     body = JSON.parse(text)
   } catch {
-    return reply({ status: 'bad_request', error: 'Некорректный запрос' }, 400)
+    return reply(
+      { status: 'bad_request', error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' },
+      400,
+    )
   }
   const checked = validateRequest({ ...body, kind: 'program', launch: null, seats: null })
   if (!checked.ok) return reply({ status: 'invalid', errors: checked.errors }, 422)

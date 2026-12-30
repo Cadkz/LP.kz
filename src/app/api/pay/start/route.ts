@@ -38,7 +38,11 @@ export async function POST(request: Request) {
   } | null
   const number = typeof body?.number === 'string' ? body.number.slice(0, 40) : ''
   const key = typeof body?.key === 'string' ? body.key.slice(0, 100) : ''
-  if (!number || !key) return reply({ status: 'bad_request', error: 'Некорректный запрос' }, 400)
+  if (!number || !key)
+    return reply(
+      { status: 'bad_request', error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' },
+      400,
+    )
   const payload = await getPayload({ config })
   const result = await startPayment(payload, number, key)
   if (result.status === 'ready') return reply(result, 200)

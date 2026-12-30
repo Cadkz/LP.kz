@@ -165,7 +165,9 @@ export function PayView(props: Props) {
             <Clock size={24} strokeWidth={1.75} aria-hidden className={styles.icon} />
             <div>
               <p className={styles.head}>Ждём подтверждение от банка</p>
-              <p>Обычно это занимает до минуты. Обновите страницу — статус поменяется сам.</p>
+              <p>
+                Обычно это занимает до минуты. Потом нажмите «Обновить» — здесь появится результат.
+              </p>
               <div className={styles.action}>
                 <ButtonLink href={`?key=${encodeURIComponent(payKey)}&back=ok`} variant="outline">
                   Обновить

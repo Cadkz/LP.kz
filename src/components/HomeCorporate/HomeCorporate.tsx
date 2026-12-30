@@ -38,8 +38,8 @@ export function HomeCorporate({ title, text, points, clients, phone }: Props) {
         </div>
         <div className={styles.action} data-reveal="">
           <p className={styles.actionText}>
-            Напишите, сколько человек и каким программам нужно обучить — менеджер свяжется,
-            согласует даты, формат и стоимость.
+            Напишите, сколько человек и каким программам учить. Менеджер предложит даты и посчитает
+            стоимость.
           </p>
           <ButtonLink href="/companies#request" block>
             Оставить заявку

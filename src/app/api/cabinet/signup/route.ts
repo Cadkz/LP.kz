@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!email)
     return (await getViewer())
       ? reply({ ok: true })
-      : reply({ error: 'Вход закончился. Обновите страницу и войдите ещё раз.' }, 401)
+      : reply({ error: 'Нужно войти заново: обновите страницу.' }, 401)
   const { errors, value } = checkSignup(checked.data, email)
   if (Object.keys(errors).length) return reply({ error: 'Проверьте поля', errors }, 422)
   await registerStudent(checked.payload, email, value)

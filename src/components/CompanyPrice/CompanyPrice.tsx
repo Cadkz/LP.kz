@@ -15,14 +15,14 @@ export function CompanyPrice({ seatFrom }: { seatFrom: number | null }) {
       <div className={styles.card}>
         <h3 className={styles.name}>Своя группа — от 5 человек</h3>
         <p className={styles.text}>
-          Стоимость рассчитает менеджер под вашу программу, формат и число людей.
+          Цена зависит от программы, формата и числа людей. Её посчитает менеджер.
         </p>
         <ButtonLink href="#request" variant="accent">
           Узнать стоимость
         </ButtonLink>
       </div>
       <div className={styles.card}>
-        <h3 className={styles.name}>Меньше пяти — места на курсах по расписанию</h3>
+        <h3 className={styles.name}>Меньше пяти человек — места в обычных группах</h3>
         {seatFrom && (
           <p className={styles.price}>
             от {formatKzt(seatFrom)} <span className={styles.each}>за человека</span>

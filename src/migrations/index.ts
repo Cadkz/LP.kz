@@ -67,6 +67,7 @@ import * as migration_20261230_065500_visual_audit_texts from './20261230_065500
 import * as migration_20261230_081820_center_answers from './20261230_081820_center_answers'
 import * as migration_20261230_090000_trainer_off from './20261230_090000_trainer_off'
 import * as migration_20261230_091000_center_texts from './20261230_091000_center_texts'
+import * as migration_20261230_100000_live_texts from './20261230_100000_live_texts'
 
 export const migrations = [
   {
@@ -413,5 +414,10 @@ export const migrations = [
     up: migration_20261230_091000_center_texts.up,
     down: migration_20261230_091000_center_texts.down,
     name: '20261230_091000_center_texts',
+  },
+  {
+    up: migration_20261230_100000_live_texts.up,
+    down: migration_20261230_100000_live_texts.down,
+    name: '20261230_100000_live_texts',
   },
 ]

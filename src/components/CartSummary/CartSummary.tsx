@@ -57,9 +57,9 @@ function nextText(props: Props, paid: boolean) {
   const { method, payNow, cardOnline, invoiceReady, invoiceAt, waiting } = props
   if (!paid) return `Платить сейчас ничего не нужно. ${waitingText(waiting)}`
   if (method === 'card' && payNow > 0 && cardOnline)
-    return 'Дальше откроется страница Halyk Bank для оплаты. После оплаты придёт письмо, менеджер позвонит.'
+    return 'Дальше откроется страница Halyk Bank. После оплаты придёт письмо, потом позвонит менеджер.'
   if (method === 'card')
-    return 'Дальше менеджер позвонит в течение рабочего дня и пришлёт ссылку на оплату картой.'
+    return 'Менеджер позвонит в течение рабочего дня и пришлёт ссылку на оплату картой.'
   if (method === 'kaspi-credit')
     return `Счёт на рассрочку придёт в Kaspi.kz ${invoiceAt} — оформите её в приложении. ${IIN_NOTE}`
   if (method === 'kaspi')
@@ -181,7 +181,8 @@ export function CartSummary(props: Props) {
             <BonusIcon />+{formatKzt(bonus)} бонусами
           </strong>
           <span>
-            Начислим после полной оплаты. 1 бонус = 1 ₸, действуют 12 месяцев — на следующие курсы.
+            Начислим после полной оплаты. 1 бонус = 1 ₸. Потратьте их на следующие курсы в течение
+            12 месяцев.
           </span>
         </p>
       )}

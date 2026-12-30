@@ -74,7 +74,7 @@ export function refundTerms({ courses, days, paid, booking, today }) {
     return { ...course, until, late: until < today, fee: lateFee(course.price) }
   })
   const one = rows.length === 1 ? rows[0] : null
-  const fee = one ? ` — ${kzt(one.fee)}` : ''
+  const fee = one ? ` (это ${kzt(one.fee)})` : ''
   const choice = `перенос на ближайшую такую же группу или возврат за вычетом ${LATE_FEE} % цены курса${fee}`
   const nothingBack = booking && rows.every((row) => row.fee > 0) && paid <= sumFee(rows)
   const kept = nothingBack
@@ -95,8 +95,8 @@ export function refundTerms({ courses, days, paid, booking, today }) {
           .join('; '),
       ].join(' ') + '.'
   const later = one?.late
-    ? `До старта меньше ${workdaysText(days, 'less')}, поэтому при отказе — на выбор: ${choice}.`
-    : `Позже, до старта, — на выбор: ${choice}.`
+    ? `До старта меньше ${workdaysText(days, 'less')}, поэтому при отказе — на ваш выбор: ${choice}.`
+    : `Позже, до старта, — на ваш выбор: ${choice}.`
   return [free, later, kept, CANCELLED_BY_US].filter((text) => text !== null)
 }
 

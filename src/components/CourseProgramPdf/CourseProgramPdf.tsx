@@ -94,8 +94,7 @@ export function CourseProgramPdf({ course }: { course: string }) {
           ) : (
             <form className={styles.form} onSubmit={onSubmit} noValidate>
               <p className={styles.lead}>
-                Программа курса в PDF: модули, чему научитесь, ближайшая группа. Удобно показать
-                руководителю.
+                В PDF — темы курса, чему научитесь и ближайшая группа. Удобно показать руководителю.
               </p>
               <div className={styles.grid}>
                 <OrderInput name="name" label="Имя" autoComplete="name" error={errors.name} />

@@ -110,7 +110,8 @@ export function checkSignup(raw, email) {
   const errors = {}
   const name = checkStudentName(input.name, errors)
   const password = checkPassword(input.password, email, errors)
-  if (input.consent !== true) errors.consent = 'Без согласия кабинет создать нельзя'
+  if (input.consent !== true)
+    errors.consent = 'Отметьте согласие на обработку данных — без него кабинет не открыть'
   return { errors, value: { name, password, news: input.news === true } }
 }
 

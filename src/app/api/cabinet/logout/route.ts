@@ -8,7 +8,8 @@ import { STUDENT_COOKIE } from '@/lib/cabinet/viewer'
 
 /** Выйти из кабинета: вход удаляется и на сервере — старая cookie больше не подойдёт. */
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return reply({ error: 'Некорректный запрос' }, 400)
+  if (!sameOrigin(request))
+    return reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 400)
   const jar = await cookies()
   const token = jar.get(STUDENT_COOKIE)?.value
   if (token) await endSession(await getPayload({ config }), token)

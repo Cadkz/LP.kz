@@ -116,7 +116,7 @@ const STEPS: Record<string, Step> = {
  */
 export async function POST(request: Request) {
   if (!request.headers.get('content-type')?.startsWith('application/json') || !sameOrigin(request))
-    return reply({ error: 'Некорректный запрос' }, 400)
+    return reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 400)
   const payload = await getPayload({ config })
   if (!(await cabinetOpen())) return reply({ error: 'Страница не найдена' }, 404)
   const hash = clientHash(request)
@@ -129,5 +129,7 @@ export async function POST(request: Request) {
 
   const step =
     typeof body.step === 'string' && Object.hasOwn(STEPS, body.step) ? STEPS[body.step] : null
-  return step ? step(payload, email, body, hash) : reply({ error: 'Некорректный запрос' }, 400)
+  return step
+    ? step(payload, email, body, hash)
+    : reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 400)
 }

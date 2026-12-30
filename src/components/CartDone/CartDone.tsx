@@ -93,7 +93,9 @@ export function CartDone({ result, hours, again }: Props) {
       />
       <CircleCheck size={24} strokeWidth={1.75} className={styles.icon} aria-hidden />
       <div className={styles.text}>
-        <p className={styles.title}>{application ? 'Заявка отправлена' : 'Заказ оформлен'}</p>
+        <p className={styles.title}>
+          {application ? 'Спасибо! Заявка у нас' : 'Спасибо! Заказ у нас'}
+        </p>
         {result.total > 0 && (
           <p>
             Всего по заказу: {formatKzt(result.total)}

@@ -44,7 +44,7 @@ test('склонение и правило одной строкой', () => {
 test('условия до оплаты: дата, удержание и бронь, которая не вернётся', () => {
   const full = all(base)
   assert.match(full, /До 11 января 2027 включительно вернём всё, что вы оплатили\./)
-  assert.match(full, /за вычетом 20 % цены курса — 40 000 ₸/)
+  assert.match(full, /за вычетом 20 % цены курса \(это 40 000 ₸\)/)
   assert.doesNotMatch(full, /Доплачивать/)
   const booking = all({ ...base, paid: 20_000, booking: true })
   assert.match(booking, /вернём всё, вместе с бронью/)

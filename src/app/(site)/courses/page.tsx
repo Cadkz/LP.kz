@@ -105,7 +105,7 @@ export default async function CoursesPage({ searchParams }: Props) {
         <CatalogParts courses={courses} />
       ) : (
         <EmptyState
-          text="Таких курсов не нашлось — попробуйте другое слово, тему или формат. Нужного курса нет в каталоге — спросите нас: соберём группу или подскажем замену."
+          text="Ничего не нашли. Измените слово, тему или формат. Или спросите нас: соберём группу либо подскажем похожий курс."
           actions={
             <>
               <ButtonLink href="/courses" size="sm">

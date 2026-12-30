@@ -40,7 +40,10 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const hash = clientHash(request)
   if (hash && !limiter.check(hash).allowed)
-    return Response.json({ error: 'Слишком много запросов' }, { status: 429, headers })
+    return Response.json(
+      { error: 'Слишком много запросов. Подождите минуту.' },
+      { status: 429, headers },
+    )
   const token = new URL(request.url).searchParams.get('token') ?? ''
   const payload = await getPayload({ config })
   const draft = await restoreDraft(payload, token)

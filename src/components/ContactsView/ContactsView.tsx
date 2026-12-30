@@ -97,7 +97,7 @@ export function ContactsView({ contacts }: { contacts: Contacts }) {
     <PageShell>
       <PageIntro
         title="Контакты"
-        lead="Позвоните или напишите — поможем выбрать курс, подскажем ближайшую дату и условия обучения."
+        lead="Позвоните или напишите: поможем выбрать курс, назовём даты и цену."
       />
       <div className={styles.cards}>
         <Channels contacts={contacts} />
@@ -105,8 +105,8 @@ export function ContactsView({ contacts }: { contacts: Contacts }) {
         <section className={styles.card}>
           <h2 className={styles.title}>Для бухгалтерии</h2>
           <p className={styles.muted}>
-            Счёт и договор на обучение сотрудников, документы для госзакупок — по запросу у
-            менеджера.
+            Нужен счёт, договор или документы для госзакупок? Напишите или позвоните — менеджер
+            пришлёт.
           </p>
           <div className={styles.links}>
             <Link href="/about/requisites" className={styles.more}>

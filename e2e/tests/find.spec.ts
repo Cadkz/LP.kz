@@ -122,7 +122,7 @@ test('рассрочка и «как проходит» — про этот ку
   await open(page, `/courses/${COURSES.noDate.slug}`)
   const later = page.locator('details', { hasText: 'в рассрочку' })
   await later.locator('summary').click()
-  await expect(later).toContainText('Цены у курса пока нет')
+  await expect(later).toContainText('Цены пока нет')
 })
 
 test('«Чем отличается» — в каталоге, поиске и на странице курса (№ 17)', async ({ page }) => {

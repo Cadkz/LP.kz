@@ -28,7 +28,10 @@ export async function POST(request: Request) {
   const mode = assistantMode()
   if (!mode) return reply({ status: 'unavailable', error: 'Консультант не подключён' }, 404)
   if (!request.headers.get('content-type')?.startsWith('application/json'))
-    return reply({ status: 'bad_request', error: 'Некорректный запрос' }, 415)
+    return reply(
+      { status: 'bad_request', error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' },
+      415,
+    )
   const hash = clientHash(request)
   if (hash && !limiter.check(hash).allowed)
     return reply(
@@ -42,7 +45,10 @@ export async function POST(request: Request) {
   try {
     body = JSON.parse(text)
   } catch {
-    return reply({ status: 'bad_request', error: 'Некорректный запрос' }, 400)
+    return reply(
+      { status: 'bad_request', error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' },
+      400,
+    )
   }
   const checked = validateChat(body)
   if (!checked.ok) return reply({ status: 'invalid', error: checked.error }, 422)

@@ -110,7 +110,7 @@ function checkFields(input, kind, errors) {
   else if (kind === 'question' && comment.length < QUESTION_MIN && !input.conversationId)
     errors.comment = 'Напишите вопрос хотя бы парой слов'
   if (input.consent !== true)
-    errors.consent = 'Без согласия на обработку данных заявку отправить нельзя'
+    errors.consent = 'Отметьте согласие на обработку данных — без него заявку не отправить'
   return { name, phone: phone ?? '', email, company, seats, comment }
 }
 

@@ -12,8 +12,7 @@ export async function POST(request: Request) {
   if ('error' in checked) return checked.error
   const viewer = await getViewer()
   if (viewer?.preview) return reply({ error: 'В просмотре ничего изменить нельзя.' }, 403)
-  if (!viewer?.student)
-    return reply({ error: 'Вход закончился. Обновите страницу и войдите ещё раз.' }, 401)
+  if (!viewer?.student) return reply({ error: 'Нужно войти заново: обновите страницу.' }, 401)
   const { data, payload } = checked
   const avatar = data.photo === null ? null : await avatarImage(data.photo)
   if (data.photo !== null && !avatar)

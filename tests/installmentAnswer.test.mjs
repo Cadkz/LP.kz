@@ -23,7 +23,7 @@ test('рассрочки нет, резерв, нет даты, запись —
     answer({ state: 'reserve', installment: true, offer: null }),
     /когда откроется запись/,
   )
-  assert.match(answer(null), /Цены у курса пока нет/)
+  assert.match(answer(null), /Цены пока нет/)
   assert.match(answer(null, { recorded: true }), /сообщит менеджер/)
 })
 

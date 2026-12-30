@@ -16,7 +16,7 @@ export function NotFoundView() {
         <div className={styles.main}>
           <PageIntro
             title="Страница не найдена"
-            lead="Возможно, адрес изменился: сайт учебного центра обновляется. Найдите курс по названию или загляните в каталог."
+            lead="Адрес мог измениться: мы обновили сайт. Найдите курс по названию или откройте каталог."
           />
           <div className={styles.search}>
             <SearchBox variant="hero" />

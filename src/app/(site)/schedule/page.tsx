@@ -70,7 +70,7 @@ export default async function SchedulePage({ searchParams }: Props) {
     <PageShell>
       <PageIntro
         title="Расписание курсов"
-        lead="Выберите программу и удобное время, запишитесь онлайн. Время занятий — по Астане."
+        lead="Выберите программу и время — записаться можно сразу на сайте. Время указано по Астане."
       />
       {list.months.length ? (
         <>

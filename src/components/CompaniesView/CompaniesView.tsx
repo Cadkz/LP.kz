@@ -107,8 +107,7 @@ export function CompaniesView({ page, programs, courses, seatFrom, contacts }: P
             Заявка на обучение
           </h2>
           <p className={styles.text}>
-            Менеджер свяжется в рабочее время, согласует программу, даты и формат и рассчитает
-            стоимость.
+            Напишите, кого и чему учить. Менеджер свяжется в рабочее время.
           </p>
           <RequestContacts phone={contacts.callPhone} whatsapp={contacts.whatsappHref} />
         </div>

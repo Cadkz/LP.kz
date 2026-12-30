@@ -17,21 +17,23 @@ function reply(body: Record<string, unknown>, status: number) {
 /** Сотрудники организации после оплаты: номер заказа, ключ ссылки и кто учится на каждом курсе. */
 export async function POST(request: Request) {
   if (!request.headers.get('content-type')?.startsWith('application/json'))
-    return reply({ error: 'Некорректный запрос' }, 415)
+    return reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 415)
   const hash = clientHash(request)
   if (hash && !limiter.check(hash).allowed)
     return reply({ error: 'Слишком много попыток. Подождите минуту.' }, 429)
   const text = await request.text()
-  if (text.length > MAX_BODY) return reply({ error: 'Слишком большой запрос' }, 413)
+  if (text.length > MAX_BODY)
+    return reply({ error: 'Слишком длинный текст. Сократите его и отправьте ещё раз.' }, 413)
   let body: { number?: unknown; key?: unknown; people?: unknown } | null = null
   try {
     body = JSON.parse(text)
   } catch {
-    return reply({ error: 'Некорректный запрос' }, 400)
+    return reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 400)
   }
   const number = typeof body?.number === 'string' ? body.number.slice(0, 40) : ''
   const key = typeof body?.key === 'string' ? body.key.slice(0, 100) : ''
-  if (!number || !key) return reply({ error: 'Некорректный запрос' }, 400)
+  if (!number || !key)
+    return reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 400)
   const result = await savePeople(await getPayload({ config }), number, key, body?.people)
   if (result.status === 'saved') return reply(result, 200)
   if (result.status === 'invalid') return reply(result, 422)

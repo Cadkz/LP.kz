@@ -106,7 +106,7 @@ export default async function HomePage() {
       )}
       {upcoming.length > 0 && (
         <Section
-          title="Ближайшие запуски"
+          title="Ближайшие группы"
           action={
             <ButtonLink href="/schedule" variant="text">
               Всё расписание
@@ -117,7 +117,7 @@ export default async function HomePage() {
         </Section>
       )}
       {programs.length > 1 && (
-        <Section title="По какой программе хотите учиться?">
+        <Section title="Какую программу хотите освоить?">
           <HomePrograms programs={programs} total={catalog.courses.length} />
         </Section>
       )}

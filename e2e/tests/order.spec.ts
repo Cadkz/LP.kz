@@ -255,7 +255,9 @@ for (const { name, course, says, letter } of [
     await expect(form).not.toContainText(/[Зз]аказ/)
     await expect(form).toContainText(says)
     await submitButton(page).filter({ visible: true }).first().click()
-    await expect(form).toContainText('Без согласия на обработку данных отправить заявку нельзя')
+    await expect(form).toContainText(
+      'Отметьте согласие на обработку данных — без него заявку не отправить',
+    )
     await fillPerson(page, person)
     await send(page)
     await expect(title(page)).toHaveText('Заявка принята')

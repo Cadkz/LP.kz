@@ -269,7 +269,7 @@ function CartContent({
     return (
       <EmptyState
         mascot="empty-cart"
-        text="Корзина пуста. Выберите курс в каталоге и нажмите «Записаться на курс» на странице курса."
+        text="Корзина пуста. Откройте курс в каталоге и нажмите «Записаться на курс»."
         actions={
           <>
             <ButtonLink href="/courses">Перейти в каталог</ButtonLink>

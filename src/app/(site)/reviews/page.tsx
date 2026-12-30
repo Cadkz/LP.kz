@@ -43,7 +43,7 @@ export default async function ReviewsPage({ searchParams }: Props) {
     <PageShell>
       <PageIntro
         title="Отзывы слушателей"
-        lead="Что говорят инженеры, проектировщики и сметчики после курсов «Лайн-Практик». Публикуем как есть — правим только опечатки."
+        lead="Пишут инженеры, проектировщики и сметчики, которые у нас учились. Публикуем как есть, правим только опечатки."
       />
       <ReviewsView data={data} />
       <CenterDocuments />

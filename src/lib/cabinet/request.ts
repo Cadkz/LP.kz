@@ -18,12 +18,17 @@ export async function cabinetRequest(
   { payload: Payload; data: Record<string, unknown>; hash: string } | { error: Response }
 > {
   if (!request.headers.get('content-type')?.startsWith('application/json') || !sameOrigin(request))
-    return { error: reply({ error: 'Некорректный запрос' }, 400) }
+    return {
+      error: reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 400),
+    }
   const hash = clientHash(request)
   if (hash && !limiter.check(hash).allowed)
     return { error: reply({ error: 'Слишком много попыток. Подождите 10 минут.' }, 429) }
   const text = await request.text()
-  if (text.length > maxBody) return { error: reply({ error: 'Слишком большой запрос' }, 413) }
+  if (text.length > maxBody)
+    return {
+      error: reply({ error: 'Слишком длинный текст. Сократите его и отправьте ещё раз.' }, 413),
+    }
   try {
     const data: unknown = JSON.parse(text)
     if (data && typeof data === 'object' && !Array.isArray(data))
@@ -35,5 +40,5 @@ export async function cabinetRequest(
   } catch {
     // Ответ ниже.
   }
-  return { error: reply({ error: 'Некорректный запрос' }, 400) }
+  return { error: reply({ error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' }, 400) }
 }

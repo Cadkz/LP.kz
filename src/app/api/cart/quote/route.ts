@@ -19,12 +19,19 @@ export async function POST(request: Request) {
   if (hash && !limiter.check(hash).allowed)
     return Response.json({ error: 'Слишком много запросов. Подождите минуту.' }, { status: 429 })
   const text = await request.text()
-  if (text.length > 8000) return Response.json({ error: 'Слишком большой запрос' }, { status: 413 })
+  if (text.length > 8000)
+    return Response.json(
+      { error: 'Слишком длинный текст. Сократите его и отправьте ещё раз.' },
+      { status: 413 },
+    )
   let body: { items?: unknown; promo?: unknown }
   try {
     body = JSON.parse(text)
   } catch {
-    return Response.json({ error: 'Некорректный запрос' }, { status: 400 })
+    return Response.json(
+      { error: 'Не получилось. Обновите страницу и попробуйте ещё раз.' },
+      { status: 400 },
+    )
   }
   const payload = await getPayload({ config })
   const {
