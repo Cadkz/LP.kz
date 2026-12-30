@@ -10,17 +10,17 @@ import styles from './CourseCertificate.module.css'
  */
 export function CourseCertificate({
   certificate,
-  autodesk,
 }: {
-  certificate: { text: string; image: Picture | null } | null
-  autodesk: boolean
+  certificate: { text: string; image: Picture | null; autodesk: boolean } | null
 }) {
   if (!certificate) return null
   return (
     <CourseSection id="certificate" title="Сертификат">
       <div className={styles.box}>
         {certificate.text && <p className={styles.text}>{certificate.text}</p>}
-        {certificate.image && <CertificateFlip back={certificate.image} autodesk={autodesk} />}
+        {certificate.image && (
+          <CertificateFlip back={certificate.image} autodesk={certificate.autodesk} />
+        )}
       </div>
     </CourseSection>
   )

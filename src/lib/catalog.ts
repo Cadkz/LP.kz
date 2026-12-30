@@ -3,7 +3,6 @@ import { cache } from 'react'
 import type { Course, CourseTopic, Launch, Software, Trainer } from '../../payload-types'
 import {
   bookingFee,
-  bookingRefundable,
   coursePrice,
   forBuyer,
   installmentPlan,
@@ -146,6 +145,8 @@ export type CourseCard = {
   installment: boolean
   /** Кто ведёт курс (без групп — по карточкам тренеров), «Фамилия Имя Отчество». */
   trainers: string[]
+  /** Кто ведёт, если карточки тренера нет: имя или «Ведёт разработчик MagiCAD». */
+  leader: string | null
   /** Курс в записи: групп, дат и занятий вживую нет. */
   recorded: boolean
   /** Не курс, а ваучер на экзамен: ни групп, ни дат, ни занятий (№ 22). */
@@ -375,6 +376,7 @@ export function toCard(
     }),
     installment: Boolean(next?.installment),
     trainers,
+    leader: doc.leader?.trim() || null,
     recorded: isRecordedCourse(doc.title),
     exam: isExam(doc.title),
     action: courseAction(launches.map((launch) => launch.state)),
@@ -700,9 +702,6 @@ export type CourseOffer = {
   months: number | null
   /** Бронь за место, если есть. */
   booking: number | null
-  cancelDays: number
-  /** До старта не меньше cancelDays дней: бронь ещё можно вернуть. */
-  refundable: boolean
   /** Обычная цена (с наценкой), пока действует ранняя; иначе null. */
   regularPrice: number | null
   /** Ранняя цена действует по этот день (ГГГГ-ММ-ДД). */
@@ -758,8 +757,6 @@ export function courseOffer(
     monthly: plan?.monthly ?? null,
     months: plan?.months ?? null,
     booking: bookingFee(price, settings.booking),
-    cancelDays: settings.booking.cancelDays,
-    refundable: bookingRefundable(launch.start, astanaToday(), settings.booking.cancelDays),
     regularPrice: launch.regularPrice
       ? coursePrice(launch.regularPrice, courseRule(doc, launch.regularPrice, settings)).price
       : null,

@@ -52,7 +52,7 @@ export const invoiceSettings: GlobalConfig = {
       type: 'textarea',
       required: true,
       defaultValue:
-        'Республика Казахстан, 010000, г. Астана, район Байконур, ул. Пушкина, д. 6/1, ВП-1',
+        'Республика Казахстан, 010000, г. Астана, район Байқоңыр, ул. Пушкина, 6/1, ВП-1',
     },
     {
       type: 'row',
@@ -62,8 +62,8 @@ export const invoiceSettings: GlobalConfig = {
       type: 'row',
       fields: [
         text('iik', 'ИИК (IBAN)', true, 'KZ40722S000008434533'),
-        text('kbe', 'Кбе', true, '17', 'Код бенефициара. У ТОО-резидента обычно 17 — уточните.'),
-        text('knp', 'КНП', false, undefined, 'Код назначения платежа. Пусто — не печатается.'),
+        text('kbe', 'Кбе', true, '17', 'Код бенефициара.'),
+        text('knp', 'КНП', false, '859', 'Код назначения платежа. Пусто — не печатается.'),
       ],
     },
     {
@@ -71,8 +71,9 @@ export const invoiceSettings: GlobalConfig = {
       label: 'НДС',
       type: 'select',
       required: true,
-      defaultValue: 'none',
+      defaultValue: 'included',
       options: [
+        { label: 'НДС включён в цену (без ставки)', value: 'included' },
         { label: 'Без НДС', value: 'none' },
         { label: 'НДС 16 %, включён в цену', value: '16' },
       ],

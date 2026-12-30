@@ -16,14 +16,17 @@ export function CourseFacts({
   reviews,
 }: {
   card: CourseCard
-  certificate: boolean
+  /** autodesk — международный сертификат Autodesk, center — сертификат центра. */
+  certificate: 'autodesk' | 'center' | null
   /** own — отзывы об этом курсе, total — все отзывы на сайте. */
   reviews: { own: number; total: number }
 }) {
   const reviewsNote = courseReviewsText(reviews.total, reviews.own)
   const facts = [
     card.duration ? { icon: Clock, text: durationText(card.duration) } : null,
-    certificate ? { icon: Award, text: 'Сертификат' } : null,
+    certificate
+      ? { icon: Award, text: certificate === 'autodesk' ? 'Сертификат Autodesk' : 'Сертификат' }
+      : null,
   ].flatMap((fact) => (fact ? [fact] : []))
   return (
     <ul className={styles.facts} aria-label="Коротко о курсе">

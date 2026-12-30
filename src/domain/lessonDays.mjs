@@ -3,12 +3,17 @@
 // дата окончания и число занятий, но нет самих дней: восстанавливаем их, чтобы сотрудник не
 // вписывал уроки руками. Чистые функции без базы.
 
-/** Праздники Казахстана с постоянной датой (ММ-ДД). Курбан айт плавающий — его здесь нет. */
+/**
+ * Праздники Казахстана с постоянной датой (ММ-ДД). День Конституции с 2027 года — 15 марта, 30 августа
+ * больше не праздник (закон № 306-VIII от 11.06.2026). Курбан айт плавающий — его здесь нет (в 2027 году
+ * это воскресенье, 16 мая).
+ */
 const HOLIDAYS = new Set([
   '01-01',
   '01-02',
   '01-07',
   '03-08',
+  '03-15',
   '03-21',
   '03-22',
   '03-23',
@@ -16,7 +21,6 @@ const HOLIDAYS = new Set([
   '05-07',
   '05-09',
   '07-06',
-  '08-30',
   '10-25',
   '12-16',
 ])
@@ -46,6 +50,9 @@ function range(start, end) {
   return days
 }
 
+/** 15 марта — праздник только с 2027 года. @param {string} day */
+const isHoliday = (day) => HOLIDAYS.has(day.slice(5)) && day !== '2026-03-15'
+
 /**
  * Нерабочие дни промежутка: праздники и переносы с выходных на ближайшие рабочие дни.
  * @param {string} start @param {string} end
@@ -56,10 +63,11 @@ export function daysOff(start, end) {
   let carry = 0
   // С запасом неделя назад: праздник выходного дня перед курсом мог перенестись на его начало.
   for (const day of range(addDays(start, -7), end)) {
-    const holiday = HOLIDAYS.has(day.slice(5))
+    const holiday = isHoliday(day)
     const weekend = weekday(day) > 5
     if (holiday) off.add(day)
-    if (holiday && weekend) carry += 1
+    // Рождество (7 января) на рабочий день не переносят.
+    if (holiday && weekend && !day.endsWith('01-07')) carry += 1
     else if (!holiday && !weekend && carry > 0) {
       off.add(day)
       carry -= 1
@@ -122,7 +130,11 @@ export function lessonWeekdays(launch) {
   if (!sure || days.length < 2) return null
   const used = [...new Set(days.map(weekday))].sort((a, b) => a - b)
   if (used.length === 7) return 'каждый день'
-  if (used.join() === '1,2,3,4,5') return 'по будням'
+  // Курс дольше недели, а дня недели нет только из-за праздников (в марте 2027 года — оба понедельника).
+  const off = daysOff(launch.start, launch.end ?? launch.start)
+  const work = range(launch.start, launch.end ?? launch.start).filter((day) => weekday(day) <= 5)
+  const daily = work.length > 5 && work.filter((day) => !off.has(day)).join() === days.join()
+  if (daily || used.join() === '1,2,3,4,5') return 'по будням'
   if (used.join() === '6,7') return 'по выходным'
   return used.map((day) => WEEKDAYS[day]).join(', ')
 }

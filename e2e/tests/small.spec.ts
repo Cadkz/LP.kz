@@ -55,12 +55,12 @@ test('бронь: остаток и правила — по одному раз�
   const form = 'form[data-checkout]'
   await putInCart(page, COURSES.revit)
   await page.locator('input[name="payMode"]').last().check()
-  await expect(page.locator(form)).toContainText('вернём бронь, если отмените не позже чем за')
+  await expect(page.locator(form)).toContainText('включительно вернём всё, вместе с бронью')
   const one = await plain(page, form)
   expect(times(one, /остаток [\d ]+₸/gi), one).toBe(1)
   expect(times(one, /не позже \d+ [а-я]+/g), one).toBe(1)
-  expect(times(one, /Бронь входит в стоимость курса/g), one).toBe(1)
-  expect(times(one, /верн[её]м бронь/gi), one).toBe(1)
+  expect(times(one, /Бронь входит в цену курса/g), one).toBe(1)
+  expect(times(one, /вместе с бронью/gi), one).toBe(1)
   await expect(page.locator('aside')).toContainText('Стоимость обучения')
   await expect(page.locator('aside')).toContainText('К оплате сейчас')
 

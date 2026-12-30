@@ -4,6 +4,7 @@ import type { TrainerCardData } from '@/lib/trainers'
 import type { Page } from '../../../payload-types'
 import { ButtonLink } from '../Button/Button'
 import { CenterDocuments } from '../CenterDocuments/CenterDocuments'
+import { ClientsLine } from '../Clients/Clients'
 import { HomeTrainers } from '../HomeTrainers/HomeTrainers'
 import { mapLinks, OfficeMap } from '../OfficeMap/OfficeMap'
 import { PageCta, type PageCtaData } from '../PageCta/PageCta'
@@ -17,6 +18,7 @@ type Props = {
   stats: HomeStat[]
   trainers: TrainerCardData[]
   contacts: Contacts
+  clients: string[]
   cta: PageCtaData
 }
 
@@ -25,7 +27,7 @@ type Props = {
  * документы, где находимся. Текст и цифры — админка («Страницы сайта», «Главная страница»), тренеры —
  * те же, что на главной.
  */
-export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
+export function AboutView({ page, stats, trainers, contacts, clients, cta }: Props) {
   const links = contacts.address ? mapLinks(contacts.address, contacts.mapUrl) : null
   return (
     <PageShell>
@@ -42,6 +44,7 @@ export function AboutView({ page, stats, trainers, contacts, cta }: Props) {
       </div>
       <div className={styles.text}>
         <TextRows markup={page.body} />
+        <ClientsLine clients={clients} />
       </div>
       {trainers.length > 0 && (
         <section className={styles.block} aria-labelledby="about-trainers">

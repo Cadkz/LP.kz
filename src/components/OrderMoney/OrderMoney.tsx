@@ -128,7 +128,14 @@ export function OrderMoney() {
           onClose={() => setOpen(null)}
         />
       )}
-      {open === 'close' && <OrderMoneyClose busy={busy} run={run} onClose={() => setOpen(null)} />}
+      {open === 'close' && (
+        <OrderMoneyClose
+          hints={money.refund.hints}
+          busy={busy}
+          run={run}
+          onClose={() => setOpen(null)}
+        />
+      )}
       {message && (
         <p
           className={message.failed ? styles.error : styles.ok}

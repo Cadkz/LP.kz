@@ -7,6 +7,7 @@ import type { Order } from '../../payload-types'
 import { dueByCard, halykConfig, payUrl } from './halyk'
 import { mailConfigured, sendMail } from './mail'
 import { needsPeople, peopleUrl } from './orderPeople'
+import { orderRefund, refundBlock } from './orderRefund'
 import {
   cabinetAddress,
   calendarParts,
@@ -104,6 +105,7 @@ export async function sendPaidMail(
           : null,
       payUrl: byCard ? payUrl(order.number, order.invoiceToken ?? '') : null,
       calendar: calendar.links,
+      refund: refundBlock(await orderRefund(payload, order, lessons, 0)),
     })
     const sent = await sendMail({
       to: [order.buyer.email],

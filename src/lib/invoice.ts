@@ -25,7 +25,7 @@ export async function loadRequisites(payload: Payload) {
     kbe: doc.kbe ?? '',
     knp: doc.knp ?? '',
     director: doc.director ?? '',
-    vat: doc.vat === '16' ? '16' : 'none',
+    vat: doc.vat ?? 'included',
     note: (doc.note ?? '').trim(),
   }
   return { requisites, confirmed: Boolean(doc.confirmed), missing: missingRequisites(requisites) }

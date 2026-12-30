@@ -462,6 +462,10 @@ export interface Course {
   formats?: ('offline' | 'online')[] | null;
   duration?: string | null;
   /**
+   * «Имя Фамилия» — на сайте будет «Тренер: Имя Фамилия» без ссылки. Или фраза целиком: «Ведёт разработчик MagiCAD». Есть карточка в «Тренерах» — выберите курс там, а здесь оставьте пусто.
+   */
+  leader?: string | null;
+  /**
    * Обновляется сама из таблицы «Расписание курсов» (цена ближайшей группы). У каждой группы своя цена — на сайте показывается она.
    */
   price?: number | null;
@@ -2028,6 +2032,7 @@ export interface CoursesSelect<T extends boolean = true> {
       };
   formats?: T;
   duration?: T;
+  leader?: T;
   price?: T;
   installment?:
     | T
@@ -2699,6 +2704,10 @@ export interface CompaniesPage {
       }[]
     | null;
   /**
+   * По одной на строке, только с согласия организации. Видно здесь, коротко — на главной и «О центре». Пусто — список по умолчанию.
+   */
+  clients?: string | null;
+  /**
    * Пусто — берутся название и короткое описание. Title до 60 знаков, description до 160.
    */
   seo?: {
@@ -2748,9 +2757,13 @@ export interface CoursePage {
       }[]
     | null;
   /**
-   * Какой документ получает слушатель и как его проверить.
+   * Какой документ получает слушатель. Для всех курсов, кроме курсов Autodesk.
    */
   certificateText?: string | null;
+  /**
+   * Международный сертификат Autodesk за курс. Не путать с ACP: его дают за отдельный экзамен.
+   */
+  certificateTextAutodesk?: string | null;
   /**
    * Скан или фото с замазанным ФИО. Пусто — блок без картинки.
    */
@@ -2816,7 +2829,7 @@ export interface PaymentSetting {
     high: number;
     low: number;
     /**
-     * Текст условий на сайте: «отмените не позже чем за N дней — вернём бронь полностью, позже — перенесём на другую дату или курс». Условия возврата — согласовать с юристом и в оферте (вопрос 15).
+     * Рабочие дни: без выходных и праздников Казахстана. Точную дату сайт считает сам и показывает в корзине, в письмах и в заказе. Позже — перенос или возврат за вычетом 20 % цены курса. Меняете число — поправьте и страницу «Правила возврата».
      */
     cancelDays: number;
   };
@@ -2840,14 +2853,14 @@ export interface InvoiceSetting {
   bik: string;
   iik: string;
   /**
-   * Код бенефициара. У ТОО-резидента обычно 17 — уточните.
+   * Код бенефициара.
    */
   kbe: string;
   /**
    * Код назначения платежа. Пусто — не печатается.
    */
   knp?: string | null;
-  vat: 'none' | '16';
+  vat: 'included' | 'none' | '16';
   note?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -2991,6 +3004,7 @@ export interface CompaniesPageSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  clients?: T;
   seo?:
     | T
     | {
@@ -3026,6 +3040,7 @@ export interface CoursePageSelect<T extends boolean = true> {
         id?: T;
       };
   certificateText?: T;
+  certificateTextAutodesk?: T;
   certificateImage?: T;
   faq?:
     | T

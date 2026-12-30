@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { closedTitle } from '@/domain/closedGroup.mjs'
 import { astanaToday, dayText } from '@/domain/courseSchedule.mjs'
 import { durationShort } from '@/domain/duration.mjs'
-import { trainerName } from '@/domain/trainerName.mjs'
+import { leaderText, trainerName } from '@/domain/trainerName.mjs'
 import { type CourseCard as Card, FORMAT_SHORT, LEVEL_LABELS } from '@/lib/catalog'
 import { formatKzt } from '@/lib/format'
 import { StateBadge } from '../StateBadge/StateBadge'
@@ -17,11 +17,11 @@ const TRAINERS_MAX = 2
  * «Тренер: Вилен Габидулин» — по нему различают похожие курсы (аудит 25.12.2026, № 7). У курса с датой —
  * тренер ближайшей группы, без даты — кто ведёт курс.
  */
-function trainersText({ next, trainers }: Card) {
+function trainersText({ next, trainers, leader }: Card) {
   const names = (next ? [next.trainer?.title] : trainers).flatMap((name) =>
     name ? [trainerName(name)] : [],
   )
-  if (!names.length) return null
+  if (!names.length) return leader ? leaderText(leader) : null
   const rest = names.length - TRAINERS_MAX
   const list = names.slice(0, TRAINERS_MAX).join(', ')
   return `${names.length > 1 ? 'Тренеры' : 'Тренер'}: ${list}${rest > 0 ? ` и ещё ${rest}` : ''}`

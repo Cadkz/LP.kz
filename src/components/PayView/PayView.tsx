@@ -10,6 +10,7 @@ import { PayByKaspi } from '../PayByKaspi/PayByKaspi'
 import { CardLogos } from '../PayMarks/PayMarks'
 import { PayNext, type PayNextInfo } from '../PayNext/PayNext'
 import { PayWaiting, type PayWaitingInfo } from '../PayWaiting/PayWaiting'
+import { RefundTerms } from '../RefundTerms/RefundTerms'
 import { TrackEvent } from '../TrackEvent/TrackEvent'
 import styles from './PayView.module.css'
 
@@ -37,6 +38,8 @@ type Props = {
   waiting: PayWaitingInfo | null
   /** Деньги пришли — что дальше; иначе null. */
   next: PayNextInfo | null
+  /** Что вернём, если человек передумает; нечего сказать — пусто. */
+  refund: string[]
 }
 
 /** Курсы заказа с датами: за которые платят сейчас, иначе все. */
@@ -89,7 +92,7 @@ const NO_CARD = new Set<ReturnType<typeof status>>([
 /** Страница оплаты заказа: что оплачивается, состояние платежа, кнопка на страницу Halyk Bank. */
 export function PayView(props: Props) {
   const { order, payKey, due, online, test, phone, people } = props
-  const { until, kaspiAt, waiting, next } = props
+  const { until, kaspiAt, waiting, next, refund } = props
   const state = status(order, props)
   const part = (order.received ?? 0) > 0
   const received = state === 'paid' || state === 'part'
@@ -183,6 +186,7 @@ export function PayView(props: Props) {
               {part ? `Остаток к оплате${until ? ` — не позже ${until}` : ''}` : 'К оплате сейчас'}
             </p>
             <p className={styles.amount}>{formatKzt(amount)}</p>
+            <RefundTerms terms={refund} />
             {due > 0 && online ? (
               <HalykPayButton
                 number={order.number}
@@ -210,6 +214,7 @@ export function PayView(props: Props) {
           </section>
         )}
         {next && received && <PayNext info={next} quiet={part && due > 0} />}
+        {((received && !(part && due > 0)) || state === 'other') && <RefundTerms terms={refund} />}
         {phone && (
           <p className={styles.small}>
             <Phone size={16} strokeWidth={1.75} aria-hidden />

@@ -15,7 +15,8 @@ import { amountWords } from './amountWords.mjs'
  * @property {string} kbe
  * @property {string} knp      Код назначения платежа (может быть пустым)
  * @property {string} director Руководитель (подпись в счёте)
- * @property {'none' | '16'} vat  Плательщик НДС: «none» — без НДС, «16» — НДС 16 % в цене.
+ * @property {'included' | 'none' | '16'} vat  НДС: «included» — входит в цену, ставка не указана;
+ *   «none» — без НДС; «16» — НДС 16 % в цене.
  * @property {string} note     Строка под суммой (условия), может быть пустой.
  */
 
@@ -124,8 +125,11 @@ export function courseInvoiceRow({ course, launch, seats, price, booking = false
 export function buildInvoice(order, requisites, options = {}) {
   const total = order.rows.reduce((sum, row) => sum + row.amount, 0)
   const totalTiyn = total * 100
-  const vat =
-    requisites.vat === '16' ? `В том числе НДС 16 %: ${money(vatInside(totalTiyn, 16))}` : 'Без НДС'
+  const vat = {
+    included: 'НДС включён в стоимость',
+    none: 'Без НДС',
+    16: `В том числе НДС 16 %: ${money(vatInside(totalTiyn, 16))}`,
+  }[requisites.vat]
   return {
     title: `Счёт на оплату № ${order.number} от ${invoiceDate(order.createdAt)}`,
     sample: Boolean(options.sample),

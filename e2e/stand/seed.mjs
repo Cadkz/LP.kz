@@ -236,7 +236,13 @@ try {
   for (const item of [
     { slug: 'stend-full', title: 'Геология. Мест нет на стенде', free: 0, status: 'open' },
     // Свободные места менеджер не вписал (e2e/tests/small.spec.ts).
-    { slug: 'stend-no-seats', title: 'Замеры на стенде', free: null, status: 'open' },
+    {
+      slug: 'stend-no-seats',
+      title: 'Замеры на стенде',
+      free: null,
+      status: 'open',
+      leader: 'Ольга Стендова',
+    },
     { slug: 'stend-cancelled', title: 'Геодезия. Отмена на стенде', free: 10, status: 'cancelled' },
     {
       slug: 'stend-offline',
@@ -254,6 +260,7 @@ try {
       level: 'start',
       outcome: 'Разберёте учебный пример стенда.',
       difference: 'учебный пример со своей строкой отличия.',
+      leader: item.leader ?? null,
       duration: '20 ак. часов',
       price: 100_000,
       topics: [topics[0].id],

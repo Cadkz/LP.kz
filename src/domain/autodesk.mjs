@@ -39,7 +39,11 @@ function hasProduct(text) {
   })
 }
 
+/** Чужая программа поверх Revit или 3ds Max: сертификат Autodesk за такой курс не обещаем. */
+const OTHER = /magicad|^(?:(?:онлайн )?курс )?[«"]?unreal/iu
+
 /** @param {string} title название курса @param {string[]} software названия программ курса */
 export function isAutodeskCourse(title, software = []) {
+  if (OTHER.test(title.trim())) return false
   return [title, ...software].some(hasProduct)
 }

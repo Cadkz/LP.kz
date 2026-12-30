@@ -117,7 +117,16 @@ export async function programModel(slug: string): Promise<ProgramModel | null> {
       : []),
     ...(next ? [{ name: 'Ближайшая группа', value: launchLine(next) }] : []),
     ...priceRows(offer),
-    ...(blocks.certificate ? [{ name: 'Документ', value: 'Сертификат о прохождении курса' }] : []),
+    ...(blocks.certificate
+      ? [
+          {
+            name: 'Документ',
+            value: blocks.certificate.autodesk
+              ? 'Международный сертификат Autodesk о прохождении курса'
+              : 'Сертификат о прохождении курса',
+          },
+        ]
+      : []),
     ...(trainers.length
       ? [
           {
@@ -125,7 +134,9 @@ export async function programModel(slug: string): Promise<ProgramModel | null> {
             value: trainers.map((t) => t.title).join(', '),
           },
         ]
-      : []),
+      : card.leader
+        ? [{ name: 'Тренер', value: card.leader }]
+        : []),
   ]
   const program = splitProgram(doc.description)
   const phone =

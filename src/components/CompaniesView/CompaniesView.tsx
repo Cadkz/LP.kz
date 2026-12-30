@@ -4,6 +4,7 @@ import type { Contacts } from '@/lib/contacts'
 import type { ProgramLink } from '@/lib/searchHints'
 import { ButtonLink } from '../Button/Button'
 import { CenterDocuments } from '../CenterDocuments/CenterDocuments'
+import { Clients } from '../Clients/Clients'
 import { CompanyPrice } from '../CompanyPrice/CompanyPrice'
 import { CourseFaq } from '../CourseFaq/CourseFaq'
 import { CourseSteps } from '../CourseSteps/CourseSteps'
@@ -80,6 +81,15 @@ export function CompaniesView({ page, programs, courses, seatFrom, contacts }: P
         <CourseSteps steps={page.steps} />
         <CompanyPrice seatFrom={seatFrom} />
       </div>
+
+      {page.clients.length > 0 && (
+        <section id="clients" className={styles.block} aria-labelledby="company-clients">
+          <h2 id="company-clients" className={styles.title}>
+            У нас учились
+          </h2>
+          <Clients clients={page.clients} />
+        </section>
+      )}
 
       <CenterDocuments small />
 

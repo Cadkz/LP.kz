@@ -1,5 +1,6 @@
 import { Check, Phone } from 'lucide-react'
 import { ButtonLink } from '../Button/Button'
+import { ClientsLine } from '../Clients/Clients'
 import { Container } from '../Container/Container'
 import styles from './HomeCorporate.module.css'
 
@@ -7,6 +8,7 @@ type Props = {
   title: string
   text: string
   points: string[]
+  clients: string[]
   /** Мобильный номер центра («Позвоните …»); нет — строки со звонком нет. */
   phone: { label: string; href: string } | null
 }
@@ -15,7 +17,7 @@ type Props = {
  * «Обучение сотрудников» на главной: тёмный блок — заголовок, текст и пункты слева, справа
  * заявка (форма внизу страницы «Компаниям»), ссылка на саму страницу и телефон. Тексты — админка «Главная страница».
  */
-export function HomeCorporate({ title, text, points, phone }: Props) {
+export function HomeCorporate({ title, text, points, clients, phone }: Props) {
   return (
     <section className={styles.section} aria-labelledby="corporate">
       <Container className={styles.inner}>
@@ -32,6 +34,7 @@ export function HomeCorporate({ title, text, points, phone }: Props) {
               </li>
             ))}
           </ul>
+          <ClientsLine clients={clients} dark />
         </div>
         <div className={styles.action} data-reveal="">
           <p className={styles.actionText}>

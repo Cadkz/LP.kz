@@ -1,5 +1,4 @@
 import Image from 'next/image'
-import { isAutodeskCourse } from '@/domain/autodesk.mjs'
 import { cleanAbout } from '@/domain/courseAbout.mjs'
 import { splitProgram } from '@/domain/courseProgram.mjs'
 import type { CourseCard, getCourse, ProgramGroup } from '@/lib/catalog'
@@ -100,7 +99,10 @@ export function CourseView({
               lead={blocks.outcome ?? doc.summary ?? null}
               software={software}
               trainers={trainers}
-              certificate={Boolean(blocks.certificate)}
+              leader={card.leader}
+              certificate={
+                blocks.certificate ? (blocks.certificate.autodesk ? 'autodesk' : 'center') : null
+              }
               reviews={{ own: blocks.reviewsTotal, total: blocks.reviewsAll }}
             />
           </div>
@@ -149,13 +151,7 @@ export function CourseView({
           {(blocks.howItWorks.length > 0 || blocks.certificate) && (
             <div className={styles.pair}>
               <CourseSteps steps={blocks.howItWorks} />
-              <CourseCertificate
-                certificate={blocks.certificate}
-                autodesk={isAutodeskCourse(
-                  doc.title,
-                  software.map((item) => item.title),
-                )}
-              />
+              <CourseCertificate certificate={blocks.certificate} />
             </div>
           )}
           <CourseReviews reviews={blocks.reviews} total={blocks.reviewsTotal} course={card.slug} />

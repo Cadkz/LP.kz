@@ -55,12 +55,15 @@ test('кабинет: имя вместо фамилии в шапке, фото
   await page.locator('#cabinet-code').fill(subject.slice(0, 6))
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ещё один шаг')
-  await page.locator('input[name="name"]').fill('Сергей Пестриков')
-  await page.locator('#password').fill('Весна в Астане 2027')
-  await page.locator('input[name="consent"]').check()
+  // Страница могла ожить уже после ввода и очистить поля — заполняем заново при каждой попытке.
   await pressUntil(
-    () => page.getByRole('button', { name: 'Открыть кабинет' }).click(),
-    () => expect(page.locator('main nav').first()).toBeVisible({ timeout: 5000 }),
+    async () => {
+      await page.locator('input[name="name"]').fill('Сергей Пестриков')
+      await page.locator('#password').fill('Весна в Астане 2027')
+      await page.locator('input[name="consent"]').check()
+      await page.getByRole('button', { name: 'Открыть кабинет' }).click()
+    },
+    () => expect(page.locator('main nav').first()).toBeVisible({ timeout: 3000 }),
   )
   const link = page.locator('header a[href="/cabinet"]').first()
   await expect(link).toHaveAttribute('aria-label', 'Личный кабинет: Сергей')

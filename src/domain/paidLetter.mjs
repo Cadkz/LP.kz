@@ -31,6 +31,7 @@ const kzt = (n) => `${money.format(n)} ₸`
  * @param {string | null} [input.peopleUrl] организация ещё не вписала сотрудников — ссылка на форму
  * @param {string | null} input.payUrl      остаток можно оплатить картой — ссылка
  * @param {{ label: string, url: string }[]} input.calendar
+ * @param {import('./clientLetter.mjs').LetterBlock[]} [input.refund] что вернём, если передумает
  */
 export function paidLetter(input) {
   const { left, until = null, courses, cabinetUrl, peopleUrl = null } = input
@@ -116,6 +117,7 @@ export function paidLetter(input) {
             }),
           ]
         : []),
+      ...(input.refund ?? []),
       {
         kind: 'small',
         lines: [

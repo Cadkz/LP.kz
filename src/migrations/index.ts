@@ -64,7 +64,9 @@ import * as migration_20261229_075725_student_avatar from './20261229_075725_stu
 import * as migration_20261229_080000_short_texts from './20261229_080000_short_texts'
 import * as migration_20261230_065111_trainer_photo_zoom from './20261230_065111_trainer_photo_zoom'
 import * as migration_20261230_065500_visual_audit_texts from './20261230_065500_visual_audit_texts'
+import * as migration_20261230_081820_center_answers from './20261230_081820_center_answers'
 import * as migration_20261230_090000_trainer_off from './20261230_090000_trainer_off'
+import * as migration_20261230_091000_center_texts from './20261230_091000_center_texts'
 
 export const migrations = [
   {
@@ -398,8 +400,18 @@ export const migrations = [
     name: '20261230_065500_visual_audit_texts',
   },
   {
+    up: migration_20261230_081820_center_answers.up,
+    down: migration_20261230_081820_center_answers.down,
+    name: '20261230_081820_center_answers',
+  },
+  {
     up: migration_20261230_090000_trainer_off.up,
     down: migration_20261230_090000_trainer_off.down,
     name: '20261230_090000_trainer_off',
+  },
+  {
+    up: migration_20261230_091000_center_texts.up,
+    down: migration_20261230_091000_center_texts.down,
+    name: '20261230_091000_center_texts',
   },
 ]

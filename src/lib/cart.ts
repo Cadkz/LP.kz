@@ -1,7 +1,6 @@
 import type { Payload } from 'payload'
 import {
   bookingFee,
-  bookingRefundable,
   type CartEntry,
   type CartPath,
   cartKey,
@@ -75,8 +74,6 @@ export type CartLine = {
   installment: InstallmentRule | null
   /** Бронь за место; null — брони нет. */
   bookingFee: number | null
-  /** До старта достаточно дней: если передумать, бронь вернут (иначе перенесут). */
-  bookingRefund: boolean
 }
 
 /** Почему строка корзины поменялась, пока лежала в браузере. */
@@ -95,6 +92,7 @@ export type CartChange =
 export type CartQuote = {
   lines: CartLine[]
   changes: CartChange[]
+  /** За сколько рабочих дней до старта можно отказаться и вернуть всё. */
   cancelDays: number
   cardOnline: boolean
   /** Промокод из корзины: применён или почему нет; null — не вводили. */
@@ -199,9 +197,6 @@ export function cartLine(
     path,
     installment: paid ? rule : null,
     bookingFee: paid ? bookingFee(price, settings.booking) : null,
-    bookingRefund: launch
-      ? bookingRefundable(launch.start, astanaToday(), settings.booking.cancelDays)
-      : true,
   }
 }
 

@@ -15,3 +15,11 @@ export function trainerName(title) {
     return words.join(' ')
   return words.length >= 2 ? `${words[1]} ${words[0]}` : title
 }
+
+/**
+ * Кто ведёт курс, если карточки тренера на сайте нет: «Артемий Долгирев» → «Тренер: Артемий Долгирев»,
+ * готовая фраза («Ведёт разработчик MagiCAD») — как есть.
+ * @param {string} leader
+ */
+export const leaderText = (leader) =>
+  /^вед[её]т(?![а-яё])/iu.test(leader.trim()) ? leader.trim() : `Тренер: ${leader.trim()}`

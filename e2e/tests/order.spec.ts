@@ -199,7 +199,8 @@ test('дата доплаты одна: корзина, страница опл�
   expect((await letterTo(person.email, /^Заказ принят/)).text).toContain(until)
   const paid = await letterTo(person.email, /^Место забронировано/)
   expect(paid.text).toContain(until)
-  expect(paid.text).not.toContain('до старта')
+  expect(paid.text).not.toContain('₸ до старта')
+  expect(paid.text).toContain('включительно вернём всё, вместе с бронью')
 
   await register(page, person)
   await expect(main).toContainText(until)
@@ -285,7 +286,7 @@ test('в корзине есть за что платить — отметка �
   await send(page)
   await expect(title(page)).toHaveText('Заказ принят')
   await expect(page.locator('main')).toContainText('Курсы без оплаты: менеджер подберёт')
-  expect((await ordersOf(request, person))[0]?.consent.version).toBe('lp-order-2026-12-28')
+  expect((await ordersOf(request, person))[0]?.consent.version).toBe('lp-order-2026-12-30')
 })
 
 test('много мест: «5 человек», своя группа, предел с объяснением', async ({ page }) => {

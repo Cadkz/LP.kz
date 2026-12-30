@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { type WaitingKind, waitingText } from '@/domain/cart.mjs'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
+import { IIN_NOTE } from '@/domain/invoiceTime.mjs'
 import { cartAction } from '@/lib/cartAction'
 import { formatKzt } from '@/lib/format'
 import { BonusIcon } from '../BonusIcon/BonusIcon'
 import { Button } from '../Button/Button'
 import { CartTrust } from '../CartTrust/CartTrust'
+import { RefundTerms } from '../RefundTerms/RefundTerms'
 import styles from './CartSummary.module.css'
 
 type Props = {
@@ -44,6 +46,8 @@ type Props = {
   consent: ReactNode
   /** «Вы уже оформили этот курс» — рядом с кнопкой; нечего сказать — null. */
   same: ReactNode
+  /** Что вернём, если передумают (refundTerms); платить не за что — пусто. */
+  refund: string[]
   /** Поле промокода (GROWTH 7) — над согласием. */
   promo?: ReactNode
 }
@@ -57,8 +61,9 @@ function nextText(props: Props, paid: boolean) {
   if (method === 'card')
     return 'Дальше менеджер позвонит в течение рабочего дня и пришлёт ссылку на оплату картой.'
   if (method === 'kaspi-credit')
-    return `Счёт на рассрочку придёт в Kaspi.kz ${invoiceAt} — оформите её в приложении.`
-  if (method === 'kaspi') return `Счёт придёт в Kaspi.kz ${invoiceAt}. Место закрепим после оплаты.`
+    return `Счёт на рассрочку придёт в Kaspi.kz ${invoiceAt} — оформите её в приложении. ${IIN_NOTE}`
+  if (method === 'kaspi')
+    return `Счёт придёт в Kaspi.kz ${invoiceAt}. ${IIN_NOTE} Место закрепим после оплаты.`
   return payNow > 0 && invoiceReady
     ? 'Счёт откроется сразу и придёт на почту. Место закрепим после оплаты.'
     : 'Счёт придёт на почту, когда подтвердим места.'
@@ -99,6 +104,7 @@ export function CartSummary(props: Props) {
     phone,
     whatsappHref,
     same,
+    refund,
     consent,
     promo,
   } = props
@@ -152,6 +158,7 @@ export function CartSummary(props: Props) {
       <div className={styles.same} role="status">
         {same}
       </div>
+      <RefundTerms terms={refund} />
       {consent}
       {error && (
         <p className={styles.error} role="alert">

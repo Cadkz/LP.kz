@@ -5,6 +5,7 @@ import { waitingKinds } from '@/domain/cart.mjs'
 import { emailOptional } from '@/domain/cartOrder.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
 import { invoiceTime, lastPayDay, payUntil, untilText } from '@/domain/invoiceTime.mjs'
+import { refundTerms } from '@/domain/refundRules.mjs'
 import type { CartLine } from '@/lib/cart'
 import { cartAction } from '@/lib/cartAction'
 import { type KnownBuyer, readCartMemory, useCartMemory } from '@/lib/cartMemory'
@@ -108,8 +109,18 @@ export function CartForm({
           rest: ((line.price ?? 0) - (line.bookingFee ?? 0)) * count(line.key),
           until: untilText(lastPayDay(line.start, astanaToday())),
         }))
-  // Бронь вернут, если до старта хватает дней; курсов несколько — условия общие для всех.
-  const refundable = paidLines.some((line) => line.bookingRefund)
+  // Что вернём, если передумают, — по полной цене каждого курса, а не по внесённой части.
+  const refund = refundTerms({
+    courses: paidLines.flatMap((line) =>
+      line.start && line.price
+        ? [{ title: line.title, start: line.start, price: line.price * count(line.key) }]
+        : [],
+    ),
+    days: cancelDays,
+    paid: cart.payMode === 'booking' ? fee : full,
+    booking: cart.payMode === 'booking' && fee < full,
+    today: astanaToday(),
+  })
   const form = useRef<HTMLFormElement>(null)
   useCartDraft(form, cart, promo)
   useCartMemory(form, cart)
@@ -151,8 +162,6 @@ export function CartForm({
                 value={cart.payMode}
                 full={full}
                 booking={fee}
-                cancelDays={cancelDays}
-                refundable={refundable}
                 restUntil={restUntil}
                 restByCourse={restByCourse}
                 credit={cart.method === 'kaspi-credit'}
@@ -277,6 +286,7 @@ export function CartForm({
               <CartPromo state={promoState} discount={cart.promoDiscount} onApply={onPromo} />
             ) : null
           }
+          refund={refund}
           same={same && <CartSame order={same} named={cart.lines.length > 1} />}
           consent={
             // Заявка ↔ заказ: тексты разные, поэтому отметку под другим текстом не переносим.

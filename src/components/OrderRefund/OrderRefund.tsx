@@ -14,6 +14,7 @@ import { AdminButton } from '../AdminButton/AdminButton'
 import { AdminChoice } from '../AdminChoice/AdminChoice'
 import type { RunAction } from '../OrderMoney/OrderMoney'
 import styles from '../OrderMoney/OrderMoney.module.css'
+import { RefundHints } from '../RefundHints/RefundHints'
 import { SeatPick } from '../SeatPick/SeatPick'
 
 type Props = {
@@ -69,6 +70,7 @@ export function OrderRefund({ money, bank, busy, run, onClose }: Props) {
   const ready = sumOk && placeOk && seatsOk && reason.trim().length >= REASON_MIN
   return (
     <div className={styles.form}>
+      <RefundHints hints={money.refund.hints} />
       {bank ? (
         <BankSteps />
       ) : (
@@ -128,7 +130,7 @@ export function OrderRefund({ money, bank, busy, run, onClose }: Props) {
         <input
           value={reason}
           maxLength={REASON_MAX}
-          placeholder="Например: отказался за 3 дня, удержали расходы"
+          placeholder="Например: отказался за 3 рабочих дня, удержали 20 %"
           onChange={(event) => setReason(event.target.value)}
         />
       </label>

@@ -1,0 +1,29 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sand-soft);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.box p {
+  margin: 0;
+}
+
+.title {
+  color: var(--color-heading);
+  font-weight: var(--weight-semibold);
+}
+
+.box a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.box a:hover {
+  color: var(--color-link-hover);
+}

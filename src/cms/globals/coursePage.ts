@@ -69,7 +69,19 @@ export const coursePage: GlobalConfig = {
           name: 'certificateText',
           label: 'Текст о сертификате',
           type: 'textarea',
-          admin: { description: 'Какой документ получает слушатель и как его проверить.' },
+          admin: {
+            description:
+              'Какой документ получает слушатель. Для всех курсов, кроме курсов Autodesk.',
+          },
+        }),
+        translated({
+          name: 'certificateTextAutodesk',
+          label: 'Текст о сертификате — курсы по программам Autodesk',
+          type: 'textarea',
+          admin: {
+            description:
+              'Международный сертификат Autodesk за курс. Не путать с ACP: его дают за отдельный экзамен.',
+          },
         }),
         {
           name: 'certificateImage',

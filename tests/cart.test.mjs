@@ -3,9 +3,6 @@ import { test } from 'node:test'
 import {
   BOOKING_DEFAULTS,
   bookingFee,
-  bookingRefundable,
-  bookingShort,
-  bookingTerms,
   cartKey,
   cartPath,
   cartSums,
@@ -150,11 +147,6 @@ test('бронь и рассрочка выключаются в настрой�
   })
   assert.equal(bookingFee(240_000, { ...BOOKING_DEFAULTS, enabled: false }), null)
   assert.equal(bookingFee(240_000, { ...BOOKING_DEFAULTS, high: 0 }), null)
-  assert.match(bookingTerms(5), /за 5 дней до старта/)
-  assert.match(bookingTerms(1), /за 1 день до старта/)
-  assert.match(bookingTerms(3), /за 3 дня до старта/)
-  assert.match(bookingTerms(5), /ближайший такой же курс/)
-  assert.match(bookingTerms(5), /вернём всё или перенесём/)
 })
 
 test('итоги в браузере — по брони за место с сервера, без настроек', () => {
@@ -191,17 +183,6 @@ test('корзина из браузера: мусор отбрасываетс�
   const kept = normalizeCart(many)
   assert.equal(kept.length, 10)
   assert.equal(kept[0]?.course, 'c2', 'остаются последние добавленные')
-})
-
-test('бронь: возврат обещаем, только пока до старта хватает дней', () => {
-  assert.equal(bookingRefundable('2026-12-20', '2026-12-15', 5), true)
-  assert.equal(bookingRefundable('2026-12-19', '2026-12-15', 5), false)
-  assert.match(bookingShort(5), /Вернём бронь при отмене за 5 дней/)
-  assert.match(bookingShort(5, false), /меньше 5 дней.*перенесём/)
-  assert.doesNotMatch(bookingTerms(5, false), /вернём бронь/)
-  // Ст. 686 ГК РК: поздно отменивший вправе получить деньги за вычетом расходов (28.12.2026).
-  for (const refundable of [true, false])
-    assert.match(bookingTerms(5, refundable), /вернём деньги за вычетом наших расходов/)
 })
 
 test('курсы без оплаты: у резерва, заявки и записи — свой ответ', () => {

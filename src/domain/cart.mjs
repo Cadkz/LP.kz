@@ -287,55 +287,14 @@ export const BOOKING_DEFAULTS = Object.freeze({
   threshold: 150_000,
   high: 20_000,
   low: 20_000,
-  /** Бронь возвращаем, если клиент отменил не позже стольких дней до старта (владелец, 08.12). */
+  /** Возвращаем всё, если клиент отказался не позже стольких рабочих дней до старта (владелец, 30.12). */
   cancelDays: 5,
 })
 
 /** @typedef {{ enabled?: boolean, threshold: number, high: number, low: number, cancelDays: number }} BookingSettings */
 
-/**
- * Условия брони (владелец, 08.12; с 28.12 поздно отменившему — и возврат за вычетом расходов, ст. 686
- * ГК РК) — при выборе брони в корзине. Коротко —
- * bookingShort.
- * @param {number} cancelDays
- * @param {boolean} [refundable] до старта ещё не меньше cancelDays дней
- */
-export const bookingTerms = (cancelDays, refundable = true) =>
-  refundable
-    ? `Бронь входит в стоимость курса — потом доплачиваете только остаток до старта. Передумали — вернём бронь, если отмените не позже чем за ${cancelDays} ${dayWord(cancelDays)} до старта; позже — перенесём на ближайший такой же курс. Если перенос не подойдёт, вернём деньги за вычетом наших расходов. Если курс отменим мы или группа не наберётся — вернём всё или перенесём, как вам удобнее.`
-    : `Бронь входит в стоимость курса — потом доплачиваете только остаток до старта. До старта меньше ${lessThan(cancelDays)}: если передумаете, перенесём бронь на ближайший такой же курс. Если перенос не подойдёт, вернём деньги за вычетом наших расходов. Если курс отменим мы или группа не наберётся — вернём всё или перенесём, как вам удобнее.`
-
-/**
- * Одна строка про бронь: итог корзины и PDF программы (в карточке курса с 15.12.2026 её нет).
- * @param {number} cancelDays
- * @param {boolean} [refundable] до старта ещё не меньше cancelDays дней
- */
-export const bookingShort = (cancelDays, refundable = true) =>
-  refundable
-    ? `Вернём бронь при отмене за ${cancelDays} ${dayWord(cancelDays)} до старта`
-    : `До старта меньше ${lessThan(cancelDays)}: передумаете — перенесём бронь на ближайший такой же курс или вернём за вычетом расходов`
-
-/**
- * Можно ли ещё вернуть бронь деньгами, если передумать: до старта не меньше cancelDays дней
- * (аудит 15.12.2026 — за день до старта не обещаем возврат).
- * @param {string} start ГГГГ-ММ-ДД
- * @param {string} today ГГГГ-ММ-ДД
- * @param {number} cancelDays
- */
-export const bookingRefundable = (start, today, cancelDays) =>
-  (Date.parse(start) - Date.parse(today)) / 86_400_000 >= cancelDays
-
-/** «меньше 5 дней», «меньше 1 дня». @param {number} n */
-const lessThan = (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'дня' : 'дней'}`
-
-/** @param {number} n */
-function dayWord(n) {
-  const last = n % 10
-  const tens = n % 100
-  if (last === 1 && tens !== 11) return 'день'
-  if (last >= 2 && last <= 4 && (tens < 12 || tens > 14)) return 'дня'
-  return 'дней'
-}
+/** Что такое бронь — под выбором суммы в корзине. Возврат — отдельно, src/domain/refundRules.mjs. */
+export const BOOKING_NOTE = 'Бронь входит в цену курса: до старта доплатите только остаток.'
 
 /**
  * Бронь за одно место; null — брони нет (выключена, нет цены или цена не больше брони).

@@ -31,7 +31,12 @@ export async function loadKnowledge(payload: Payload): Promise<KnowledgeEntry[]>
           text: `${step.title}: ${step.text}`,
         })),
         ...(common.certificate?.text
-          ? [{ product: 'Сертификат', text: common.certificate.text }]
+          ? [
+              { product: 'Сертификат', text: common.certificate.text },
+              ...(common.certificate.autodesk
+                ? [{ product: 'Сертификат: курсы Autodesk', text: common.certificate.autodesk }]
+                : []),
+            ]
           : []),
         ...common.faq.map((row) => ({
           product: 'Вопросы о курсах',

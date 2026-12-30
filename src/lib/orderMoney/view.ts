@@ -14,6 +14,8 @@ import {
 import { seatList } from '@/domain/orderPlaces.mjs'
 import type { Order, OrderPayment } from '../../../payload-types'
 import { formatDateTime } from '../format'
+import { refundHints } from '../orderRefund'
+import { orderLessons } from '../sales/lessons'
 import { orderBonus } from './after'
 import { buyerBonus } from './bonus'
 import { activeMarks, activeRefunds, isRefund, loadMarks, moneyOf } from './recalc'
@@ -63,6 +65,8 @@ export type OrderMoneyView = {
     seats: { key: string; name: string }[]
     /** От части курсов уже отказались. */
     settled: boolean
+    /** Сколько вернуть по правилам, если клиент отказался сегодня, — по каждому курсу. */
+    hints: string[]
   }
   /** У вошедшего есть право отмечать оплату. */
   allowed: boolean
@@ -203,6 +207,10 @@ export async function loadOrderMoney(
         name: `${seat.name}, «${seat.course}»`,
       })),
       settled: (order.items ?? []).some((item) => item.refusedAt),
+      hints:
+        current.received > 0
+          ? await refundHints(payload, order, await orderLessons(payload, order), current.received)
+          : [],
     },
     ...user,
   }

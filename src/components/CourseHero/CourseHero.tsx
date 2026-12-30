@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { shortCourseTitle } from '@/domain/courseTitle.mjs'
-import { trainerName } from '@/domain/trainerName.mjs'
+import { leaderText, trainerName } from '@/domain/trainerName.mjs'
 import { type CourseCard, LEVEL_LABELS } from '@/lib/catalog'
 import type { Trainer } from '../../../payload-types'
 import { CourseFacts } from '../CourseFacts/CourseFacts'
@@ -15,7 +15,9 @@ type Props = {
   lead: string | null
   software: Item[]
   trainers: Trainer[]
-  certificate: boolean
+  /** Кто ведёт, если карточки тренера нет. */
+  leader: string | null
+  certificate: 'autodesk' | 'center' | null
   reviews: { own: number; total: number }
 }
 
@@ -26,7 +28,8 @@ type Props = {
  * «…»» с тем же названием — нет: повтор заголовка, аудит 14.12.2026). Цена и запись — в
  * «Условиях обучения» справа.
  */
-export function CourseHero({ card, title, lead, software, trainers, certificate, reviews }: Props) {
+export function CourseHero(props: Props) {
+  const { card, title, lead, software, trainers, leader, certificate, reviews } = props
   const program = software[0]
   const trainer = trainers[0]
   // Полное название, которое отличается от заголовка только словами «Онлайн курс» и кавычками, —
@@ -68,6 +71,7 @@ export function CourseHero({ card, title, lead, software, trainers, certificate,
           {trainers.length > 1 ? ` и ещё ${trainers.length - 1}` : null}
         </p>
       )}
+      {!trainer && leader && <p className={styles.trainer}>{leaderText(leader)}</p>}
     </header>
   )
 }

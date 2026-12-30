@@ -6,6 +6,7 @@
 
 import { correctQuery, normalizeSearch } from './courseSearch.mjs'
 import { professionInQuery } from './professions.mjs'
+import { refundShort } from './refundRules.mjs'
 
 /**
  * @typedef {{ href: string, title: string, note: string }} SearchAnswer
@@ -13,7 +14,7 @@ import { professionInQuery } from './professions.mjs'
  * @property {string | null} [phone]    мобильный из «Контактов»
  * @property {string | null} [address]
  * @property {string | null} [hours]
- * @property {number} [cancelDays]      за сколько дней до старта возвращаем всё («Оплата: рассрочка и бронь»)
+ * @property {number} [cancelDays]      за сколько рабочих дней до старта возвращаем всё («Оплата: рассрочка и бронь»)
  * @property {string[]} [times]         время ближайшей группы у курсов с открытой записью: «19:00–21:30»
  */
 
@@ -28,14 +29,6 @@ function eveningNote(times) {
     : 'Время каждой группы — в расписании'
 }
 
-/** @param {number} n */
-const days = (n) =>
-  n % 10 === 1 && n % 100 !== 11
-    ? 'день'
-    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
-      ? 'дня'
-      : 'дней'
-
 /**
  * Вопросы об условиях: эти слова курсов не называют, поэтому «цена revit» — это курсы Revit и ответ о цене.
  * @type {{ match: RegExp, answer: (facts: AnswerFacts) => SearchAnswer }[]}
@@ -47,7 +40,7 @@ const QUESTIONS = [
       href: '/about/refund',
       title: 'Возврат и перенос',
       note: cancelDays
-        ? `Откажетесь за ${cancelDays} ${days(cancelDays)} до старта или раньше — вернём всё, вместе с бронью. Позже — перенос или возврат за вычетом расходов`
+        ? refundShort(cancelDays)
         : 'Когда и сколько вернём, как перенести оплату на другую группу',
     }),
   },
@@ -96,7 +89,7 @@ const QUESTIONS = [
     answer: () => ({
       href: '/companies',
       title: 'Лицензия на программу',
-      note: 'На всех курсах, кроме теоретических, даём лицензию — только на время обучения',
+      note: 'На всех курсах, кроме теоретических, даём лицензию — только на время обучения. С установкой поможем бесплатно',
     }),
   },
   {
@@ -138,7 +131,7 @@ const TOPICS = [
     answer: {
       href: '/certification',
       title: 'Сертификаты и экзамены Autodesk',
-      note: 'После курса — сертификат учебного центра. По курсам Autodesk — ещё сертификат Autodesk',
+      note: 'После курса по программе Autodesk — международный сертификат Autodesk, после остальных — сертификат учебного центра. Экзамен ACP сдают отдельно',
     },
   },
   {

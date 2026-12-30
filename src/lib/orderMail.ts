@@ -7,7 +7,7 @@ import {
   type LetterBlock,
 } from '@/domain/clientLetter.mjs'
 import { astanaToday } from '@/domain/courseSchedule.mjs'
-import { invoiceTime, lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
+import { IIN_NOTE, invoiceTime, lastPayDay, untilText } from '@/domain/invoiceTime.mjs'
 import { dateToDay } from '@/domain/launchSync.mjs'
 import { PAYMENT_LABELS } from '@/domain/order.mjs'
 import type { Order } from '../../payload-types'
@@ -23,6 +23,7 @@ import {
 } from './invoice'
 import { renderInvoice } from './invoicePdf'
 import { mailConfigured, sendMail } from './mail'
+import { orderRefund, refundBlock } from './orderRefund'
 import { orderWaiting, recordedItem } from './orderWaiting'
 import { type OrderLesson, orderLessons, orderUntil } from './sales/lessons'
 
@@ -42,9 +43,9 @@ function nextText(order: Order, hours: string | null, invoice: boolean): string 
         .filter(Boolean)
         .join(' ')
     case 'kaspi':
-      return `Счёт придёт в Kaspi.kz на ваш номер ${at}. Место закрепим после оплаты.`
+      return `Счёт придёт в Kaspi.kz на ваш номер ${at}. ${IIN_NOTE} Место закрепим после оплаты.`
     case 'kaspi-credit':
-      return `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}.`
+      return `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}. ${IIN_NOTE}`
     case 'card':
       return 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank) и подтвердит места.'
     default:
@@ -118,6 +119,8 @@ function letter(
   invoiceLink: string | null,
   hours: string | null,
   lessons: OrderLesson[],
+  /** Что вернём, если передумает (src/lib/orderRefund.ts). */
+  refund: string[],
 ) {
   const items = order.items ?? []
   const starts = new Map(lessons.map(({ item, launch }) => [item.id, dateToDay(launch.start)]))
@@ -162,6 +165,7 @@ function letter(
       ? [{ kind: 'text', text: `Курсы без оплаты. ${waitingText(waiting)}` } as const]
       : []),
     ...(invoiceLink ? [{ kind: 'button', label: 'Открыть счёт', url: invoiceLink } as const] : []),
+    ...refundBlock(refund),
     {
       kind: 'small',
       lines: [
@@ -210,9 +214,16 @@ export async function sendOrderMail(payload: Payload, number: string) {
         }
       }
       const settings = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+      const lessons = await orderLessons(payload, order)
+      const refund = await orderRefund(
+        payload,
+        order,
+        lessons,
+        (order.payNow ?? 0) + (order.afterConfirm ?? 0),
+      )
       const sent = await sendMail({
         to: [email],
-        ...letter(order, link, settings.hours ?? null, await orderLessons(payload, order)),
+        ...letter(order, link, settings.hours ?? null, lessons, refund),
         replyTo: settings.email || undefined,
         attachments,
       })

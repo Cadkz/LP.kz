@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AboutView } from '@/components/AboutView/AboutView'
+import { getClients } from '@/lib/companies'
 import { getContacts } from '@/lib/contacts'
 import { getHomeBlocks } from '@/lib/homePage'
 import { getPage } from '@/lib/pages'
@@ -19,10 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** «О центре» — страница с кодом about в «Страницах сайта»; цифры и тренеры — как на главной. */
 export default async function AboutPage() {
-  const [page, blocks, contacts] = await Promise.all([
+  const [page, blocks, contacts, clients] = await Promise.all([
     getPage('about'),
     getHomeBlocks(),
     getContacts(),
+    getClients(),
   ])
   if (!page) notFound()
   return (
@@ -31,6 +33,7 @@ export default async function AboutPage() {
       stats={blocks.stats}
       trainers={blocks.trainers}
       contacts={contacts}
+      clients={clients}
       cta={{
         title: 'Подберём курс под вашу задачу',
         text: 'Курсы с тренером, онлайн или очно. Сертификат по окончании. Для компании от 5 человек соберём отдельную группу.',

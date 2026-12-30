@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { isAutodeskCourse } from '@/domain/autodesk.mjs'
 import { whatsappLink, whatsappMessage } from '@/domain/courseWhatsapp.mjs'
 import { isInstallmentQuestion } from '@/domain/installmentAnswer.mjs'
 import type { Course } from '../../payload-types'
@@ -73,7 +74,14 @@ export const getCommonBlocks = cache(async () => {
     toPicture(doc.certificateImage, 'Образец сертификата') ?? CERTIFICATE_SAMPLE
   return {
     howItWorks: shown ? howItWorks : [],
-    certificate: shown ? { text: nonEmpty(doc.certificateText), image: certificateImage } : null,
+    certificate: shown
+      ? {
+          text: nonEmpty(doc.certificateText),
+          /** Курсы по программам Autodesk — свой документ (центр, 30.12.2026). */
+          autodesk: nonEmpty(doc.certificateTextAutodesk),
+          image: certificateImage,
+        }
+      : null,
     faq: shown
       ? toFaq(doc.faq).map((row) => ({ ...row, installment: isInstallmentQuestion(row.question) }))
       : [],
@@ -103,6 +111,23 @@ async function courseReviews(courseId: number) {
 
 /** Общие вопросы о группе — не для курса в записи: «Пропущу занятие», «Не подходят даты». */
 const ABOUT_GROUP = /пропущ|даты|дата|групп/iu
+
+type CommonCertificate = Awaited<ReturnType<typeof getCommonBlocks>>['certificate']
+
+/** Сертификат этого курса: у курсов по программам Autodesk — текст о сертификате Autodesk. */
+export function courseCertificate(
+  course: { title: string; software?: (number | { title: string })[] | null },
+  common: CommonCertificate,
+) {
+  if (!common) return null
+  const software = (course.software ?? []).flatMap((s) => (typeof s === 'object' ? [s.title] : []))
+  const autodesk = isAutodeskCourse(course.title, software)
+  return {
+    text: (autodesk && common.autodesk) || common.text,
+    image: common.image,
+    autodesk,
+  }
+}
 
 /** Сообщение в WhatsApp со страницы ваучера: курса и старта у него нет. */
 const EXAM_MESSAGE = 'Здравствуйте! Вопрос о ваучере: {курс}.'
@@ -135,7 +160,7 @@ export async function getCourseBlocks(doc: Course, card: CourseCard) {
         : common.faq.filter((row) => !card.recorded || !ABOUT_GROUP.test(row.question))),
     ],
     howItWorks: card.recorded || card.exam ? [] : common.howItWorks,
-    certificate: card.exam ? null : common.certificate,
+    certificate: card.exam ? null : courseCertificate(doc, common.certificate),
     reviews,
     reviewsTotal: total,
     reviewsAll,

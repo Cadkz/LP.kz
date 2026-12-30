@@ -21,6 +21,7 @@ export const COURSE_FIELDS = {
   outcome: true,
   difference: true,
   duration: true,
+  leader: true,
   formats: true,
   price: true,
   installment: true,

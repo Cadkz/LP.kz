@@ -1,7 +1,7 @@
 import { CircleCheck, FileText } from 'lucide-react'
 import { type WaitingKind, waitingText } from '@/domain/cart.mjs'
 import type { CartMethod } from '@/domain/cartOrder.mjs'
-import { invoiceDue } from '@/domain/invoiceTime.mjs'
+import { IIN_NOTE, invoiceDue } from '@/domain/invoiceTime.mjs'
 import { formatKzt } from '@/lib/format'
 import { parsePayPath } from '@/lib/halykPay'
 import { ButtonLink } from '../Button/Button'
@@ -61,10 +61,10 @@ const next = ({ at, late }: ReturnType<typeof invoiceDue>): Record<CartMethod, s
     'Место в группе закрепим, когда поступит оплата. После неё попросим ФИО, телефон и почту сотрудников.',
   kaspi: late
     ? `Счёт в Kaspi.kz должен был прийти на ваш номер ${at}. Счёта нет — позвоните нам.`
-    : `Счёт в Kaspi.kz придёт на ваш номер ${at} — оплатите в приложении.`,
+    : `Счёт в Kaspi.kz придёт на ваш номер ${at} — оплатите в приложении. ${IIN_NOTE}`,
   'kaspi-credit': late
     ? `Счёт на рассрочку должен был прийти в Kaspi.kz на ваш номер ${at}. Счёта нет — позвоните нам.`
-    : `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}.`,
+    : `Счёт на рассрочку придёт в Kaspi.kz на ваш номер ${at}. ${IIN_NOTE}`,
   card: 'Менеджер пришлёт ссылку на оплату картой (страница Halyk Bank).',
   none: 'Платить сейчас ничего не нужно.',
 })

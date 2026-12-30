@@ -17,3 +17,16 @@ test('прочие курсы — не Autodesk', () => {
   assert.equal(isAutodeskCourse('Сметное дело в АВС-4'), false)
   assert.equal(isAutodeskCourse('SCAD Office', ['SCAD']), false)
 })
+
+test('программа не от Autodesk поверх Revit или 3ds Max — сертификат Autodesk не обещаем', () => {
+  const revit = ['Revit']
+  assert.equal(
+    isAutodeskCourse('Онлайн курс «Расчёт вентиляции в MagiCAD для Revit MEP»', revit),
+    false,
+  )
+  assert.equal(isAutodeskCourse('Курс Unreal Engine 5 визуализация интерьера', ['3ds Max']), false)
+  assert.equal(
+    isAutodeskCourse('Курс «Визуализация в 3ds Max + V-Ray с использованием Unreal Engine 5»'),
+    true,
+  )
+})

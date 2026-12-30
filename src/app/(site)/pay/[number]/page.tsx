@@ -6,10 +6,11 @@ import { getContacts } from '@/lib/contacts'
 import { checkOrderPayment, dueByCard, halykConfig, lastPayment, orderByKey } from '@/lib/halyk'
 import { canAskKaspi } from '@/lib/orderMoney/kaspi'
 import { needsPeople, peoplePath } from '@/lib/orderPeople'
+import { orderRefund } from '@/lib/orderRefund'
 import { cms } from '@/lib/payload'
 import { payNext } from '@/lib/payNext'
 import { payWaiting } from '@/lib/payWaiting'
-import { groupGone } from '@/lib/sales/lessons'
+import { groupGone, orderLessons } from '@/lib/sales/lessons'
 
 export const metadata: Metadata = {
   title: 'Оплата курса',
@@ -48,6 +49,8 @@ export default async function PayPage({ params, searchParams }: Props) {
   const gone = await groupGone(payload, order)
   const due = gone ? 0 : dueByCard(order)
   const next = await payNext(payload, order, config ? due : 0)
+  const paying = due || (order.received ? 0 : (order.payNow ?? 0))
+  const refund = await orderRefund(payload, order, await orderLessons(payload, order), paying)
   return (
     <PayView
       order={order}
@@ -64,6 +67,7 @@ export default async function PayPage({ params, searchParams }: Props) {
       kaspiAt={canAskKaspi(order) ? invoiceTime(new Date(), contacts.hours) : null}
       waiting={await payWaiting(payload, order, contacts.hours)}
       next={next?.info ?? null}
+      refund={refund}
     />
   )
 }

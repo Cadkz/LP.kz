@@ -46,12 +46,15 @@ test('дни занятий: через день, по выходным, и ко
   })
   const weekend = lessonDays({ start: '2027-02-06', end: '2027-02-14', days: 4 })
   assert.deepEqual(weekend.days, ['2027-02-06', '2027-02-07', '2027-02-13', '2027-02-14'])
-  // Наурыз продлили до 25 марта: число не сошлось, дни приблизительные.
-  const nauryz = lessonDays({ start: '2027-03-09', end: '2027-03-26', days: 10 })
-  assert.equal(nauryz.sure, false)
-  assert.equal(nauryz.days.length, 10)
-  assert.equal(nauryz.days.at(-1), '2027-03-26')
-  assert.ok(!nauryz.days.includes('2027-03-25'))
+  // 15 марта — День Конституции (с 2027 года), Наурыз с переносом — 22–24 марта.
+  const march = lessonDays({ start: '2027-03-09', end: '2027-03-26', days: 10 })
+  assert.equal(march.sure, true)
+  assert.ok(!march.days.includes('2027-03-15'))
+  // Число не сошлось: дни приблизительные.
+  const unsure = lessonDays({ start: '2027-03-09', end: '2027-03-26', days: 9 })
+  assert.equal(unsure.sure, false)
+  assert.equal(unsure.days.length, 9)
+  assert.equal(unsure.days.at(-1), '2027-03-26')
   assert.equal(lessonDays({ start: '2027-02-01', end: null, days: 5 }).days.length, 5)
   assert.deepEqual(lessonDays({ start: '2027-02-01', end: '2027-02-01', days: 1 }), {
     days: ['2027-02-01'],

@@ -15,6 +15,7 @@ import { ReviewList } from '@/components/ReviewList/ReviewList'
 import { Section } from '@/components/Section/Section'
 import { popularCourses } from '@/domain/homeCourses.mjs'
 import { getCatalog, getLaunches } from '@/lib/catalog'
+import { getClients } from '@/lib/companies'
 import { getContacts, getSiteSettings } from '@/lib/contacts'
 import { getDirections, getHomeBlocks } from '@/lib/homePage'
 import { getHomeNews } from '@/lib/news'
@@ -73,7 +74,7 @@ async function organizationJsonLd() {
  * «Обучение сотрудников», тренеры и отзывы — админка «Главная страница».
  */
 export default async function HomePage() {
-  const [news, launches, catalog, organization, blocks, contacts, photos, reviews] =
+  const [news, launches, catalog, organization, blocks, contacts, photos, reviews, clients] =
     await Promise.all([
       getHomeNews(3),
       getLaunches({ course: { exists: true } }),
@@ -83,6 +84,7 @@ export default async function HomePage() {
       getContacts(),
       getTrainerPhotos(),
       countReviews(),
+      getClients(),
     ])
   const directions = await getDirections(catalog)
   const upcoming = launches.filter((l) => l.course && l.state !== 'running').slice(0, 5)
@@ -148,7 +150,7 @@ export default async function HomePage() {
           <HomeTrainers trainers={blocks.trainers} />
         </Section>
       )}
-      <HomeCorporate {...blocks.corporate} phone={contacts.callPhone} />
+      <HomeCorporate {...blocks.corporate} clients={clients} phone={contacts.callPhone} />
       {blocks.reviews.length > 0 && (
         <Section
           title="Что говорят выпускники"

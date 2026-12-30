@@ -4,7 +4,7 @@ import { cms } from './payload'
 /**
  * Страница «Компаниям» (аудит 25.12.2026, № 35): тексты из админки «Компаниям», пустые поля — отсюда.
  * Только то, что центр уже подтвердил: группа от 5 человек, формат, счёт, сертификат, лицензия на время
- * обучения (28.12.2026 — на всех курсах, кроме теоретических). Кого учили — ждём список от центра.
+ * обучения (28.12.2026 — на всех курсах, кроме теоретических). Кого учили — список центра 30.12.2026.
  */
 const TITLE = 'Обучение сотрудников'
 const LEAD =
@@ -32,7 +32,7 @@ const BENEFITS: Step[] = [
   },
   {
     title: 'Помощь с установкой',
-    text: 'До первого занятия поможем установить программы и проверим, что всё работает.',
+    text: 'Программу ставят по нашей инструкции, потом мы выдаём лицензию. Не получается — техспециалисты помогут бесплатно.',
   },
   {
     title: 'Документы',
@@ -50,7 +50,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Готовимся к старту',
-    text: 'Выставим счёт на организацию, дадим лицензии на время обучения и поможем установить программы.',
+    text: 'Выставим счёт на организацию, пришлём инструкцию по установке и дадим лицензии на время обучения.',
   },
   {
     title: 'Проводим занятия',
@@ -58,7 +58,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Выдаём сертификаты',
-    text: 'Сертификат учебного центра получает каждый, кто прошёл обучение.',
+    text: 'Сертификат получает каждый, кто прошёл обучение: по программам Autodesk — международный сертификат Autodesk, по остальным — сертификат центра.',
   },
 ]
 const FAQ: Faq[] = [
@@ -84,6 +84,19 @@ const FAQ: Faq[] = [
   },
 ]
 
+/** Кто у нас учился: список прислал центр (30.12.2026). Только текстом, без логотипов. */
+const CLIENTS = [
+  'АО «ССГПО», АО «Алюминий Казахстана», АО «ТНК «Казхром» (группа ERG)',
+  'ТОО «Корпорация Казахмыс»',
+  'Казахский агротехнический университет им. С. Сейфуллина',
+  'Высший аграрно-технический колледж',
+  'ТОО «ПроектЭнергоСтрой-НС»',
+  'ТОО «СтройИнвестМПС»',
+  'ТОО «АСТЕЛ-К»',
+  'ТОО «ProPipe Service»',
+  'ОАО «ШАХРОФАР»',
+]
+
 const nonEmpty = (value: string | null | undefined) => value?.trim() || null
 
 const stepRows = (list: { title?: string | null; text?: string | null }[] | null | undefined) =>
@@ -94,6 +107,26 @@ const stepRows = (list: { title?: string | null; text?: string | null }[] | null
   })
 
 const orDefault = <T>(list: T[], fallback: T[]) => (list.length ? list : fallback)
+
+const clientRows = (text: string | null | undefined) =>
+  orDefault(
+    (text ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+    CLIENTS,
+  )
+
+/** Организации, чьи сотрудники у нас учились, — для главной и «О центре». */
+export async function getClients() {
+  const payload = await cms()
+  const doc = await payload.findGlobal({
+    slug: 'companies-page',
+    depth: 0,
+    select: { clients: true },
+  })
+  return clientRows(doc.clients)
+}
 
 export async function getCompaniesPage() {
   const payload = await cms()
@@ -113,6 +146,7 @@ export async function getCompaniesPage() {
     benefits: orDefault(stepRows(doc.benefits), BENEFITS),
     steps: orDefault(stepRows(doc.steps), STEPS),
     faq: orDefault(faq, FAQ),
+    clients: clientRows(doc.clients),
     seo: doc.seo,
   }
 }

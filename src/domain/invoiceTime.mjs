@@ -107,6 +107,10 @@ export function invoiceDue(asked, hours, now = new Date()) {
   }
 }
 
+/** Без ИИН счёт в срок не выставить (центр, 30.12.2026) — предупреждаем заранее, чтобы звонок не испугал. */
+export const IIN_NOTE =
+  'Для счёта менеджер попросит ваш ИИН — ответьте сразу, и счёт придёт в срок.'
+
 /**
  * Что со счётом в Kaspi.kz — одними словами в кабинете и на странице заказа.
  * @param {{ asked: Date, hours: string | null | undefined, phone: string, credit?: boolean, now?: Date }} input
@@ -117,7 +121,7 @@ export function kaspiInvoiceText({ asked, hours, phone, credit = false, now = ne
   if (late)
     return `${what} в Kaspi.kz должен был прийти на номер ${phone} ${at}. Счёта нет — позвоните нам.`
   const todo = credit ? 'оформите её в приложении' : 'оплатите его в приложении'
-  return `${what} придёт в Kaspi.kz на номер ${phone} ${at} — ${todo}. Не пришёл вовремя — позвоните нам.`
+  return `${what} придёт в Kaspi.kz на номер ${phone} ${at} — ${todo}. ${IIN_NOTE} Не пришёл — позвоните нам.`
 }
 
 /**
