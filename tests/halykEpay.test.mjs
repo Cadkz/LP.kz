@@ -183,17 +183,7 @@ test('клиент: статус с токеном, ошибки без ключ
   await assert.rejects(() => offline.token(), /нет связи/)
 })
 
-test('отказ банка — не сбой: повтор не поможет; страница помнит его час', async () => {
-  const refusedBy = async (status) => {
-    const bank = fakeBank([['/oauth2/token', () => [status, { message: 'Нет данных' }]]])
-    return createEpayClient(CONFIG, bank.fetch)
-      .token()
-      .catch((error) => error.refused)
-  }
-  assert.equal(await refusedBy(401), true)
-  assert.equal(await refusedBy(400), true)
-  assert.equal(await refusedBy(429), false)
-  assert.equal(await refusedBy(503), false)
+test('банк не дал начать оплату: страница помнит это час', () => {
   const now = new Date('2026-12-30T13:00:00Z')
   const attempt = { state: 'failed', bankStatus: NOT_STARTED, createdAt: '2026-12-30T12:50:00Z' }
   assert.equal(cardRefused(attempt, now), true)

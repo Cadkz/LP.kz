@@ -97,8 +97,7 @@ export type StartResult =
   | { status: 'checking' }
   | { status: 'off' }
   | { status: 'too_many' }
-  | { status: 'bank_error' }
-  /** Банк отказал до страницы оплаты: повтор не поможет, предлагаем другой способ. */
+  /** Банк отказал или промолчал до страницы оплаты: предлагаем другой способ. */
   | { status: 'bank_refused' }
 
 /**
@@ -161,7 +160,7 @@ export async function startPayment(
       if (i === 2) throw error
     }
   }
-  if (!attempt) return { status: 'bank_error' }
+  if (!attempt) return { status: 'bank_refused' }
 
   const base = siteUrl()
   const back = `${base}${payPath(order.number, key)}`
@@ -199,18 +198,18 @@ export async function startPayment(
       'Halyk ePay: токен на платёж не получен',
       error instanceof Error ? error.message : error,
     )
-    const refused = error instanceof EpayError && error.refused
+    // Токена браузер не получил — страница банка не откроется, платёж начаться не мог.
     await payload.update({
       collection: 'payments',
       id: attempt.id,
       data: {
         state: 'failed',
-        ...(refused ? { bankStatus: NOT_STARTED } : {}),
+        bankStatus: NOT_STARTED,
         reason: error instanceof EpayError ? error.message : 'Нет связи с банком',
       },
       ...options,
     })
-    return { status: refused ? 'bank_refused' : 'bank_error' }
+    return { status: 'bank_refused' }
   }
 }
 
